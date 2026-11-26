@@ -21,8 +21,8 @@ const seowon = {
   async fetch(day) {
     const base = 'https://www.seowongolf.co.kr';
     const clubs = [
-      { clubId: 65, uri: 'hills', name: '서원힐스', area: '경기 파주', courses: { A: '이스트', B: '웨스트', C: '사우스' } },
-      { clubId: 61, uri: 'valley', name: '서원밸리', area: '경기 파주', courses: {} },
+      { clubId: 65, uri: 'hills', name: '서원힐스', area: '경기북부 > 파주', courses: { A: '이스트', B: '웨스트', C: '사우스' } },
+      { clubId: 61, uri: 'valley', name: '서원밸리', area: '경기북부 > 파주', courses: {} },
     ];
     const rows = [];
     for (const c of clubs) {

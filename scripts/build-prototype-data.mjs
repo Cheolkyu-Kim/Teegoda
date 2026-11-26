@@ -22,6 +22,7 @@ for (const f of files) {
   if (!Array.isArray(rows)) continue;
   for (const r of rows) {
     if (date && r.playDate && r.playDate !== date) continue;
+    if (!(Number(r.priceKrw ?? r.priceJpy) > 0)) continue;
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
