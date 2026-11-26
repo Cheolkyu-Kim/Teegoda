@@ -5,11 +5,57 @@ const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
 if (i >= 0) { maxOffers = Number(argv[i + 1]); argv.splice(i, 2); }
+// 같은 골프장을 출처끼리 하나로 묶습니다: 이름을 정규화(CC/GC/(P)/회원제 표기 등 제거)하고 같은 상위 지역이면 같은 골프장으로 봅니다.
+const norm = (s = '') => s
+  .replace(/\|.*/, '')
+  .replace(/\((구|舊)[^)]*\)/g, '')
+  .replace(/\((P\d*|대중제|회원제|퍼블릭|정규)\)/g, '')
+  .replace(/CC|GC|C\.C|G\.C|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|골프|클럽/gi, '')
+  .replace(/[\s()\-·&.]/g, '')
+  .toLowerCase();
+const topArea = (a = '') => a.split(' > ')[0];
+const cleanName = (s) => s.replace(/\s*\|.*/, '').replace(/\s*\((P\d*)\)/g, '').trim();
+function mergeCourses(courses) {
+  const groups = new Map();
+  for (const c of courses) {
+    const key = c.country === 'KR' ? `KR|${norm(c.name)}|${topArea(c.area)}` : `${c.country}|${c.id}`;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(c);
+  }
+  return [...groups.values()].map((g) => {
+    if (g.length === 1) return g[0];
+    const fam = (c) => c.id.split('-')[1];
+    const famCount = g.reduce((m, c) => m.set(fam(c), (m.get(fam(c)) ?? 0) + 1), new Map());
+    const byPriority = [...g].sort((a, b) => (a.id.startsWith('kr-ts') ? -1 : 0) - (b.id.startsWith('kr-ts') ? -1 : 0));
+    const base = byPriority[0];
+    const de = g.find((c) => fam(c) === 'de');
+    const display = de ? cleanName(de.name) : [...g].map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
+    // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
+    const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
+      .sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+    return {
+      ...base,
+      id: g.map((c) => c.id).sort().join('+'),
+      name: display,
+      area: g.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
+      rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
+      offers,
+      offerCount: g.reduce((s, c) => s + c.offerCount, 0),
+      sources: [...new Set(offers.map((o) => o.site))],
+    };
+  });
+}
 const days = [];
 for (const file of argv) {
   const data = JSON.parse(await readFile(file, 'utf8'));
+  data.courses = mergeCourses(data.courses);
   for (const c of data.courses) {
-    c.offers = c.offers.filter((o) => o.price > 0).slice(0, maxOffers);
+    // 출처마다 최소 몇 개는 남겨서 가격 비교가 되도록 고릅니다.
+    const priced = c.offers.filter((o) => o.price > 0);
+    const keep = new Set();
+    for (const site of new Set(priced.map((o) => o.site))) priced.filter((o) => o.site === site).slice(0, 3).forEach((o) => keep.add(o));
+    for (const o of priced) { if (keep.size >= Math.max(maxOffers, keep.size)) break; keep.add(o); }
+    c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
     c.minPrice = c.offers[0]?.price ?? null;
     delete c.lat; delete c.lng; delete c.image;
   }
