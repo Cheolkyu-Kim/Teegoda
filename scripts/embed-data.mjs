@@ -56,6 +56,10 @@ for (const file of argv) {
     for (const site of new Set(priced.map((o) => o.site))) priced.filter((o) => o.site === site).slice(0, 3).forEach((o) => keep.add(o));
     for (const o of priced) { if (keep.size >= Math.max(maxOffers, keep.size)) break; keep.add(o); }
     c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
+    // 예약처마다 링크가 같으면 골프장 단위로 한 번만 저장해 파일 크기를 줄입니다.
+    c.urls = {};
+    for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
+    c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
     c.minPrice = c.offers[0]?.price ?? null;
     delete c.lat; delete c.lng; delete c.image;
   }
