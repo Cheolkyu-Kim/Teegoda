@@ -64,15 +64,29 @@ jobs:
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
         run: node collectors/rakuten-gora/fetch.mjs --date ${{ matrix.date }} --area all --pages all
-      - name: 합치기
-        run: node scripts/build-prototype-data.mjs --date ${{ matrix.date }} --in data --out out
       - uses: actions/upload-artifact@v4
         with:
-          name: day-${{ matrix.date }}
-          path: out/
+          name: raw-${{ matrix.date }}
+          path: data/
+
+  directory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 더블이글 골프장 정보
+        continue-on-error: true
+        run: node collectors/doubleeagle/fetch.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: raw-directory
+          path: data/
 
   publish:
-    needs: collect
+    needs: [plan, collect, directory]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -82,12 +96,15 @@ jobs:
           node-version: '22'
       - uses: actions/download-artifact@v4
         with:
-          pattern: day-*
-          path: days
+          pattern: raw-*
+          path: data
           merge-multiple: true
-      - name: 화면 만들기
+      - name: 날짜별로 합치고 화면 만들기
         run: |
-          ls -la days
+          ls -la data
+          for d in $(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))"); do
+            node scripts/build-prototype-data.mjs --date $d --in data --out days
+          done
           node scripts/embed-data.mjs --max-offers 10 days/real-*.json
       - name: data 브랜치에 올리기
         run: |
