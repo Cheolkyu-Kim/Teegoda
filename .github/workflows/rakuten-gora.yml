@@ -27,10 +27,13 @@ jobs:
           node-version: '20'
       - name: GORA 플랜 가격 수집
         env:
-          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
-          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
-          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || vars.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
         run: |
+          for v in RAKUTEN_APP_ID RAKUTEN_ACCESS_KEY RAKUTEN_AFFILIATE_ID; do
+            if [ -n "${!v}" ]; then echo "$v: 설정됨"; else echo "$v: 비어 있음"; fi
+          done
           ARGS="--date ${{ inputs.date }} --pages ${{ inputs.pages }}"
           if [ -n "${{ inputs.area }}" ]; then ARGS="$ARGS --area ${{ inputs.area }}"; fi
           node collectors/rakuten-gora/fetch.mjs $ARGS
