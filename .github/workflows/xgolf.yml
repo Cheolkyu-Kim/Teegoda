@@ -1,0 +1,32 @@
+name: XGOLF 조인 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      max_pages:
+        description: '최대 페이지 수'
+        required: false
+        default: '20'
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 브라우저 준비
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: XGOLF 조인 수집
+        run: node collectors/xgolf/fetch.mjs --max-pages ${{ inputs.max_pages }}
+      - name: 결과 미리보기
+        run: head -c 2000 data/xgolf-join-*.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: xgolf-join
+          path: data/
