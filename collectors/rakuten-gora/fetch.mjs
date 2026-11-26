@@ -16,7 +16,9 @@ const args = Object.fromEntries(
 const appId = process.env.RAKUTEN_APP_ID || process.env.RAKUTEN_APPLICATION_ID;
 const accessKey = process.env.RAKUTEN_ACCESS_KEY;
 const affiliateId = process.env.RAKUTEN_AFFILIATE_ID;
-const referer = process.env.RAKUTEN_REFERER; // 앱에 허용 웹사이트를 등록한 경우 그 주소를 Referer로 보냄
+// 앱에 허용 웹사이트를 등록한 경우 그 주소를 Referer로 보냄. 'github.com'처럼 https:// 없이 넣어도 됨
+const rawReferer = (process.env.RAKUTEN_REFERER || '').trim();
+const referer = rawReferer ? (/^https?:\/\//i.test(rawReferer) ? rawReferer : `https://${rawReferer}`) : '';
 if (!appId) {
   console.error('RAKUTEN_APP_ID(또는 RAKUTEN_APPLICATION_ID) 환경변수가 필요합니다.');
   process.exit(1);
@@ -30,7 +32,10 @@ async function call(api, params) {
   if (affiliateId) q.set('affiliateId', affiliateId);
   for (let attempt = 0; attempt < 3; attempt++) {
     const headers = {};
-    if (referer) { headers.Referer = referer; headers.Origin = new URL(referer).origin; }
+    if (referer) {
+      headers.Referer = referer.endsWith('/') ? referer : `${referer}/`;
+      try { headers.Origin = new URL(referer).origin; } catch { /* Origin 없이 Referer만 보냄 */ }
+    }
     const res = await fetch(`${BASE}/${api}/${VERSION}?${q}`, { headers });
     if (res.status === 429) { await sleep(2000 * (attempt + 1)); continue; }
     if (!res.ok) throw new Error(`${api} ${res.status}: ${await res.text()}`);
