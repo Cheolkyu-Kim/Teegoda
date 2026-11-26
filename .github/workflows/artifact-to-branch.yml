@@ -1,0 +1,38 @@
+name: 실행 결과를 브랜치로 옮기기
+
+# 수집 실행의 결과(artifact)를 artifacts 브랜치의 run-<번호>/ 폴더에 올려,
+# 저장소에서 바로 열어 볼 수 있게 합니다.
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: '수집 실행 번호'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+      - name: 내려받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ inputs.run_id }}" -R "${{ github.repository }}" -D /tmp/art
+      - name: artifacts 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code origin artifacts >/dev/null; then
+            git fetch --depth=1 origin artifacts && git switch -c artifacts-tmp FETCH_HEAD
+          else
+            git switch --orphan artifacts-tmp && git rm -rfq . || true
+          fi
+          rm -rf "run-${{ inputs.run_id }}" && mkdir -p "run-${{ inputs.run_id }}"
+          find /tmp/art -type f -name '*.json' -exec cp {} "run-${{ inputs.run_id }}/" \;
+          git add -A && git commit -m "artifacts of run ${{ inputs.run_id }}" && git push origin HEAD:artifacts
