@@ -1,0 +1,42 @@
+name: Rakuten GORA 가격 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '라운드 날짜 (YYYY-MM-DD)'
+        required: true
+      area:
+        description: '지역 코드 (비우면 전체)'
+        required: false
+      pages:
+        description: '가져올 페이지 수'
+        required: false
+        default: '1'
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: GORA 플랜 가격 수집
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID }}
+        run: |
+          ARGS="--date ${{ inputs.date }} --pages ${{ inputs.pages }}"
+          if [ -n "${{ inputs.area }}" ]; then ARGS="$ARGS --area ${{ inputs.area }}"; fi
+          node collectors/rakuten-gora/fetch.mjs $ARGS
+      - name: 결과 미리보기
+        run: head -c 3000 data/*.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: rakuten-gora-${{ inputs.date }}
+          path: data/
