@@ -60,10 +60,16 @@ function toRow(course, plan, playDate, areaCode) {
     lng: Number(pick(course, 'longitude')) || null,
     rating: Number(pick(course, 'evaluation')) || null,
     playDate,
-    teeTime: pick(plan, 'startTime', 'startTimeZone') ?? null,
+    teeTime: pick(plan, 'startTime', 'startTimeZone') ?? null, // 라쿠텐은 시각이 아니라 시간대 구분만 줌 (비어 있는 경우 많음)
     planName: pick(plan, 'planName') ?? null,
-    priceJpy: Number(pick(plan, 'price', 'totalPrice', 'basePrice')) || null,
-    reserveUrl: pick(plan, 'reservePageUrlPC', 'planUrl', 'reserveUrl') ?? pick(course, 'reserveCalUrl', 'golfCourseDetailUrl') ?? null,
+    priceJpy: Number(pick(plan, 'price', 'totalPrice', 'basePrice')) || null, // 세금 포함 1인 요금
+    players: [plan?.playerNumMin ?? null, plan?.playerNumMax ?? null],
+    caddie: plan?.caddie ? 'caddie' : 'none',
+    lunch: Boolean(plan?.lunch),
+    round: plan?.round ?? null,
+    imageUrl: pick(course, 'golfCourseImageUrl'),
+    ratingCount: Number(pick(course, 'ratingNum')) || null,
+    reserveUrl: pick(course, 'reserveCalUrlPC', 'reserveCalUrl') ?? null, // 어필리에이트 ID 포함 예약 캘린더 링크
     fetchedAt: new Date().toISOString(),
   };
 }
