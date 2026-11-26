@@ -1,0 +1,27 @@
+name: kakaogolf (수동 테스트)
+on:
+  workflow_dispatch:
+    inputs:
+      date: { description: '날짜 YYYY-MM-DD', required: true }
+      max: { description: '골프장 최대 수 (비우면 전체)', required: false }
+  push:
+    branches: [claude/kakaogolf]
+    paths: [collectors/kakaogolf/**, .github/workflows/kakaogolf.yml]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 수집
+        run: |
+          D="${{ inputs.date }}"; [ -z "$D" ] && D=$(TZ=Asia/Seoul date -d 'next saturday' +%F)
+          M="${{ inputs.max }}"; [ -z "$M" ] && [ "${{ github.event_name }}" = push ] && M=8; [ -z "$M" ] && M=9999
+          node collectors/kakaogolf/fetch.mjs --date "$D" --max-courses "$M"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kakaogolf
+          path: data/
