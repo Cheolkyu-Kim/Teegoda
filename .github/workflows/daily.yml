@@ -1,0 +1,102 @@
+name: 매일 자동 수집
+
+# 매일 오전 6시(한국 시간)에 다가오는 주말 2번(토·일 4일치)의 국내·일본 가격을 모아
+# data 브랜치에 real-<날짜>.json 과 prototype/real.html 을 올립니다.
+on:
+  schedule:
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
+        required: false
+
+permissions:
+  contents: write
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      dates: ${{ steps.d.outputs.dates }}
+    steps:
+      - id: d
+        run: |
+          if [ -n "${{ inputs.dates }}" ]; then
+            DATES="${{ inputs.dates }}"
+          else
+            DATES=$(TZ=Asia/Seoul python3 -c "
+          import datetime as dt
+          t=dt.date.today()
+          out=[t+dt.timedelta(days=i) for i in range(1,15) if (t+dt.timedelta(days=i)).weekday() in (5,6)]
+          print(' '.join(d.isoformat() for d in out[:4]))")
+          fi
+          echo "dates=$(python3 -c "import json,sys;print(json.dumps(sys.argv[1:]))" $DATES)" >> "$GITHUB_OUTPUT"
+          echo "수집 날짜: $DATES"
+
+  collect:
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        date: ${{ fromJson(needs.plan.outputs.dates) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 브라우저 준비
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: 티스캐너
+        continue-on-error: true
+        run: node collectors/teescanner/fetch.mjs --date ${{ matrix.date }}
+      - name: 공식 홈페이지
+        continue-on-error: true
+        run: node collectors/official/fetch.mjs --date ${{ matrix.date }}
+      - name: 라쿠텐 GORA
+        continue-on-error: true
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
+          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
+        run: node collectors/rakuten-gora/fetch.mjs --date ${{ matrix.date }} --area all --pages all
+      - name: 합치기
+        run: node scripts/build-prototype-data.mjs --date ${{ matrix.date }} --in data --out out
+      - uses: actions/upload-artifact@v4
+        with:
+          name: day-${{ matrix.date }}
+          path: out/
+
+  publish:
+    needs: collect
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: day-*
+          path: days
+          merge-multiple: true
+      - name: 화면 만들기
+        run: |
+          ls -la days
+          node scripts/embed-data.mjs --max-offers 10 days/real-*.json
+      - name: data 브랜치에 올리기
+        run: |
+          mkdir -p /tmp/pub && cp days/real-*.json prototype/real.html /tmp/pub/
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan data-tmp
+          git rm -rfq . || true
+          cp /tmp/pub/* .
+          git add -A
+          git commit -m "daily data $(TZ=Asia/Seoul date +%F)"
+          git push -f origin HEAD:data
