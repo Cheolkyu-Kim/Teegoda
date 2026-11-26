@@ -18,7 +18,9 @@ const fetchedAt = new Date().toISOString();
 
 const browser = await chromium.launch();
 const page = await browser.newPage({ locale: 'ko-KR' });
-await page.goto(LIST, { waitUntil: 'domcontentloaded', timeout: 60000 });
+const resp = await page.goto(LIST, { waitUntil: 'domcontentloaded', timeout: 60000 });
+console.log(`열린 페이지: HTTP ${resp?.status()} ${page.url()} / 제목: ${await page.title()}`);
+if (!(await page.locator('select[name=sClubCode]').count())) console.log('조인 화면이 아닙니다. 본문 앞부분:', (await page.locator('body').innerText()).slice(0, 500));
 
 // 조인 검색 폼의 골프장 선택 목록 = XGOLF가 다루는 국내 골프장 목록
 const courses = await page.$$eval('select[name=sClubCode] option', (os) =>
