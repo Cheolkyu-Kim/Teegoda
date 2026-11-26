@@ -13,18 +13,19 @@ const VERSION = '20170623';
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
 );
-const appId = process.env.RAKUTEN_APP_ID;
+const appId = process.env.RAKUTEN_APP_ID || process.env.RAKUTEN_APPLICATION_ID;
 const accessKey = process.env.RAKUTEN_ACCESS_KEY;
 const affiliateId = process.env.RAKUTEN_AFFILIATE_ID;
-if (!appId || !accessKey) {
-  console.error('RAKUTEN_APP_ID, RAKUTEN_ACCESS_KEY 환경변수가 필요합니다.');
+if (!appId) {
+  console.error('RAKUTEN_APP_ID(또는 RAKUTEN_APPLICATION_ID) 환경변수가 필요합니다.');
   process.exit(1);
 }
+if (!accessKey) console.warn('경고: RAKUTEN_ACCESS_KEY가 없습니다. 현재 라쿠텐 API는 액세스 키가 필수라 거절될 수 있습니다.');
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 async function call(api, params) {
-  const q = new URLSearchParams({ format: 'json', formatVersion: '2', applicationId: appId, accessKey, ...params });
+  const q = new URLSearchParams({ format: 'json', formatVersion: '2', applicationId: appId, ...(accessKey ? { accessKey } : {}), ...params });
   if (affiliateId) q.set('affiliateId', affiliateId);
   for (let attempt = 0; attempt < 3; attempt++) {
     const res = await fetch(`${BASE}/${api}/${VERSION}?${q}`);
