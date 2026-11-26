@@ -1,0 +1,73 @@
+# 티고다 인수인계 (2026-11-26 기준)
+
+다른 컴퓨터나 새 세션에서 이어서 작업할 때 이 문서부터 읽으세요.
+
+## 1. 지금 상태
+
+| 영역 | 상태 | 결과 |
+|---|---|---|
+| 일본 · 라쿠텐 GORA API | 완료 | 47개 현 전역, 2026-12-05 기준 골프장 1,190곳 · 플랜 5,468개, 예약 링크 포함 |
+| 국내 · 티스캐너 | 완료 | 전 지역 365곳 · 티타임 6,511건 (가격 공개 318곳) |
+| 국내 · 골프장 공식 홈페이지 | 시작 | 어댑터 1개(서원힐스 공개 JSON). 서원밸리는 회원제라 비회원 티타임 없음 |
+| 국내 · XGOLF 조인 | 보류 | GitHub 서버에서 접속하면 403. 공개 조인 글 1건뿐, 부킹은 로그인 필요 |
+| 카카오골프, 스마트스코어, 더블이글, 골팡, 골프몬, 골프락 | 불가 | 앱 전용이라 공개 웹 데이터 없음. 제휴 대상 |
+| 실제 데이터 프로토타입 | 완료 | `prototype/real.html` (한 파일, 데이터 포함) |
+| 목업 프로토타입 | 완료 | `prototype/index.html` |
+
+원칙: 로그인이 필요한 화면은 수집하지 않습니다. 차단을 우회하지 않습니다(헤더 위조, 우회 프록시 등). 공개 화면만 느린 속도로 읽습니다.
+
+## 2. 폴더 구조
+
+- `collectors/rakuten-gora/fetch.mjs`: 라쿠텐 GORA 플랜 검색 API. 현별(1~47)로 조회합니다(전국 한 번에 조회하면 504).
+- `collectors/teescanner/fetch.mjs`: 골프장 목록은 Playwright로 공개 목록 페이지를 열어 그 페이지의 응답을 읽고, 티타임은 공개 GET API로 받습니다.
+- `collectors/official/fetch.mjs`: 골프장 공식 홈페이지 어댑터 모음. 새 골프장은 어댑터 객체를 하나 추가하면 됩니다.
+- `collectors/xgolf/fetch.mjs`: XGOLF 조인 목록(현재 보류).
+- `scripts/build-prototype-data.mjs`: 수집 결과를 골프장 단위로 묶어 `real-<날짜>.json`을 만듭니다.
+- `scripts/embed-data.mjs`: 그 JSON을 `prototype/real-template.html`에 넣어 `prototype/real.html`을 만듭니다.
+- `docs/mvp-plan.md`: MVP 기획 요약.
+
+## 3. GitHub Secrets (값은 GitHub에만 있음)
+
+저장소 Settings → Secrets and variables → Actions:
+
+- `RAKUTEN_APP_ID`: 라쿠텐 애플리케이션 ID (`RAKUTEN_APPLICATION_ID` 이름도 인식)
+- `RAKUTEN_ACCESS_KEY`: 라쿠텐 액세스 키
+- `RAKUTEN_AFFILIATE_ID`: 라쿠텐 어필리에이트 ID (예약 링크 수익용)
+- `RAKUTEN_REFERER`: 라쿠텐 앱에 등록한 사이트 주소 (https:// 없어도 됨)
+
+키는 채팅이나 코드에 붙여 넣지 마세요. 로컬에서 돌릴 때는 `.env`(gitignore 됨)나 환경 변수로 넣습니다.
+
+## 4. 수집 실행 방법
+
+GitHub → Actions 탭에서 워크플로를 고르고 "Run workflow"를 누릅니다. 결과는 실행 화면 아래 Artifacts에서 내려받습니다.
+
+| 워크플로 | 입력 | 소요 |
+|---|---|---|
+| 라쿠텐 GORA 수집 (`rakuten-gora.yml`) | date, area=`all`, pages=`all` | 약 15분 |
+| 티스캐너 가격 수집 (`teescanner.yml`) | date, area(비우면 전체), max_courses | 전체 약 12분 |
+| 골프장 공식 홈페이지 수집 (`official.yml`) | date, only(비우면 전체) | 1분 |
+| XGOLF 조인 수집 (`xgolf.yml`) | max_pages | 보류 중 |
+| 프로토타입 데이터 만들기 (`prototype-data.yml`) | date, run_ids(위 수집 실행 번호들, 공백 구분) | 1분, 결과는 `data` 브랜치 |
+
+프로토타입 갱신 순서:
+1. 같은 날짜로 라쿠텐, 티스캐너, 공식 홈페이지 수집을 실행합니다.
+2. 각 실행 주소 끝의 번호를 모아 "프로토타입 데이터 만들기"를 실행합니다.
+3. `data` 브랜치의 `real-<날짜>.json`을 받아 `node scripts/embed-data.mjs real-<날짜>.json`을 실행하면 `prototype/real.html`이 갱신됩니다.
+
+로컬 실행: Node 22, `npm i playwright && npx playwright install chromium` 후 예) `node collectors/teescanner/fetch.mjs --date 2026-12-05`.
+한국 사이트 일부는 해외 서버에서 막히므로 GitHub Actions에서 실패하면 그 사실만 기록하고 우회하지 않습니다.
+
+## 5. 다음 할 일
+
+1. 공식 홈페이지 어댑터 늘리기: 티스캐너에 없는 골프장부터. 로그인 없이 가격이 보이는 곳만 대상.
+2. 수집을 매일 자동 실행(schedule)하고 날짜 여러 개(오늘~2주) 받기.
+3. 같은 골프장을 출처 간에 묶기(이름 정규화, 좌표 매칭). 지금은 출처별로 따로 나옵니다.
+4. 일본 데이터에 티타임 단위 가격 추가 검토, 그리고 동남아 → 중국 순으로 출처 조사.
+5. 앱 전용 업체(카카오골프, 스마트스코어, 더블이글, 골팡, 골프몬, 골프락)는 제휴 제안 준비.
+
+## 6. 알려진 문제
+
+- 라쿠텐 GORA는 아오모리현 결과가 0건(겨울 휴장 추정).
+- 티스캐너 일부 티타임은 가격이 0원(비공개)이라 화면에서 제외합니다.
+- 엔화 옆 원화는 1엔=9.3원 고정 참고 환율입니다.
+- 원격 브랜치 `claude/xgolf-debug`는 지워도 됩니다(진단용).

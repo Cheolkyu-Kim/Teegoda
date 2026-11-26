@@ -28,3 +28,7 @@ node collectors/rakuten-gora/fetch.mjs --date 2026-12-05 --pages 1
 ```
 
 Node.js 18 이상이 필요합니다. 결과는 `data/` 폴더에 저장되며 저장소에는 올라가지 않습니다.
+
+## 이어서 작업하기
+
+[docs/handoff.md](docs/handoff.md)에 현재 상태, Secrets 목록, 수집 실행 방법, 다음 할 일을 정리해 두었습니다.
