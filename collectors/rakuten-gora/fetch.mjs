@@ -16,6 +16,7 @@ const args = Object.fromEntries(
 const appId = process.env.RAKUTEN_APP_ID || process.env.RAKUTEN_APPLICATION_ID;
 const accessKey = process.env.RAKUTEN_ACCESS_KEY;
 const affiliateId = process.env.RAKUTEN_AFFILIATE_ID;
+const referer = process.env.RAKUTEN_REFERER; // 앱에 허용 웹사이트를 등록한 경우 그 주소를 Referer로 보냄
 if (!appId) {
   console.error('RAKUTEN_APP_ID(또는 RAKUTEN_APPLICATION_ID) 환경변수가 필요합니다.');
   process.exit(1);
@@ -28,7 +29,9 @@ async function call(api, params) {
   const q = new URLSearchParams({ format: 'json', formatVersion: '2', applicationId: appId, ...(accessKey ? { accessKey } : {}), ...params });
   if (affiliateId) q.set('affiliateId', affiliateId);
   for (let attempt = 0; attempt < 3; attempt++) {
-    const res = await fetch(`${BASE}/${api}/${VERSION}?${q}`);
+    const headers = {};
+    if (referer) { headers.Referer = referer; headers.Origin = new URL(referer).origin; }
+    const res = await fetch(`${BASE}/${api}/${VERSION}?${q}`, { headers });
     if (res.status === 429) { await sleep(2000 * (attempt + 1)); continue; }
     if (!res.ok) throw new Error(`${api} ${res.status}: ${await res.text()}`);
     return res.json();
