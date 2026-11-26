@@ -10,8 +10,26 @@ const inDir = args.in ?? 'data';
 const outDir = args.out ?? 'prototype/data';
 const date = args.date;
 
-const files = (await readdir(inDir, { recursive: true })).filter((f) => f.endsWith('.json') && !/raw-sample|courses/.test(f));
+const files = (await readdir(inDir, { recursive: true })).filter((f) => f.endsWith('.json') && !/raw-sample/.test(f));
 const courses = new Map();
+// 더블이글 지역명(예: "경기 파주시")을 티스캐너 지역 체계(예: "경기북부 > 파주")로 맞춥니다.
+const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포|철원/;
+function toTsArea(region = '') {
+  const [prov, city = ''] = region.split(/\s+/);
+  const c = city.replace(/[시군구]$/, '');
+  const top = /경기|서울|인천/.test(prov) ? (NORTH.test(city) ? '경기북부' : '경기남부')
+    : /강원/.test(prov) ? (/강릉|속초|양양|고성|동해|삼척|정선|평창|태백/.test(city) ? '강원동부' : '강원서부')
+    : /충북/.test(prov) ? '충청북부' : /충남|대전|세종/.test(prov) ? '충청남부'
+    : /전북/.test(prov) ? '전라북부' : /전남|광주/.test(prov) ? '전라남부'
+    : /경북|대구/.test(prov) ? '경상북부' : /경남|부산|울산/.test(prov) ? '경상남부'
+    : /제주/.test(prov) ? '제주' : prov;
+  return c ? `${top} > ${c}` : top;
+}
+// 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
+const dir = new Map();
+for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
+  for (const c of JSON.parse(await readFile(path.join(inDir, f), 'utf8'))) dir.set(c.courseId, c);
+}
 const add = (key, base, offer) => {
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   courses.get(key).offers.push(offer);
@@ -19,7 +37,7 @@ const add = (key, base, offer) => {
 
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
-  if (!Array.isArray(rows)) continue;
+  if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
   for (const r of rows) {
     if (date && r.playDate && r.playDate !== date) continue;
     if (!(Number(r.priceKrw ?? r.priceJpy) > 0)) continue;
@@ -30,6 +48,12 @@ for (const f of files) {
     } else if (r.source === 'official') {
       add(`kr-of-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area }, {
         site: '공식 홈페이지', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
+      });
+    } else if (r.source === 'doubleeagle' && r.startAt) {
+      // 더블이글 골프장 페이지의 최근 취소티 샘플 (대부분 공식 홈페이지 가격)
+      const t = new Date(r.startAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
+      add(`kr-de-${r.courseId}`, { country: 'KR', name: r.courseName, area: toTsArea(dir.get(r.courseId)?.region) }, {
+        site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
     } else if (r.source === 'rakuten-gora') {
       add(`jp-gora-${r.courseId}`, { country: 'JP', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
