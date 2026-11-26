@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>티고다 · 실제 데이터 프로토타입</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE  shipped consumer app, confident and quiet, like a travel metasearch
+   IDEA   a scorecard and tee sheet: every booking site lined up on one card, the lowest price circled like a birdie
+   PICTURE the live results list itself, each course with a drawn fairway and its site-by-site price rows
+   COLOUR fairway green ground band, white cards, flag yellow for the lowest price, deep ink
+   TYPE   Noto Sans KR 900 for the wordmark and prices, 400/500 for text
+   LAYOUT green search band across the top, filters left and results right on a laptop; chips over results on a phone */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f2,#0c1410);--card:light-dark(#ffffff,#15201a);--ink:light-dark(#0f1a14,#e8efe9);--sub:light-dark(#5a6b60,#9db0a3);--line:light-dark(#e1e7e2,#24342b);--green:#0f6b3e;--green2:light-dark(#0b5631,#0a3b23);--soft:light-dark(#e7f3ec,#173325);--best:#ffd23f;--bestink:#3a2d00;--red:#d6402b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
+header{background:var(--green2);color:#fff}
+header .wrap{display:flex;align-items:center;gap:16px;height:60px}
+.logo{font-weight:900;font-size:26px;letter-spacing:-.04em;display:flex;align-items:center;gap:8px}
+.logo svg{width:26px;height:26px}
+header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
+header nav a{color:#d7eadf;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:8px}
+header nav a:hover{background:#ffffff1a;color:#fff}
+.hero{background:var(--green);color:#fff;padding:26px 0 30px}
+.hero h1{font-size:clamp(26px,4vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0 0 6px;font-weight:900;text-wrap:balance}
+.hero p{margin:0 0 18px;color:#cfe8da;font-size:16px}
+form.search{display:grid;grid-template-columns:1.3fr 1.1fr 1fr .8fr auto;gap:8px;background:#fff;color:#0f1a14;border-radius:14px;padding:8px;box-shadow:0 8px 24px #0003}
+.f{display:flex;flex-direction:column;padding:6px 12px;border-radius:10px;border:1px solid transparent}
+.f:hover{background:#f1f5f2}
+.f label{font-size:13px;color:#5a6b60;font-weight:500}
+.f select,.f input{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;outline:none;color:#0f1a14;width:100%}
+.f:focus-within{border-color:var(--green);background:#f1f5f2}
+.go{background:var(--best);color:var(--bestink);border:0;border-radius:10px;font-weight:900;font-size:17px;padding:0 26px;min-height:52px;cursor:pointer}
+.go:hover{filter:brightness(.95)}.go:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
+.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:#cfe8da}
+.stats b{color:#fff;font-size:16px}
+main .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;padding-top:22px;padding-bottom:48px}
+aside{position:sticky;top:12px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px}
+aside h3{font-size:15px;margin:14px 0 8px}aside h3:first-child{margin-top:0}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+input[type=range]{width:100%;accent-color:var(--green)}
+.rv{font-weight:700;font-size:15px}
+.chk{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0;cursor:pointer}
+.chk input{width:18px;height:18px;accent-color:var(--green)}
+.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.bar h2{font-size:20px;margin:0;letter-spacing:-.02em}
+.bar .sub{color:var(--sub);font-size:14px}
+.bar select{margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:15px;min-height:40px}
+.mchips{display:none}
+.card{display:grid;grid-template-columns:200px minmax(0,1fr) 260px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px;cursor:pointer;transition:border-color .15s}
+.card:hover{border-color:var(--green)}
+.thumb{position:relative;min-height:170px}.thumb svg{position:absolute;inset:0;width:100%;height:100%}
+.tag{position:absolute;left:10px;top:10px;background:#000a;color:#fff;font-size:12px;padding:3px 8px;border-radius:6px}
+.info{padding:16px 18px}
+.info h4{margin:0;font-size:19px;letter-spacing:-.02em}
+.meta{color:var(--sub);font-size:14px;margin:2px 0 10px}
+.score{display:inline-flex;align-items:center;gap:6px;font-size:14px}
+.score b{background:var(--green);color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
+.feats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.feats span{background:var(--soft);color:var(--ink);font-size:13px;padding:2px 8px;border-radius:6px}
+.prices{border-left:1px solid var(--line);padding:12px 16px;display:flex;flex-direction:column;gap:4px}
+.pr{display:flex;justify-content:space-between;font-size:14px;padding:3px 6px;border-radius:6px}
+.pr span:last-child{font-variant-numeric:tabular-nums;white-space:nowrap}
+.pr.best{background:var(--best);color:var(--bestink);font-weight:700}
+.pr.na{color:var(--sub)}
+.low{margin-top:auto;padding-top:8px;border-top:1px dashed var(--line);display:flex;align-items:end;justify-content:space-between;gap:8px}
+.low small{color:var(--sub);font-size:13px;display:block}
+.big{font-weight:900;font-size:24px;letter-spacing:-.03em;white-space:nowrap}
+.save{color:var(--red);font-size:13px;font-weight:700;white-space:nowrap}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:40px;text-align:center;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin-top:6px}
+dialog{border:0;padding:0;border-radius:18px;width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
+dialog::backdrop{background:#0009}
+.dh{position:relative;height:200px}.dh svg{position:absolute;inset:0;width:100%;height:100%}
+.x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:22px;cursor:pointer}
+.db{padding:18px 22px 24px}
+.db h2{margin:0;font-size:clamp(24px,3vw,32px);letter-spacing:-.03em;line-height:1.1}
+.days{display:flex;gap:6px;overflow-x:auto;padding:4px 0 10px;scroll-snap-type:x mandatory}
+.day{flex:none;scroll-snap-align:start;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 12px;text-align:center;cursor:pointer;min-width:84px}
+.day b{display:block;font-size:14px}.day span{font-size:13px;color:var(--sub);white-space:nowrap}
+.day.on{border-color:var(--green);box-shadow:inset 0 0 0 2px var(--green)}
+.day.cheap span{color:var(--green);font-weight:700}
+.scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{font-weight:500;color:var(--sub);background:var(--bg)}
+th:first-child,td:first-child{text-align:left;font-weight:700;position:sticky;left:0;background:var(--card)}
+th:first-child{background:var(--bg)}
+td.b{background:var(--best);color:var(--bestink);font-weight:700}
+td.na{color:var(--sub)}
+td .bk{border:0;background:var(--green);color:#fff;border-radius:8px;padding:6px 12px;cursor:pointer;font-weight:700;min-height:34px}
+.sec{font-size:17px;margin:20px 0 8px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:9;max-width:calc(100% - 32px)}
+.toast.on{transform:translateX(-50%) translateY(0)}
+footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:22px 0}
+@media(max-width:900px){form.search{grid-template-columns:1fr 1fr}.go{grid-column:1/-1}main .wrap{grid-template-columns:minmax(0,1fr)}aside{display:none}.mchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.mchips .chip{flex:none}.card{grid-template-columns:150px minmax(0,1fr)}.prices{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:600px){header nav a:not(.keep){display:none}.card{grid-template-columns:minmax(0,1fr)}.thumb{min-height:120px}.stats{gap:12px}.bar select{margin-left:0}}
+@media(prefers-reduced-motion:reduce){.toast,.card{transition:none}}
+.bk{border:0;background:var(--green);color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px}
+.info .meta+.meta{margin-top:-6px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</div>
+  <nav><a href="#" data-country="KR" class="keep">국내</a><a href="#" data-country="JP" class="keep">일본</a></nav>
+</div></header>
+
+<section class="hero"><div class="wrap">
+  <h1>골프장 그린피, 한 번에 비교하고 최저가로</h1>
+  <p>항공권은 스카이스캐너, 호텔은 아고다, 아시아 골프장은 티고다.</p>
+  <form class="search" id="sf" onsubmit="return false">
+    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option></select></div>
+    <div class="f"><label for="q-region">지역</label><select id="q-region"></select></div>
+    <div class="f"><label for="q-name">골프장 이름</label><input id="q-name" placeholder="예: 비에이비스타" autocomplete="off"></div>
+    <div class="f"><label>라운드 날짜</label><input id="q-date" disabled></div>
+    <button class="go" type="submit" id="go">최저가 검색</button>
+  </form>
+  <div class="stats" id="stats"></div>
+</div></section>
+
+<main><div class="wrap">
+  <aside>
+    <h3>시간대</h3><div class="seg" id="slotChips"></div>
+    <h3>1인 최대 그린피</h3><input type="range" id="maxp" min="0" max="100" step="5" value="100"><div class="rv" id="maxpv"></div>
+    <h3>조건</h3>
+    <label class="chk"><input type="checkbox" id="c-nocaddy">노캐디·셀프 가능</label>
+    <label class="chk"><input type="checkbox" id="c-disc">할인 중인 티타임만</label>
+    <p class="note" id="srcnote"></p>
+  </aside>
+  <section>
+    <div class="bar"><h2 id="rh"></h2><span class="sub" id="rs"></span>
+      <select id="sort" aria-label="정렬"><option value="price">최저가 순</option><option value="save">할인폭 큰 순</option><option value="rate">평점 순</option><option value="count">티타임 많은 순</option></select></div>
+    <div class="mchips" id="mchips"></div>
+    <div id="list"></div>
+    <div style="text-align:center"><button class="chip" id="more" hidden>더 보기</button></div>
+  </section>
+</div></main>
+
+<footer><div class="wrap" id="foot"></div></footer>
+
+<dialog id="dlg"><div class="dh" id="dhero"><button class="x" id="dx" aria-label="닫기">×</button></div><div class="db" id="dbody"></div></dialog>
+
+<script>
+const DATA=/*DATA*/null;
+const JPY_KRW=9.3; // 참고 환율 (원/엔)
+const h=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}x^=x>>>13;x=Math.imul(x,1274126177);return((x^x>>>16)>>>0)/4294967296};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const won=v=>'₩'+Math.round(v).toLocaleString('ko-KR');
+const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):won(v);
+const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:v;
+const topArea=(c)=>c.country==='KR'?(c.area||'').split(' > ')[0]:c.area;
+const C=DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}));
+const DOW=['일','월','화','수','목','금','토'];
+const dd=new Date(DATA.date+'T12:00:00');
+const dateLabel=`${dd.getMonth()+1}월 ${dd.getDate()}일(${DOW[dd.getDay()]})`;
+const slotOf=t=>{if(!t)return null;const m=t.match(/^(\d\d):/)||t.match(/^(\d{1,2})時/);if(!m)return null;const H=+m[1];return H<10?'1':H<13?'2':'3'};
+const SLOTS=[['all','전체'],['1','1부 (~10시)'],['2','2부 (10~13시)'],['3','오후']];
+const st={country:'KR',region:'',slot:'all',maxp:100,nocaddy:false,disc:false,sort:'price',q:'',shown:30};
+
+function scene(c,tall){const g=c.hue,sky=g>.5?'#bfe3f2':'#cfe9f5',f1=`hsl(${105+g*30} 45% 42%)`,f2=`hsl(${110+g*25} 50% 33%)`,f3=`hsl(${100+g*30} 55% 52%)`,mt=/강원|제주|北海道|長野|山梨/.test(c.area||'');const x=30+g*40;const id='s'+c.id.replace(/\W/g,'');
+return `<svg viewBox="0 0 400 ${tall?200:240}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#f4fbff"/></linearGradient></defs><rect width="400" height="240" fill="url(#${id})"/>${mt?`<path d="M0 120 L80 60 L140 105 L210 45 L300 110 L360 75 L400 95 V240 H0Z" fill="#9fb8c4"/>`:''}<path d="M0 140 Q100 100 200 128 T400 118 V240 H0Z" fill="${f2}"/><path d="M0 170 Q120 135 230 160 T400 150 V240 H0Z" fill="${f1}"/><path d="M${x} 240 Q${x+80} 175 ${x+180} 168 T400 170 V240Z" fill="${f3}"/><ellipse cx="${x+190}" cy="172" rx="34" ry="7" fill="${f3}" stroke="#ffffff55"/><line x1="${x+192}" y1="172" x2="${x+192}" y2="128" stroke="#fff" stroke-width="2"/><path d="M${x+192} 128 l18 6 l-18 6Z" fill="#ffd23f"/><ellipse cx="${x+60}" cy="205" rx="22" ry="7" fill="#f1e2b4"/></svg>`}
+
+function offersOf(c){return c.offers.filter(o=>{
+  if(st.slot!=='all'){const s=slotOf(o.time);if(s!==st.slot)return false}
+  if(st.nocaddy&&!(o.caddie&&/no|self|セルフ|なし/i.test(o.caddie)||/セルフ/.test(o.plan||'')))return false;
+  if(st.disc&&!(o.list&&o.list>o.price))return false;
+  return o.price>0})}
+function maxCap(){const vals=C.filter(c=>c.country===st.country).map(c=>c.minPrice).filter(Boolean).sort((a,b)=>a-b);return vals.length?vals[Math.floor(vals.length*.98)]:0}
+function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:Math.round(cap*st.maxp/100/1000)*1000}
+
+function regions(){const m=new Map();C.filter(c=>c.country===st.country).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
+  const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()];
+  return [...new Set([...order.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)])}
+function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} (${n})</option>`).join('');$('q-region').value=st.region}
+
+function chips(){const html=SLOTS.map(([v,n])=>`<button class="chip" data-slot="${v}" aria-pressed="${st.slot===v}">${n}</button>`).join('');$('slotChips').innerHTML=html;$('mchips').innerHTML=html+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
+
+function render(){chips();const cap=capValue();const cur=st.country==='JP'?'JPY':'KRW';
+  $('maxpv').textContent=cap===Infinity?'제한 없음':money(cap,cur)+' 이하';
+  let res=C.filter(c=>c.country===st.country&&(!st.region||c.region===st.region)&&(!st.q||c.name.toLowerCase().includes(st.q.toLowerCase())))
+    .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>x.site))];return{c,o,min,best,disc,sites}}).filter(x=>x&&x.min<=cap);
+  const K={price:(a,b)=>a.min-b.min,save:(a,b)=>b.disc-a.disc,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0),count:(a,b)=>b.c.offerCount-a.c.offerCount};res.sort(K[st.sort]);
+  $('rh').textContent=`${st.region||(st.country==='KR'?'국내 전체':'일본 전체')} · ${dateLabel}`;
+  $('rs').textContent=`골프장 ${res.length.toLocaleString()}곳`;
+  const shown=res.slice(0,st.shown);
+  $('list').innerHTML=shown.length?shown.map(({c,o,min,best,disc,sites})=>{
+    const bySite=sites.map(s=>{const v=o.filter(x=>x.site===s).map(x=>x.price);return[s,Math.min(...v),v.length]});
+    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',best.layout?best.layout+' 코스':'',best.plan?'':'' ,o.some(x=>x.list>x.price)?'할인 티타임 있음':''].filter(Boolean);
+    return `<article class="card" data-id="${c.id}"><div class="thumb">${scene(c)}<span class="tag">${esc(c.region)}</span></div>
+    <div class="info"><h4>${esc(c.name)}</h4><div class="meta">${esc(c.area)}${c.rating?` · <span class="score"><b>${c.rating}</b></span>`:''}</div>
+    <div class="meta">${best.time&&/^\d\d:/.test(best.time)?`최저가 티타임 ${esc(best.time)}`:esc(best.plan||'')}</div>
+    <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}<span>${o.length}개 ${c.country==='JP'?'플랜':'티타임'}</span></div></div>
+    <div class="prices">${bySite.map(([s,v,n],i)=>`<div class="pr ${v===min?'best':''}"><span>${esc(s)} (${n})</span><span>${money(v,best.cur)}</span></div>`).join('')}
+    <div class="low"><div><small>1인 최저가</small><span class="big">${money(min,best.cur)}</span>${best.cur==='JPY'?`<small>약 ${won(krw(min,'JPY'))}</small>`:''}</div>${disc?`<span class="save">최대 ${money(disc,best.cur)} 할인</span>`:''}</div></div></article>`}).join(''):`<div class="empty">조건에 맞는 골프장이 없습니다. 필터를 줄여 보세요.</div>`;
+  $('more').hidden=res.length<=st.shown;
+  const all=C.filter(c=>c.country===st.country);
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span><span>수집 시각 <b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b></span>`;
+}
+
+function openC(id){const c=C.find(x=>x.id===id);const o=offersOf(c).sort((a,b)=>a.price-b.price);const min=o[0]?.price;
+  $('dhero').innerHTML=scene(c,true)+'<button class="x" id="dx" aria-label="닫기">×</button>';
+  const isJP=c.country==='JP';
+  $('dbody').innerHTML=`<h2>${esc(c.name)}</h2><div class="meta">${esc(c.area)}${c.rating?` · 평점 ${c.rating}`:''} · ${dateLabel} · 가격순 ${o.length}개${c.offerCount>c.offers.length?` (전체 ${c.offerCount}개 중 저렴한 ${c.offers.length}개 표시)`:''}</div>
+  <h3 class="sec">${isJP?'플랜':'티타임'}별 가격</h3><div class="scroll"><table><thead><tr><th>${isJP?'플랜':'티타임'}</th><th>예약처</th>${isJP?'<th>시간대</th>':'<th>코스</th>'}<th>정가</th><th>1인 가격</th><th></th></tr></thead><tbody>
+  ${o.map(x=>`<tr><td style="white-space:normal;min-width:${isJP?'220px':'0'}">${esc(isJP?x.plan:x.time)}</td><td>${esc(x.site)}</td><td>${esc(isJP?(x.time?x.time.split(',')[0]+(x.time.includes(',')?' 외':''):'-'):x.layout||'-')}</td><td class="${x.list&&x.list>x.price?'':'na'}">${x.list&&x.list>x.price?`<s>${money(x.list,x.cur)}</s>`:'-'}</td><td class="${x.price===min?'b':''}">${money(x.price,x.cur)}${x.cur==='JPY'?`<br><small>약 ${won(krw(x.price,'JPY'))}</small>`:''}</td><td>${x.url?`<a class="bk" style="display:inline-block;text-decoration:none" href="${esc(x.url)}" target="_blank" rel="noopener">예약하러 가기</a>`:'<span class="na">링크 준비 중</span>'}</td></tr>`).join('')}
+  </tbody></table></div><p class="note">가격은 ${new Date(DATA.builtAt).toLocaleString('ko-KR')} 기준으로 각 예약처 공개 화면에서 모은 값이라, 실제 예약 화면과 다를 수 있습니다.${isJP?` 원화는 1엔=${JPY_KRW}원 참고 환율입니다.`:''}</p>`;
+  $('dlg').showModal()}
+
+document.addEventListener('click',e=>{const b=e.target.closest('[data-slot]');if(b){st.slot=b.dataset.slot;st.shown=30;render();return}
+  const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];$({nocaddy:'c-nocaddy',disc:'c-disc'}[g.dataset.tg]).checked=st[g.dataset.tg];render();return}
+  const ct=e.target.closest('[data-country]');if(ct){e.preventDefault();setCountry(ct.dataset.country);return}
+  if(e.target.closest('#dx')){$('dlg').close();return}
+  if(e.target.closest('#more')){st.shown+=30;render();return}
+  if(e.target.closest('a'))return;
+  const cd=e.target.closest('.card');if(cd)openC(cd.dataset.id)});
+$('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
+function setCountry(k){st.country=k;st.region='';st.shown=30;$('q-country').value=k;fillRegions();render()}
+$('q-country').onchange=e=>setCountry(e.target.value);
+$('q-region').onchange=e=>{st.region=e.target.value;st.shown=30;render()};
+$('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render()};
+$('go').onclick=()=>{st.shown=30;render();$('list').scrollIntoView({behavior:'smooth'})};
+$('maxp').oninput=e=>{st.maxp=+e.target.value;render()};
+$('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
+$('c-disc').onchange=e=>{st.disc=e.target.checked;render()};
+$('sort').onchange=e=>{st.sort=e.target.value;render()};
+$('q-date').value=dateLabel;
+const srcs=[...new Set(DATA.courses.flatMap(c=>c.offers.map(o=>o.site)))];
+$('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
+$('foot').textContent=`티고다 MVP 프로토타입 · ${dateLabel} 라운드 기준 실제 공개 가격 · 출처: ${srcs.join(', ')}`;
+fillRegions();render();
+</script>
+</body>
+</html>
