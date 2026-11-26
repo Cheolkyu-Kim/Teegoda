@@ -26,6 +26,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: 브라우저 준비
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: 티스캐너 수집
         run: |
           ARGS="--date ${{ inputs.date }} --max-courses ${{ inputs.max_courses }}"

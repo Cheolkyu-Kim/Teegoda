@@ -1,6 +1,7 @@
 // 티스캐너 공개 페이지가 쓰는 JSON API에서 골프장·티타임 가격을 수집합니다.
 // 주의: 티스캐너 이용약관은 무단 복제와 자동화 도구 사용을 금지합니다. 리스크를 감수하기로 한 결정(2026-11-26)에 따라 작성했으며,
 //       로그인·차단 우회 없이 공개 데이터만, 느린 속도(기본 1.5초 간격)로 요청합니다.
+// 준비: npm i playwright && npx playwright install chromium
 // 사용법: node collectors/teescanner/fetch.mjs --date 2026-12-05 [--area 3] [--max-courses 30] [--delay 1500]
 //   --area: 상위 지역 번호 (3 경기남부, 4 경기북부, 5 충청북부 ...). 생략하면 전체 지역.
 
@@ -38,15 +39,37 @@ async function areaGroups() {
     .filter((g) => g.children.length);
 }
 
+// 지역별 골프장 목록: 실제 브라우저(Playwright)로 공개 목록 페이지를 열고,
+// 그 페이지가 화면을 그리려고 받아온 목록 데이터를 그대로 읽음 (요청 위조 없음)
+let browser;
 async function coursesIn(group) {
-  const list = [];
-  for (let page = 1; page < 50; page++) {
-    const q = { page, page_size: 20, orderType: 'recommend', roundDay: date, tab: 'golfcourse', areaList: group.children.join(','), b2b_seq: 0 };
-    const data = await req(`booking/getGolfclubListByGolfclub?${new URLSearchParams(q)}`, { method: 'POST', form: q });
-    list.push(...(data.golfclubList ?? []));
-    if (!data.golfclubList?.length || list.length >= (data.totalCnt ?? 0)) break;
+  if (!browser) {
+    const { chromium } = await import('playwright');
+    browser = await chromium.launch();
   }
-  return list;
+  const page = await browser.newPage({ locale: 'ko-KR' });
+  const seen = new Map();
+  let total = Infinity;
+  page.on('response', async (res) => {
+    if (!res.url().includes('booking/getGolfclubListByGolfclub')) return;
+    try {
+      const j = await res.json();
+      if (j.result !== 0) return;
+      total = j.data?.totalCnt ?? total;
+      for (const c of j.data?.golfclubList ?? []) seen.set(c.golfclub_seq, c);
+    } catch { /* 무시 */ }
+  });
+  const url = `https://www.teescanner.com/booking/list?${new URLSearchParams({ tab: 'golfcourse', roundDay: date, areaList: group.children.join(','), orderType: 'recommend' })}`;
+  await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
+  // 목록이 스크롤할 때마다 20곳씩 더 불러오므로 끝까지 천천히 스크롤
+  for (let i = 0; i < 40 && seen.size < total; i++) {
+    const before = seen.size;
+    await page.mouse.wheel(0, 4000);
+    await page.waitForTimeout(delay);
+    if (seen.size === before) { await page.waitForTimeout(delay); if (seen.size === before) break; }
+  }
+  await page.close();
+  return [...seen.values()];
 }
 
 async function main() {
@@ -87,6 +110,7 @@ async function main() {
     }
     if (courseCount >= maxCourses) break;
   }
+  if (browser) await browser.close();
   await mkdir('data', { recursive: true });
   const out = `data/teescanner-${date}${args.area ? `-area${args.area}` : ''}.json`;
   await writeFile(out, JSON.stringify(rows, null, 2));
