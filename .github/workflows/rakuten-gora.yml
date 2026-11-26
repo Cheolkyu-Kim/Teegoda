@@ -7,12 +7,13 @@ on:
         description: '라운드 날짜 (YYYY-MM-DD)'
         required: true
       area:
-        description: '지역 코드 (비우면 전체)'
+        description: '도도부현 번호 1~47, 또는 all (일본 전역)'
         required: false
+        default: 'all'
       pages:
-        description: '가져올 페이지 수'
+        description: '지역별 최대 페이지 수 (all = 전부)'
         required: false
-        default: '1'
+        default: 'all'
 
 permissions:
   contents: read
@@ -20,6 +21,7 @@ permissions:
 jobs:
   fetch:
     runs-on: ubuntu-latest
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -39,7 +41,7 @@ jobs:
           if [ -n "${{ inputs.area }}" ]; then ARGS="$ARGS --area ${{ inputs.area }}"; fi
           node collectors/rakuten-gora/fetch.mjs $ARGS
       - name: 결과 미리보기
-        run: head -c 3000 data/*.json || true
+        run: cat data/raw-sample.json 2>/dev/null | head -c 4000 || true
       - uses: actions/upload-artifact@v4
         with:
           name: rakuten-gora-${{ inputs.date }}
