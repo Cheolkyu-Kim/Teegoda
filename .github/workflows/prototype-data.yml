@@ -1,0 +1,46 @@
+name: 프로토타입 데이터 만들기
+
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '라운드 날짜 (YYYY-MM-DD)'
+        required: true
+      run_ids:
+        description: '결과를 합칠 수집 실행 번호들 (공백으로 구분)'
+        required: true
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 수집 결과 내려받기
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p data
+          for id in ${{ inputs.run_ids }}; do
+            gh run download "$id" -R "${{ github.repository }}" -D "data/run-$id"
+          done
+          find data -name '*.json' | head -50
+      - name: 합치기
+        run: node scripts/build-prototype-data.mjs --date ${{ inputs.date }} --in data --out out
+      - name: data 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch origin data || true
+          git switch --orphan data-tmp
+          git rm -rfq . || true
+          cp out/*.json .
+          git add *.json
+          git commit -m "prototype data ${{ inputs.date }}"
+          git push -f origin HEAD:data
