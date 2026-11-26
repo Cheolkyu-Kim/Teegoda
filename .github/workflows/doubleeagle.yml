@@ -1,0 +1,32 @@
+name: 더블이글 골프장 정보 수집
+
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '최대 골프장 수 (테스트용, 비우면 전체)'
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 더블이글 골프장 페이지 수집
+        run: |
+          ARGS=""
+          if [ -n "${{ inputs.max }}" ]; then ARGS="--max ${{ inputs.max }}"; fi
+          node collectors/doubleeagle/fetch.mjs $ARGS
+      - name: 결과 미리보기
+        run: head -c 1500 data/doubleeagle-courses-*.json || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: doubleeagle
+          path: data/
