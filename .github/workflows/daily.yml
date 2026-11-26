@@ -105,7 +105,7 @@ jobs:
           for d in $(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))"); do
             node scripts/build-prototype-data.mjs --date $d --in data --out days
           done
-          node scripts/embed-data.mjs --max-offers 10 days/real-*.json
+          node scripts/embed-data.mjs --max-offers 30 days/real-*.json
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp days/real-*.json prototype/real.html /tmp/pub/
