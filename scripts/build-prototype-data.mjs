@@ -52,6 +52,7 @@ for (const f of files) {
     } else if (r.source === 'kakaogolf') {
       add(`kr-kk-${r.courseId}`, { country: 'KR', name: r.courseName, area: toTsArea(r.region), rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '카카오골프예약', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
+        ...(r.condition && !/^그린피$/.test(r.condition.trim()) ? { note: r.condition.trim().slice(0, 40) } : {}),
       });
     } else if (r.source === 'doubleeagle' && r.startAt) {
       // 더블이글 골프장 페이지의 최근 취소티 샘플 (대부분 공식 홈페이지 가격)
