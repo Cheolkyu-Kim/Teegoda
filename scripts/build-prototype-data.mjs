@@ -14,8 +14,10 @@ const files = (await readdir(inDir, { recursive: true })).filter((f) => f.endsWi
 const courses = new Map();
 // 더블이글 지역명(예: "경기 파주시")을 티스캐너 지역 체계(예: "경기북부 > 파주")로 맞춥니다.
 const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포|철원/;
+const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '전남', 전라북도: '전북', 전북특별자치도: '전북', 충청남도: '충남', 충청북도: '충북', 강원도: '강원', 강원특별자치도: '강원', 경기도: '경기', 제주특별자치도: '제주', 제주도: '제주' };
 function toTsArea(region = '') {
-  const [prov, city = ''] = region.split(/\s+/);
+  let [prov = '', city = ''] = region.split(/\s+/);
+  prov = PROV[prov] ?? prov;
   const c = city.replace(/[시군구]$/, '');
   const top = /경기|서울|인천/.test(prov) ? (NORTH.test(city) ? '경기북부' : '경기남부')
     : /강원/.test(prov) ? (/강릉|속초|양양|고성|동해|삼척|정선|평창|태백/.test(city) ? '강원동부' : '강원서부')
