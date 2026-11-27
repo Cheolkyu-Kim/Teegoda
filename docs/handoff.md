@@ -12,6 +12,7 @@
 | 국내 · XGOLF 조인 | 보류 | GitHub 서버에서 접속하면 403. 공개 조인 글 1건뿐, 부킹은 로그인 필요 |
 | 국내 · 카카오골프예약 웹(www.kakao.golf) | 완료 | 로그인 없이 공개된 티타임·그린피. robots.txt 허용 경로만, 4초 간격(약 5분에 100회를 넘기면 403이 나서 그 아래로 유지). GitHub 서버에서 접속 확인(2026-11-28 기준 예약 가능 116곳). 매일 수집에 포함 |
 | 국내 · 더블이글 | 일부 | 골프장 정보·공식 홈페이지 주소·최근 취소티 샘플만. 날짜별 캘린더는 robots 금지라 제휴 대상 |
+| 국내 · 골팡 부킹(www.golfpang.com) | 완료 | 로그인 없이 공개된 부킹(양도 포함) 목록. 날짜당 약 9,500건, 100건씩 페이지, 3초 간격 |
 | 국내 · 골팡 조인(www.golfpang.com) | 완료 | 로그인 없이 공개된 조인 목록(날짜당 약 4,000건, 100건씩 페이지). 3초 간격. 개인 닉네임은 저장 안 함 |
 | 국내 · 골프몬 조인(www.golfmon.net) | 보류 | 웹에서는 공개(날짜당 약 9,000건)지만 GitHub 서버에서 첫 요청부터 403. 우회하지 않음. 수집기는 준비돼 있고 매일 시도만 함 |
 | 스마트스코어, 골프락 | 불가 | 앱 전용이라 공개 웹 데이터 없음. 제휴 대상 |
@@ -27,7 +28,7 @@
 - `collectors/official/fetch.mjs`: 골프장 공식 홈페이지 어댑터 모음. 새 골프장은 어댑터 객체를 하나 추가하면 됩니다.
 - `collectors/xgolf/fetch.mjs`: XGOLF 조인 목록(현재 보류).
 - `collectors/kakaogolf/fetch.mjs`: 카카오골프예약 웹 공개 API(`/api/golf/info/list`, `/api/tee-time/search`, `/api/tee-time/detail`). 지역 1~6별로 예약 가능 골프장을 찾고 골프장별 티타임을 읽습니다. 403/429면 멈춥니다.
-- `collectors/golfpang/fetch.mjs`: 골팡 조인 목록(`/web/round/join_tblList.do`, 날짜별 페이지).
+- `collectors/golfpang/fetch.mjs`: 골팡 부킹(`--kind booking`, `/web/round/booking_tblList.do`)과 조인(`--kind join`) 목록, 날짜별 페이지. 조인을 화면에 어떻게 보여줄지는 사용자와 추후 논의 예정.
 - `collectors/golfmon/fetch.mjs`: 골프몬 조인 목록(`/api/booking/transfer_join_location`). 응답의 담당자 이름·전화번호는 버림.
 - 조인은 지역 체계가 달라 `embed-data.mjs`에서 골프장 이름만으로 묶습니다(후보가 하나일 때만).
 - `collectors/doubleeagle/fetch.mjs`: 더블이글 골프장 페이지(사이트맵 기준, 3초 간격).

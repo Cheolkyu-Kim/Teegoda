@@ -1,7 +1,8 @@
-// 골팡(www.golfpang.com) 조인 목록에서 날짜별 조인 티타임과 1인 그린피를 모읍니다.
+// 골팡(www.golfpang.com) 부킹(양도 포함) 목록과 조인 목록에서 날짜별 티타임과 1인 그린피를 모읍니다.
 // 로그인 없이 공개된 목록만 읽습니다. robots.txt에 금지 경로 없음. 요청 사이 3초, 403/429면 우회하지 않고 멈춥니다.
 // 등록자 닉네임 등 개인 정보는 저장하지 않습니다.
-// 사용법: node collectors/golfpang/fetch.mjs --date 2026-12-05 [--max-pages 80] [--delay 3000]
+// 사용법: node collectors/golfpang/fetch.mjs --date 2026-12-05 [--kind booking|join] [--max-pages 150] [--delay 3000]
+//   --kind: booking(기본, 부킹 목록) 또는 join(조인 목록)
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const args = Object.fromEntries(
@@ -11,17 +12,20 @@ const date = args.date;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error('--date YYYY-MM-DD 가 필요합니다');
 const BASE = 'https://www.golfpang.com';
 const delay = Math.max(2000, Number(args.delay ?? 3000));
-const maxPages = Number(args['max-pages'] ?? 80);
+const kind = args.kind === 'join' ? 'join' : 'booking';
+const maxPages = Number(args['max-pages'] ?? (kind === 'join' ? 80 : 150));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fetchedAt = new Date().toISOString();
 const strip = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 async function page(n) {
   await sleep(delay);
-  const body = new URLSearchParams({ pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', notima: '', jitype1: '', cust_nick: '', clubname: '', sector2: '', cdOrder: '' });
-  const res = await fetch(`${BASE}/web/round/join_tblList.do`, {
+  const body = new URLSearchParams(kind === 'join'
+    ? { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', notima: '', jitype1: '', cust_nick: '', clubname: '', sector2: '', cdOrder: '' }
+    : { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', cust_nick: '', clubname: '', sector2: '', sector3: '', cdOrder: '' });
+  const res = await fetch(`${BASE}/web/round/${kind}_tblList.do`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${BASE}/web/round/join_list.do`, 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf green-fee comparison)' },
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${BASE}/web/round/${kind}_list.do`, 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf green-fee comparison)' },
     body,
   });
   if (res.status === 403 || res.status === 429) { const e = new Error(`HTTP ${res.status}`); e.blocked = true; throw e; }
@@ -41,15 +45,15 @@ try {
     for (const m of html.matchAll(/<tr id="tr_(\d+)"[^>]*>([\s\S]*?)<\/tr>/g)) {
       const tds = [...m[2].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((t) => strip(t[1]));
       // [지역, 날짜, 시간, 아이콘, 골프장, 홀, -, 그린피, 등록자, 캐디, 구분+인원, 조회]
-      const [area, , time, , club, holes, , fee, , caddie, kind] = tds;
+      const [area, , time, , club, holes, , fee, , caddie, kindText] = tds;
       const price = Number((fee ?? '').replace(/[^\d]/g, ''));
       if (!club || !/^\d{1,2}:\d{2}$/.test(time ?? '') || !(price > 0)) continue;
-      const people = (kind ?? '').match(/(\d+)명/)?.[1];
+      const people = (kindText ?? '').match(/(\d+)명/)?.[1];
       rows.push({
-        source: 'golfpang', kind: 'join', joinId: m[1], courseName: club, region: area, playDate: date, teeTime: time.padStart(5, '0'),
+        source: 'golfpang', kind, joinId: m[1], courseName: club, region: area, playDate: date, teeTime: time.padStart(5, '0'),
         holes: Number((holes ?? '').replace(/\D/g, '')) || null, priceKrw: price, caddie: caddie || null,
-        joinType: (kind ?? '').replace(/\d+명/, '').trim() || null, seats: people ? Number(people) : null,
-        reserveUrl: `${BASE}/web/round/join_list.do`, fetchedAt,
+        joinType: (kindText ?? '').replace(/\d+명/, '').trim() || null, seats: people ? Number(people) : null,
+        reserveUrl: `${BASE}/web/round/${kind}_list.do`, fetchedAt,
       });
       got++;
     }
@@ -62,6 +66,6 @@ try {
   console.log(`차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${stopped}`);
 }
 await mkdir('data', { recursive: true });
-const out = `data/golfpang-${date}.json`;
+const out = `data/golfpang-${kind}-${date}.json`;
 await writeFile(out, JSON.stringify(rows, null, 1));
-console.log(`골팡 조인 ${rows.length}건 → ${out}${stopped ? ' (중간 차단)' : ''}`);
+console.log(`골팡 ${kind === 'join' ? '조인' : '부킹'} ${rows.length}건 → ${out}${stopped ? ' (중간 차단)' : ''}`);

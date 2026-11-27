@@ -56,9 +56,12 @@ jobs:
       - name: 카카오골프예약
         continue-on-error: true
         run: node collectors/kakaogolf/fetch.mjs --date ${{ matrix.date }}
+      - name: 골팡 부킹
+        continue-on-error: true
+        run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }} --kind booking
       - name: 골팡 조인
         continue-on-error: true
-        run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }}
+        run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }} --kind join
       - name: 골프몬 조인
         continue-on-error: true
         run: node collectors/golfmon/fetch.mjs --date ${{ matrix.date }}
