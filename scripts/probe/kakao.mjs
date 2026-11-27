@@ -1,6 +1,6 @@
 const BASE='https://www.kakao.golf';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1)'},body:JSON.stringify(b)});const t=await r.text();try{return JSON.parse(t)}catch{return {status:r.status,html:t.slice(0,200)}}}
-const strip=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&/http/.test(v)?'[u]':v);
+async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1)'},body:JSON.stringify(b)});const t=await r.text();try{return JSON.parse(t)}catch{return {status:r.status,html:t.replace(/https?:[^"' ]*/g,'U').slice(0,600)}}}
+const strip=o=>JSON.stringify(o);
 const area=await post('/api/location/area',{});console.log('AREA',strip(area).slice(0,3000));
 const info=await post('/api/golf/info/list',{appVersion:'1'});console.log('INFOSTATUS',strip(info).slice(0,300));if(!info.list)process.exit(0);const g=new Map(info.list.map(x=>[x.golfInfoSeq,x]));
 const F={greenFee:0,greenFeeList:[],timeZone:0,timeZoneList:[0],orderForGolfClubListMode:0,orderForTeeTimeListMode:0,timeZoneDisable:0,greenFeeDisable:0,paymentMethodDisable:0,visitorCntDisable:0,eventEnable:false,paymentMethodFlag:0,paymentMethodList:[],visitorCntFlag:0,visitorCnts:[],holeCnt:0,holeCntFlag:0,holeCntList:[],event:0,events:[],isOnlyAvailableTeeTime:false,isOnlyCashBackTeeTime:false,isOnlyLowGuarantee:false,paymentMethod:'',visitorCnt:0};
