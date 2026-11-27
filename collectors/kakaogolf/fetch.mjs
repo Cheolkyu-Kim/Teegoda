@@ -2,7 +2,7 @@
 // 로그인 없이 웹에 공개된 정보만 읽습니다. robots.txt(Crawl-delay 1초, /my /payment /reservation /join/ /cc/ 금지)를
 // 지키며, 금지 경로는 호출하지 않고 요청 사이에 1.5초 이상 쉽니다. 차단(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/kakaogolf/fetch.mjs --date 2026-12-05 [--areas 1,2] [--max-courses 50] [--delay 1500]
-//   --areas: 1 서울/경기, 2 강원, 3 충청, 4 경상, 5 전라, 6 제주 (생략하면 전체)
+//   --areas: 지역 코드 1 서울/경기, 12 강원, 22 충청, 31 경상, 41 전라, 46 제주 (생략하면 /api/location/area 에서 받아 전체)
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const args = Object.fromEntries(
@@ -14,7 +14,7 @@ const ymd = date.replaceAll('-', '');
 const BASE = 'https://www.kakao.golf';
 const delay = Math.max(1000, Number(args.delay ?? 1500));
 const maxCourses = Number(args['max-courses'] ?? Infinity);
-const areas = (args.areas ?? '1,2,3,4,5,6').split(',').map(Number);
+const AREA_FALLBACK = [1, 12, 22, 31, 41, 46];
 const SIGUNGU = '459'; // 거리 계산 기준(서울). 가격에는 영향 없음
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fetchedAt = new Date().toISOString();
@@ -58,6 +58,16 @@ try {
   const golf = new Map((info.list ?? []).map((g) => [g.golfInfoSeq, g]));
   console.log(`골프장 정보 ${golf.size}곳`);
 
+  let areas = args.areas ? args.areas.split(',').map(Number) : null;
+  if (!areas) {
+    try {
+      const loc = await post('/api/location/area', {});
+      areas = (loc.list ?? []).filter((x) => x.code === 1).map((x) => x.seq);
+    } catch (e) {
+      if (e instanceof Blocked) throw e;
+    }
+    if (!areas?.length) areas = AREA_FALLBACK;
+  }
   const targets = new Map();
   for (const a of areas) {
     const s = await post('/api/tee-time/search', searchBody(a));
