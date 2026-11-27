@@ -1,6 +1,6 @@
 // 카카오골프예약(www.kakao.golf) 웹에서 날짜별 티타임과 그린피를 모읍니다.
 // 로그인 없이 웹에 공개된 정보만 읽습니다. robots.txt(Crawl-delay 1초, /my /payment /reservation /join/ /cc/ 금지)를
-// 지키며, 금지 경로는 호출하지 않고 요청 사이에 1.5초 이상 쉽니다. 차단(403/429)을 받으면 우회하지 않고 멈춥니다.
+// 지키며, 금지 경로는 호출하지 않고 요청 사이에 4초 쉽니다. 차단(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/kakaogolf/fetch.mjs --date 2026-12-05 [--areas 1,2] [--max-courses 50] [--delay 1500]
 //   --areas: 지역 코드 1 서울/경기, 12 강원, 22 충청, 31 경상, 41 전라, 46 제주 (생략하면 /api/location/area 에서 받아 전체)
 import { writeFile, mkdir } from 'node:fs/promises';
@@ -12,7 +12,8 @@ const date = args.date;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error('--date YYYY-MM-DD 가 필요합니다');
 const ymd = date.replaceAll('-', '');
 const BASE = 'https://www.kakao.golf';
-const delay = Math.max(1000, Number(args.delay ?? 1500));
+// 카카오 쪽 보안이 약 5분에 100회 정도에서 403을 주므로, 그 아래(5분에 약 75회)로 천천히 읽습니다.
+const delay = Math.max(1000, Number(args.delay ?? 4000));
 const maxCourses = Number(args['max-courses'] ?? Infinity);
 const AREA_FALLBACK = [1, 12, 22, 31, 41, 46];
 const SIGUNGU = '459'; // 거리 계산 기준(서울). 가격에는 영향 없음
