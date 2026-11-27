@@ -1,7 +1,7 @@
 name: kakao probe
 on:
   push:
-    branches: [claude/kakao-probe]
+    branches: [claude/kakao-probe2]
 jobs:
   run:
     runs-on: ubuntu-latest
@@ -9,4 +9,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: '22' }
-      - run: node scripts/probe/kakao.mjs 20261128
+      - run: node scripts/probe/kakao.mjs

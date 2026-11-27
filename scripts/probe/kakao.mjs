@@ -1,9 +1,9 @@
-const BASE='https://www.kakao.golf';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1)'},body:JSON.stringify(b)});const t=await r.text();try{return JSON.parse(t)}catch{return {status:r.status,html:t.replace(/https?:[^"' ]*/g,'U').slice(0,600)}}}
-const strip=o=>JSON.stringify(o);
-const area=await post('/api/location/area',{});console.log('AREA',strip(area).slice(0,3000));
-const info=await post('/api/golf/info/list',{appVersion:'1'});console.log('INFOSTATUS',strip(info).slice(0,300));if(!info.list)process.exit(0);const g=new Map(info.list.map(x=>[x.golfInfoSeq,x]));
-const F={greenFee:0,greenFeeList:[],timeZone:0,timeZoneList:[0],orderForGolfClubListMode:0,orderForTeeTimeListMode:0,timeZoneDisable:0,greenFeeDisable:0,paymentMethodDisable:0,visitorCntDisable:0,eventEnable:false,paymentMethodFlag:0,paymentMethodList:[],visitorCntFlag:0,visitorCnts:[],holeCnt:0,holeCntFlag:0,holeCntList:[],event:0,events:[],isOnlyAvailableTeeTime:false,isOnlyCashBackTeeTime:false,isOnlyLowGuarantee:false,paymentMethod:'',visitorCnt:0};
-const body=(a,extra={})=>({date:process.argv[2],qfSeq:'0',searchType:2,lowGuarantee:'N',selectedDates:null,flagCashBack:'N',quickFilterTypeHistory:null,weekType:'1',areas1s:[a],enterType:'MAIN_AREA',searchSeq:String(a),reservFlag:'N',title:'',listType:'0',detailAreaText:'',filter:F,isOnlyCashBackCondition:'false',golfinfos:[],searchName:'',areas2:[0],sigunguSeq:'459',...extra});
-for(const a of [1,2,3,4,5,6]){const s=await post('/api/tee-time/search',body(a));const l=s.list||[];const byArea={};l.forEach(c=>{const k=(g.get(c.golfInfoSeq)||{}).area1+(c.timeCnt>0?'+':'0');byArea[k]=(byArea[k]||0)+1});console.log('SEARCH',a,l.length,JSON.stringify(byArea),'keys',Object.keys(s).join(','),'sample',strip(l.find(c=>c.timeCnt>0)||{}).slice(0,300))}
-const byA={};info.list.forEach(x=>{byA[x.area1]=(byA[x.area1]||0)+1});console.log('INFO areas',JSON.stringify(byA));
+const BASE='https://www.kakao.golf';const sleep=ms=>new Promise(r=>setTimeout(r,ms));const UA='Mozilla/5.0 (compatible; TigodaBot/0.1)';
+async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':UA},body:JSON.stringify(b)});const t=await r.text();try{return JSON.parse(t)}catch{return {status:r.status}}}
+async function get(p){await sleep(1500);const r=await fetch(p.startsWith('http')?p:BASE+p,{headers:{'User-Agent':UA}});return r.text()}
+const html=await get('/tee-time?area=2');
+const nuxt=html.match(/__NUXT_DATA__[^>]*>([\s\S]*?)<\/script>/);console.log('NUXTDATA',nuxt?nuxt[1].slice(0,1500):'none');
+const scripts=[...new Set([...html.matchAll(/\/_nuxt\/[A-Za-z0-9_.-]+\.js/g)].map(m=>m[0]))];console.log('SCRIPTS',scripts.length);
+for(const s of scripts){const t=await get(s);for(const k of ['isOnlyRegion','query.area','areas1s:[']){let i=t.indexOf(k),n=0;while(i>=0&&n<2){console.log('JS',s,k,'::',t.slice(Math.max(0,i-300),i+300).replace(/\s+/g,' '));i=t.indexOf(k,i+1);n++}}}
+const info=await post('/api/golf/info/list',{appVersion:'1'});
+const ar={};(info.list||[]).forEach(x=>{const k=x.area1+'|'+x.area2;ar[k]=(ar[k]||0)+1});console.log('AREAS',JSON.stringify(ar));
