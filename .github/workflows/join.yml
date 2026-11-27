@@ -1,0 +1,28 @@
+name: 조인 수집 (골팡·골프몬, 수동 테스트)
+on:
+  workflow_dispatch:
+    inputs:
+      date: { description: '날짜 YYYY-MM-DD', required: true }
+      max_pages: { description: '최대 페이지 (비우면 기본값)', required: false }
+  push:
+    branches: [claude/join-sources]
+    paths: [collectors/golfpang/**, collectors/golfmon/**, .github/workflows/join.yml]
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 수집
+        run: |
+          D="${{ inputs.date }}"; [ -z "$D" ] && D=$(TZ=Asia/Seoul date -d 'next saturday' +%F)
+          M="${{ inputs.max_pages }}"; [ -z "$M" ] && [ "${{ github.event_name }}" = push ] && M=2
+          node collectors/golfpang/fetch.mjs --date "$D" ${M:+--max-pages $M} || true
+          node collectors/golfmon/fetch.mjs --date "$D" ${M:+--max-pages $M} || true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: join
+          path: data/
