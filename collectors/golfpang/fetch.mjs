@@ -23,11 +23,19 @@ async function page(n) {
   const body = new URLSearchParams(kind === 'join'
     ? { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', notima: '', jitype1: '', cust_nick: '', clubname: '', sector2: '', cdOrder: '' }
     : { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', cust_nick: '', clubname: '', sector2: '', sector3: '', cdOrder: '' });
-  const res = await fetch(`${BASE}/web/round/${kind}_tblList.do`, {
+  const opts = {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${BASE}/web/round/${kind}_list.do`, 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf green-fee comparison)' },
     body,
-  });
+  };
+  let res;
+  try {
+    res = await fetch(`${BASE}/web/round/${kind}_tblList.do`, opts);
+  } catch {
+    // 연결이 끊기면 10초 쉬고 한 번만 다시 시도합니다.
+    await sleep(10000);
+    res = await fetch(`${BASE}/web/round/${kind}_tblList.do`, opts);
+  }
   if (res.status === 403 || res.status === 429) { const e = new Error(`HTTP ${res.status}`); e.blocked = true; throw e; }
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.text();
@@ -61,9 +69,8 @@ try {
     if (!got) break;
   }
 } catch (e) {
-  if (!e.blocked) throw e;
   stopped = e.message;
-  console.log(`차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${stopped}`);
+  console.log(e.blocked ? `차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${stopped}` : `오류로 수집을 멈추고 지금까지 받은 것만 저장합니다: ${stopped}`);
 }
 await mkdir('data', { recursive: true });
 const out = `data/golfpang-${kind}-${date}.json`;
