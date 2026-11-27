@@ -15,21 +15,51 @@ const norm = (s = '') => s
   .toLowerCase();
 const topArea = (a = '') => a.split(' > ')[0];
 const cleanName = (s) => s.replace(/\s*\|.*/, '').replace(/\s*\((P\d*)\)/g, '').trim();
-function mergeCourses(courses) {
+// 조인처럼 지역 체계가 다른 출처는 괄호 안 코스명까지 떼고 이름만으로 맞춥니다. 후보가 딱 하나일 때만 묶습니다.
+const loose = (s = '') => norm(s.replace(/\([^)]*\)/g, '').replace(/\s+(P|퍼블릭|대중제)$/i, ''));
+function mergeCourses(all) {
+  const courses = all.filter((c) => !c.loose);
   const groups = new Map();
+  const attachLoose = () => {
+    const byName = new Map();
+    for (const [key, g] of groups) {
+      if (!key.startsWith('KR|')) continue;
+      for (const n of new Set(g.map((c) => loose(c.name)))) {
+        if (!byName.has(n)) byName.set(n, new Set());
+        byName.get(n).add(key);
+      }
+    }
+    for (const c of all.filter((x) => x.loose)) {
+      const n = loose(c.name);
+      let keys = byName.get(n);
+      if (!keys && n.length >= 2) {
+        const hits = [...byName.entries()].filter(([k]) => k.length >= 2 && (k.startsWith(n) || n.startsWith(k)));
+        if (hits.length) keys = new Set(hits.flatMap(([, v]) => [...v]));
+      }
+      if (keys && keys.size === 1) groups.get([...keys][0]).push(c);
+      else {
+        const key = `KRL|${n}`;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push(c);
+      }
+    }
+  };
   for (const c of courses) {
     const key = c.country === 'KR' ? `KR|${norm(c.name)}|${topArea(c.area)}` : `${c.country}|${c.id}`;
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
+  attachLoose();
   return [...groups.values()].map((g) => {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
     const famCount = g.reduce((m, c) => m.set(fam(c), (m.get(fam(c)) ?? 0) + 1), new Map());
-    const byPriority = [...g].sort((a, b) => (a.id.startsWith('kr-ts') ? -1 : 0) - (b.id.startsWith('kr-ts') ? -1 : 0));
+    const rank = (c) => (c.loose ? 2 : c.id.startsWith('kr-ts') ? 0 : 1);
+    const byPriority = [...g].sort((a, b) => rank(a) - rank(b));
     const base = byPriority[0];
     const de = g.find((c) => fam(c) === 'de');
-    const display = de ? cleanName(de.name) : [...g].map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
+    const named = g.some((c) => !c.loose) ? g.filter((c) => !c.loose) : g;
+    const display = de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
     const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
       .sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
@@ -37,7 +67,7 @@ function mergeCourses(courses) {
       ...base,
       id: g.map((c) => c.id).sort().join('+'),
       name: display,
-      area: g.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
+      area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
       rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
       offers,
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),

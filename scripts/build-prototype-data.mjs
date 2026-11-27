@@ -56,6 +56,14 @@ for (const f of files) {
         site: '카카오골프예약', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
         ...(r.condition && !/^그린피$/.test(r.condition.trim()) ? { note: r.condition.trim().slice(0, 40) } : {}),
       });
+    } else if (r.source === 'golfpang' || r.source === 'golfmon') {
+      // 조인: 지역 체계가 달라 골프장 이름으로만 다른 출처와 묶습니다(embed-data 의 loose 병합).
+      const fam = r.source === 'golfpang' ? 'gp' : 'gm';
+      const label = r.source === 'golfpang' ? '골팡 조인' : '골프몬 조인';
+      const note = ['조인', r.joinType, r.seats ? `${r.seats}명 모집` : null, r.caddie].filter(Boolean).join(' · ');
+      add(`kr-${fam}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+        site: label, time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, note, join: true,
+      });
     } else if (r.source === 'doubleeagle' && r.startAt) {
       // 더블이글 골프장 페이지의 최근 취소티 샘플 (대부분 공식 홈페이지 가격)
       const t = new Date(r.startAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
