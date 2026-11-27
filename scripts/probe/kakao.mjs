@@ -1,5 +1,5 @@
 const BASE='https://www.kakao.golf';const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1)'},body:JSON.stringify(b)});return r.json()}
+async function post(p,b){await sleep(1500);const r=await fetch(BASE+p,{method:'POST',headers:{'Content-Type':'application/json',Origin:BASE,Referer:BASE+'/tee-time','User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1)'},body:JSON.stringify(b)});const t=await r.text();try{return JSON.parse(t)}catch{return {status:r.status,html:t.slice(0,200)}}}
 const strip=o=>JSON.stringify(o,(k,v)=>typeof v==='string'&&/http/.test(v)?'[u]':v);
 const area=await post('/api/location/area',{});console.log('AREA',strip(area).slice(0,3000));
 const info=await post('/api/golf/info/list',{appVersion:'1'});const g=new Map(info.list.map(x=>[x.golfInfoSeq,x]));
