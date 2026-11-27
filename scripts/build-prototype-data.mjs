@@ -56,6 +56,12 @@ for (const f of files) {
         site: '카카오골프예약', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
         ...(r.condition && !/^그린피$/.test(r.condition.trim()) ? { note: r.condition.trim().slice(0, 40) } : {}),
       });
+    } else if (r.source === 'golfpang' && r.kind === 'booking') {
+      // 골팡 부킹(양도 포함): 지역 체계가 달라 이름으로만 묶습니다(embed-data 의 loose 병합).
+      const note = [r.joinType && r.joinType !== '부킹' ? r.joinType : null, r.caddie && r.caddie !== '일반캐디' ? r.caddie : null].filter(Boolean).join(' · ');
+      add(`kr-gb-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+        site: '골팡', time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, ...(note ? { note } : {}),
+      });
     } else if (r.source === 'golfpang' || r.source === 'golfmon') {
       // 조인: 지역 체계가 달라 골프장 이름으로만 다른 출처와 묶습니다(embed-data 의 loose 병합).
       const fam = r.source === 'golfpang' ? 'gp' : 'gm';

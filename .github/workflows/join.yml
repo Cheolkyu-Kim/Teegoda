@@ -1,4 +1,4 @@
-name: 조인 수집 (골팡·골프몬, 수동 테스트)
+name: 골팡·골프몬 수집 (수동 테스트)
 on:
   workflow_dispatch:
     inputs:
@@ -20,7 +20,8 @@ jobs:
         run: |
           D="${{ inputs.date }}"; [ -z "$D" ] && D=$(TZ=Asia/Seoul date -d 'next saturday' +%F)
           M="${{ inputs.max_pages }}"; [ -z "$M" ] && [ "${{ github.event_name }}" = push ] && M=2
-          node collectors/golfpang/fetch.mjs --date "$D" ${M:+--max-pages $M} || true
+          node collectors/golfpang/fetch.mjs --date "$D" --kind booking ${M:+--max-pages $M} || true
+          node collectors/golfpang/fetch.mjs --date "$D" --kind join ${M:+--max-pages $M} || true
           node collectors/golfmon/fetch.mjs --date "$D" ${M:+--max-pages $M} || true
       - uses: actions/upload-artifact@v4
         with:
