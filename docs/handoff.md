@@ -59,6 +59,7 @@ GitHub → Actions 탭에서 워크플로를 고르고 "Run workflow"를 누릅�
 | XGOLF 조인 수집 (`xgolf.yml`) | max_pages | 보류 중 |
 | 카카오골프예약 수집 (`kakaogolf.yml`) | date, max(비우면 전체) | 전체 약 20분 |
 | 매일 자동 수집 (`daily.yml`) | dates(비우면 다가오는 주말 2번) | 매일 오전 6시 자동, 약 1시간. 결과는 `data` 브랜치의 `real-<날짜>.json`, `real.html` |
+| 카카오 빈 날짜 다시 받기 (`kakao-retry.yml`) | 없음 | 매일 낮 12시 자동. 아침 수집에서 카카오가 0건인 날짜만 다시 받아 data 브랜치 갱신 |
 | 프로토타입 데이터 만들기 (`prototype-data.yml`) | date, run_ids(위 수집 실행 번호들, 공백 구분) | 1분, 결과는 `data` 브랜치 |
 
 프로토타입 갱신 순서:

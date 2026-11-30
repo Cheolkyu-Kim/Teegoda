@@ -1,0 +1,67 @@
+name: 카카오 빈 날짜 다시 받기
+
+# 오전 6시 자동 수집에서 카카오골프예약이 막혀 0건인 날짜만, 낮 12시(한국 시간)에 한 번 더 받습니다.
+# 다시 받은 날짜가 있으면 그날 아침 수집 결과와 합쳐 data 브랜치를 다시 올립니다. 차단은 우회하지 않습니다.
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: read
+
+jobs:
+  retry:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 오늘 아침 수집 결과 받기
+        run: |
+          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          echo "아침 수집 실행: $RUN"
+          gh run download "$RUN" -R "$GITHUB_REPOSITORY" -p 'raw-*' -D raw
+          mkdir -p data && find raw -name '*.json' -exec cp {} data/ \;
+          ls raw | sed -n 's/^raw-\([0-9-]*\)$/\1/p' > dates.txt
+          echo "날짜: $(cat dates.txt | tr '\n' ' ')"
+      - name: 카카오 0건인 날짜만 다시 받기
+        id: kk
+        run: |
+          REFILLED=0
+          for d in $(cat dates.txt); do
+            N=$(node -e "try{console.log(require('./data/kakaogolf-$d.json').length)}catch{console.log(0)}")
+            echo "$d 카카오 $N건"
+            if [ "$N" = "0" ]; then
+              node collectors/kakaogolf/fetch.mjs --date "$d" || true
+              N2=$(node -e "try{console.log(require('./data/kakaogolf-$d.json').length)}catch{console.log(0)}")
+              echo "$d 다시 받음: $N2건"
+              [ "$N2" != "0" ] && REFILLED=1
+            fi
+          done
+          echo "refilled=$REFILLED" >> "$GITHUB_OUTPUT"
+      - name: 날짜별로 합치고 화면 만들기
+        if: steps.kk.outputs.refilled == '1'
+        run: |
+          for d in $(cat dates.txt); do
+            node scripts/build-prototype-data.mjs --date $d --in data --out days
+          done
+          node scripts/embed-data.mjs --max-offers 30 days/real-*.json
+      - name: data 브랜치에 올리기
+        if: steps.kk.outputs.refilled == '1'
+        run: |
+          mkdir -p /tmp/pub && cp days/real-*.json prototype/real.html /tmp/pub/
+          git checkout -- . && git clean -fdq
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan data-tmp
+          git rm -rfq . || true
+          cp /tmp/pub/* .
+          git add -A
+          git commit -m "daily data + kakao retry $(TZ=Asia/Seoul date +%F)"
+          git push -f origin HEAD:data
