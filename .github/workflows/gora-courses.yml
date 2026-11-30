@@ -1,0 +1,24 @@
+name: Rakuten GORA 골프장 위치 받기
+
+# 일본 골프장 위도/경도를 한 번 받아 로그에 출력합니다(가까운 도시 표시용 scripts/jp-courses.json 만들기).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 골프장 위치 받기
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
+        run: node collectors/rakuten-gora/courses.mjs
