@@ -36,6 +36,21 @@ form.search{display:grid;grid-template-columns:1.3fr 1.1fr 1fr .8fr auto;gap:8px
 .f label{font-size:13px;color:#5a6b60;font-weight:500}
 .f select,.f input{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;outline:none;color:#0f1a14;width:100%}
 .f:focus-within{border-color:var(--green);background:#f1f5f2}
+.fd{position:relative}
+.datebtn{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;text-align:left;cursor:pointer;color:#0f1a14;white-space:nowrap}
+.cal{position:absolute;top:calc(100% + 8px);right:0;z-index:20;width:300px;background:#fff;color:#0f1a14;border-radius:14px;box-shadow:0 12px 32px #0004;padding:12px}
+.cal .ch{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:6px}
+.cal .ch button{border:0;background:#f1f5f2;border-radius:8px;width:36px;height:36px;cursor:pointer;font-size:18px}
+.cal .ch button:disabled{opacity:.3;cursor:default}
+.cal .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
+.cal .w{font-size:12px;color:#5a6b60;padding:4px 0}
+.cal .d{border:0;background:transparent;border-radius:8px;height:36px;font-size:14px;color:#b7c2bb;cursor:default}
+.cal .d.on{color:#0f1a14;font-weight:700;cursor:pointer;background:#e7f3ec}
+.cal .d.on:hover{background:#cfe8d9}
+.cal .d.sel{background:#0f6b3e;color:#fff}
+.cal .d.sun.on{color:#d6402b}.cal .d.sat.on{color:#1f5fbf}.cal .d.sel.on{color:#fff}
+.cal .hint{font-size:12px;color:#5a6b60;margin:8px 2px 0}
+@media(max-width:600px){.cal{left:0;right:auto;width:min(300px,calc(100vw - 48px))}}
 .go{background:var(--best);color:var(--bestink);border:0;border-radius:10px;font-weight:900;font-size:17px;padding:0 26px;min-height:52px;cursor:pointer}
 .go:hover{filter:brightness(.95)}.go:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:#cfe8da}
@@ -121,7 +136,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
     <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option></select></div>
     <div class="f"><label for="q-region">지역</label><select id="q-region"></select></div>
     <div class="f"><label for="q-name">골프장 이름</label><input id="q-name" placeholder="예: 비에이비스타" autocomplete="off"></div>
-    <div class="f"><label for="q-date">라운드 날짜</label><select id="q-date"></select></div>
+    <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">최저가 검색</button>
   </form>
   <div class="stats" id="stats"></div>
@@ -256,8 +271,21 @@ $('maxp').oninput=e=>{st.maxp=+e.target.value;render()};
 $('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
 $('c-disc').onchange=e=>{st.disc=e.target.checked;render()};
 $('sort').onchange=e=>{st.sort=e.target.value;render()};
-$('q-date').innerHTML=DAYS.map((d,i)=>`<option value="${i}">${labelOf(d.date)}</option>`).join('');
-$('q-date').onchange=async e=>{$('list').style.opacity=.4;await setDay(+e.target.value);$('list').style.opacity='';st.shown=30;fillRegions();render()};
+// 달력: 데이터가 있는 날만 고를 수 있습니다.
+let curIdx=0,calM=DAYS[0].date.slice(0,7);
+const IDX=new Map(DAYS.map((d,i)=>[d.date,i]));
+const months=[...new Set(DAYS.map(d=>d.date.slice(0,7)))];
+function drawCal(){const [Y,M]=calM.split('-').map(Number);const first=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate();const mi=months.indexOf(calM);
+  let g='';for(let i=0;i<first;i++)g+='<span></span>';
+  for(let d=1;d<=n;d++){const ds=`${calM}-${String(d).padStart(2,'0')}`,i=IDX.get(ds),dw=(first+d-1)%7;g+=`<button type="button" class="d${i!=null?' on':''}${i===curIdx?' sel':''}${dw===0?' sun':dw===6?' sat':''}" ${i!=null?`data-i="${i}"`:'disabled'} aria-label="${M}월 ${d}일">${d}</button>`}
+  $('cal').innerHTML=`<div class="ch"><button type="button" data-m="-1" ${mi<=0?'disabled':''} aria-label="이전 달">‹</button><span>${Y}년 ${M}월</span><button type="button" data-m="1" ${mi>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div><div class="g">${DOW.map(w=>`<span class="w">${w}</span>`).join('')}${g}</div><p class="hint">진하게 표시된 날짜에 수집된 가격이 있어요 (${DAYS.length}일).</p>`}
+function openCal(o){$('cal').hidden=!o;$('q-date').setAttribute('aria-expanded',o);if(o){calM=DAYS[curIdx].date.slice(0,7);drawCal()}}
+async function pickDay(i){curIdx=i;$('q-date').textContent=labelOf(DAYS[i].date);openCal(false);$('list').style.opacity=.4;await setDay(i);$('list').style.opacity='';st.shown=30;fillRegions();render()}
+$('q-date').textContent=labelOf(DAYS[0].date);
+$('q-date').onclick=e=>{e.stopPropagation();openCal($('cal').hidden)};
+$('cal').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-m]');if(m){calM=months[months.indexOf(calM)+Number(m.dataset.m)]||calM;drawCal();return}const b=e.target.closest('[data-i]');if(b)pickDay(+b.dataset.i)};
+document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('q-date').focus()}});
 const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.offers.map(o=>o.site))))];
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
 $('foot').textContent=`티고다 MVP 프로토타입 · ${DAYS.map(d=>labelOf(d.date)).join(', ')} 라운드 실제 공개 가격 · 출처: ${srcs.join(', ')}`;
