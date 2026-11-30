@@ -51,17 +51,20 @@ jobs:
           for d in $(cat dates.txt); do
             node scripts/build-prototype-data.mjs --date $d --in data --out days
           done
-          node scripts/embed-data.mjs --max-offers 30 days/real-*.json
+          # 날짜가 6개 이하일 때만 한 파일짜리 real.html 도 만듭니다(그보다 많으면 너무 커서 site/ 폴더만).
+          N=$(ls days/real-*.json | wc -l)
+          [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
+          node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
       - name: data 브랜치에 올리기
         if: steps.kk.outputs.refilled == '1'
         run: |
-          mkdir -p /tmp/pub && cp days/real-*.json prototype/real.html /tmp/pub/
+          mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
           git checkout -- . && git clean -fdq
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --orphan data-tmp
           git rm -rfq . || true
-          cp /tmp/pub/* .
+          cp -r /tmp/pub/* .
           git add -A
           git commit -m "daily data + kakao retry $(TZ=Asia/Seoul date +%F)"
           git push -f origin HEAD:data
