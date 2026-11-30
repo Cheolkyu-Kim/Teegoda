@@ -70,6 +70,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 .bar .sub{color:var(--sub);font-size:14px}
 .bar select{margin-left:auto;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 10px;font-size:15px;min-height:40px}
 .mchips{display:none}
+.ja{font-size:12px;color:var(--sub);margin:-2px 0 4px}
 .namebox input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:15px;min-height:42px}
 .namebox h3{margin-top:0}
 .namebox input:focus{outline:2px solid var(--green);outline-offset:1px}
@@ -202,7 +203,7 @@ const slotOf=t=>{if(!t)return null;const m=t.match(/^(\d\d):/)||t.match(/^(\d{1,
 const SLOTS=[['all','전체'],['1','1부 (~10시)'],['2','2부 (10~13시)'],['3','오후']];
 const st={country:'KR',region:'',slot:'all',maxp:100,nocaddy:false,disc:false,sort:'price',q:'',shown:30};
 
-function scene(c,tall){const g=c.hue,sky=g>.5?'#bfe3f2':'#cfe9f5',f1=`hsl(${105+g*30} 45% 42%)`,f2=`hsl(${110+g*25} 50% 33%)`,f3=`hsl(${100+g*30} 55% 52%)`,mt=/강원|제주|北海道|長野|山梨/.test(c.area||'');const x=30+g*40;const id='s'+c.id.replace(/\W/g,'');
+function scene(c,tall){const g=c.hue,sky=g>.5?'#bfe3f2':'#cfe9f5',f1=`hsl(${105+g*30} 45% 42%)`,f2=`hsl(${110+g*25} 50% 33%)`,f3=`hsl(${100+g*30} 55% 52%)`,mt=/강원|제주|北海道|長野|山梨|홋카이도|나가노|야마나시/.test(c.area||'');const x=30+g*40;const id='s'+c.id.replace(/\W/g,'');
 return `<svg viewBox="0 0 400 ${tall?200:240}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#f4fbff"/></linearGradient></defs><rect width="400" height="240" fill="url(#${id})"/>${mt?`<path d="M0 120 L80 60 L140 105 L210 45 L300 110 L360 75 L400 95 V240 H0Z" fill="#9fb8c4"/>`:''}<path d="M0 140 Q100 100 200 128 T400 118 V240 H0Z" fill="${f2}"/><path d="M0 170 Q120 135 230 160 T400 150 V240 H0Z" fill="${f1}"/><path d="M${x} 240 Q${x+80} 175 ${x+180} 168 T400 170 V240Z" fill="${f3}"/><ellipse cx="${x+190}" cy="172" rx="34" ry="7" fill="${f3}" stroke="#ffffff55"/><line x1="${x+192}" y1="172" x2="${x+192}" y2="128" stroke="#fff" stroke-width="2"/><path d="M${x+192} 128 l18 6 l-18 6Z" fill="#ffd23f"/><ellipse cx="${x+60}" cy="205" rx="22" ry="7" fill="#f1e2b4"/></svg>`}
 
 function offersOf(c){return c.offers.filter(o=>{
@@ -214,15 +215,17 @@ function maxCap(){const vals=C.filter(c=>c.country===st.country).map(c=>c.minPri
 function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:Math.round(cap*st.maxp/100/1000)*1000}
 
 function regions(){const m=new Map();C.filter(c=>c.country===st.country).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
-  const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()];
+  const JPO=['홋카이도','아오모리','이와테','미야기','아키타','야마가타','후쿠시마','이바라키','도치기','군마','사이타마','지바','도쿄','가나가와','니가타','도야마','이시카와','후쿠이','야마나시','나가노','기후','시즈오카','아이치','미에','시가','교토','오사카','효고','나라','와카야마','돗토리','시마네','오카야마','히로시마','야마구치','도쿠시마','가가와','에히메','고치','후쿠오카','사가','나가사키','구마모토','오이타','미야자키','가고시마','오키나와'];
+  const jr=r=>{const i=JPO.findIndex(p=>r.startsWith(p));return i<0?99:i};
+  const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>jr(a)-jr(b));
   return [...new Set([...order.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)])}
-function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} (${n})</option>`).join('');$('q-region').value=st.region}
+function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region}
 
 function chips(){const html=SLOTS.map(([v,n])=>`<button class="chip" data-slot="${v}" aria-pressed="${st.slot===v}">${n}</button>`).join('');$('slotChips').innerHTML=html;$('mchips').innerHTML=html+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
 
 function render(){chips();const cap=capValue();const cur=st.country==='JP'?'JPY':'KRW';
   $('maxpv').textContent=cap===Infinity?'제한 없음':money(cap,cur)+' 이하';
-  let res=C.filter(c=>c.country===st.country&&(!st.region||c.region===st.region)&&(!st.q||c.name.toLowerCase().includes(st.q.toLowerCase())))
+  let res=C.filter(c=>c.country===st.country&&(!st.region||c.region===st.region)&&(!st.q||(c.name+' '+(c.nameJa||'')).toLowerCase().includes(st.q.toLowerCase())))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>x.site))];return{c,o,min,best,disc,sites}}).filter(x=>x&&x.min<=cap);
   const K={price:(a,b)=>a.min-b.min,save:(a,b)=>b.disc-a.disc,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0),count:(a,b)=>b.c.offerCount-a.c.offerCount};res.sort(K[st.sort]);
   $('rh').textContent=`${st.region||(st.country==='KR'?'국내 전체':'일본 전체')} · ${dateLabel}`;
@@ -232,7 +235,7 @@ function render(){chips();const cap=capValue();const cur=st.country==='JP'?'JPY'
     const bySite=sites.map(s=>{const v=o.filter(x=>x.site===s).map(x=>x.price);return[s,Math.min(...v),v.length]});
     const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',best.layout?best.layout+' 코스':'',best.plan?'':'' ,o.some(x=>x.list>x.price)?'할인 티타임 있음':''].filter(Boolean);
     return `<article class="card" data-id="${c.id}"><div class="thumb">${scene(c)}<span class="tag">${esc(c.region)}</span></div>
-    <div class="info"><h4>${esc(c.name)}</h4><div class="meta">${esc(c.area)}${c.rating?` · <span class="score"><b>${c.rating}</b></span>`:''}</div>
+    <div class="info"><h4>${esc(c.name)}</h4>${c.nameJa&&c.nameJa!==c.name?`<div class="ja">${esc(c.nameJa)}</div>`:''}<div class="meta">${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}${c.rating?` · <span class="score"><b>${c.rating}</b></span>`:''}</div>
     <div class="meta">${best.time&&/^\d\d:/.test(best.time)?`최저가 티타임 ${esc(best.time)}`:esc(best.plan||'')}</div>
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}<span>${o.length}개 ${c.country==='JP'?'플랜':'티타임'}</span></div></div>
     <div class="prices">${bySite.map(([s,v,n],i)=>`<div class="pr ${v===min?'best':''}"><span>${esc(s)} (${n})</span><span>${money(v,best.cur)}</span></div>`).join('')}
@@ -257,7 +260,7 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
   rows.sort(detailSort==='price'?(a,b)=>a.min-b.min||tkey(a.time)-tkey(b.time):(a,b)=>tkey(a.time)-tkey(b.time)||a.min-b.min);
   const best=Math.min(...rows.map(r=>r.min));
   const btn=(v,n)=>`<button class="chip" data-dsort="${v}" aria-pressed="${detailSort===v}">${n}</button>`;
-  $('dbody').innerHTML=`<h2>${esc(c.name)}</h2><div class="meta">${esc(c.area)}${c.rating?` · 평점 ${c.rating}`:''} · ${dateLabel} · ${isJP?'플랜':'티타임'} ${rows.length}개${sites.length>1?` · 예약처 ${sites.length}곳 비교`:''}</div>
+  $('dbody').innerHTML=`<h2>${esc(c.name)}</h2>${c.nameJa&&c.nameJa!==c.name?`<div class="ja">${esc(c.nameJa)}</div>`:''}<div class="meta">${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}${c.rating?` · 평점 ${c.rating}`:''} · ${dateLabel} · ${isJP?'플랜':'티타임'} ${rows.length}개${sites.length>1?` · 예약처 ${sites.length}곳 비교`:''}</div>
   <div class="bar" style="margin:14px 0 8px"><div class="seg">${btn('time',isJP?'시간대순':'티타임 시간순')}${btn('price','가격 낮은 순')}</div></div>
   <div class="scroll"><table><thead><tr><th>${isJP?'플랜':'티타임'}</th>${isJP?'<th>시간대</th>':''}${sites.map(s=>`<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>
   ${rows.map(r=>`<tr><td style="white-space:normal;min-width:${isJP?'220px':'0'}">${esc(r.label)}</td>${isJP?`<td>${esc(r.time?r.time.split(',')[0]+(r.time.includes(',')?' 외':''):'-')}</td>`:''}${sites.map(s=>{const x=r.by[s];if(!x)return '<td class="na">-</td>';const disc=x.list&&x.list>x.price;return `<td class="${x.price===best?'b':''}"><a href="${esc(urlOf(x)||'#')}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${money(x.price,x.cur)}</a>${disc?` <s class="na" style="font-weight:400">${money(x.list,x.cur)}</s>`:''}${x.cur==='JPY'?`<br><small>약 ${won(krw(x.price,'JPY'))}</small>`:''}${!isJP&&(x.layout||x.sub)?`<br><small class="na">${esc([x.layout,x.sub].filter(Boolean).join(' · '))}</small>`:''}${x.note?`<br><small style="color:#b45309">${esc(x.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}

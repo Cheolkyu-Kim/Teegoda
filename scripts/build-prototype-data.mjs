@@ -2,6 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { localizeJP } from './jp-ko.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
@@ -77,7 +78,7 @@ for (const f of files) {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
     } else if (r.source === 'rakuten-gora') {
-      add(`jp-gora-${r.courseId}`, { country: 'JP', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
+      add(`jp-gora-${r.courseId}`, { country: 'JP', ...localizeJP({ name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
         site: '楽天GORA', time: r.teeTime, price: r.priceJpy, cur: 'JPY', plan: r.planName, caddie: r.caddie, lunch: r.lunch, url: r.reserveUrl,
       });
     }
