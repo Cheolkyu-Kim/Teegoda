@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs';
 
 const NAMES = JSON.parse(readFileSync(new URL('./jp-names-ko.json', import.meta.url), 'utf8'));
+// 골프장 위치(라쿠텐 GoraGolfCourseSearch, gora-courses.yml 로 받음): { courseId: [lat, lng] }
+const COORDS = JSON.parse(readFileSync(new URL('./jp-courses.json', import.meta.url), 'utf8'));
 
 // 도도부현: [한국어 이름, 괄호에 넣을 대표 도시]
 export const PREF_KO = {
@@ -51,13 +53,15 @@ function nearest(lat, lng) {
     if (!best || d < best.d) best = { name, d };
   }
   const km = Math.round(best.d / 5) * 5;
+  if (km > 100) return null; // 섬 등 주요 도시에서 너무 먼 곳은 표시하지 않음
   return km < 5 ? `${best.name} 시내` : `${best.name}에서 약 ${km}km`;
 }
 
 const norm = (s) => s.normalize('NFKC').replace(/\s*【.*?】\s*/g, ' ').trim();
 const TAG = { 'アコーディア・ゴルフ': '아코디아 골프', PGM: 'PGM', 'GRAND PGM': '그랜드 PGM', 'レッスン': '레슨', 'PAR 27': '파27', '南阿蘇コース': '미나미아소 코스' };
 
-export function localizeJP({ name = '', area = '', lat, lng }) {
+export function localizeJP({ id, name = '', area = '', lat, lng }) {
+  if (!(lat > 0) && COORDS[id]) [lat, lng] = COORDS[id];
   const base = norm(name);
   const ko = NAMES[base];
   const tags = [...name.normalize('NFKC').matchAll(/【(.*?)】/g)].map((m) => TAG[m[1]] ?? m[1]).filter((t) => t !== '아코디아 골프' && t !== 'PGM' && t !== '그랜드 PGM');

@@ -78,7 +78,7 @@ for (const f of files) {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
     } else if (r.source === 'rakuten-gora') {
-      add(`jp-gora-${r.courseId}`, { country: 'JP', ...localizeJP({ name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
+      add(`jp-gora-${r.courseId}`, { country: 'JP', ...localizeJP({ id: r.courseId, name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
         site: '楽天GORA', time: r.teeTime, price: r.priceJpy, cur: 'JPY', plan: r.planName, caddie: r.caddie, lunch: r.lunch, url: r.reserveUrl,
       });
     }
