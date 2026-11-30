@@ -1,10 +1,14 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
-// 사용법: node scripts/embed-data.mjs [--max-offers 25] real-2026-12-05.json [real-2026-12-06.json ...]
-import { readFile, writeFile } from 'node:fs/promises';
+// 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
+//   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
 if (i >= 0) { maxOffers = Number(argv[i + 1]); argv.splice(i, 2); }
+let split = null;
+const si = argv.indexOf('--split');
+if (si >= 0) { split = argv[si + 1]; argv.splice(si, 2); }
 // 같은 골프장을 출처끼리 하나로 묶습니다: 이름을 정규화(CC/GC/(P)/회원제 표기 등 제거)하고 같은 상위 지역이면 같은 골프장으로 봅니다.
 const norm = (s = '') => s
   .replace(/\|.*/, '')
@@ -98,6 +102,16 @@ for (const file of argv) {
 }
 days.sort((a, b) => (a.date < b.date ? -1 : 1));
 const tpl = await readFile('prototype/real-template.html', 'utf8');
-const json = JSON.stringify({ days }).replace(/</g, '\\u003c');
-await writeFile('prototype/real.html', tpl.replace('/*DATA*/null', () => json));
-console.log(`prototype/real.html: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
+if (split) {
+  // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.
+  await mkdir(`${split}/days`, { recursive: true });
+  for (const d of days) await writeFile(`${split}/days/real-${d.date}.json`, JSON.stringify(d));
+  const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))] }));
+  await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
+  await writeFile(`${split}/index.html`, tpl);
+  console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
+} else {
+  const json = JSON.stringify({ days }).replace(/</g, '\\u003c');
+  await writeFile('prototype/real.html', tpl.replace('/*DATA*/null', () => json));
+  console.log(`prototype/real.html: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
+}
