@@ -175,7 +175,14 @@ const ALL=EMB||{days:(await (await fetch('days/index.json')).json()).days};
 const TODAY=new Date(Date.now()+9*3600e3).toISOString().slice(0,10);
 const ALLDAYS=(ALL.days||[ALL]).slice().sort((a,b)=>a.date<b.date?-1:1);
 const DAYS=ALLDAYS.filter(d=>!d.date||d.date>=TODAY).length?ALLDAYS.filter(d=>!d.date||d.date>=TODAY):ALLDAYS.slice(-1);
-let DATA=DAYS[0];
+// 처음 열면 내일 날짜를 보여줍니다(내일 데이터가 없으면 남은 첫 날짜).
+const TOMORROW=new Date(Date.now()+33*3600e3).toISOString().slice(0,10);
+const START=Math.max(0,DAYS.findIndex(d=>d.date>=TOMORROW));
+// 날짜별로 어느 나라 데이터가 있는지(예약처 이름으로 판단). 정보가 없으면 있다고 봅니다.
+const isJPsite=s=>/楽天|GORA/.test(s);
+const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.map(o=>o.site)))]:null);
+const hasC=(d,k)=>{const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):!isJPsite(s))};
+let DATA=DAYS[START];
 async function loadDay(d){if(!d.courses){const r=await fetch(`days/real-${d.date}.json`);Object.assign(d,await r.json())}return d}
 const JPY_KRW=9.3; // 참고 환율 (원/엔)
 const h=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}x^=x>>>13;x=Math.imul(x,1274126177);return((x^x>>>16)>>>0)/4294967296};
@@ -190,7 +197,7 @@ const DOW=['일','월','화','수','목','금','토'];
 const labelOf=d=>{const x=new Date(d+'T12:00:00');return `${x.getMonth()+1}월 ${x.getDate()}일(${DOW[x.getDay()]})`};
 let dateLabel='';
 async function setDay(i){DATA=await loadDay(DAYS[i]);C=DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}));dateLabel=labelOf(DATA.date)}
-await setDay(0);
+await setDay(START);
 const slotOf=t=>{if(!t)return null;const m=t.match(/^(\d\d):/)||t.match(/^(\d{1,2})時/);if(!m)return null;const H=+m[1];return H<10?'1':H<13?'2':'3'};
 const SLOTS=[['all','전체'],['1','1부 (~10시)'],['2','2부 (10~13시)'],['3','오후']];
 const st={country:'KR',region:'',slot:'all',maxp:100,nocaddy:false,disc:false,sort:'price',q:'',shown:30};
@@ -265,7 +272,10 @@ document.addEventListener('click',e=>{const ds=e.target.closest('[data-dsort]');
   if(e.target.closest('a'))return;
   const cd=e.target.closest('.card');if(cd)openC(cd.dataset.id)});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
-function setCountry(k){st.country=k;st.region='';st.shown=30;$('q-country').value=k;fillRegions();render()}
+function setCountry(k){st.country=k;st.region='';st.shown=30;$('q-country').value=k;
+  // 고른 날짜에 그 나라 데이터가 없으면(예: 일본은 주말만 있는 날) 가장 가까운 다음 날짜로 옮깁니다.
+  if(!hasC(DAYS[curIdx],k)){let j=DAYS.findIndex((d,i)=>i>curIdx&&hasC(d,k));if(j<0)j=DAYS.findLastIndex(d=>hasC(d,k));if(j>=0)return pickDay(j)}
+  fillRegions();render()}
 $('q-country').onchange=e=>setCountry(e.target.value);
 $('q-region').onchange=e=>{st.region=e.target.value;st.shown=30;render()};
 $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render()};
@@ -275,16 +285,16 @@ $('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
 $('c-disc').onchange=e=>{st.disc=e.target.checked;render()};
 $('sort').onchange=e=>{st.sort=e.target.value;render()};
 // 달력: 데이터가 있는 날만 고를 수 있습니다.
-let curIdx=0,calM=DAYS[0].date.slice(0,7);
+let curIdx=START,calM=DAYS[START].date.slice(0,7);
 const IDX=new Map(DAYS.map((d,i)=>[d.date,i]));
 const months=[...new Set(DAYS.map(d=>d.date.slice(0,7)))];
 function drawCal(){const [Y,M]=calM.split('-').map(Number);const first=new Date(Y,M-1,1).getDay(),n=new Date(Y,M,0).getDate();const mi=months.indexOf(calM);
   let g='';for(let i=0;i<first;i++)g+='<span></span>';
-  for(let d=1;d<=n;d++){const ds=`${calM}-${String(d).padStart(2,'0')}`,i=IDX.get(ds),dw=(first+d-1)%7;g+=`<button type="button" class="d${i!=null?' on':''}${i===curIdx?' sel':''}${dw===0?' sun':dw===6?' sat':''}" ${i!=null?`data-i="${i}"`:'disabled'} aria-label="${M}월 ${d}일">${d}</button>`}
-  $('cal').innerHTML=`<div class="ch"><button type="button" data-m="-1" ${mi<=0?'disabled':''} aria-label="이전 달">‹</button><span>${Y}년 ${M}월</span><button type="button" data-m="1" ${mi>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div><div class="g">${DOW.map(w=>`<span class="w">${w}</span>`).join('')}${g}</div><p class="hint">진하게 표시된 날짜에 수집된 가격이 있어요 (${DAYS.length}일).</p>`}
+  for(let d=1;d<=n;d++){const ds=`${calM}-${String(d).padStart(2,'0')}`,i0=IDX.get(ds),i=i0!=null&&hasC(DAYS[i0],st.country)?i0:undefined,dw=(first+d-1)%7;g+=`<button type="button" class="d${i!=null?' on':''}${i===curIdx?' sel':''}${dw===0?' sun':dw===6?' sat':''}" ${i!=null?`data-i="${i}"`:'disabled'} aria-label="${M}월 ${d}일">${d}</button>`}
+  $('cal').innerHTML=`<div class="ch"><button type="button" data-m="-1" ${mi<=0?'disabled':''} aria-label="이전 달">‹</button><span>${Y}년 ${M}월</span><button type="button" data-m="1" ${mi>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div><div class="g">${DOW.map(w=>`<span class="w">${w}</span>`).join('')}${g}</div><p class="hint">진하게 표시된 날짜에 수집된 가격이 있어요 (${DAYS.filter(d=>hasC(d,st.country)).length}일).</p>`}
 function openCal(o){$('cal').hidden=!o;$('q-date').setAttribute('aria-expanded',o);if(o){calM=DAYS[curIdx].date.slice(0,7);drawCal()}}
 async function pickDay(i){curIdx=i;$('q-date').textContent=labelOf(DAYS[i].date);openCal(false);$('list').style.opacity=.4;await setDay(i);$('list').style.opacity='';st.shown=30;fillRegions();render()}
-$('q-date').textContent=labelOf(DAYS[0].date);
+$('q-date').textContent=labelOf(DAYS[START].date);
 $('q-date').onclick=e=>{e.stopPropagation();openCal($('cal').hidden)};
 $('cal').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-m]');if(m){calM=months[months.indexOf(calM)+Number(m.dataset.m)]||calM;drawCal();return}const b=e.target.closest('[data-i]');if(b)pickDay(+b.dataset.i)};
 document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
