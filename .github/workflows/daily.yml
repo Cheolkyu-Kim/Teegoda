@@ -14,6 +14,12 @@ on:
 permissions:
   contents: write
 
+
+# 카카오 다시 받기와 같은 그룹: data 브랜치를 동시에 덮어쓰지 않도록 차례로 실행합니다.
+concurrency:
+  group: data-branch
+  cancel-in-progress: false
+
 jobs:
   plan:
     runs-on: ubuntu-latest

@@ -6,6 +6,20 @@ on:
   schedule:
     - cron: '0 3 * * *'
   workflow_dispatch:
+    inputs:
+      publish_always:
+        description: '다시 받은 날짜가 없어도 최신 수집 결과로 data 브랜치를 다시 올리기'
+        type: boolean
+        default: false
+      skip_retry:
+        description: '카카오 다시 받기는 건너뛰기'
+        type: boolean
+        default: false
+
+# 매일 자동 수집과 같은 그룹: 한쪽이 data 브랜치를 올리는 중이면 다른 쪽은 끝날 때까지 기다립니다.
+concurrency:
+  group: data-branch
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -34,6 +48,7 @@ jobs:
         id: kk
         run: |
           REFILLED=0
+          if [ "${{ inputs.skip_retry }}" = "true" ]; then echo "refilled=0" >> "$GITHUB_OUTPUT"; exit 0; fi
           for d in $(cat dates.txt); do
             N=$(node -e "try{console.log(require('./data/kakaogolf-$d.json').length)}catch{console.log(0)}")
             echo "$d 카카오 $N건"
@@ -46,7 +61,7 @@ jobs:
           done
           echo "refilled=$REFILLED" >> "$GITHUB_OUTPUT"
       - name: 날짜별로 합치고 화면 만들기
-        if: steps.kk.outputs.refilled == '1'
+        if: steps.kk.outputs.refilled == '1' || inputs.publish_always
         run: |
           for d in $(cat dates.txt); do
             node scripts/build-prototype-data.mjs --date $d --in data --out days
@@ -56,7 +71,7 @@ jobs:
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
           node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
       - name: data 브랜치에 올리기
-        if: steps.kk.outputs.refilled == '1'
+        if: steps.kk.outputs.refilled == '1' || inputs.publish_always
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
           git checkout -- . && git clean -fdq
