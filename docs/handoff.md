@@ -58,7 +58,7 @@ GitHub → Actions 탭에서 워크플로를 고르고 "Run workflow"를 누릅�
 | 골프장 공식 홈페이지 수집 (`official.yml`) | date, only(비우면 전체) | 1분 |
 | XGOLF 조인 수집 (`xgolf.yml`) | max_pages | 보류 중 |
 | 카카오골프예약 수집 (`kakaogolf.yml`) | date, max(비우면 전체) | 전체 약 20분 |
-| 매일 자동 수집 (`daily.yml`) | dates(비우면 자동) | 매일 오전 6시. 저장소가 **공개**면 오늘부터 30일을 매일(동시 8개), **비공개**면 다가오는 주말 4일만(동시 2개). 일본은 범위 안 주말만 하나씩. 결과는 `data` 브랜치 `site/`(index.html + days/*.json, 날짜별로 불러옴). 날짜 6개 이하일 때만 한 파일 `real.html`도 생성 |
+| 매일 자동 수집 (`daily.yml`) | dates(비우면 자동) | 매일 오전 6시. 저장소가 **공개**면 오늘부터 30일을 매일(동시 8개), **비공개**면 다가오는 주말 4일만(동시 2개). 일본은 같은 날짜를 하나씩(약 7~8시간). 국내가 끝나면 먼저 게시(publish), 일본까지 끝나면 다시 게시(publish-final). 결과는 `data` 브랜치 `site/`(index.html + days/*.json, 날짜별로 불러옴). 날짜 6개 이하일 때만 한 파일 `real.html`도 생성 |
 | 카카오 빈 날짜 다시 받기 (`kakao-retry.yml`) | 없음 | 매일 낮 12시 자동. 아침 수집에서 카카오가 0건인 날짜만 다시 받아 data 브랜치 갱신 |
 | 프로토타입 데이터 만들기 (`prototype-data.yml`) | date, run_ids(위 수집 실행 번호들, 공백 구분) | 1분, 결과는 `data` 브랜치 |
 
