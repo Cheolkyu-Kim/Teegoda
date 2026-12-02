@@ -54,7 +54,7 @@ try {
       if (o.availability && !/InStock|LimitedAvailability/.test(o.availability)) continue;
       n++;
       rows.push({
-        source: 'teeup', courseId: id, courseName: cleanName(g.name ?? `티업 ${id}`),
+        source: 'teeup', courseId: id, courseName: cleanName(g.name ?? `티업 ${id}`), deal: (g.name ?? '').split('_')[1] || null,
         region: addr.split(/\s+/).slice(0, 2).join(' '), address: addr,
         lat: g.geo?.latitude ?? null, lng: g.geo?.longitude ?? null,
         playDate: date, teeTime: `${x[3].padStart(2, '0')}:${x[4]}`, courseLayout: x[5] || '', holes: Number(x[6]),
