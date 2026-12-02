@@ -73,3 +73,25 @@ export function localizeJP({ id, name = '', area = '', lat, lng }) {
     near: nearest(lat, lng),
   };
 }
+
+// 플랜 이름 번역: 자주 쓰는 표현 사전(scripts/jp-plan-gloss.json)으로 긴 표현부터 바꿉니다.
+// 사전에 없는 고유명사 등은 일본어로 남습니다.
+const PG = JSON.parse(readFileSync(new URL('./jp-plan-gloss.json', import.meta.url), 'utf8'));
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const TERM_RX = new RegExp(Object.keys(PG.terms).sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');
+const SINGLE_RX = new RegExp(Object.keys(PG.single).map(esc).join('|'), 'g');
+const UNIT = { 時台: '시대', 名様: '명', 名: '명', 人: '명', 組: '팀', 泊: '박', 周: '바퀴', 回: '회', ヶ月: '개월', か月: '개월', 月: '월', 日: '일', 年: '년', 時: '시', 分: '분', 歳: '세', 個: '개', 枚: '장', H: 'H', ホール: '홀', B: '인' };
+export function translatePlan(p) {
+  if (!p) return p;
+  let s = p.normalize('NFKC').replace(/・/g, '·');
+  s = s.replace(/(\d+)\s*(時台|名様|名|人|組|泊|周|回|ヶ月|か月|月|日|年|時|分|歳|個|枚|H|ホール|B(?![a-zA-Z]))/g, (_, n, u) => n + UNIT[u]);
+  s = s.replace(TERM_RX, (m) => ` ${PG.terms[m]} `);
+  s = s.replace(SINGLE_RX, (m) => PG.single[m]);
+  s = s.replace(/(?<=[가-힣\s])[のでがはにをもとへや](?=[가-힣\s\d]|$)/g, ' ');
+  s = s.replace(/[【≪《〔]/g, '[').replace(/[】≫》〕]/g, ']');
+  s = s.replace(/[★☆◆◇■□●○♪彡※*]+/g, ' · ');
+  s = s.replace(/(\d)\s+(인|명|팀|박|홀|엔)/g, '$1$2');
+  s = s.replace(/\s+/g, ' ').replace(/\s*·\s*(·\s*)+/g, ' · ');
+  s = s.replace(/\[\s+/g, '[').replace(/\s+\]/g, ']').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
+  return s.replace(/^[\s·/]+|[\s·/]+$/g, '');
+}
