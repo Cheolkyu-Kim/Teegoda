@@ -95,3 +95,20 @@ export function translatePlan(p) {
   s = s.replace(/\[\s+/g, '[').replace(/\s+\]/g, ']').replace(/\(\s+/g, '(').replace(/\s+\)/g, ')');
   return s.replace(/^[\s·/]+|[\s·/]+$/g, '');
 }
+
+// 취소 규정 요약: 원문에서 "N日前"과 그 뒤의 첫 금액을 찾아 한 줄로 만듭니다(못 찾으면 원문 확인 안내).
+export function summarizeCancel(flag, text) {
+  if (Number(flag) === 0) return '취소료 없음';
+  if (!text) return Number(flag) === 1 ? '취소료 있음' : null;
+  const t = text.normalize('NFKC');
+  const m = t.match(/(\d+)\s*日前[^0-9]{0,40}?([\d,]{3,})\s*円/);
+  if (m) {
+    const per = /名様|1名|お一人|1人|一人/.test(t.slice(Math.max(0, m.index - 20), m.index + m[0].length + 20)) ? '1인당 ' : '';
+    return `취소료 있음: 플레이일 ${m[1]}일 전부터 ${per}${m[2]}엔`;
+  }
+  const d = t.match(/(\d+)\s*日前/);
+  if (d) return `취소료 있음: 플레이일 ${d[1]}일 전부터 (금액은 원문 확인)`;
+  if (/当日/.test(t)) return '취소료 있음: 당일 취소 시 (금액은 원문 확인)';
+  return '취소료 있음 (원문 확인)';
+}
+export const IC_DIST = (s) => (s ? s.normalize('NFKC').replace(/以内/, ' 이내').replace(/以上/, ' 이상') : null);

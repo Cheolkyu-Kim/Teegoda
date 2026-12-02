@@ -70,6 +70,27 @@ function toRow(course, plan, playDate, areaCode) {
     imageUrl: pick(course, 'golfCourseImageUrl'),
     ratingCount: Number(pick(course, 'ratingNum')) || null,
     reserveUrl: pick(course, 'reserveCalUrlPC', 'reserveCalUrl') ?? null, // 어필리에이트 ID 포함 예약 캘린더 링크
+    // 플랜 상세(라쿠텐 문서 기준 코드값): 화면의 조건 표시·인원 필터에 씁니다.
+    planId: plan?.planId ?? null,
+    planType: plan?.planType ?? null, // 1 통상, 2 お得, 3 GORA 한정
+    limitedTime: plan?.limitedTimeFlag === 1,
+    caddieCode: plan?.caddie ?? null, // 0 셀프, 1 캐디
+    cart: plan?.cart ?? null, // 1 2인승, 2 4·5인승, 3 전동, 4 수동
+    assu2sum: plan?.assu2sum === 1,
+    addFee2b: plan?.addFee2bFlag ? plan.addFee2b ?? null : null,
+    addFee3b: plan?.addFee3bFlag ? plan.addFee3b ?? null : null,
+    discount4sum: plan?.discount4sumFlag === 1,
+    drink: Boolean(plan?.drink),
+    stay: Boolean(plan?.stay),
+    compe: Boolean(plan?.openCompe || plan?.regularCompe),
+    stockStatus: plan?.callInfo?.stockStatus ?? null, // 1~4 예약 가능, 5 리퀘스트만, 6 취소 대기
+    stockCount: plan?.callInfo?.stockCount ?? null,
+    planUrl: plan?.callInfo?.reservePageUrlPC ?? null,
+    rsvType: pick(course, 'golfCourseRsvType'), // 1 실시간 예약
+    ic: pick(course, 'ic'),
+    icDistance: pick(course, 'icDistance'),
+    cancelFeeFlag: pick(course, 'cancelFeeFlag'),
+    cancelFee: pick(course, 'cancelFee'),
     fetchedAt: new Date().toISOString(),
   };
 }

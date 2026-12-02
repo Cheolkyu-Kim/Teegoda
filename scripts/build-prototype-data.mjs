@@ -2,7 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { localizeJP, translatePlan } from './jp-ko.mjs';
+import { localizeJP, translatePlan, summarizeCancel, IC_DIST } from './jp-ko.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
@@ -78,9 +78,19 @@ for (const f of files) {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
     } else if (r.source === 'rakuten-gora') {
-      add(`jp-gora-${r.courseId}`, { country: 'JP', ...localizeJP({ id: r.courseId, name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, lat: r.lat, lng: r.lng, image: r.imageUrl }, {
-        site: '楽天GORA', time: r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), caddie: r.caddie, lunch: r.lunch, url: r.reserveUrl,
-      });
+      // 예약 링크는 플랜마다 plan_id 만 달라서, 골프장 단위 틀(urlTpl)과 플랜 번호(pid)로 나눠 저장합니다.
+      const tpl = r.planUrl && r.planId ? r.planUrl.split(String(r.planId)).join('{p}') : null;
+      add(`jp-gora-${r.courseId}`, {
+        country: 'JP', ...localizeJP({ id: r.courseId, name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, ratingCount: r.ratingCount, lat: r.lat, lng: r.lng, image: r.imageUrl,
+        ic: r.ic ?? null, icDist: IC_DIST(r.icDistance), rsv: r.rsvType ?? null, urlTpl: tpl,
+        cancel: summarizeCancel(r.cancelFeeFlag, r.cancelFee), cancelJa: r.cancelFee ? r.cancelFee.normalize('NFKC').slice(0, 300) : null,
+      }, Object.fromEntries(Object.entries({
+        site: '楽天GORA', time: r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
+        caddie: r.caddie, lunch: r.lunch, url: tpl ? undefined : r.reserveUrl, pid: tpl ? r.planId : undefined,
+        pt: r.planType, lt: r.limitedTime || undefined, pmin: r.players?.[0], pmax: r.players?.[1], cart: r.cart, a2: r.assu2sum || undefined,
+        f2: r.addFee2b ?? undefined, f3: r.addFee3b ?? undefined, d4: r.discount4sum || undefined, drink: r.drink || undefined, stay: r.stay || undefined,
+        compe: r.compe || undefined, ss: r.stockStatus ?? undefined, sc: r.stockCount ?? undefined, round: r.round ?? undefined,
+      }).filter(([, v]) => v !== undefined && v !== null)));
     }
   }
 }
@@ -89,8 +99,15 @@ const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
   return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.slice(0, 60) };
 });
+// 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
+let fx = { jpyKrw: 9.3, source: '참고 환율', date: null };
+try {
+  const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
+  const j = await res.json();
+  if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
+} catch { /* 참고 환율 사용 */ }
 await mkdir(outDir, { recursive: true });
 const out = path.join(outDir, `real-${date ?? 'all'}.json`);
-await writeFile(out, JSON.stringify({ date, builtAt: new Date().toISOString(), courses: list }));
+await writeFile(out, JSON.stringify({ date, builtAt: new Date().toISOString(), fx, courses: list }));
 const by = list.reduce((m, c) => ((m[c.country] = (m[c.country] ?? 0) + 1), m), {});
 console.log(`골프장 ${list.length}곳 (${JSON.stringify(by)}), 상품 ${list.reduce((s, c) => s + c.offerCount, 0)}건 → ${out}`);
