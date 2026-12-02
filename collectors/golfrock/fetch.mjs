@@ -59,7 +59,7 @@ async function clubs(more) {
     for (const [, code, name, region] of items) {
       if (list.has(code)) continue;
       fresh++;
-      list.set(code, { code, name: text(name).replace(/^추천\s*/, '').replace(/^CLUBD_/, '클럽디 '), region: text(region) });
+      list.set(code, { code, name: text(name).replace(/^추천\s*/, '').replace(/^CLUBD_/, '클럽디 ').replace(/_/g, ' '), region: text(region) });
     }
     if (!fresh) break;
   }
