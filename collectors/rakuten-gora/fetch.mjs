@@ -121,6 +121,8 @@ async function main() {
     console.log('응답 필드(골프장):', Object.keys(state.sample).join(', '));
     const p0 = (state.sample.planInfo ?? [])[0];
     if (p0) console.log('응답 필드(플랜):', Object.keys(p0.plan ?? p0).join(', '));
+    if (p0) console.log('플랜 예시:', JSON.stringify(p0.plan ?? p0).slice(0, 3000));
+    console.log('골프장 예시:', JSON.stringify({ ...state.sample, planInfo: undefined }).slice(0, 2000));
   }
   const courses = new Set(rows.map((r) => r.courseId)).size;
   console.log(`합계: 골프장 ${courses}곳, 플랜 ${rows.length}건 저장: ${out}`);
