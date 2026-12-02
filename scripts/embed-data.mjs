@@ -88,6 +88,8 @@ for (const file of argv) {
     const priced = c.offers.filter((o) => o.price > 0);
     const keep = new Set();
     for (const site of new Set(priced.map((o) => o.site))) priced.filter((o) => o.site === site).slice(0, 3).forEach((o) => keep.add(o));
+    // 연령 조건 플랜(시니어·39세 이하 등)은 연령 필터가 쓸 수 있도록 몇 개 더 남깁니다.
+    priced.filter((o) => o.ag).slice(0, 6).forEach((o) => keep.add(o));
     for (const o of priced) { if (keep.size >= Math.max(maxOffers, keep.size)) break; keep.add(o); }
     c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
     // 예약처마다 링크가 같으면 골프장 단위로 한 번만 저장해 파일 크기를 줄입니다.
