@@ -49,6 +49,7 @@ try {
         const kind = text(td[3]);
         const price = Number(text(td[4]).replace(/[^\d]/g, ''));
         if (!name || /비공개/.test(name) || !(price > 0)) continue;
+        if (list === '조인플라자' && kind !== '조인') continue; // 조인플라자의 양도는 할인부킹 목록과 같은 항목
         rows.push({
           source: 'itsgolf', list, kind: kind === '조인' ? 'join' : 'booking', joinType: kind, courseName: name, region: area,
           playDate: date, teeTime: text(td[2]), priceKrw: price,

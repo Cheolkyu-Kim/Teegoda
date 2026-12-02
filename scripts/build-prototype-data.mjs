@@ -63,6 +63,13 @@ for (const f of files) {
         site: '티업', time: r.teeTime, price: r.priceKrw, cur: 'KRW', layout: [r.courseLayout, r.holes && r.holes !== 18 ? `${r.holes}홀` : ''].filter(Boolean).join(' '), url: r.reserveUrl,
         ...(r.deal ? { note: r.deal } : {}),
       });
+    } else if (r.source === 'itsgolf') {
+      // 이츠골프: 할인부킹(대부분 양도)과 조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
+      const join = r.kind === 'join';
+      const note = [r.joinType && r.joinType !== '부킹' ? r.joinType : null, r.note || null, r.phoneOnly ? '전화 예약' : null].filter(Boolean).join(' · ');
+      add(`kr-ig${join ? 'j' : ''}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+        site: join ? '이츠골프 조인' : '이츠골프', time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, ...(note ? { note } : {}), ...(join ? { join: true } : {}),
+      });
     } else if (r.source === 'golfpang' && r.kind === 'booking') {
       // 골팡 부킹(양도 포함): 지역 체계가 달라 이름으로만 묶습니다(embed-data 의 loose 병합).
       const note = [r.joinType && r.joinType !== '부킹' ? r.joinType : null, r.caddie && r.caddie !== '일반캐디' ? r.caddie : null].filter(Boolean).join(' · ');

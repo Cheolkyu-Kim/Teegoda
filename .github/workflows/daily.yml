@@ -80,6 +80,9 @@ jobs:
       - name: 티업
         continue-on-error: true
         run: node collectors/teeup/fetch.mjs --date ${{ matrix.date }}
+      - name: 이츠골프 (부킹·조인)
+        continue-on-error: true
+        run: node collectors/itsgolf/fetch.mjs --date ${{ matrix.date }}
       - name: 골팡 부킹
         continue-on-error: true
         run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }} --kind booking
