@@ -97,7 +97,7 @@ for (const file of argv) {
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
     c.minPrice = c.offers[0]?.price ?? null;
-    delete c.lat; delete c.lng; delete c.image;
+    delete c.lat; delete c.lng;
   }
   data.courses = data.courses.filter((c) => c.offers.length);
   days.push(data);
