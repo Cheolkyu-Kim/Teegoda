@@ -1,30 +1,29 @@
-// 이츠골프(www.itsgolf.co.kr) 공개 목록 구조 확인용 (로그로만 출력)
+// 이츠골프 구조 확인 2: 검색 폼 값과 결과 표
 const B = 'https://www.itsgolf.co.kr';
 const date = process.argv[2] || '2026-12-08';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)' };
-async function req(p, opt = {}, n = 4000) {
+const strip = (s) => s.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '').replace(/\s+/g, ' ');
+async function req(p, form) {
   await sleep(2000);
-  const r = await fetch(B + p, { ...opt, headers: { ...H, ...(opt.headers || {}) } });
-  const t = await r.text();
-  console.log(`\n===== ${opt.method || 'GET'} ${p} ${opt.body ? String(opt.body).slice(0, 200) : ''} → ${r.status} ${r.headers.get('content-type')} len=${t.length}`);
-  console.log(t.slice(0, n));
-  return t;
+  const r = await fetch(B + p, form ? { method: 'POST', headers: { ...H, 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams(form) } : { headers: H });
+  const t = await r.text(); console.log(`\n===== ${p} ${form ? JSON.stringify(form) : ''} → ${r.status} len=${t.length}`); return t;
 }
-await req('/robots.txt', {}, 300);
-const tp = await req('/time/time.getTimeList', {}, 0);
-const js = [...new Set([...tp.matchAll(/src=["']([^"']+\.js[^"']*)/g)].map((m) => m[1]))];
-console.log('SCRIPTS', js.join('\n'));
-console.log('AJAX in page', [...new Set([...tp.matchAll(/url\s*:\s*["']([^"']+)["']/g)].map((m) => m[1]))].join('\n'));
-const forms = [...tp.matchAll(/<(?:form|input|select)[^>]*>/g)].map((m) => m[0]).slice(0, 60);
-console.log('FORMS', forms.join('\n'));
-const i = tp.search(/searchState|getTimeList|timeList/);
-console.log('AROUND', tp.slice(Math.max(0, i - 1500), i + 3000).replace(/\s+/g, ' '));
-for (const s of js.filter((s) => !/jquery|bootstrap|swiper|slick|lib/i.test(s)).slice(0, 8)) {
-  const u = s.startsWith('http') ? s : B + (s.startsWith('/') ? '' : '/') + s;
-  const t = await (await fetch(u, { headers: H })).text(); await sleep(500);
-  const hits = [...t.matchAll(/url\s*:\s*["'`]([^"'`]+)["'`]/g)].map((m) => m[1]);
-  console.log('JS', s, hits.slice(0, 30).join(' | '));
-  const k = t.search(/getTimeList|TimeList/); if (k >= 0) console.log('JS AROUND', t.slice(Math.max(0, k - 800), k + 1500).replace(/\s+/g, ' '));
+const tp = await req('/time/time.getTimeList');
+for (const id of ['searchState', 'searchTimeRange', 'searchAmountR']) { const m = tp.match(new RegExp(`<select[^>]*id="${id}"[\\s\\S]*?</select>`)); console.log(id, m && m[0].replace(/\s+/g, ' ').slice(0, 1500)); }
+const i = tp.indexOf('getTimeList(') >= 0 ? tp.indexOf('function') : -1;
+const fn = [...tp.matchAll(/function\s+(\w+)\s*\([^)]*\)\s*\{[\s\S]{0,700}?(?:ajax|submit)[\s\S]{0,500}/g)].map((m) => m[0].replace(/\s+/g, ' ')).slice(0, 8);
+console.log('FNS', fn.join('\n---\n'));
+const t0 = tp.search(/<table[^>]*>[\s\S]*?(?:그린피|티업|홀)/); console.log('TABLE0', strip(tp.slice(t0, t0 + 5000)).slice(0, 3000));
+for (const form of [
+  { searchState: '', searchGolfId: '', searchTimeRange: '', searchAmountR: '', searchStartDate: date, searchEndDate: date, searchField: 'teeupDate', orderingType: 'ASC', isAjax: 'Y', isPagingChkDate: 'Y', currentPage: '1' },
+  { searchStartDate: date.replace(/-/g, '.'), searchEndDate: date.replace(/-/g, '.'), searchField: 'teeupDate', orderingType: 'ASC', isAjax: 'N', currentPage: '1' },
+]) {
+  const t = await req('/time/time.getTimeList', form);
+  const k = t.search(/\d{1,3},\d{3}\s*원|\d{2}:\d{2}/);
+  console.log('RESULT', k, strip(t.slice(Math.max(0, k - 3000), k + 4000)).slice(0, 5000));
 }
-await req('/join/join.getJoinList', {}, 1500);
+const jl = await req('/join/join.getJoinList');
+const k = jl.search(/\d{1,3},\d{3}|\d{2}:\d{2}/);
+console.log('JOIN', strip(jl.slice(Math.max(0, k - 2500), k + 3500)).slice(0, 4500));
+console.log('JOINFORM', [...jl.matchAll(/<(?:form|input|select)[^>]*>/g)].map((m) => m[0]).slice(0, 40).join('\n'));
