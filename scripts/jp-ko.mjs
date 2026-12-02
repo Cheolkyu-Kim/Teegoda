@@ -5,6 +5,8 @@
 import { readFileSync } from 'node:fs';
 
 const NAMES = JSON.parse(readFileSync(new URL('./jp-names-ko.json', import.meta.url), 'utf8'));
+// 영문 이름: 영문 표기가 들어 있는 이름은 그대로, 나머지는 공식 영문명 관례(헵번식 로마자 + Golf Club 등)로 미리 만들어 둔 사전
+const NAMES_EN = JSON.parse(readFileSync(new URL('./jp-names-en.json', import.meta.url), 'utf8'));
 // 골프장 위치(라쿠텐 GoraGolfCourseSearch, gora-courses.yml 로 받음): { courseId: [lat, lng] }
 const COORDS = JSON.parse(readFileSync(new URL('./jp-courses.json', import.meta.url), 'utf8'));
 
@@ -69,6 +71,7 @@ export function localizeJP({ id, name = '', area = '', lat, lng }) {
   return {
     name: ko ? (tags.length ? `${ko} (${tags.join('·')})` : ko) : name,
     nameJa: base,
+    nameEn: NAMES_EN[base] ? (tags.length ? `${NAMES_EN[base]} (${tags.map((t) => ({ '레슨': 'Lesson', '파27': 'Par 27', '미나미아소 코스': 'Minami-Aso Course' })[t] ?? t).join(' · ')})` : NAMES_EN[base]) : undefined,
     area: p ? `${p[0]} (${p[1]})` : area,
     near: nearest(lat, lng),
   };
@@ -112,3 +115,31 @@ export function summarizeCancel(flag, text) {
   return '취소료 있음 (원문 확인)';
 }
 export const IC_DIST = (s) => (s ? s.normalize('NFKC').replace(/以内/, ' 이내').replace(/以上/, ' 이상') : null);
+
+// 플랜 이름의 연령 조건: 39歳以下, U35, アンダー39, 60歳以上, オーバー60, 20代, シニア, ジュニア 등
+// 돌려주는 값: { amin, amax, ag } — ag 는 y(젊은층 할인) s(시니어) jr(학생·주니어) x(연령 조건 있음, 범위 불명)
+export function ageOf(plan) {
+  if (!plan) return null;
+  const s = plan.normalize('NFKC');
+  let amin, amax, m;
+  if ((m = s.match(/(\d{1,2})\s*[歳才]?\s*(?:から|~|〜|-|ー)\s*(\d{1,2})\s*[歳才]/))) { amin = +m[1]; amax = +m[2]; }
+  else if ((m = s.match(/((?:[1-8]0\s*[・,、]\s*)*[1-8]0)\s*代/))) { const d = m[1].split(/[・,、]/).map((x) => +x.trim()); amin = Math.min(...d); amax = Math.max(...d) + 9; }
+  else {
+    if ((m = s.match(/(\d{2})\s*[歳才]\s*以下/))) amax = +m[1];
+    else if ((m = s.match(/(\d{2})\s*[歳才]\s*未満/))) amax = +m[1] - 1;
+    else if ((m = s.match(/(?:\bU|アンダー)\s*-?\s*(\d{2})(?!\d)/))) amax = +m[1];
+    if ((m = s.match(/(\d{2})\s*[歳才]\s*以上/))) amin = +m[1];
+    else if ((m = s.match(/(?:\bO|オーバー)\s*-?\s*(\d{2})(?!\d)/))) amin = +m[1];
+  }
+  const jr = /ジュニア|小学生|中学生|高校生|学生/.test(s);
+  if (amin == null && amax == null) {
+    if (/シニア|シルバー|還暦|古希|喜寿/.test(s)) amin = 60;
+    else if (/ヤング|若者/.test(s)) amax = 39;
+  }
+  if (amin == null && amax == null && !jr && !/年齢/.test(s)) return null;
+  const ag = jr && amin == null && (amax == null || amax < 23) ? 'jr' : amin >= 50 ? 's' : amax != null && amax <= 50 ? 'y' : 'x';
+  const r = { amin, amax, ag };
+  if (/レディ|女性/.test(s)) r.aw = 1; // 여성은 나이와 관계없이 가능
+  if (/同伴|いれば|1名以上|1人以上/.test(s)) r.a1 = 1; // 일행 중 1명만 해당하면 됨
+  return r;
+}

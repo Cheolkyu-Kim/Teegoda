@@ -2,7 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { localizeJP, translatePlan, summarizeCancel, IC_DIST } from './jp-ko.mjs';
+import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
@@ -89,7 +89,7 @@ for (const f of files) {
         caddie: r.caddie, lunch: r.lunch, url: tpl ? undefined : r.reserveUrl, pid: tpl ? r.planId : undefined,
         pt: r.planType, lt: r.limitedTime || undefined, pmin: r.players?.[0], pmax: r.players?.[1], cart: r.cart, a2: r.assu2sum || undefined,
         f2: r.addFee2b ?? undefined, f3: r.addFee3b ?? undefined, d4: r.discount4sum || undefined, drink: r.drink || undefined, stay: r.stay || undefined,
-        compe: r.compe || undefined, ss: r.stockStatus ?? undefined, sc: r.stockCount ?? undefined, round: r.round ?? undefined,
+        ...(ageOf(r.planName) || {}), compe: r.compe || undefined, ss: r.stockStatus ?? undefined, sc: r.stockCount ?? undefined, round: r.round ?? undefined,
       }).filter(([, v]) => v !== undefined && v !== null)));
     }
   }
@@ -97,7 +97,7 @@ for (const f of files) {
 
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
-  return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.slice(0, 60) };
+  return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
 });
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, source: '참고 환율', date: null };
