@@ -57,6 +57,12 @@ for (const f of files) {
         site: '카카오골프예약', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
         ...(r.condition && !/^그린피$/.test(r.condition.trim()) ? { note: r.condition.trim().slice(0, 40) } : {}),
       });
+    } else if (r.source === 'teeup') {
+      // 티업엔조이: 카카오골프예약에 티타임을 공급하는 곳이라 가격이 같습니다. "라싸_특가" 같은 상품은 같은 골프장으로 묶습니다.
+      add(`kr-tu-${r.courseName}`, { country: 'KR', name: r.courseName, area: toTsArea(r.region), lat: r.lat, lng: r.lng }, {
+        site: '티업', time: r.teeTime, price: r.priceKrw, cur: 'KRW', layout: [r.courseLayout, r.holes && r.holes !== 18 ? `${r.holes}홀` : ''].filter(Boolean).join(' '), url: r.reserveUrl,
+        ...(r.deal ? { note: r.deal } : {}),
+      });
     } else if (r.source === 'golfpang' && r.kind === 'booking') {
       // 골팡 부킹(양도 포함): 지역 체계가 달라 이름으로만 묶습니다(embed-data 의 loose 병합).
       const note = [r.joinType && r.joinType !== '부킹' ? r.joinType : null, r.caddie && r.caddie !== '일반캐디' ? r.caddie : null].filter(Boolean).join(' · ');

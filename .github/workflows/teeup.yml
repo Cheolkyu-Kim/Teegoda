@@ -1,0 +1,28 @@
+name: 티업 수집 (시험)
+# 티업엔조이 한 날짜만 받아 결과 파일을 아티팩트로 남깁니다(매일 수집은 daily.yml).
+on:
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 날짜 (YYYY-MM-DD)
+        required: true
+      max_clubs:
+        description: 골프장 수 제한 (비우면 전체)
+        required: false
+permissions:
+  contents: read
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node collectors/teeup/fetch.mjs --date ${{ inputs.date }} ${{ inputs.max_clubs && format('--max-clubs {0}', inputs.max_clubs) || '' }}
+      - run: python3 -c "import json;r=json.load(open('data/teeup-${{ inputs.date }}.json'));print(json.dumps(r[:3],ensure_ascii=False,indent=1))"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: teeup-${{ inputs.date }}
+          path: data/
