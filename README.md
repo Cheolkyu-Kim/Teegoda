@@ -8,7 +8,7 @@
 
 | 경로 | 내용 |
 |---|---|
-| `prototype/index.html` | 클릭 가능한 MVP 프로토타입 (목업 데이터). 브라우저로 바로 열면 됩니다. |
+| `prototype/real-template.html` | 실제 수집 데이터로 만드는 사이트 화면 (가짜·목업 데이터 없음) |
 | `docs/mvp-plan.md` | MVP 기획 요약: 범위, 예약처 후보, 데이터 수집 방식, 법적 고려, 수익 모델, 다음 단계 |
 | `collectors/rakuten-gora/` | 라쿠텐 GORA 공식 API 가격 수집 스크립트 |
 
