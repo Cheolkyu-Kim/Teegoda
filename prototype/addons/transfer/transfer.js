@@ -42,7 +42,8 @@
   const CSS = `
 .tgx-btn{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--green,#0f6b3e);background:transparent;color:var(--green,#0f6b3e);border-radius:10px;padding:9px 14px;font:700 14px/1.2 inherit;cursor:pointer;min-height:40px}
 .tgx-btn:hover{background:color-mix(in srgb,var(--green,#0f6b3e) 8%,transparent)}
-.tgx-btn svg{width:20px;height:20px;flex:none}
+.tgx-btn{padding:4px 14px 4px 6px}
+.tgx-btn svg{width:66px;height:39px;flex:none}
 .tgx-scrim{position:fixed;inset:0;z-index:1000;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:760px){.tgx-scrim{align-items:center;padding:24px}}
 .tgx{--tl:light-dark(#e1e7e2,#24342b);--tc:light-dark(#fff,#15201a);--ts:light-dark(#5a6b60,#9db0a3);--tsoft:light-dark(#e7f3ec,#173325);color-scheme:light dark;background:var(--tc);color:light-dark(#0f1a14,#e8efe9);width:min(720px,100%);max-height:92svh;overflow:auto;border-radius:18px 18px 0 0;box-shadow:0 20px 60px #0006;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}
@@ -78,7 +79,15 @@
 .tgx-car{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--tl);background:transparent;color:inherit;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}
 .tgx-car[aria-pressed=true]{border-color:var(--green,#0f6b3e);background:var(--tsoft)}
 .tgx-car:disabled{opacity:.45;cursor:not-allowed}
-.tgx-car svg{width:64px;height:30px}
+.tgx-car svg{width:76px;height:44px}
+.tgx-scene{--hill1:light-dark(#cfe8d9,#16301f);--hill2:light-dark(#a9d7b8,#1d3d29);--road:light-dark(#5b6670,#2b3138);--bld:light-dark(#b9c6d6,#22303f);position:relative;height:150px;overflow:hidden;background:linear-gradient(light-dark(#dff2ff,#0f2233),light-dark(#f4fbff,#15283a))}
+.tgx-bg{position:absolute;inset:0;width:100%;height:100%}
+.tgx-ride{position:absolute;bottom:2px;left:calc(58% - 160px);width:160px;height:93px;animation:tgx-drive 1.6s cubic-bezier(.2,.7,.2,1) both}
+.tgx-still{animation:none}
+.tgx-bob{animation:tgx-bob .5s ease-in-out infinite alternate;transform-origin:120px 110px}
+@keyframes tgx-drive{from{left:-160px}}
+@keyframes tgx-bob{to{transform:translateY(-2px)}}
+@media(prefers-reduced-motion:reduce){.tgx-ride,.tgx-bob{animation:none}}
 .tgx-car .n{font-weight:700}
 .tgx-car .m{font-size:13px;color:var(--ts)}
 .tgx-car .p{font-weight:900;font-size:17px;white-space:nowrap;text-align:right}
@@ -100,14 +109,50 @@
 .tgx-warn{font-size:13px;color:#d6402b;margin:8px 0 0}
 `;
 
-  const carSvg = id => {
-    const body = id === 'van' || id === 'premium'
-      ? '<path d="M4 22V10c0-3 2-6 6-6h30c6 0 10 4 14 10l4 4c2 1 2 2 2 4v0H4z"/>'
-      : id === 'suv'
-        ? '<path d="M4 22v-7c0-2 1-3 3-3l8-6h22l10 6c4 0 9 1 9 4v6H4z"/>'
-        : '<path d="M4 22v-5c0-2 1-3 3-3l9-7h20l11 7c5 0 9 1 9 4v4H4z"/>';
-    return `<svg viewBox="0 0 64 30" aria-hidden="true"><g fill="currentColor" opacity=".85">${body}</g><circle cx="16" cy="23" r="5" fill="currentColor"/><circle cx="48" cy="23" r="5" fill="currentColor"/><circle cx="16" cy="23" r="2" fill="var(--tc,#fff)"/><circle cx="48" cy="23" r="2" fill="var(--tc,#fff)"/></svg>`;
+  // ---- 캐디 마스코트(사이트 #55 그림에서 머리만 가져옴) + 차 타는 장면 ----
+  const INK = '#2a1d12';
+  const face = e => `<circle cx="80" cy="112" r="7" fill="${INK}"/><circle cx="120" cy="112" r="7" fill="${INK}"/><circle cx="82.5" cy="109.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="109.5" r="2.4" fill="#fff"/><ellipse cx="66" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/><ellipse cx="134" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/>${e || ''}`;
+  const HEADS = {
+    // 태국 창창(코끼리)
+    TH: () => { const col = '#a7b3cc', acc = '#d4a017'; return `<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="100" cy="110" rx="50" ry="46" fill="${col}"/>` + face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`) + `<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${acc}"/><circle cx="100" cy="36" r="4" fill="${acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`; }
   };
+  const head = cc => (HEADS[cc] || HEADS.TH)();
+  // 차종별 몸체: 색과 높이만 다름
+  const BODY = {
+    sedan: { col: '#0f6b3e', top: '#2f8f5b', h: 0 },
+    suv: { col: '#1d4fa0', top: '#3a72c9', h: 6 },
+    van: { col: '#f0a81c', top: '#ffd23f', h: 14 },
+    premium: { col: '#26282c', top: '#4a4f57', h: 12 }
+  };
+  // 마스코트가 운전하는 차 (viewBox 240x124). 뒤에 골프백, 앞에 헤드라이트
+  function rideSvg(cc, type, cls) {
+    const b = BODY[type] || BODY.sedan, y = 44 - b.h;
+    return `<svg class="${cls || ''}" viewBox="0 -16 240 140" aria-hidden="true">
+<ellipse cx="124" cy="114" rx="104" ry="7" fill="#000" opacity=".12"/>
+<g class="tgx-bob">
+ <g transform="translate(18 ${10 - b.h})"><rect x="0" y="22" width="24" height="52" rx="8" fill="#d7263d"/><rect x="0" y="38" width="24" height="8" fill="#fff" opacity=".85"/><path d="M6 24 L2 0 M12 24 V-2 M18 24 L23 2" stroke="#59616b" stroke-width="3" stroke-linecap="round"/><circle cx="2" cy="0" r="4" fill="#3a3f46"/><circle cx="12" cy="-2" r="4" fill="#3a3f46"/><circle cx="23" cy="2" r="4" fill="#3a3f46"/></g>
+ <g transform="translate(70 ${y - 62}) scale(.58)">${head(cc)}</g>
+ <path d="M16 96 Q14 ${y + 26} 40 ${y + 22} L150 ${y + 18} Q170 ${y + 18} 186 ${y + 30} L214 ${y + 34} Q230 ${y + 38} 230 ${y + 52} L230 96 Z" fill="${b.col}"/>
+ <path d="M40 ${y + 22} L150 ${y + 18} Q170 ${y + 18} 186 ${y + 30} L40 ${y + 32} Z" fill="${b.top}"/>
+ <path d="M30 ${y + 44} H210" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>
+ <ellipse cx="224" cy="${y + 44}" rx="5" ry="6" fill="#fff2a8"/>
+ <rect x="10" y="${y + 40}" width="8" height="10" rx="2" fill="#d7263d"/>
+ <g><circle cx="62" cy="96" r="17" fill="#22262b"/><circle cx="62" cy="96" r="7" fill="#c7ccd3"/><circle cx="190" cy="96" r="17" fill="#22262b"/><circle cx="190" cy="96" r="7" fill="#c7ccd3"/></g>
+</g></svg>`;
+  }
+  // 모달 상단 장면: 숙소에서 깃발 꽂힌 그린까지 달려가는 차
+  function sceneHtml(cc, type, still) {
+    return `<div class="tgx-scene" aria-hidden="true">
+<svg class="tgx-bg" viewBox="0 0 720 150" preserveAspectRatio="xMidYMax slice">
+ <path d="M0 96 Q120 60 250 88 T520 78 T720 84 V150 H0Z" fill="var(--hill1)"/>
+ <path d="M0 112 Q160 90 330 108 T720 100 V150 H0Z" fill="var(--hill2)"/>
+ <rect x="0" y="118" width="720" height="32" fill="var(--road)"/>
+ <path d="M0 134 H720" stroke="#fff" stroke-width="3" stroke-dasharray="22 18" opacity=".7"/>
+ <g transform="translate(610 54)"><ellipse cx="20" cy="62" rx="44" ry="10" fill="#7cc576"/><circle cx="20" cy="60" r="4" fill="#1b2a20"/><path d="M20 60 V0" stroke="#fff" stroke-width="3"/><path d="M20 2 l28 9 -28 9z" fill="#ffd23f"/></g>
+ <g transform="translate(30 66)" fill="var(--bld)"><rect x="0" y="10" width="26" height="52" rx="2"/><rect x="30" y="0" width="22" height="62" rx="2"/><rect x="56" y="22" width="18" height="40" rx="2"/></g>
+</svg>
+${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
+  }
 
   let styled = false;
   function style() {
@@ -135,7 +180,7 @@
     style();
     const o = Object.assign({ country: 'TH', course: '골프장', area: '', distanceKm: 40, date: '', teeTime: '07:00', holes: 18, players: 2, bags: null, pickup: '', trip: 'round' }, opts || {});
     if (o.bags == null) o.bags = o.players;
-    let pick = null, picked = false, done = false;
+    let pick = null, picked = false, done = false, played = false;
     const scrim = document.createElement('div'); scrim.className = 'tgx-scrim';
     scrim.innerHTML = '<div class="tgx" role="dialog" aria-modal="true" aria-labelledby="tgx-h"></div>';
     const box = scrim.firstChild;
@@ -154,12 +199,13 @@
       const leave = tee - q.drive - 40; // 티오프 40분 전 도착
       const back = tee + q.wait * 60 - 60; // 라운드+식사 뒤 출발(대기 시간 안)
       if (done) {
-        box.innerHTML = `<div class="tgx-done"><svg viewBox="0 0 48 48" width="56" height="56" aria-hidden="true"><circle cx="24" cy="24" r="22" fill="#0f6b3e"/><path d="M14 25l7 7 13-15" stroke="#fff" stroke-width="4" fill="none" stroke-linecap="round"/></svg><h3>차량 예약 요청이 접수됐어요</h3><p>${esc(o.course)} · ${esc(o.date)} ${esc(o.teeTime)} 티오프, ${esc(car.name)} ${car.n}대. 기사 배정이 끝나면 카카오톡으로 기사 연락처와 차량 번호를 보내드려요.</p><p class="tgx-warn">시안 화면이에요. 실제로 예약되거나 결제되지 않아요.</p><p style="margin-top:18px"><button class="tgx-go">닫기</button></p></div>`;
+        box.innerHTML = `${sceneHtml(o.country, pick, false)}<div class="tgx-done"><h3>차량 예약 요청이 접수됐어요</h3><p>${esc(o.course)} · ${esc(o.date)} ${esc(o.teeTime)} 티오프, ${esc(car.name)} ${car.n}대. 기사 배정이 끝나면 카카오톡으로 기사 연락처와 차량 번호를 보내드려요.</p><p class="tgx-warn">시안 화면이에요. 실제로 예약되거나 결제되지 않아요.</p><p style="margin-top:18px"><button class="tgx-go">닫기</button></p></div>`;
         box.querySelector('.tgx-go').onclick = close; return;
       }
       const sum = q.cars.filter(c => c.n === 1);
       box.innerHTML = `
 <div class="tgx-hd"><div><h2 id="tgx-h">골프장 왕복 차량<span class="tgx-flag">시안 · 샘플 가격</span></h2><p>${esc(o.course)}${o.area ? ' · ' + esc(o.area) : ''} · ${esc(o.date)} ${esc(o.teeTime)} 티오프 · ${o.holes}홀</p></div><button class="tgx-x" aria-label="닫기">×</button></div>
+${sceneHtml(o.country, pick, played)}
 <div class="tgx-bd">
  <div class="tgx-sec">
   <h3>이동 일정</h3>
@@ -186,7 +232,7 @@
  <div class="tgx-sec">
   <h3>차종 <span class="s" style="font-weight:400;color:var(--ts);font-size:13px">· 인원과 골프백에 맞춰 대수 자동 계산</span></h3>
   <div class="tgx-cars">${q.cars.map(c => `
-   <button class="tgx-car" data-car="${c.id}" aria-pressed="${c.id === pick}">${carSvg(c.id)}
+   <button class="tgx-car" data-car="${c.id}" aria-pressed="${c.id === pick}">${rideSvg(o.country, c.id)}
     <span><span class="n">${esc(c.name)}${c.n > 1 ? ' ×' + c.n + '대' : ''}${c.id === q.best.id ? '<span class="tgx-rec">추천</span>' : ''}</span><span class="m" style="display:block">${esc(c.model)} · 1대 최대 ${c.pax}명 · 골프백 ${c.bags}개</span></span>
     <span class="p">${won(c.total)}<span class="pp">1인 ${won(Math.round(c.total / o.players / 100) * 100)}</span></span>
    </button>`).join('')}</div>
@@ -210,6 +256,7 @@
       box.querySelectorAll('[data-car]').forEach(b => b.onclick = () => { pick = b.dataset.car; picked = true; render(); });
       const inp = box.querySelector('#tgx-pickup');
       inp.oninput = () => { o.pickup = inp.value; const g = box.querySelector('.tgx-go'); g.disabled = !o.pickup.trim(); g.textContent = o.pickup.trim() ? '차량 예약 요청' : '픽업 장소를 입력하세요'; box.querySelectorAll('.tgx-route b').forEach((el, i) => { if (i !== 1) el.textContent = o.pickup || '숙소'; }); };
+      played = true;
       box.querySelector('.tgx-go').onclick = () => { done = true; render(); box.scrollTop = 0; };
     }
     render();
@@ -223,7 +270,7 @@
     style();
     if (!RATES[opts && opts.country] || !zoneOf(RATES[opts.country], opts.distanceKm)) return '';
     const q = quote(Object.assign({ players: 2, bags: 2, holes: 18, trip: 'round' }, opts));
-    return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 16V9l3-4h10l4 4h1v7"/><circle cx="7" cy="17" r="2"/><circle cx="17" cy="17" r="2"/></svg>골프장 왕복 차량 추가 · ${won(q.best.total)}부터</button>`;
+    return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, q.best.id)}골프장 왕복 차량 추가 · ${won(q.best.total)}부터</button>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.tgx-btn[data-tgx]');
