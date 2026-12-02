@@ -70,6 +70,27 @@ function toRow(course, plan, playDate, areaCode) {
     imageUrl: pick(course, 'golfCourseImageUrl'),
     ratingCount: Number(pick(course, 'ratingNum')) || null,
     reserveUrl: pick(course, 'reserveCalUrlPC', 'reserveCalUrl') ?? null, // 어필리에이트 ID 포함 예약 캘린더 링크
+    // 플랜 상세(라쿠텐 문서 기준 코드값): 화면의 조건 표시·인원 필터에 씁니다.
+    planId: plan?.planId ?? null,
+    planType: plan?.planType ?? null, // 1 통상, 2 お得, 3 GORA 한정
+    limitedTime: plan?.limitedTimeFlag === 1,
+    caddieCode: plan?.caddie ?? null, // 0 셀프, 1 캐디
+    cart: plan?.cart ?? null, // 1 2인승, 2 4·5인승, 3 전동, 4 수동
+    assu2sum: plan?.assu2sum === 1,
+    addFee2b: plan?.addFee2bFlag ? plan.addFee2b ?? null : null,
+    addFee3b: plan?.addFee3bFlag ? plan.addFee3b ?? null : null,
+    discount4sum: plan?.discount4sumFlag === 1,
+    drink: Boolean(plan?.drink),
+    stay: Boolean(plan?.stay),
+    compe: Boolean(plan?.openCompe || plan?.regularCompe),
+    stockStatus: plan?.callInfo?.stockStatus ?? null, // 1~4 예약 가능, 5 리퀘스트만, 6 취소 대기
+    stockCount: plan?.callInfo?.stockCount ?? null,
+    planUrl: plan?.callInfo?.reservePageUrlPC ?? null,
+    rsvType: pick(course, 'golfCourseRsvType'), // 1 실시간 예약
+    ic: pick(course, 'ic'),
+    icDistance: pick(course, 'icDistance'),
+    cancelFeeFlag: pick(course, 'cancelFeeFlag'),
+    cancelFee: pick(course, 'cancelFee'),
     fetchedAt: new Date().toISOString(),
   };
 }
@@ -121,6 +142,8 @@ async function main() {
     console.log('응답 필드(골프장):', Object.keys(state.sample).join(', '));
     const p0 = (state.sample.planInfo ?? [])[0];
     if (p0) console.log('응답 필드(플랜):', Object.keys(p0.plan ?? p0).join(', '));
+    if (p0) console.log('플랜 예시:', JSON.stringify(p0.plan ?? p0).slice(0, 3000));
+    console.log('골프장 예시:', JSON.stringify({ ...state.sample, planInfo: undefined }).slice(0, 2000));
   }
   const courses = new Set(rows.map((r) => r.courseId)).size;
   console.log(`합계: 골프장 ${courses}곳, 플랜 ${rows.length}건 저장: ${out}`);
