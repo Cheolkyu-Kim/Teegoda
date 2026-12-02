@@ -3,7 +3,7 @@
 // 본인 계정 사용을 결정했습니다(2026-12-02). 계정은 GitHub 저장소 비밀값 GOLFROCK_ID(휴대폰 번호), GOLFROCK_PW 에만 둡니다.
 // 읽기 전용: 목록(booking_more / booking_time_list_get / join_new_more / join_time_list_get)만 요청하고,
 // 예약·글쓰기·장바구니 등은 절대 호출하지 않습니다. 요청 간격 3초, 403/429 면 멈춥니다.
-// 등록자 이름·연락처는 저장하지 않습니다. 비밀값이 없으면 아무것도 하지 않고 빈 결과를 남깁니다.
+// 등록자 이름·연락처는 저장하지도 로그에 찍지도 않습니다(공개 저장소라 Actions 로그도 공개). 비밀값이 없으면 아무것도 하지 않고 빈 결과를 남깁니다.
 // 사용법: GOLFROCK_ID=... GOLFROCK_PW=... node collectors/golfrock/fetch.mjs --date 2026-12-08 [--max-clubs 200]
 import { writeFile, mkdir } from 'node:fs/promises';
 
@@ -102,12 +102,10 @@ try {
   // 조인·양도: 로그인 상태의 목록 항목에서 시간·1인 요금·모집 정보를 읽습니다.
   const joinClubs = await clubs('join_new_more.asp');
   console.log(`조인 골프장 ${joinClubs.length}곳`);
-  let sample = false;
   for (const c of joinClubs) {
     const { text: h } = await req('/join_time_list_get.asp', { latitude: '0', longitude: '0', cond_area: '000', cond_date: ymd, cond_tran_div1_yn: '', cond_tran_div2_yn: 'Y', cond_am_yn: 'Y', cond_pm_yn: 'Y', cond_night_yn: 'Y', cond_nocaddy_yn: '', cond_sort: '0', club_code_str: c.code, cond_join_mm_yn: '', cond_join_mf_yn: '', grp_div: '', tran_no: '', tran_seq: '', club_code: '', search_club_name: '' });
     for (const ul of h.split(/<ul class='listwrap'/).slice(1)) {
       const t = text(`<x ${ul}`);
-      if (!sample) { console.log('조인 항목 예시(구조 확인용):', t.replace(/01[016789][-\s]?\d{3,4}[-\s]?\d{4}/g, '(번호)').slice(0, 200)); sample = true; }
       const grp = (ul.match(/fnv_move_page\('(\d+)'/) || [])[1];
       const time = (t.match(/(\d{1,2}):(\d{2})/) || [])[0];
       const fee = Number(((t.match(/([\d,]{5,})\s*원/) || [])[1] || '').replace(/,/g, ''));
