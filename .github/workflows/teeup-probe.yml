@@ -17,4 +17,4 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node collectors/teeup/probe.mjs ${{ inputs.date }}
+      - run: node collectors/teeup/fetch.mjs --date ${{ inputs.date }} --max-clubs 25 --delay 1500 && python3 -c "import json;r=json.load(open('data/teeup-${{ inputs.date }}.json'));print(len(r));print(json.dumps(r[:2],ensure_ascii=False,indent=1))"
