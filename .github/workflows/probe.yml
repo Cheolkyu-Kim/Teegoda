@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       source:
-        description: collectors/<source>/probe.mjs
+        description: 'collectors/<source>/probe.mjs'
         required: true
       arg:
-        description: 인자 (예: 날짜)
+        description: '인자 (예 날짜)'
         required: false
 permissions:
   contents: read
