@@ -108,6 +108,7 @@ const golfres = {
         const html = new TextDecoder('euc-kr').decode(await res.arrayBuffer());
         // 전체코스 탭(tab0)만 읽어 중복을 피합니다.
         const tab0 = html.split(/id="tab1"/)[0];
+        if (args.debug) console.log(`${c.name} 첫 행: ${JSON.stringify(table.find((t) => t.some((x) => /\d{2}:\d{2}/.test(x))) || null)}`);
         let n = 0;
         for (const tr of tab0.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
           const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
@@ -202,10 +203,11 @@ const calendar = {
             if (new RegExp(`^${d}(\\D|$)`).test(t) && !/\d{2}:\d{2}/.test(t)) cells.push([td, t]);
           }
           const hit = cells[monthIdx];
+          if (args.debug) console.log(`${c.name} 달력 칸 ${cells.length}개: ${cells.map((x) => x[1]).join(' / ').slice(0, 200)}`);
           if (!hit || /휴장|마감|오픈전/.test(hit[1])) return null;
           await hit[0].click({ timeout: 8000 });
           const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
-          if (!ok) return null;
+          if (!ok) { if (args.debug) console.log(`${c.name} 누른 뒤 화면: ${(await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 600)}`); return null; }
           await sleep(1500);
           const head = await page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th')].map((th) => th.innerText.trim()).join('|')).filter((h) => /시간|Time/i.test(h)).slice(0, 1));
           if (args.club || args.only) console.log(`${c.name} 표 머리: ${head[0] || '-'}`);
