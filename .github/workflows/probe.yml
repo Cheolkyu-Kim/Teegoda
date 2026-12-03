@@ -20,6 +20,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - if: inputs.source == 'teescanner'
+      - if: inputs.source == 'teescanner' || inputs.source == 'xgolf'
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
-      - run: node "collectors/${{ inputs.source }}/probe.mjs" ${{ inputs.arg }}
+      - env:
+          XGOLF_ID: ${{ secrets.XGOLF_ID }}
+          XGOLF_PW: ${{ secrets.XGOLF_PW }}
+        run: node "collectors/${{ inputs.source }}/probe.mjs" ${{ inputs.arg }}
