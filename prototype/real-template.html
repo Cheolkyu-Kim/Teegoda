@@ -681,7 +681,7 @@ document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('q-date').focus()}});
 const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.offers.map(o=>o.site))).map(brandOf))];
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
-$('foot').textContent=`티고다의 범이·마루는 여러분과 함께 라운드하는 동반자예요. 티고다 MVP 프로토타입 · ${DAYS.map(d=>labelOf(d.date)).join(', ')} 라운드 실제 공개 가격 · 출처: ${srcs.join(', ')}`;
+$('foot').textContent=`© 티고다 · 가격 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 fillRegions();render();TG.tee(false);
 </script>
 </body>
