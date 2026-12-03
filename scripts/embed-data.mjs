@@ -124,6 +124,9 @@ for (const file of argv) {
 }
 days.sort((a, b) => (a.date < b.date ? -1 : 1));
 let tpl = await readFile('prototype/real-template.html', 'utf8');
+// 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
+const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
