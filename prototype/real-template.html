@@ -365,12 +365,23 @@ const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&g
 const won=v=>'₩'+Math.round(v).toLocaleString('ko-KR');
 const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):won(v);
 const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:v;
+// 골팡은 '한강이남·강북/경춘·충청' 같은 자체 권역을 써서, 티스캐너 권역(경기남부·경기북부…)으로 합칩니다.
+// 1) 같은 이름의 골프장이 있으면 그 권역 2) 이름에 든 도시(이천·거창·순천…)의 권역 3) 아니면 가장 가까운 권역.
+const KR_STD=new Set(['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']);
+const KR_FALL={'한강이남':'경기남부','강북/경춘':'경기북부','원주/영동':'강원동부','충청':'충청북부','영남':'경상남부','호남':'전라남부'};
+const krNorm=n=>(n||'').replace(/\([^)]*\)|골프존카운티|골프존|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|CC|GC|\s/gi,'');
+function krRegions(L){const byName=new Map(),byCity=new Map();
+  for(const c of L)if(c.country==='KR'&&KR_STD.has(c.region)){byName.set(krNorm(c.name),c.region);const city=(c.area||'').split(' > ')[1];if(city&&city.length>=2)byCity.set(city,c.region)}
+  for(const c of L){if(c.country!=='KR'||KR_STD.has(c.region))continue;const old=c.region;
+    let r=byName.get(krNorm(c.name));if(!r)for(const [city,rg] of byCity)if(c.name.includes(city)){r=rg;break}
+    c.region=r||KR_FALL[old]||old;c.area=c.region}
+  return L}
 const topArea=(c)=>c.country==='KR'?(c.area||'').split(' > ')[0]:c.area;
 let C=[];
 const DOW=['일','월','화','수','목','금','토'];
 const labelOf=d=>{const x=new Date(d+'T12:00:00');return `${x.getMonth()+1}월 ${x.getDate()}일(${DOW[x.getDay()]})`};
 let dateLabel='';
-async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;C=DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}));dateLabel=labelOf(DATA.date)}
+async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;C=krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)})));dateLabel=labelOf(DATA.date)}
 await setDay(START);
 const slotOf=t=>{if(!t)return null;const m=t.match(/^(\d\d):/)||t.match(/^(\d{1,2})時/);if(!m)return null;const H=+m[1];return H<10?'1':H<13?'2':'3'};
 // 티오프 시간대(현지): 새벽 ~07시, 오전 07~11시, 오후 11~14시, 트와일라잇·야간 14시~
@@ -443,7 +454,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k).f
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
   $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>o.site))).size;
-  $('cad').innerHTML=`<div class="bub">동반자 <b>${TG.NAME[k]||''}</b>예요. 여러분이 원하는 골프장의 티타임을 부킹 업체별로 한 번에 보여드릴게요.</div>${TG.svg(k)}`}
+  $('cad').innerHTML=TG.svg(k)}
 const SORTS=[['rec','추천순'],['price','최저가순'],['rate','평점순'],['early','이른 티타임순']];
 // 사진이 없거나 못 불러오면 아래 그림(scene)이 그대로 보입니다.
 const thumb=(c)=>scene(c)+(c.image&&/^https:/.test(c.image)?`<img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
