@@ -57,6 +57,7 @@
       partners: [
         { net: '', region: 'tokyo', name: 'NearMe', type: '왕복', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', krw: 274000, from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' },
         { net: 'kkday', region: 'tokyo', name: 'KKday', type: '왕복', title: '도쿄→지바·사이타마·이바라키 골프장 전세 · 9인', krw: null, from: '사이트에서 확인', url: 'https://livejapan.com/en/ka0147086' },
+        { net: 'kkday', region: 'tokyo', name: 'KKday', type: '골프+차량', title: '지바 PGM 골프 + 나리타산 투어 · 2인~ · 10시간', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/285144' },
         { net: 'klook', region: ['tokyo', 'fuji'], name: '클룩', type: '시간제', title: '도쿄 출발 후지 지역 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
         { net: 'kkday', region: 'okinawa', name: 'KKday', type: '왕복+대기', title: '나하↔골프장 셔틀 7·10시간', krw: 264000, from: '28,700엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-other/in-pref-okinawa/activity-car_charter_and_private_transfers/ka0570990/' },
         { net: 'veltra', region: 'okinawa', name: 'Veltra', type: '편도', title: '나하↔골프장 전용차 · 최대 9명', krw: 105000, from: '$74.66부터', url: 'https://www.veltra.com/en/a_ynhx18cdjdn6-okinawa-naha-city-golf-course-private-transfer-service-up' },
@@ -98,7 +99,7 @@
   const AFF = {};
   const AFF_PARAM = { klook: 'aid', kkday: 'cid' };
   // Travelpayouts 경유 제휴: config({ tp: { klook: 'campaign_id=…&marker=…&p=…&trs=…' } }) 이면 tp.media 링크로 감쌉니다.
-  const affUrl = pt => { const tp = AFF.tp && AFF.tp[pt.net]; if (tp) return `https://tp.media/r?${tp}&u=${encodeURIComponent(pt.url)}`; const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
+  const affUrl = pt => { const tp = AFF.tp && AFF.tp[pt.net]; if (tp && new URL(pt.url).hostname.endsWith(pt.net + '.com')) return `https://tp.media/r?${tp}&u=${encodeURIComponent(pt.url)}`; const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
   const SPEED = 45; // 시내 평균 km/h (예상 이동시간 계산용)
 
