@@ -233,8 +233,8 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 .kcol .pr{font-size:12.5px;padding:2px 4px;display:flex;justify-content:space-between;gap:4px}.kcol .pr span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kcol .pr small{color:var(--sub)}.kcol .na{color:var(--sub)}.kcol .pr{align-items:center;line-height:20px}.kcol .kd{font-size:10px;line-height:16px;padding:0 4px;margin-left:3px;vertical-align:middle}
 @media(max-width:900px){.card.kr{grid-template-columns:150px minmax(0,1fr)}}@media(max-width:600px){.card.kr{grid-template-columns:minmax(0,1fr)}}
 #list{container-type:inline-size}.card.kr .info h3,.card.kr .info{word-break:keep-all}
-@container (max-width:780px){.card.kr{grid-template-columns:170px minmax(0,1fr)}.card.kr .prices{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
-@container (max-width:560px){.card.kr{grid-template-columns:minmax(0,1fr)}.card.kr .thumb{min-height:120px}}
+@container (max-width:780px){.card.kr{grid-template-columns:170px minmax(0,1fr) auto}.card.kr .prices{display:contents}.card.kr .prices .low{grid-column:3;grid-row:1;align-self:start;padding:16px 16px 8px 0}.card.kr .prices>:not(.low){grid-column:1/-1;margin:0 16px}.card.kr .kcols{margin-top:0;border-top:1px solid var(--line);padding-top:12px}.card.kr .prices .opener{justify-self:end;margin:10px 16px 14px}}
+@container (max-width:560px){.card.kr{grid-template-columns:minmax(0,1fr) auto}.card.kr .thumb{grid-column:1/-1;min-height:120px}.card.kr .info{grid-column:1;grid-row:2}.card.kr .prices .low{grid-column:2;grid-row:2;padding:16px 14px 8px 0}.card.kr .prices>:not(.low){margin:0 12px}.card.kr .prices .opener{margin:10px 12px 12px}}
 @container (max-width:440px){.kcols{grid-template-columns:minmax(0,1fr)}}
 .kd{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;margin-left:4px;font-weight:700;vertical-align:1px}.kd.b{background:#e3f1e8;color:#14653a}.kd.y{background:#fff0d9;color:#9a5300}.kd.j{background:#e6ecfb;color:#2a4fb0}
 .prices .opener{margin-top:auto;width:auto;align-self:flex-end;padding:9px 18px;font-size:15px}
