@@ -36,7 +36,7 @@ form.search{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px;back
 .f label{font-size:13px;color:#5a6b60;font-weight:500}
 .f select,.f input{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;outline:none;color:#0f1a14;width:100%}
 .f:focus-within{border-color:var(--green);background:#f1f5f2}
-.fd{position:relative}
+.fd{position:relative}.fp{position:relative}.acl{position:absolute;left:0;top:calc(100% + 6px);z-index:30;width:max(100%,320px);max-height:340px;overflow:auto;margin:0;padding:6px;list-style:none;background:#fff;color:#0f1a14;border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 32px #0003}.acl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;cursor:pointer;font-size:14px}.acl li b{font-weight:700}.acl li small{color:var(--sub);white-space:nowrap}.acl li[aria-selected="true"],.acl li:hover{background:#ecf6ef}.acl .none{color:var(--sub);cursor:default}.acl .none:hover{background:none}
 .datebtn{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;text-align:left;cursor:pointer;color:#0f1a14;white-space:nowrap}
 .cal{position:absolute;top:calc(100% + 8px);right:0;z-index:20;width:300px;background:#fff;color:#0f1a14;border-radius:14px;box-shadow:0 12px 32px #0004;padding:12px}
 .cal .ch{display:flex;align-items:center;justify-content:space-between;font-weight:700;margin-bottom:6px}
@@ -226,12 +226,16 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 .prices{gap:8px;padding:14px 16px}.prices .low{border-top:0;padding-top:0;margin-top:0;text-align:right;justify-content:flex-end}.prices .low>div{display:flex;flex-direction:column;align-items:flex-end}
 .prices .big{font-size:26px}.prices .save{font-size:12px;margin-top:2px}
 .sitel{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}.sitel .pr{font-size:13px;padding:2px 6px}.sitel small{color:var(--sub)}
-.card.kr{grid-template-columns:200px minmax(0,1fr) 420px}
+.card.kr{grid-template-columns:170px minmax(0,1fr) minmax(360px,420px)}
 .kcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px dashed var(--line);padding-top:8px}
 .kcol{border-radius:10px;padding:6px 6px 4px;display:flex;flex-direction:column;gap:2px;min-width:0}.kcol.join{background:#eef2fd}.kcol.team{background:#ecf6ef}
 .kcol h6{margin:0 0 2px;padding:0 4px;font-size:12px;display:flex;justify-content:space-between;gap:4px}.kcol.join h6{color:#2a4fb0}.kcol.team h6{color:#14653a}.kcol h6 small{font-weight:400;color:var(--sub)}
 .kcol .pr{font-size:12.5px;padding:2px 4px;display:flex;justify-content:space-between;gap:4px}.kcol .pr span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kcol .pr small{color:var(--sub)}.kcol .na{color:var(--sub)}.kcol .pr{align-items:center;line-height:20px}.kcol .kd{font-size:10px;line-height:16px;padding:0 4px;margin-left:3px;vertical-align:middle}
 @media(max-width:900px){.card.kr{grid-template-columns:150px minmax(0,1fr)}}@media(max-width:600px){.card.kr{grid-template-columns:minmax(0,1fr)}}
+#list{container-type:inline-size}.card.kr .info h3,.card.kr .info{word-break:keep-all}
+@container (max-width:780px){.card.kr{grid-template-columns:170px minmax(0,1fr)}.card.kr .prices{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@container (max-width:560px){.card.kr{grid-template-columns:minmax(0,1fr)}.card.kr .thumb{min-height:120px}}
+@container (max-width:440px){.kcols{grid-template-columns:minmax(0,1fr)}}
 .kd{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;margin-left:4px;font-weight:700;vertical-align:1px}.kd.b{background:#e3f1e8;color:#14653a}.kd.y{background:#fff0d9;color:#9a5300}.kd.j{background:#e6ecfb;color:#2a4fb0}
 .prices .opener{margin-top:auto;width:auto;align-self:flex-end;padding:9px 18px;font-size:15px}
 .slot em{display:block;font-style:normal;font-size:11px;font-weight:700}.slot em.lim{color:#d7263d}.slot em.lun{color:#9a5b00}
@@ -323,7 +327,7 @@ return {svg,shot,NAME,tee,RM};
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
     <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option></select></div>
-    <div class="f"><label for="q-region">지역</label><select id="q-region"></select></div>
+    <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
   </form>
@@ -500,10 +504,86 @@ function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.regio
   if(isOV(st.country))return [...new Set([...SEAO.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)]);
   const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>jr(a)-jr(b));
   return [...new Set([...order.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)])}
-function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region}
+function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
+// 해외 지역 입력: 흔히 아는 도시 이름(도쿄, 오사카, 하코네, 다낭…)을 치면 그 도시가 속한 지역을 추천합니다.
+// [표시 이름, 나라, 찾을 말(한글·영문·현지어), 지역 이름 앞부분]
+const PLACES=[
+ ['도쿄','JP',['도쿄','동경','tokyo','東京'],['도쿄도','사이타마','지바','가나가와','이바라키']],
+ ['오사카','JP',['오사카','osaka','大阪'],['오사카','효고','나라','교토','와카야마']],
+ ['교토','JP',['교토','kyoto','京都'],['교토','시가']],
+ ['나라','JP',['나라','nara','奈良'],['나라']],
+ ['고베','JP',['고베','kobe','神戸','히메지'],['효고']],
+ ['요코하마·하코네','JP',['요코하마','하코네','가마쿠라','yokohama','hakone','横浜','箱根'],['가나가와']],
+ ['나리타','JP',['나리타','narita','成田'],['지바']],
+ ['후지산','JP',['후지산','후지','fuji','富士','고후','아타미','이즈'],['시즈오카','야마나시']],
+ ['나고야','JP',['나고야','nagoya','名古屋'],['아이치','기후','미에']],
+ ['삿포로·홋카이도','JP',['삿포로','홋카이도','하코다테','오타루','니세코','아사히카와','sapporo','hokkaido','札幌','北海道'],['홋카이도']],
+ ['후쿠오카','JP',['후쿠오카','하카타','기타큐슈','fukuoka','福岡'],['후쿠오카','사가','야마구치']],
+ ['벳푸·유후인','JP',['벳푸','유후인','오이타','beppu','yufuin','別府','由布院'],['오이타']],
+ ['오키나와','JP',['오키나와','나하','미야코지마','이시가키','okinawa','沖縄'],['오키나와']],
+ ['가루이자와','JP',['가루이자와','karuizawa','軽井沢'],['나가노','군마']],
+ ['닛코·나스','JP',['닛코','나스','우쓰노미야','nikko','日光'],['도치기']],
+ ['센다이','JP',['센다이','sendai','仙台'],['미야기']],
+ ['가나자와','JP',['가나자와','kanazawa','金沢'],['이시카와']],
+ ['히로시마','JP',['히로시마','hiroshima','広島'],['히로시마']],
+ ['오카야마','JP',['오카야마','구라시키','okayama','岡山'],['오카야마']],
+ ['시코쿠','JP',['시코쿠','다카마쓰','마쓰야마','shikoku','四国'],['가가와','에히메','도쿠시마','고치']],
+ ['규슈 남부','JP',['구마모토','가고시마','미야자키','kumamoto','kagoshima','miyazaki'],['구마모토','가고시마','미야자키']],
+ ['방콕','TH',['방콕','bangkok','수완나품','돈므앙'],['방콕']],
+ ['파타야','TH',['파타야','pattaya','촌부리','라용'],['파타야']],
+ ['후아힌','TH',['후아힌','huahin','hua hin','차암'],['후아힌']],
+ ['카오야이','TH',['카오야이','khaoyai','khao yai'],['카오야이']],
+ ['치앙마이','TH',['치앙마이','chiangmai','chiang mai','치앙라이'],['치앙마이']],
+ ['푸켓·사무이','TH',['푸켓','사무이','phuket','samui','코사무이','끄라비'],['푸켓·사무이']],
+ ['깐짜나부리','TH',['깐짜나부리','칸차나부리','kanchanaburi'],['깐짜나부리']],
+ ['하노이','VN',['하노이','하이퐁','하롱','hanoi','haiphong'],['하노이·하이퐁']],
+ ['다낭','VN',['다낭','호이안','danang','da nang','hoian'],['다낭·호이안']],
+ ['나트랑·달랏','VN',['나트랑','냐짱','달랏','캄란','nhatrang','nha trang','dalat'],['나트랑·달랏']],
+ ['호치민·푸꾸옥','VN',['호치민','사이공','푸꾸옥','붕따우','hochiminh','ho chi minh','saigon','phuquoc'],['호치민·푸꾸옥']],
+];
+const pn=t=>String(t||'').toLowerCase().replace(/[\s·()>.,-]/g,'');
+const OVNAME=k=>k==='JP'?'일본':OV[k]||k;
+function regsOf(k){const m=new Map();C.filter(c=>c.country===k&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m}
+// 입력한 말로 추천 목록을 만듭니다. 도시 묶음 먼저, 그다음 지역 이름이 직접 맞는 것.
+function placeSugs(q){q=pn(q);const out=[],seen=new Set();
+  const ks=['JP',...Object.keys(OV)].filter(k=>C.some(c=>c.country===k));
+  const cur=st.country;const ord=k=>k===cur?0:1;
+  if(q){PLACES.filter(([,k,al])=>ks.includes(k)&&al.some(a=>pn(a).startsWith(q)||(q.length>=2&&pn(a).includes(q)))).sort((a,b)=>ord(a[1])-ord(b[1])).forEach(([lab,k,,pre])=>{
+    const m=regsOf(k);const regs=[...m.keys()].filter(r=>pre.some(p=>r.startsWith(p)));if(!regs.length)return;
+    const key=k+'|'+regs.join('|');if(seen.has(key))return;seen.add(key);
+    const n=regs.reduce((a,r)=>a+m.get(r),0);
+    out.push({k,regs,label:regs.length>1?`${lab} 주변`:regs[0],sub:`${OVNAME(k)}${regs.length>1?` · ${regs.length}개 지역`:''} · ${n}곳`})})}
+  ks.sort((a,b)=>ord(a)-ord(b)).forEach(k=>{const m=regsOf(k);
+    [...m.keys()].filter(r=>!q?k===cur:pn(r).includes(q)).forEach(r=>{const key=k+'|'+r;if(seen.has(key))return;seen.add(key);out.push({k,regs:[r],label:r,sub:`${OVNAME(k)} · ${m.get(r)}곳`})})});
+  return out.slice(0,10)}
+let acItems=[],acIdx=-1;
+function acShow(on){$('acl').hidden=!on;$('q-place').setAttribute('aria-expanded',on?'true':'false')}
+function acRender(){const q=$('q-place').value.trim();acItems=placeSugs(q);acIdx=acItems.length?0:-1;
+  $('acl').innerHTML=(q?'':`<li role="option" data-ac="all" aria-selected="false"><b>${esc(OVNAME(st.country))} 전체</b><small>모든 지역</small></li>`)+
+    (acItems.length?acItems.map((it,i)=>`<li role="option" id="ac${i}" data-ac="${i}" aria-selected="${i===acIdx}"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></li>`).join(''):`<li class="none">이 날짜에 맞는 지역이 없어요. 다른 도시 이름으로 찾아보세요</li>`);
+  acShow(true)}
+async function acPick(it){acShow(false);
+  if(!it){st.region='';st.rlabel='';$('q-place').value='';st.shown=30;render();return}
+  if(it.k!==st.country)await setCountry(it.k);
+  const m=regsOf(st.country);const regs=it.regs.filter(r=>m.has(r));
+  st.region=regs.join('|');st.rlabel=regs.length>1?it.label:'';st.shown=30;syncPlace();render()}
+function syncPlace(){const kr=st.country==='KR';$('q-region').hidden=!kr;$('q-place').hidden=kr;$('lb-region').htmlFor=kr?'q-region':'q-place';
+  $('q-place').value=st.region?(st.rlabel||st.region):'';$('q-place').placeholder=st.country==='JP'?'도시 이름 (예: 도쿄, 오사카)':st.country==='VN'?'도시 이름 (예: 다낭, 하노이)':'도시 이름 (예: 방콕, 파타야)'}
+function placeInit(){const inp=$('q-place');
+  inp.addEventListener('focus',()=>{inp.select();acRender()});
+  inp.addEventListener('input',()=>{if(!inp.value.trim()&&st.region){st.region='';st.rlabel='';st.shown=30;render()}acRender()});
+  inp.addEventListener('keydown',e=>{if($('acl').hidden&&e.key!=='Escape')acRender();
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!acItems.length)return;acIdx=(acIdx+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;
+      $('acl').querySelectorAll('[data-ac]').forEach(li=>li.setAttribute('aria-selected',li.dataset.ac===String(acIdx)?'true':'false'));inp.setAttribute('aria-activedescendant','ac'+acIdx);$('ac'+acIdx)?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){e.preventDefault();if(acIdx>=0)acPick(acItems[acIdx]);else if(!inp.value.trim())acPick(null)}
+    else if(e.key==='Escape'){acShow(false);syncPlace()}});
+  $('acl').addEventListener('mousedown',e=>{const li=e.target.closest('[data-ac]');if(!li)return;e.preventDefault();acPick(li.dataset.ac==='all'?null:acItems[+li.dataset.ac])});
+  inp.addEventListener('blur',()=>setTimeout(()=>{acShow(false);syncPlace()},120))}
+
 
 const PSVG=n=>`<svg viewBox="0 0 ${n*14} 24" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g fill="currentColor" transform="translate(${i*14})"><circle cx="7" cy="6" r="4.2"/><path d="M1 22 q0-10 6-10 q6 0 6 10z"/></g>`).join('')}</svg>`;
-function baseCourses(){return C.filter(c=>c.country===st.country&&(!st.region||c.region===st.region))}
+const inReg=c=>!st.region||st.region.split('|').includes(c.region);
+function baseCourses(){return C.filter(c=>c.country===st.country&&inReg(c))}
 function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=>o.cur!=='JPY'||partyOK(o,st.party)));
   const cnt=f=>all.filter(f).length;
   $('slotChips').innerHTML=[...SLOTS,['f','시간 자유','종일']].map(([v,n,r])=>{const k=cnt(o=>slotSet(o.time).has(v));if(v==='f'&&!k)return '';return `<label class="chk${k?'':' dim'}"><input type="checkbox" data-slot4="${v}" ${st.slots.has(v)?'checked':''}>${n} <small>${r} · ${k.toLocaleString()}</small></label>`}).join('');
@@ -551,7 +631,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
   const rec=r=>r.min/med-(r.c.rating?(r.c.rating-3.5)*.12:0)-(r.score?.[0]==='eagle'?.15:r.score?.[0]==='birdie'?.07:0)-Math.min(.1,r.sites.length*.03);
   const K={rec:(a,b)=>rec(a)-rec(b),price:(a,b)=>a.min-b.min,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.min-b.min,early:(a,b)=>a.early-b.early||a.min-b.min};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
-  $('rh').textContent=`${st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;
+  $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
   $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
@@ -645,14 +725,14 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
 document.addEventListener('click',e=>{const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
   const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;st.shown=30;render();return}
   const pa=e.target.closest('[data-party]');if(pa){st.party=pa.dataset.party==='g'?'g':+pa.dataset.party;st.shown=30;render();return}
-  const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;$('q-region').value=st.region;st.shown=30;render();return}
+  const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();return}
   const sm=e.target.closest('[data-slotm]');if(sm){const v=sm.dataset.slotm;st.slots.has(v)?st.slots.delete(v):st.slots.add(v);st.shown=30;render();return}
   const so=e.target.closest('[data-sort]');if(so){st.sort=so.dataset.sort;render();return}
   const cu=e.target.closest('[data-cur]');if(cu){st.cur=cu.dataset.cur;render();if($('dlg').open)drawDetail();return}
   const op=e.target.closest('[data-open]');if(op){const id=op.dataset.open;st.open.has(id)?st.open.delete(id):st.open.add(id);render();return}
   const sl=e.target.closest('[data-oid]');if(sl){openC(sl.dataset.oid);return}
   if(e.target.closest('.slots'))return;
-  const gq=e.target.closest('[data-go]');if(gq){const [k,r]=gq.dataset.go.split('|');(async()=>{if(st.country!==k)await setCountry(k);st.region=r&&regions().some(([x])=>x===r)?r:'';$('q-region').value=st.region;st.shown=30;render();showRes()})();return}
+  const gq=e.target.closest('[data-go]');if(gq){const [k,r]=gq.dataset.go.split('|');(async()=>{if(st.country!==k)await setCountry(k);st.region=r&&regions().some(([x])=>x===r)?r:'';st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();showRes()})();return}
   if(e.target.closest('#reset2')){resetAll();return}
   const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];$({nocaddy:'c-nocaddy',disc:'c-disc'}[g.dataset.tg]).checked=st[g.dataset.tg];render();return}
   const ct=e.target.closest('[data-country]');if(ct){e.preventDefault();setCountry(ct.dataset.country);showRes();return}
@@ -661,19 +741,20 @@ document.addEventListener('click',e=>{const ds=e.target.closest('[data-dsort]');
   if(e.target.closest('#reset')){resetAll();return}
   if(e.target.closest('a'))return;
   if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd)openC(cd.dataset.id)});
-function resetAll(){Object.assign(st,{region:'',maxp:100,nocaddy:false,disc:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';$('maxp').value=100;['c-nocaddy','c-disc','c-inst'].forEach(i=>$(i).checked=false);render()}
+function resetAll(){Object.assign(st,{region:'',rlabel:'',maxp:100,nocaddy:false,disc:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';syncPlace();$('maxp').value=100;['c-nocaddy','c-disc','c-inst'].forEach(i=>$(i).checked=false);render()}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.slot4){t.checked?st.slots.add(t.dataset.slot4):st.slots.delete(t.dataset.slot4)}
   else if(t.dataset.site){t.checked?st.sites.add(t.dataset.site):st.sites.delete(t.dataset.site)}
   else if(t.dataset.tgt){t.checked?st.tgt.add(t.dataset.tgt):st.tgt.delete(t.dataset.tgt)}
   else return;st.shown=30;render()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
-function setCountry(k){st.country=k;st.region='';st.shown=30;st.sites.clear();st.open.clear();$('q-country').value=k;
+function setCountry(k){st.country=k;st.region='';st.rlabel='';st.shown=30;st.sites.clear();st.open.clear();$('q-country').value=k;
   // 고른 날짜에 그 나라 데이터가 없으면(예: 일본은 주말만 있는 날) 가장 가까운 다음 날짜로 옮깁니다.
   if(!hasC(DAYS[curIdx],k)){let j=DAYS.findIndex((d,i)=>i>curIdx&&hasC(d,k));if(j<0)j=DAYS.findLastIndex(d=>hasC(d,k));if(j>=0)return pickDay(j)}
   fillRegions();render()}
 $('q-country').onchange=e=>setCountry(e.target.value);
-$('q-region').onchange=e=>{st.region=e.target.value;st.shown=30;render()};
+$('q-region').onchange=e=>{st.region=e.target.value;st.rlabel='';st.shown=30;render()};
+placeInit();
 $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render()};
 $('go').onclick=()=>{st.shown=30;if(TG.RM){render();showRes();return}
   TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);setTimeout(()=>{render();TG.tee(false);showRes()},1100)};
@@ -705,7 +786,7 @@ document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('q-date').focus()}});
 const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.offers.map(o=>o.site))).map(brandOf))];
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
-$('foot').textContent=`© 티고다 · 가격 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
+$('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 fillRegions();render();TG.tee(false);
 </script>
 </body>
