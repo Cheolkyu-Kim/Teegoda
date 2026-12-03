@@ -57,7 +57,7 @@
       partners: [
         { net: '', region: 'tokyo', name: 'NearMe', type: '왕복', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', krw: 274000, from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' },
         { net: 'kkday', region: 'tokyo', name: 'KKday', type: '왕복', title: '도쿄→지바·사이타마·이바라키 골프장 전세 · 9인', krw: null, from: '사이트에서 확인', url: 'https://livejapan.com/en/ka0147086' },
-        { net: 'klook', region: 'tokyo', name: '클룩', type: '시간제', title: '도쿄 출발 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
+        { net: 'klook', region: ['tokyo', 'fuji'], name: '클룩', type: '시간제', title: '도쿄 출발 후지 지역 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
         { net: 'kkday', region: 'okinawa', name: 'KKday', type: '왕복+대기', title: '나하↔골프장 셔틀 7·10시간', krw: 264000, from: '28,700엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-other/in-pref-okinawa/activity-car_charter_and_private_transfers/ka0570990/' },
         { net: 'veltra', region: 'okinawa', name: 'Veltra', type: '편도', title: '나하↔골프장 전용차 · 최대 9명', krw: 105000, from: '$74.66부터', url: 'https://www.veltra.com/en/a_ynhx18cdjdn6-okinawa-naha-city-golf-course-private-transfer-service-up' },
         { net: 'kkday', region: 'hokkaido', name: 'KKday', type: '편도', title: '신치토세·삿포로↔골프장 전용차', krw: 131000, from: '14,286엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-tokyo/in-shinjuku/activity-car_charter_and_private_transfers/ka0285103' }
@@ -267,7 +267,39 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
     return { R, z, drive, wait, cars, best };
   }
 
+  // 지역에 맞는 제휴 상품: 왕복 우선, 가격순, 가격 모르는 상품은 뒤로
+  function partnersFor(country, region) {
+    const all = (RATES[country] && RATES[country].partners) || [];
+    const local = all.filter(pt => !region || [].concat(pt.region).includes(region));
+    const rank = pt => (/왕복/.test(pt.type) ? 0 : 1);
+    return (region ? local : all).slice().sort((a, b) => rank(a) - rank(b) || (a.krw == null) - (b.krw == null) || (a.krw || 0) - (b.krw || 0));
+  }
+  const ptRows = pts => pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('');
+  const LIVE_CAR = { TH: 'sedan', JP: 'alphard', VN: 'suv' };
+
+  // 실제 사이트용(live): 샘플 예상가 없이 제휴 상품 공개가만 보여줌
+  function openLive(o) {
+    style();
+    const pts = partnersFor(o.country, o.region);
+    const scrim = document.createElement('div'); scrim.className = 'tgx-scrim';
+    scrim.innerHTML = `<div class="tgx" role="dialog" aria-modal="true" aria-labelledby="tgx-h">
+<div class="tgx-hd"><div><h2 id="tgx-h">골프장 왕복 차량</h2><p>${esc(o.course || '')}${o.area ? ' · ' + esc(o.area) : ''}${o.date ? ' · ' + esc(o.date) : ''}</p></div><button class="tgx-x" aria-label="닫기">×</button></div>
+${sceneHtml(o.country, LIVE_CAR[o.country] || 'sedan', false)}
+<div class="tgx-bd"><div class="tgx-sec"><h3>이 지역 골프장 차량 상품</h3><div class="tgx-pts">${ptRows(pts)}</div>
+<p class="tgx-bench">가격은 각 예약처에 공개된 시작가(2026-12-03 확인)예요. 날짜·인원·차종에 따라 달라지고, 예약과 결제는 예약처에서 해요.</p></div></div>
+${pts.length ? `<div class="tgx-ft"><div class="tgx-tot">${esc(pts[0].type)} · ${esc(pts[0].name)}<b>${esc(pts[0].from)}</b></div><a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 보기 ↗</a></div>` : ''}</div>`;
+    const prev = document.activeElement;
+    const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); prev && prev.focus && prev.focus(); };
+    const onKey = e => { if (e.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKey);
+    scrim.addEventListener('click', e => { if (e.target === scrim) close(); });
+    scrim.querySelector('.tgx-x').onclick = close;
+    document.body.appendChild(scrim); scrim.querySelector('.tgx-x').focus();
+    return { close };
+  }
+
   function open(opts) {
+    if (AFF.live) return openLive(Object.assign({}, opts));
     style();
     const o = Object.assign({ country: 'TH', course: '골프장', area: '', distanceKm: 40, date: '', teeTime: '07:00', holes: 18, players: 2, bags: null, pickup: '', trip: 'round' }, opts || {});
     if (o.bags == null) o.bags = o.players;
@@ -295,10 +327,7 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
       }
       const sum = q.cars.filter(c => c.n === 1);
       // 이 골프장 지역의 제휴 상품만, 왕복 상품 우선·가격순 (가격 모르는 상품은 뒤로)
-      const all = q.R.partners || [];
-      const local = all.filter(pt => !o.region || pt.region === o.region);
-      const rank = pt => (/왕복/.test(pt.type) ? 0 : 1);
-      const pts = (local.length ? local : all).slice().sort((a, b) => rank(a) - rank(b) || (a.krw == null) - (b.krw == null) || (a.krw || 0) - (b.krw || 0));
+      const pts = partnersFor(o.country, o.region);
       box.innerHTML = `
 <div class="tgx-hd"><div><h2 id="tgx-h">골프장 왕복 차량<span class="tgx-flag">시안 · 샘플 가격</span></h2><p>${esc(o.course)}${o.area ? ' · ' + esc(o.area) : ''} · ${esc(o.date)} ${esc(o.teeTime)} 티오프 · ${o.holes}홀</p></div><button class="tgx-x" aria-label="닫기">×</button></div>
 ${sceneHtml(o.country, pick, played)}
@@ -344,7 +373,7 @@ ${sceneHtml(o.country, pick, played)}
  </div>
  ${pts.length ? `<div class="tgx-sec">
   <h3>제휴처에서 예약하기</h3>
-  <div class="tgx-pts">${pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('')}</div>
+  <div class="tgx-pts">${ptRows(pts)}</div>
   <p class="tgx-bench">위 예상가는 비교용이에요. 예약과 결제는 제휴처에서 하고, 가격은 제휴처 화면이 기준이에요. (2026-12-02 공개가)</p>
  </div>` : ''}
 </div>
@@ -368,6 +397,12 @@ ${sceneHtml(o.country, pick, played)}
   // 카드 안에 넣을 버튼. 해당 국가 요금표가 없으면 빈 문자열(= 버튼 안 보임)
   function button(opts) {
     style();
+    if (AFF.live) {
+      const pts = partnersFor(opts && opts.country, opts && opts.region);
+      if (!opts.region || !pts.length) return '';
+      const lo = pts.filter(p => p.krw).sort((a, b) => a.krw - b.krw)[0];
+      return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, LIVE_CAR[opts.country] || 'sedan')}골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · ' + esc(lo.from) : ''}</button>`;
+    }
     if (!RATES[opts && opts.country] || !zoneOf(RATES[opts.country], opts.distanceKm)) return '';
     const q = quote(Object.assign({ players: 2, bags: 2, holes: 18, trip: 'round' }, opts));
     return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, q.best.id)}골프장 왕복 차량 추가 · ${won(q.best.total)}부터</button>`;
