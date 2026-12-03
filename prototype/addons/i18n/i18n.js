@@ -108,6 +108,8 @@
     ['이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.', 'この条件でプレーできるコースはありません。日付やエリアを変えるか、フィルターを解除してください。', '此条件下没有可打的球场。请更换日期或地区，或清除筛选。', 'No courses match. Try another date or area, or clear filters.'],
     ['© 티고다', '© Teegoda', '© Teegoda', '© Teegoda'], ['가격·사진 출처: ', '価格・写真の出典：', '价格・图片来源：', 'Prices & photos: '], ['가격 출처: ', '価格の出典：', '价格来源：', 'Prices: '],
     ['티고다 - 당신이 찾는 골프장을 더 좋은 가격에', 'ティゴダ - 探しているゴルフ場を、もっとお得に', 'Teegoda - 用更好的价格预订心仪球场', 'Teegoda - The golf course you want, for less'],
+    ['티고다는 이 골프장의 최근 같은 시간대 평균가보다 #% 이상 싸면 이글, #% 이상 싸면 버디로 표시해요.', 'このゴルフ場の最近の同じ時間帯の平均より#%以上安ければイーグル、#%以上安ければバーディーと表示します。', '比该球场近期同时段均价便宜#%以上标记为老鹰，便宜#%以上标记为小鸟。', 'Eagle: #%+ below this course’s recent average for the same time slot. Birdie: #%+ below.'],
+    ['티고다는 이 골프장의 최근 같은 시간대 평균가보다 최저가가 #% 이상 싸면 이글, #% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.', '最安値がこのゴルフ場の最近の同じ時間帯の平均より#%以上安ければイーグル、#%以上安ければバーディーと表示します。下の同じバッジの価格がそのティータイムです。', '最低价比该球场近期同时段均价便宜#%以上标记为老鹰，便宜#%以上标记为小鸟。下方带相同标记的价格就是该时段。', 'Eagle: lowest price #%+ below this course’s recent average for the same time slot. Birdie: #%+ below. Prices below with the same badge are those tee times.'],
     // 동남아 캐디·카트
     ['그린피 ฿#', 'グリーンフィー ฿#', '果岭费 ฿#', 'Green fee ฿#'], ['그린피 ₫#', 'グリーンフィー ₫#', '果岭费 ₫#', 'Green fee ₫#'], ['캐디피 ฿#', 'キャディ代 ฿#', '球童费 ฿#', 'Caddie ฿#'], ['캐디피 ₫#', 'キャディ代 ₫#', '球童费 ₫#', 'Caddie ₫#'],
     ['카트 ฿#(#인 #대)', 'カート ฿#（1人1台）', '球车 ฿#（每人1辆）', 'Cart ฿# (1 per player)'], ['카트 ฿#(#인 #대, 선택)', 'カート ฿#（1人1台・任意）', '球车 ฿#（每人1辆，可选）', 'Cart ฿# (1 per player, optional)'],
@@ -115,7 +117,7 @@
     ['걸어서 치면 ₩#', '徒歩なら ₩#', '步行打球 ₩#', 'Walking ₩#'], ['걸어서 치면 ฿#', '徒歩なら ฿#', '步行打球 ฿#', 'Walking ฿#'], ['걸어서 치면 ₫#', '徒歩なら ₫#', '步行打球 ₫#', 'Walking ₫#'],
     ['캐디 무료 포함', 'キャディ無料込み', '含免费球童', 'Caddie included free'], ['카트 무료 포함', 'カート無料込み', '含免费球车', 'Cart included free'], ['카트비 현장 별도', 'カート代は現地払い', '球车费现场另付', 'Cart paid on site'], ['캐디 없음', 'キャディなし', '无球童', 'No caddie'], ['카트 없음', 'カートなし', '无球车', 'No cart'],
     ['#개 지역', '#エリア', '#个地区', '# areas'], ['#곳', '#件', '#家', '#'], ['#개', '#件', '#个', '#'],
-    ['야간', '夜間', '夜场', 'Night'], ['트와일라잇', 'トワイライト', '黄昏', 'Twilight'], ['실제 수집 데이터', '実際の取得データ', '实际采集数据', 'Collected data'], ['수집 §T 기준', '§T 時点', '§T 采集', 'as of §T'],
+    ['§주말', '週末', '周末', 'weekend'], ['§평일', '平日', '工作日', 'weekday'], ['야간', '夜間', '夜场', 'Night'], ['트와일라잇', 'トワイライト', '黄昏', 'Twilight'], ['실제 수집 데이터', '実際の取得データ', '实际采集数据', 'Collected data'], ['수집 §T 기준', '§T 時点', '§T 采集', 'as of §T'],
     ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
     ['티스캐너', 'TeeScanner', 'TeeScanner', 'TeeScanner'], ['골팡', 'Golfpang', 'Golfpang', 'Golfpang'], ['그린라이트', 'Greenlight', 'Greenlight', 'Greenlight'], ['이츠골프', 'ItsGolf', 'ItsGolf', 'ItsGolf'], ['티업', 'Teeup', 'Teeup', 'Teeup'], ['골프락', 'Golfrock', 'Golfrock', 'Golfrock'],
     ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'],
@@ -171,6 +173,11 @@
     if ((m = key.match(/^(.+) 시내$/)) && CITY[m[1]]) { const c = L === 'en' ? CITY[m[1]][1] : CITY[m[1]][0]; return L === 'ja' ? `${c}市内` : L === 'zh' ? `${c}市区` : `in ${c}`; }
     if ((m = key.match(/^📍 (.+) IC #km (이내|이상)$/))) return L === 'en' ? `📍 ${m[1]} IC ${m[2] === '이내' ? 'within' : 'over'} #km` : `📍 ${m[1]}IC #km${m[2] === '이내' ? (L === 'ja' ? '以内' : '以内') : (L === 'ja' ? '以上' : '以上')}`;
     if ((m = key.match(/^(.+) 외 #(개|곳)$/))) { const t = L === 'ja' ? `${m[1]} ほか#件` : L === 'zh' ? `${m[1]} 等另#个` : `${m[1]} +# more`; return t; }
+    if ((m = key.match(/^(?:(이글|버디) 표시는 )?최근 (주말|평일)(?: (새벽|오전|오후|야간|트와일라잇))? 평균가 (.+?)보다 #% 싼 티타임(이에요\.)?$/))) {
+      const badge = m[1] ? (MAP.get(m[1]) || m[1]) : '', dk = MAP.get(m[2] === '주말' ? '§주말' : '§평일'), sl = m[3] ? MAP.get(m[3]) || m[3] : '';
+      const body = L === 'ja' ? `最近の${dk}${sl ? sl : ''}平均${m[4]}より#%安いティータイム` : L === 'zh' ? `比近期${dk}${sl ? sl : ''}均价${m[4]}便宜#%` : `recent ${dk}${sl ? ' ' + sl.toLowerCase() : ''} average ${m[4]}, this one #% lower`;
+      return badge ? (L === 'en' ? `${badge}: ${body}.` : `${badge}：${body}${L === 'ja' ? 'です。' : '。'}`) : body + (m[5] ? (L === 'en' ? '.' : L === 'ja' ? 'です。' : '。') : '');
+    }
     if ((m = key.match(/^#년 #월$/))) return L === 'en' ? '#/#' : '#年#月';
     if ((m = key.match(/^(.+) · #곳$/))) { const a = lookup(m[1]); if (a != null) return `${a} · #`; }
     if ((m = key.match(/^(.+) 주변$/))) { const a = lookup(m[1]); if (a != null) return L === 'en' ? `Around ${a}` : `${a}周辺`.replace('周辺', L === 'zh' ? '周边' : '周辺'); }

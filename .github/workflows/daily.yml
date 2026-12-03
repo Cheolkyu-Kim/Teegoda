@@ -180,6 +180,10 @@ jobs:
           N=$(ls days/real-*.json | wc -l)
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
           node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
+          # 이글·버디 기준 가격: 어제까지의 기록(data 브랜치)에 오늘 값을 더해 최근 14번 수집 평균을 만듭니다.
+          git fetch -q origin +data:refs/remotes/origin/data || true
+          git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
+          node scripts/baseline.mjs days /tmp/hist.json site/days
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
@@ -218,6 +222,10 @@ jobs:
           N=$(ls days/real-*.json | wc -l)
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
           node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
+          # 이글·버디 기준 가격: 어제까지의 기록(data 브랜치)에 오늘 값을 더해 최근 14번 수집 평균을 만듭니다.
+          git fetch -q origin +data:refs/remotes/origin/data || true
+          git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
+          node scripts/baseline.mjs days /tmp/hist.json site/days
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
