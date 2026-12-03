@@ -221,6 +221,14 @@ h1,h2,h3,.feat p,.bub{word-break:keep-all}
 body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .hero .stats{display:none}body.res .hero{padding:14px 0 16px}
 .logo{cursor:pointer}.curt[hidden]{display:none}
 .hero h1 .hl{color:#7ee2a8}header .tagline{font-size:13px;opacity:.8;margin-left:4px}@media(max-width:700px){header .tagline{display:none}}
+.thumb .tag{top:auto;bottom:10px}
+.prices{gap:8px;padding:14px 16px}.prices .low{border-top:0;padding-top:0;margin-top:0;text-align:right;justify-content:flex-end}.prices .low>div{display:flex;flex-direction:column;align-items:flex-end}
+.prices .big{font-size:26px}.prices .save{font-size:12px;margin-top:2px}
+.sitel{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}.sitel .pr{font-size:13px;padding:2px 6px}.sitel small{color:var(--sub)}
+.prices .opener{margin-top:auto;width:auto;align-self:flex-end;padding:9px 18px;font-size:15px}
+.slot em{display:block;font-style:normal;font-size:11px;font-weight:700}.slot em.lim{color:#d7263d}.slot em.lun{color:#9a5b00}
+body.res header,body.res .hero{background:#10233b}body.res .hero form.search{box-shadow:none}body.res .go{background:#ff7a1a;color:#fff}
+body.res .hero .cad{display:none}
 </style>
 </head>
 <body>
@@ -465,7 +473,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
   return ['f','d','m','a','t'].filter(k=>g.has(k)).map(k=>{const v=g.get(k).sort((a,b)=>(hourOf(a.time)??0)-(hourOf(b.time)??0)||a.price-b.price);
     const byT=new Map();for(const x of v){const t=x.time&&/^\d\d:/.test(x.time)?x.time:(x.time||'').replace(/時台/g,'시대').split(',')[0]||'시간 자유';if(!byT.has(t)||x.price<byT.get(t).price)byT.set(t,{...x,n:(byT.get(t)?.n||0)+1});else byT.get(t).n++}
     const items=[...byT.entries()].slice(0,12);
-    return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}</b><span>${fmt(x.price,x.cur)}</span><small>${esc(x.site==='楽天GORA'?'라쿠텐 GORA':x.site)}${x.n>1?` 외 ${x.n-1}개`:''}</small></button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
+    return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(x.site)+(x.n>1?` 외 ${x.n-1}개`:'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
 function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':'KRW';
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
@@ -481,19 +489,19 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
   $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
   $('curt').hidden=st.country!=='JP';if(st.country!=='JP')st.cur='KRW';
   document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===st.cur)));
-  $('tabs').innerHTML=SORTS.map(([v,n])=>`<button type="button" data-sort="${v}" aria-pressed="${st.sort===v}">${n}</button>`).join('')+`<span class="cnt">${res.length?`페어웨이 안착! ${Math.min(st.shown,res.length).toLocaleString()} / ${res.length.toLocaleString()}곳`:''}</span>`;
+  $('tabs').innerHTML=SORTS.map(([v,n])=>`<button type="button" data-sort="${v}" aria-pressed="${st.sort===v}">${n}</button>`).join('')+`<span class="cnt">${res.length?`${(SORTS.find(x=>x[0]===st.sort)||[0,''])[1]} ${Math.min(st.shown,res.length).toLocaleString()}곳 조회 / 예약 가능 ${res.length.toLocaleString()}곳`:''}</span>`;
   const shown=res.slice(0,st.shown);
   $('list').innerHTML=shown.length?shown.map(({c,o,min,best,disc,sites,score})=>{
     const bySite=sites.map(s=>{const v=o.filter(x=>x.site===s).map(x=>x.price);return[s,Math.min(...v),v.length]}).sort((a,b)=>a[1]-b[1]);
     const jp=c.country==='JP';
     const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이':'',o.some(x=>x.list>x.price)?'할인 티타임 있음':'',o.some(x=>x.join)?'조인 있음':''].filter(Boolean);
     const open=st.open.has(c.id);
-    return `<article class="card" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="tag">${esc(c.region)}</span><span class="cc">${c.country}</span></div>
+    return `<article class="card" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="tag">${jp?'일본':'한국'} · ${esc(c.region)}</span><span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}${c.rating||c.ratingCount?' · ':''}${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices">${bySite.slice(0,4).map(([s,v,n])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)} (${n})</span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 예약처 ${bySite.length-4}곳</span><span></span></div>`:''}
-    <div class="low"><div><small>${jp?`${st.party==='g'?'단체':st.party+'인'} 예약 1인 총액 최저`:'1인 최저가'} · ${sites.length}곳 비교</small><span class="big">${fmt(min,best.cur)}${score?`<span class="sc ${score[0]}" title="${score[2]} · 눌러서 설명 보기">${score[1]}</span>`:''}</span>${best.cur==='JPY'?`<small>${fmt2(min,'JPY')}</small>`:''}</div>${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div>
-    <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${jp?'플랜':'티타임'} ${o.length}개 ${open?'접기 ▴':'보기 ▾'}</button></div>
+    <div class="prices"><div class="low"><div><small>${jp?`${st.party==='g'?'단체':st.party+'인'} 예약 · `:''}1인 총액 최저 · ${sites.length}곳 비교</small><span class="big">${fmt(min,best.cur)}${score?`<span class="sc ${score[0]}" title="${score[2]} · 눌러서 설명 보기">${score[1]}</span>`:''}</span>${best.cur==='JPY'?`<small>${fmt2(min,'JPY')}</small>`:''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>
+    ${bySite.length>1?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)} <small>${n}</small></span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
+    <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
     ${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):`<div class="empty"><div class="cad">${TG.svg(st.country)}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
   $('more').hidden=res.length<=st.shown;
   const all=C.filter(c=>c.country===st.country);
