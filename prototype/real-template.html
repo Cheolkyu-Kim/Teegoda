@@ -406,9 +406,10 @@ const fmt2=(v,c)=>c==='JPY'?(st.cur==='KRW'?money(v,c):won(krw(v,c))):'';
 // 일본(라쿠텐) 플랜: 인원별 가능 여부와 1인 총액(2인·3인 할증 포함)
 const PARTY=[[1,'1인'],[2,'2인'],[3,'3인'],[4,'4인'],['g','단체']];
 // 국내 인원: 1~3인은 골팡 조인 중 'N명 모집'이 그 인원 이상인 티타임, 4인은 1팀 예약·양도 티타임.
-const KRP=[['all','전체','예약·양도·조인'],[1,'1인','조인'],[2,'2인','조인'],[3,'3인','조인'],[4,'4인','1팀 예약·양도']];
+const KRP=[['all','전체','예약·양도·조인'],[1,'1인','조인'],[2,'2인','예약·조인'],[3,'3인','예약·조인'],[4,'4인','1팀 예약·양도']];
 const joinNeed=o=>{const m=/(\d)\s*명\s*모집/.exec(o.note||'');return m?+m[1]:0};
-function krOK(o,n){if(o.cur==='JPY'||n==='all')return true;if(n===4)return !o.join;return !!o.join&&joinNeed(o)>=n}
+// 티스캐너는 티타임마다 받아주는 인원(pk: [2,3,4…])을 알려줘서 2·3인 예약도 고를 수 있어요. 인원 정보가 없는 예약·양도는 4인 1팀으로 봅니다.
+function krOK(o,n){if(o.cur==='JPY'||n==='all')return true;if(o.join)return n<4&&joinNeed(o)>=n;if(o.pk)return o.pk.includes(n)||(n===4&&o.pk.some(x=>x>4));return n===4}
 function partyOK(o,n){if(o.cur!=='JPY')return true;if(n==='g')return !!o.compe;const lo=o.pmin||1,hi=o.pmax||4;return n>=lo&&n<=hi}
 function partyExtra(o,n){return n===2?(o.f2||0):n===3?(o.f3||0):0}
 const instantOK=(c,o)=>c.rsv===1&&(o.ss==null||o.ss<=4);
@@ -458,7 +459,7 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
   $('mchips').innerHTML=SLOTS.map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
 
 function drawJP(){const jp=st.country==='JP';$('pbox').hidden=false;$('instwrap').hidden=!jp;
-  $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'1~3인은 그 인원 이상을 모집하는 조인, 4인은 1팀 예약·양도 티타임만 보여드려요';
+  $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'2·3인은 그 인원으로 예약을 받는 티타임(티스캐너)과 조인을, 1인은 조인을 보여드려요';
   if(!jp){const base=baseCourses();
     $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small>${d} · ${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();

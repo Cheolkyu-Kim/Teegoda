@@ -101,6 +101,8 @@ async function main() {
           teeTime: t.teetime_time,
           courseLayout: decode(t.course_name),
           caddie: t.caddie_type === 'NO' ? 'none' : 'caddie',
+          // 받아주는 인원(alliance_Np가 비어 있지 않으면 N인 예약 가능, ALL/FIELD는 결제 방식 구분)
+          players: [2, 3, 4, 5].filter((n) => t[`alliance_${n}p`]),
           priceKrw: t.min_cost ?? null,
           listPriceKrw: t.min_orgin_cost ?? null,
           reserveUrl: `https://www.teescanner.com/booking/detail?tab=teetime&golfclub_seq=${c.golfclub_seq}&roundDay=${date}`,
