@@ -66,11 +66,11 @@ header .wrap{display:flex;align-items:center;height:60px;gap:12px}
   const T = window.TeegodaTransfer;
   const ex = [
     { cc: 'TH', flag: '태국 · 캐디 창창', meta: '방콕 근교(아유타야) · 12월 14일(월) 07:12 · 2인', fees: ['1인 98,000원', '1인 104,000원'],
-      opt: { country: 'TH', course: '라차캄 골프 클럽', area: '방콕 근교', distanceKm: 60, date: '12월 14일(월)', teeTime: '07:12', holes: 18, players: 2, bags: 2, pickup: 'Centara Grand at Central Plaza Ladprao' } },
+      opt: { country: 'TH', region: 'bangkok', course: '라차캄 골프 클럽', area: '방콕 근교', distanceKm: 60, date: '12월 14일(월)', teeTime: '07:12', holes: 18, players: 2, bags: 2, pickup: 'Centara Grand at Central Plaza Ladprao' } },
     { cc: 'JP', flag: '일본 · 캐디 마루', meta: '지바현 · 12월 16일(수) 08:05 · 4인', fees: ['1인 142,000원', '1인 151,000원'],
-      opt: { country: 'JP', course: '기미노모리 골프 클럽', area: '지바현', distanceKm: 75, date: '12월 16일(수)', teeTime: '08:05', holes: 18, players: 4, bags: 4, pickup: '신주쿠 호텔' } },
+      opt: { country: 'JP', region: 'tokyo', course: '기미노모리 골프 클럽', area: '지바현', distanceKm: 75, date: '12월 16일(수)', teeTime: '08:05', holes: 18, players: 4, bags: 4, pickup: '신주쿠 호텔' } },
     { cc: 'VN', flag: '베트남 · 캐디 꾸이', meta: '다낭 · 12월 18일(금) 06:40 · 2인', fees: ['1인 186,000원', '1인 195,000원'],
-      opt: { country: 'VN', course: '몽고메리 링크스', area: '다낭', distanceKm: 32, date: '12월 18일(금)', teeTime: '06:40', holes: 18, players: 2, bags: 2, pickup: '미케비치 호텔' } }
+      opt: { country: 'VN', region: 'danang', course: '몽고메리 링크스', area: '다낭', distanceKm: 32, date: '12월 18일(금)', teeTime: '06:40', holes: 18, players: 2, bags: 2, pickup: '미케비치 호텔' } }
   ];
   const fair = ['#2f8f5b', '#3f7fbf', '#c08a2a'];
   document.getElementById('cards').innerHTML = ex.map((e, i) => `

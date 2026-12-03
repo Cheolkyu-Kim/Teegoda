@@ -31,8 +31,11 @@
       ],
       benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 승용 1대)',
       partners: [
-        { net: 'pelago', name: 'Pelago', title: '방콕 골프장 왕복 전세 · 18홀 대기 6시간 · 유류·톨 포함', from: '78,600원부터', url: 'https://www.pelago.com/ko/activity/pe2e1e7bg-golf-course-private-charter-round-trip-service-in-bangkok-thailand-bangkok' },
-        { net: 'kkday', name: 'KKday', title: '방콕 골프장 왕복 전세 · 같은 조건', from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/158828' }
+        { net: 'pelago', region: 'bangkok', name: 'Pelago', type: '왕복+대기', title: '방콕 골프장 왕복 전세 · 18홀 대기 6시간', krw: 70560, from: '70,560원부터', url: 'https://www.pelago.com/ko/activity/pe2e1e7bg-golf-course-private-charter-round-trip-service-in-bangkok-thailand-bangkok' },
+        { net: 'kkday', region: 'bangkok', name: 'KKday', type: '왕복+대기', title: '방콕 골프장 왕복 전세 · 같은 공급사', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/158828' },
+        { net: 'kkday', region: 'bangkok', name: 'KKday', type: '골프+차량', title: '무앙깨우 골프 18홀 + 왕복 차량', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/624424' },
+        { net: 'klook', region: 'bangkok', name: '클룩', type: '시간제', title: 'TTD Global 기사 포함 대절 · 골프백 사전 확인 필요', krw: 93000, from: '$66부터', url: 'https://www.klook.com/ko/activity/1596-private-car-charter-thailand-bangkok/' },
+        { net: 'waug', region: 'bangkok', name: '와그', type: '시간제', title: '방콕·파타야 12시간 밴 대절', krw: 166830, from: '166,830원', url: 'https://www.waug.com/ko/activities/120581' }
       ]
     },
     // 일본: NearMe 정액 왕복(도쿄 29,800엔·지바 48,000엔, 4인)과 클룩 10시간 대절($391) 참고. 1엔≈9.2원
@@ -52,8 +55,12 @@
       ],
       benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 차량 1대)',
       partners: [
-        { net: 'klook', name: '클룩', title: '도쿄 출발 골프장 전세 · 10시간 · 세단~코스터', from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
-        { net: '', name: 'NearMe', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' }
+        { net: '', region: 'tokyo', name: 'NearMe', type: '왕복', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', krw: 274000, from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' },
+        { net: 'kkday', region: 'tokyo', name: 'KKday', type: '왕복', title: '도쿄→지바·사이타마·이바라키 골프장 전세 · 9인', krw: null, from: '사이트에서 확인', url: 'https://livejapan.com/en/ka0147086' },
+        { net: 'klook', region: 'tokyo', name: '클룩', type: '시간제', title: '도쿄 출발 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
+        { net: 'kkday', region: 'okinawa', name: 'KKday', type: '왕복+대기', title: '나하↔골프장 셔틀 7·10시간', krw: 264000, from: '28,700엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-other/in-pref-okinawa/activity-car_charter_and_private_transfers/ka0570990/' },
+        { net: 'veltra', region: 'okinawa', name: 'Veltra', type: '편도', title: '나하↔골프장 전용차 · 최대 9명', krw: 105000, from: '$74.66부터', url: 'https://www.veltra.com/en/a_ynhx18cdjdn6-okinawa-naha-city-golf-course-private-transfer-service-up' },
+        { net: 'kkday', region: 'hokkaido', name: 'KKday', type: '편도', title: '신치토세·삿포로↔골프장 전용차', krw: 131000, from: '14,286엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-tokyo/in-shinjuku/activity-car_charter_and_private_transfers/ka0285103' }
       ]
     },
     // 베트남: Hoian Private Car(다낭 골프장 왕복 승용 1,000,000동), Vietnam Vacation(하노이 1,700,000동) 참고. 1동≈0.054원
@@ -74,8 +81,16 @@
       ],
       benchLabel: '같은 조건 현지 업체 판매가 (2026-12-02 확인)',
       partners: [
-        { net: 'musement', name: 'Musement', title: '다낭↔몽고메리 링크스 전용차 · 편도', from: '$17부터', url: 'https://www.musement.com/us/da-nang-16/private-transfer-between-da-nang-and-montgomerie-links-golf-course-423226/' },
-        { net: 'kkday', name: 'KKday', title: '하노이 스카이레이크 18홀 + 왕복 전용차', from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/621934' }
+        { net: 'waug', region: 'danang', name: '와그', type: '왕복+대기', title: '다낭 호텔↔골프장 왕복 · 몽고메리·BRG·바나힐 등', krw: 57700, from: '$41.21', url: 'https://www.waug.com/ko/activities/129576' },
+        { net: 'musement', region: 'danang', name: 'Musement', type: '편도', title: '다낭↔몽고메리 링크스 전용차', krw: 23800, from: '$17부터', url: 'https://www.musement.com/us/da-nang-16/private-transfer-between-da-nang-and-montgomerie-links-golf-course-423226/' },
+        { net: 'expedia', region: 'danang', name: 'Expedia', type: '편도', title: '다낭 시내↔몽고메리 링크스 전용차', krw: 20200, from: '$14.40부터', url: 'https://www.expedia.com/things-to-do/private-transfer-da-nang-city-to-from-montgomerie-links-golf-da-nang.a46415876.activity-details' },
+        { net: 'pelago', region: 'danang', name: 'Pelago', type: '편도', title: '다낭 공항↔빈펄 남호이안 골프', krw: 47800, from: '$34.15부터', url: 'https://www.pelago.com/en/activity/prkq6twyx-private-transfer-da-nang-airport-to-from-vinpearl-resort-golf-nam-hoi-an-da-nang/' },
+        { net: 'waug', region: 'hanoi', name: '와그', type: '왕복+대기', title: '하노이 골프장 왕복', krw: 129600, from: '$92.57', url: 'https://www.waug.com/ko/activities/128462' },
+        { net: 'kkday', region: 'hanoi', name: 'KKday', type: '골프+차량', title: '스카이레이크 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/621934' },
+        { net: 'waug', region: 'hcm', name: '와그', type: '왕복+대기', title: '호치민 골프장 왕복', krw: 148000, from: '$105.69', url: 'https://www.waug.com/ko/activities/128285' },
+        { net: 'klook', region: 'hcm', name: '클룩', type: '시간제', title: '호치민↔남부 골프장 전용차', krw: 86900, from: '$62.05부터', url: 'https://www.klook.com/ko/activity/71464-private-car-to-golf-course-ho-chi-minh/' },
+        { net: 'waug', region: 'nhatrang', name: '와그', type: '왕복+대기', title: '나트랑 골프장 왕복', krw: 53000, from: '$37.88', url: 'https://www.waug.com/ko/activities/129565' },
+        { net: 'kkday', region: 'phuquoc', name: 'KKday', type: '골프+차량', title: '빈펄 푸꾸옥 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/578466' }
       ]
     }
   };
@@ -156,6 +171,7 @@
 .tgx-pts{display:grid;gap:8px}
 .tgx-pt{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1.5px solid var(--tl);border-radius:12px;padding:10px 14px;color:inherit;text-decoration:none}
 .tgx-pt:hover{border-color:var(--green,#0f6b3e);background:var(--tsoft)}
+.tgx-ty{font-size:11px;font-weight:700;border:1px solid var(--tl);border-radius:5px;padding:0 5px;margin-left:6px;color:var(--ts)}
 .tgx-pt .m{display:block;font-size:13px;color:var(--ts)}
 .tgx-pt .p{font-weight:900;white-space:nowrap;text-align:right}
 .tgx-pt .pp{display:block;font-size:12px;font-weight:700;color:var(--green,#0f6b3e)}
@@ -278,6 +294,11 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
         box.querySelector('.tgx-go').onclick = close; return;
       }
       const sum = q.cars.filter(c => c.n === 1);
+      // 이 골프장 지역의 제휴 상품만, 왕복 상품 우선·가격순 (가격 모르는 상품은 뒤로)
+      const all = q.R.partners || [];
+      const local = all.filter(pt => !o.region || pt.region === o.region);
+      const rank = pt => (/왕복/.test(pt.type) ? 0 : 1);
+      const pts = (local.length ? local : all).slice().sort((a, b) => rank(a) - rank(b) || (a.krw == null) - (b.krw == null) || (a.krw || 0) - (b.krw || 0));
       box.innerHTML = `
 <div class="tgx-hd"><div><h2 id="tgx-h">골프장 왕복 차량<span class="tgx-flag">시안 · 샘플 가격</span></h2><p>${esc(o.course)}${o.area ? ' · ' + esc(o.area) : ''} · ${esc(o.date)} ${esc(o.teeTime)} 티오프 · ${o.holes}홀</p></div><button class="tgx-x" aria-label="닫기">×</button></div>
 ${sceneHtml(o.country, pick, played)}
@@ -321,13 +342,13 @@ ${sceneHtml(o.country, pick, played)}
   </ul>
   ${q.R.bench.length && !(q.R.partners || []).length ? `<div class="tgx-bench"><span>${esc(q.R.benchLabel || '')}</span>${q.R.bench.map(b => `<span>${esc(b.who)} <s>${won(b.price)}</s>${b.note ? ' · ' + esc(b.note) : ''}</span>`).join('')}</div>` : ''}
  </div>
- ${(q.R.partners || []).length ? `<div class="tgx-sec">
+ ${pts.length ? `<div class="tgx-sec">
   <h3>제휴처에서 예약하기</h3>
-  <div class="tgx-pts">${q.R.partners.map(pt => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('')}</div>
+  <div class="tgx-pts">${pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('')}</div>
   <p class="tgx-bench">위 예상가는 비교용이에요. 예약과 결제는 제휴처에서 하고, 가격은 제휴처 화면이 기준이에요. (2026-12-02 공개가)</p>
  </div>` : ''}
 </div>
-<div class="tgx-ft"><div class="tgx-tot">${esc(car.name)}${car.n > 1 ? ' ' + car.n + '대' : ''} · ${o.trip === 'round' ? '왕복' : '편도'} · 예상가<b>${won(car.total)}</b></div>${(q.R.partners || []).length ? `<a class="tgx-go" href="${esc(affUrl(q.R.partners[0]))}" target="_blank" rel="noopener sponsored">${esc(q.R.partners[0].name)}에서 예약 ↗</a>` : ''}</div>`;
+<div class="tgx-ft"><div class="tgx-tot">${esc(car.name)}${car.n > 1 ? ' ' + car.n + '대' : ''} · ${o.trip === 'round' ? '왕복' : '편도'} · 예상가<b>${won(car.total)}</b></div>${pts.length ? `<a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 예약 ↗</a>` : ''}</div>`;
 
       box.querySelector('.tgx-x').onclick = close;
       box.querySelectorAll('[data-trip]').forEach(b => b.onclick = () => { o.trip = b.dataset.trip; render(); });
