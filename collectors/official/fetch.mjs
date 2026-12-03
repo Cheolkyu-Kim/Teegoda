@@ -168,13 +168,11 @@ const gunsan = {
 // 달력형 예약 화면: 누구나 보는 예약 화면을 열고 달력에서 날짜를 누르면 나오는 티타임 표를 읽습니다(로그인·예약 없음).
 //   모카CC(구 세일): 코스·시간·정가·할인 그린피 → 할인 그린피가 가격, 정가는 할인 전 가격.
 //   아리지CC: 시간·코스·홀·회원가·비회원가 → 누구나 예약할 수 있는 비회원가가 가격.
+//   모나크CC: 정상가/인터넷회원가가 한 칸 → 인터넷회원가가 가격, 정상가는 할인 전 가격.
 const CALENDAR = [
   { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
   { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
-  { id: 'maplebeach', name: '메이플비치', area: '강원동부 > 강릉', url: 'https://www.maplebeach.co.kr/reservation/golf-reservation', price: 'max' },
   { id: 'monarch', name: '모나크', area: '충청북부 > 음성', url: 'https://monarchcc.co.kr/reservation/reserve-view', price: 'min' },
-  { id: 'yangjipine', name: '양지파인', area: '경기남부 > 용인', url: 'https://www.pineresort.com/Reservation/Reservation.aspx', price: 'min' },
-  { id: 'raycastle', name: '레이캐슬', area: '충청남부 > 세종', url: 'https://www.sjraycastle.com/Golf/Booking/Reservation.aspx', price: 'min' },
 ];
 const calendar = {
   id: 'calendar',
