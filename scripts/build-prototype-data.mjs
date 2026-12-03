@@ -3,6 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
+const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
@@ -121,7 +122,12 @@ for (const f of files) {
     } else if (r.source === 'golfdigg') {
       // 골프딕(태국·베트남): 1인 그린피(현지 통화). 카트비·캐디피는 현장 별도인 곳이 많아 메모로 남깁니다.
       const area = seaArea(r);
-      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: r.courseName, area, lat: r.lat, lng: r.lng }, {
+      const ko = GD_KO[r.slug];
+      // 1인 최종 금액: 그린피 + 캐디피(1인) + 카트비(카트 1대를 2명이 나눔). 카트 없이 칠 수 있는 곳은 카트비를 더하지 않아요.
+      const cad = r.freeCaddy ? 0 : r.caddyFee, cartShare = r.freeCart || !r.cartRequired ? 0 : (r.cartPrice ?? 0) / 2;
+      const tot = r.caddyFee == null && !r.freeCaddy ? null : Math.round(r.price + cad + cartShare);
+      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng }, {
+        ...(tot != null ? { tot, xc: cad || 0, xk: cartShare || 0, walk: r.cartRequired === false && !r.freeCart ? 1 : 0 } : {}),
         site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),

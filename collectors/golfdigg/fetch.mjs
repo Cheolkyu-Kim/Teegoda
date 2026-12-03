@@ -35,6 +35,8 @@ try {
     try {
       const page = `https://golfdigg.com/en/courses/${slug}`;
       const h = (await get(page)).replace(/\\"/g, '"');
+      // 대표 사진 주소(og:image)만 기록합니다. 화면 표시는 골프딕 허락을 받은 뒤에 켭니다.
+      const image = (h.match(/property="og:image" content="(https:[^"]+)"/) || h.match(/content="(https:[^"]+)" property="og:image"/) || [])[1] || null;
       // 페이지 데이터의 {"course":{"id":…,"name":…,"nameEn":…} 이 이 골프장 자신입니다.
       const m = h.match(/\{"course":\{"id":"([0-9a-f]{24})","name":"([^"]*)","nameEn":"([^"]*)"/);
       if (!m) { console.log(`${slug}: 골프장 정보 못 찾음`); continue; }
@@ -55,8 +57,11 @@ try {
           teeTime: s.startDateString.slice(11, 16), price: s.price.price, currency: s.price.currency || 'THB',
           minPlayers: s.minPerson ?? null, maxPlayers: s.maxPerson ?? null,
           cartFee: s.cartSetting?.require ? s.cartSetting.priceSale ?? null : null, freeCart: !!s.freeCart, freeCaddy: !!s.freeCaddy,
+          // 카트비는 카트 1대 값(보통 2명이 같이 탐), 캐디피는 1인 값. require=false면 카트 없이 걸어서 칠 수 있어요.
+          cartPrice: s.cartSetting?.priceSale ?? s.cartSetting?.priceOriginal ?? null, cartRequired: !!s.cartSetting?.require,
+          caddyFee: s.caddySetting ? (s.caddySetting.priceSale || s.caddySetting.priceBase || s.caddySetting.priceOriginal || 0) : null,
           deal: s.priceCategory && s.priceCategory !== 'NORMAL' ? s.priceCategory : null,
-          reserveUrl: page, fetchedAt,
+          reserveUrl: page, imageUrl: image, fetchedAt,
         });
       }
     } catch (e) { if (e instanceof Blocked) throw e; console.log(`${slug}: ${e.message}`); }
