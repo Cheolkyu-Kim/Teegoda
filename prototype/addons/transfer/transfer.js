@@ -19,7 +19,7 @@
       label: '태국',
       zones: [{ id: 'A', max: 40 }, { id: 'B', max: 75 }, { id: 'C', max: 110 }],
       cars: [
-        { id: 'sedan', name: '승용차', model: '도요타 알티스·캠리급', pax: 3, bags: 2, price: { A: 74000, B: 84000, C: 96000 } },
+        { id: 'sedan', name: '승용차', model: '도요타 알티스·캠리급', pax: 3, bags: 2, price: { A: 78600, B: 87800, C: 92400 } }, // Pelago 구역별 공개가와 같음,
         { id: 'suv', name: 'SUV', model: '도요타 포추너급', pax: 4, bags: 3, price: { A: 82000, B: 92000, C: 105000 } },
         { id: 'van', name: '밴', model: '도요타 커뮤터 VIP', pax: 8, bags: 8, price: { A: 92000, B: 104000, C: 119000 } },
         { id: 'premium', name: '프리미엄', model: '도요타 알파드', pax: 4, bags: 4, price: { A: 210000, B: 235000, C: 260000 } }
@@ -29,7 +29,11 @@
         { who: '클룩 방콕 8시간 차량투어 · 이코노미', price: 92900, note: '100km 제한' },
         { who: '몽키트래블 랏프라오→라차캄 18홀 · 승용차', price: 102675, note: '' }
       ],
-      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 승용 1대)'
+      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 승용 1대)',
+      partners: [
+        { net: 'pelago', name: 'Pelago', title: '방콕 골프장 왕복 전세 · 18홀 대기 6시간 · 유류·톨 포함', from: '78,600원부터', url: 'https://www.pelago.com/ko/activity/pe2e1e7bg-golf-course-private-charter-round-trip-service-in-bangkok-thailand-bangkok' },
+        { net: 'kkday', name: 'KKday', title: '방콕 골프장 왕복 전세 · 같은 조건', from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/158828' }
+      ]
     },
     // 일본: NearMe 정액 왕복(도쿄 29,800엔·지바 48,000엔, 4인)과 클룩 10시간 대절($391) 참고. 1엔≈9.2원
     JP: {
@@ -46,7 +50,11 @@
         { who: 'NearMe 도쿄 23구↔지바 골프장 정액 왕복 · 4인', price: 441600, note: '48,000엔' },
         { who: '클룩 도쿄 출발 10시간 대절 · 세단', price: 545000, note: '$391' }
       ],
-      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 차량 1대)'
+      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 차량 1대)',
+      partners: [
+        { net: 'klook', name: '클룩', title: '도쿄 출발 골프장 전세 · 10시간 · 세단~코스터', from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
+        { net: '', name: 'NearMe', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' }
+      ]
     },
     // 베트남: Hoian Private Car(다낭 골프장 왕복 승용 1,000,000동), Vietnam Vacation(하노이 1,700,000동) 참고. 1동≈0.054원
     VN: {
@@ -64,9 +72,17 @@
         { who: 'Hoian Private Car 다낭→몽고메리 링크스 왕복 · 승용차', price: 54000, note: '1,000,000동' },
         { who: 'Vietnam Vacation 하노이→반찌·킹스아일랜드 왕복 · 승용차', price: 92000, note: '1,700,000동' }
       ],
-      benchLabel: '같은 조건 현지 업체 판매가 (2026-12-02 확인)'
+      benchLabel: '같은 조건 현지 업체 판매가 (2026-12-02 확인)',
+      partners: [
+        { net: 'musement', name: 'Musement', title: '다낭↔몽고메리 링크스 전용차 · 편도', from: '$17부터', url: 'https://www.musement.com/us/da-nang-16/private-transfer-between-da-nang-and-montgomerie-links-golf-course-423226/' },
+        { net: 'kkday', name: 'KKday', title: '하노이 스카이레이크 18홀 + 왕복 전용차', from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/621934' }
+      ]
     }
   };
+  // 제휴 ID. 사이트에서 TeegodaTransfer.config({ klook: 'aid값', kkday: 'cid값' }) 로 넣으면 링크에 붙음
+  const AFF = {};
+  const AFF_PARAM = { klook: 'aid', kkday: 'cid' };
+  const affUrl = pt => { const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
   const SPEED = 45; // 시내 평균 km/h (예상 이동시간 계산용)
 
@@ -137,7 +153,13 @@
 .tgx-ft{position:sticky;bottom:0;background:var(--tc);border-top:1px solid var(--tl);padding:12px 20px calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:12px;align-items:center}
 .tgx-tot{font-size:13px;color:var(--ts)}
 .tgx-tot b{display:block;font-size:22px;color:light-dark(#0f1a14,#e8efe9);font-weight:900;white-space:nowrap}
-.tgx-go{margin-left:auto;border:0;border-radius:12px;background:#ffd23f;color:#3a2d00;font:900 16px/1 inherit;padding:0 22px;min-height:50px;cursor:pointer}
+.tgx-pts{display:grid;gap:8px}
+.tgx-pt{display:flex;justify-content:space-between;gap:12px;align-items:center;border:1.5px solid var(--tl);border-radius:12px;padding:10px 14px;color:inherit;text-decoration:none}
+.tgx-pt:hover{border-color:var(--green,#0f6b3e);background:var(--tsoft)}
+.tgx-pt .m{display:block;font-size:13px;color:var(--ts)}
+.tgx-pt .p{font-weight:900;white-space:nowrap;text-align:right}
+.tgx-pt .pp{display:block;font-size:12px;font-weight:700;color:var(--green,#0f6b3e)}
+.tgx-go{margin-left:auto;border:0;display:inline-flex;align-items:center;text-decoration:none;border-radius:12px;background:#ffd23f;color:#3a2d00;font:900 16px/1 inherit;padding:0 22px;min-height:50px;cursor:pointer}
 .tgx-go:disabled{opacity:.5;cursor:default}
 .tgx-done{text-align:center;padding:36px 20px 28px}
 .tgx-done h3{font-size:20px;margin:10px 0 6px}
@@ -297,10 +319,15 @@ ${sceneHtml(o.country, pick, played)}
    <li>골프백 적재, 호텔 로비 픽업</li><li>기사 연락처 카톡 안내</li>
    <li class="no">초과 대기 시간당 ${won(q.R.overtime)} (현장 결제)</li><li class="no">기사 팁, 주차비</li>
   </ul>
-  ${q.R.bench.length ? `<div class="tgx-bench"><span>${esc(q.R.benchLabel || '')}</span>${q.R.bench.map(b => `<span>${esc(b.who)} <s>${won(b.price)}</s>${b.note ? ' · ' + esc(b.note) : ''}</span>`).join('')}</div>` : ''}
+  ${q.R.bench.length && !(q.R.partners || []).length ? `<div class="tgx-bench"><span>${esc(q.R.benchLabel || '')}</span>${q.R.bench.map(b => `<span>${esc(b.who)} <s>${won(b.price)}</s>${b.note ? ' · ' + esc(b.note) : ''}</span>`).join('')}</div>` : ''}
  </div>
+ ${(q.R.partners || []).length ? `<div class="tgx-sec">
+  <h3>제휴처에서 예약하기</h3>
+  <div class="tgx-pts">${q.R.partners.map(pt => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('')}</div>
+  <p class="tgx-bench">위 예상가는 비교용이에요. 예약과 결제는 제휴처에서 하고, 가격은 제휴처 화면이 기준이에요. (2026-12-02 공개가)</p>
+ </div>` : ''}
 </div>
-<div class="tgx-ft"><div class="tgx-tot">${esc(car.name)}${car.n > 1 ? ' ' + car.n + '대' : ''} · ${o.trip === 'round' ? '왕복' : '편도'} · ${q.z.id}구역<b>${won(car.total)}</b></div><button class="tgx-go" ${o.pickup.trim() ? '' : 'disabled'}>${o.pickup.trim() ? '차량 예약 요청' : '픽업 장소를 입력하세요'}</button></div>`;
+<div class="tgx-ft"><div class="tgx-tot">${esc(car.name)}${car.n > 1 ? ' ' + car.n + '대' : ''} · ${o.trip === 'round' ? '왕복' : '편도'} · 예상가<b>${won(car.total)}</b></div>${(q.R.partners || []).length ? `<a class="tgx-go" href="${esc(affUrl(q.R.partners[0]))}" target="_blank" rel="noopener sponsored">${esc(q.R.partners[0].name)}에서 예약 ↗</a>` : ''}</div>`;
 
       box.querySelector('.tgx-x').onclick = close;
       box.querySelectorAll('[data-trip]').forEach(b => b.onclick = () => { o.trip = b.dataset.trip; render(); });
@@ -308,9 +335,8 @@ ${sceneHtml(o.country, pick, played)}
       box.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { o[b.dataset.k] = Math.max(b.dataset.k === 'players' ? 1 : 0, o[b.dataset.k] + +b.dataset.d); render(); });
       box.querySelectorAll('[data-car]').forEach(b => b.onclick = () => { pick = b.dataset.car; picked = true; render(); });
       const inp = box.querySelector('#tgx-pickup');
-      inp.oninput = () => { o.pickup = inp.value; const g = box.querySelector('.tgx-go'); g.disabled = !o.pickup.trim(); g.textContent = o.pickup.trim() ? '차량 예약 요청' : '픽업 장소를 입력하세요'; box.querySelectorAll('.tgx-route b').forEach((el, i) => { if (i !== 1) el.textContent = o.pickup || '숙소'; }); };
+      inp.oninput = () => { o.pickup = inp.value; box.querySelectorAll('.tgx-route b').forEach((el, i) => { if (i !== 1) el.textContent = o.pickup || '숙소'; }); };
       played = true;
-      box.querySelector('.tgx-go').onclick = () => { done = true; render(); box.scrollTop = 0; };
     }
     render();
     document.body.appendChild(scrim);
@@ -330,5 +356,6 @@ ${sceneHtml(o.country, pick, played)}
     if (b) { try { open(JSON.parse(b.dataset.tgx)); } catch (err) { /* 잘못된 데이터면 무시 */ } }
   });
 
-  window.TeegodaTransfer = { open, button, quote, RATES };
+  const config = c => Object.assign(AFF, c || {});
+  window.TeegodaTransfer = { open, button, quote, config, RATES };
 })();

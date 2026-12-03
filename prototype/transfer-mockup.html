@@ -56,6 +56,7 @@ header .wrap{display:flex;align-items:center;height:60px;gap:12px}
    <li>붙이기: 페이지에 <code>&lt;script src="addons/transfer/transfer.js" defer&gt;&lt;/script&gt;</code> 한 줄을 넣고, 카드 그리는 곳에서 <code>TeegodaTransfer.button({...})</code>를 호출해요.</li>
    <li>떼기: 그 두 곳을 지우고 <code>addons/transfer</code> 폴더를 삭제하면 끝이에요. 스타일과 기능이 전부 그 파일 안에 있어요.</li>
    <li>요금표가 없는 나라·거리면 버튼이 아예 안 나와요. 지금은 태국·일본·베트남 샘플 요금표가 들어 있어요.</li>
+   <li>예약은 직접 받지 않고 제휴처(Pelago·KKday·클룩·Musement 등)로 연결해요. 제휴 ID가 생기면 <code>TeegodaTransfer.config({ klook: '…', kkday: '…' })</code> 한 줄로 모든 링크에 붙어요.</li>
   </ul>
  </section>
 </main>
