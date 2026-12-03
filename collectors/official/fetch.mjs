@@ -131,23 +131,94 @@ const golfres = {
 const base = (c) => c.base;
 
 // 군산CC: 예약 화면이 부르는 공개 JSON(/api/golf/v2/golf-slots/grouped-by-course/availability)
+// 브라우저로 예약 화면을 여는 어댑터용(누구나 보는 화면을 그대로 열어 읽기만 합니다). 한 번만 띄워 같이 씁니다.
+let browserP = null;
+const browser = () => (browserP ??= import('playwright').then(({ chromium }) => chromium.launch()));
+async function withPage(fn) {
+  const b = await browser(); const page = await b.newPage({ locale: 'ko-KR' });
+  try { return await fn(page); } finally { await page.close(); }
+}
+
+// 군산CC: 예약 화면(/reservation?startDate=)이 부르는 golf-slots 목록(JSON)을 화면을 연 채로 받아 읽습니다.
 const gunsan = {
   id: 'gunsan',
   async fetch(day) {
     const origin = 'https://www.gunsancc.net'; const path = '/api/golf/v2/golf-slots/grouped-by-course/availability';
-    if (!(await allowed(origin, path))) { console.log('군산: robots 금지'); return []; }
+    if (!(await allowed(origin, '/reservation'))) { console.log('군산: robots 금지'); return []; }
     await sleep(delay);
-    const res = await fetch(`${origin}${path}?date=${day.replace(/-/g, '')}`, { headers: { Accept: 'application/json', Referer: `${origin}/reservation` } });
-    if (!res.ok) { console.log(`군산: HTTP ${res.status}`); return []; }
-    const j = await res.json(); const rows = [];
+    const ymd = day.replace(/-/g, '');
+    const j = await withPage(async (page) => {
+      const hit = page.waitForResponse((r) => r.url().includes(path) && r.url().includes(`date=${ymd}`), { timeout: 30000 });
+      await page.goto(`${origin}/reservation?startDate=${day}`, { waitUntil: 'domcontentloaded', timeout: 30000 });
+      const res = await hit; if (!res.ok()) throw new Error(`HTTP ${res.status()}`);
+      return res.json();
+    });
+    const rows = [];
     for (const g of j.data?.courses ?? []) for (const t of g.golfSlots?.items ?? []) {
       if (!t.time || !t.greenFee) continue;
       rows.push({ source: 'official', site: 'gunsancc.net', courseId: 'gunsan', courseName: '군산', area: '전라북부 > 군산', playDate: day,
         teeTime: hhmm(t.time), courseLayout: [t.firstCourse?.name, t.secondCourse?.name].filter(Boolean).join('→'), holes: t.holeCount,
-        players: t.guestCount, caddie: t.caddieType?.value === 'noCaddie' ? 'none' : 'caddie', priceKrw: t.greenFee, reserveUrl: `${origin}/reservation`, fetchedAt });
+        players: t.guestCount, caddie: t.caddieType?.value === 'noCaddie' ? 'none' : 'caddie', priceKrw: t.greenFee, reserveUrl: `${origin}/reservation?startDate=${day}`, fetchedAt });
     }
     console.log(`군산: 티타임 ${rows.length}건`);
     return rows;
+  },
+};
+
+// 달력형 예약 화면: 누구나 보는 예약 화면을 열고 달력에서 날짜를 누르면 나오는 티타임 표를 읽습니다(로그인·예약 없음).
+//   모카CC(구 세일): 코스·시간·정가·할인 그린피 → 할인 그린피가 가격, 정가는 할인 전 가격.
+//   아리지CC: 시간·코스·홀·회원가·비회원가 → 누구나 예약할 수 있는 비회원가가 가격.
+const CALENDAR = [
+  { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
+  { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
+];
+const calendar = {
+  id: 'calendar',
+  async fetch(day) {
+    const [y, m, d] = day.split('-').map(Number);
+    const now = new Date(Date.now() + 9 * 3600e3);
+    const monthIdx = (y - now.getUTCFullYear()) * 12 + (m - 1 - now.getUTCMonth());
+    const all = [];
+    for (const c of CALENDAR.filter((x) => !args.club || x.id === args.club)) {
+      const { origin, pathname } = new URL(c.url);
+      if (!(await allowed(origin, pathname))) { console.log(`${c.name}: robots 금지`); continue; }
+      await sleep(delay);
+      try {
+        const table = await withPage(async (page) => {
+          await page.goto(c.url, { waitUntil: 'networkidle', timeout: 40000 });
+          // 달력 칸: 날짜 숫자로 시작하는 td(뒤에 '예약가능'·'휴장' 같은 상태 글자가 붙기도 함). 이번 달, 다음 달 순서로 나옵니다.
+          const cells = [];
+          for (const td of await page.$$('td')) {
+            const t = (await td.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+            if (new RegExp(`^${d}(\\D|$)`).test(t) && !/\d{2}:\d{2}/.test(t)) cells.push([td, t]);
+          }
+          const hit = cells[monthIdx];
+          if (!hit || /휴장|마감|오픈전/.test(hit[1])) return null;
+          await hit[0].click({ timeout: 8000 });
+          const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
+          if (!ok) return null;
+          await sleep(1500);
+          return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
+        });
+        if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
+        let n = 0;
+        for (const tds of table) {
+          const ti = tds.findIndex((x) => /^\d{2}:\d{2}$/.test(x)); if (ti < 0) continue;
+          const nums = tds.filter((x) => /^\d{1,3}(,\d{3})+(원)?$/.test(x)).map((x) => Number(x.replace(/\D/g, ''))).filter((v) => v >= 10000);
+          if (!nums.length) continue;
+          const price = c.price === 'max' ? Math.max(...nums) : Math.min(...nums);
+          const list = c.price === 'min' ? Math.max(...nums) : null;
+          const layout = tds.find((x, i) => i !== ti && /코스|길|IN|OUT|East|West|North|South/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
+          const holes = Number((tds.find((x) => /^\d+\s*홀$/.test(x)) || '').replace(/\D/g, '')) || null;
+          all.push({ source: 'official', site: new URL(c.url).hostname.replace(/^www\./, ''), courseId: c.id, courseName: c.name, area: c.area, playDate: day,
+            teeTime: tds[ti], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
+            reserveUrl: c.url, fetchedAt });
+          n++;
+        }
+        console.log(`${c.name}: 티타임 ${n}건`);
+      } catch (e) { console.log(`${c.name}: 실패 ${e.message.slice(0, 120)}`); }
+    }
+    return all;
   },
 };
 
@@ -174,12 +245,13 @@ const ochang = {
   },
 };
 
-const adapters = [seowon, golfres, gunsan, ochang].filter((a) => !args.only || a.id === args.only);
+const adapters = [seowon, golfres, gunsan, ochang, calendar].filter((a) => !args.only || a.id === args.only);
 const all = [];
 for (const a of adapters) {
   try { all.push(...(await a.fetch(date))); }
   catch (e) { console.log(`${a.id}: 실패 ${e.message}`); }
 }
+if (browserP) await (await browserP).close().catch(() => {});
 await mkdir('data', { recursive: true });
 const file = `data/official-${date}.json`;
 await writeFile(file, JSON.stringify(all, null, 2));
