@@ -399,12 +399,16 @@ const slot4=t=>{const H=hourOf(t);return H==null?null:H<7?'d':H<11?'m':H<14?'a':
 // 시간대가 여러 개인 플랜(예: 7時台,8時台…)은 걸치는 모든 구간에, 시각이 없는 플랜(하루 종일)은 '시간 자유'에 넣습니다.
 const slotSet=t=>{if(!t)return new Set(['f']);const p=String(t).split(',').map(slot4).filter(Boolean);return new Set(p.length?p:['f'])};
 const slotHit=(o,S)=>{for(const k of slotSet(o.time))if(S.has(k))return true;return false};
-const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,sort:'rec',q:'',shown:30,party:4,inst:false,cur:'KRW',open:new Set()};
+const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
 // 표시 통화: 원화(엔화는 수집한 날 환율로 환산) 또는 원래 통화
 const fmt=(v,c)=>st.cur==='KRW'?won(krw(v,c)):money(v,c);
 const fmt2=(v,c)=>c==='JPY'?(st.cur==='KRW'?money(v,c):won(krw(v,c))):'';
 // 일본(라쿠텐) 플랜: 인원별 가능 여부와 1인 총액(2인·3인 할증 포함)
 const PARTY=[[1,'1인'],[2,'2인'],[3,'3인'],[4,'4인'],['g','단체']];
+// 국내 인원: 1~3인은 골팡 조인 중 'N명 모집'이 그 인원 이상인 티타임, 4인은 1팀 예약·양도 티타임.
+const KRP=[['all','전체','예약·양도·조인'],[1,'1인','조인'],[2,'2인','조인'],[3,'3인','조인'],[4,'4인','1팀 예약·양도']];
+const joinNeed=o=>{const m=/(\d)\s*명\s*모집/.exec(o.note||'');return m?+m[1]:0};
+function krOK(o,n){if(o.cur==='JPY'||n==='all')return true;if(n===4)return !o.join;return !!o.join&&joinNeed(o)>=n}
 function partyOK(o,n){if(o.cur!=='JPY')return true;if(n==='g')return !!o.compe;const lo=o.pmin||1,hi=o.pmax||4;return n>=lo&&n<=hi}
 function partyExtra(o,n){return n===2?(o.f2||0):n===3?(o.f3||0):0}
 const instantOK=(c,o)=>c.rsv===1&&(o.ss==null||o.ss<=4);
@@ -420,6 +424,7 @@ function scene(c,tall){const g=c.hue,sky=g>.5?'#bfe3f2':'#cfe9f5',f1=`hsl(${105+
 return `<svg viewBox="0 0 400 ${tall?200:240}" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${sky}"/><stop offset="1" stop-color="#f4fbff"/></linearGradient></defs><rect width="400" height="240" fill="url(#${id})"/>${mt?`<path d="M0 120 L80 60 L140 105 L210 45 L300 110 L360 75 L400 95 V240 H0Z" fill="#9fb8c4"/>`:''}<path d="M0 140 Q100 100 200 128 T400 118 V240 H0Z" fill="${f2}"/><path d="M0 170 Q120 135 230 160 T400 150 V240 H0Z" fill="${f1}"/><path d="M${x} 240 Q${x+80} 175 ${x+180} 168 T400 170 V240Z" fill="${f3}"/><ellipse cx="${x+190}" cy="172" rx="34" ry="7" fill="${f3}" stroke="#ffffff55"/><line x1="${x+192}" y1="172" x2="${x+192}" y2="128" stroke="#fff" stroke-width="2"/><path d="M${x+192} 128 l18 6 l-18 6Z" fill="#ffd23f"/><ellipse cx="${x+60}" cy="205" rx="22" ry="7" fill="#f1e2b4"/></svg>`}
 
 function offersOf(c){return c.offers.filter(o=>{
+  if(o.cur!=='JPY'&&!krOK(o,st.krp))return false;
   if(o.cur==='JPY'){if(!partyOK(o,st.party))return false;if(st.inst&&!instantOK(c,o))return false;if(!tgtOK(o))return false}
   if(st.slots.size&&!slotHit(o,st.slots))return false;
   if(st.sites.size&&!st.sites.has(o.site))return false;
@@ -452,7 +457,10 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
   if(jp)$('tgt').innerHTML=TGT.map(([v,n])=>{const k=cnt(o=>o.ag&&(v==='w'?o.aw:o.ag===v));return `<label class="chk${k?'':' dim'}"><input type="checkbox" data-tgt="${v}" ${st.tgt.has(v)?'checked':''}>${n} <small>(${k})</small></label>`}).join('');
   $('mchips').innerHTML=SLOTS.map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
 
-function drawJP(){const jp=st.country==='JP';$('pbox').hidden=!jp;$('instwrap').hidden=!jp;if(!jp)return;
+function drawJP(){const jp=st.country==='JP';$('pbox').hidden=false;$('instwrap').hidden=!jp;
+  $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'1~3인은 그 인원 이상을 모집하는 조인, 4인은 1팀 예약·양도 티타임만 보여드려요';
+  if(!jp){const base=baseCourses();
+    $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small>${d} · ${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
 // 첫 화면: 지역·현별 바로 검색 (지금 고른 날짜의 실제 골프장 수)
@@ -485,7 +493,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
   const K={rec:(a,b)=>rec(a)-rec(b),price:(a,b)=>a.min-b.min,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.min-b.min,early:(a,b)=>a.early-b.early||a.min-b.min};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
   $('rh').textContent=`${st.region||(st.country==='KR'?'국내 전체':'일본 전체')} · ${dateLabel}`;
-  $('rpc').hidden=st.country!=='JP';$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약';
+  if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
   $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
   $('curt').hidden=st.country!=='JP';if(st.country!=='JP')st.cur='KRW';
@@ -573,6 +581,7 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
   </tbody></table></div><p class="note">노란 칸이 이 골프장의 최저가(홀컵)입니다. 가격을 누르면 해당 예약처 화면으로 이동합니다. 가격은 ${new Date(DATA.builtAt).toLocaleString('ko-KR')} 기준으로 각 예약처 공개 화면에서 모은 값이라 실제와 다를 수 있습니다.${isJP?` 원화는 1엔=${JPY_KRW}원 참고 환율입니다.`:''}</p>`}
 
 document.addEventListener('click',e=>{const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
+  const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;st.shown=30;render();return}
   const pa=e.target.closest('[data-party]');if(pa){st.party=pa.dataset.party==='g'?'g':+pa.dataset.party;st.shown=30;render();return}
   const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;$('q-region').value=st.region;st.shown=30;render();return}
   const sm=e.target.closest('[data-slotm]');if(sm){const v=sm.dataset.slotm;st.slots.has(v)?st.slots.delete(v):st.slots.add(v);st.shown=30;render();return}
@@ -590,7 +599,7 @@ document.addEventListener('click',e=>{const ds=e.target.closest('[data-dsort]');
   if(e.target.closest('#reset')){resetAll();return}
   if(e.target.closest('a'))return;
   const cd=e.target.closest('.card');if(cd)openC(cd.dataset.id)});
-function resetAll(){Object.assign(st,{region:'',maxp:100,nocaddy:false,disc:false,q:'',inst:false,shown:30});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';$('maxp').value=100;['c-nocaddy','c-disc','c-inst'].forEach(i=>$(i).checked=false);render()}
+function resetAll(){Object.assign(st,{region:'',maxp:100,nocaddy:false,disc:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';$('maxp').value=100;['c-nocaddy','c-disc','c-inst'].forEach(i=>$(i).checked=false);render()}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.slot4){t.checked?st.slots.add(t.dataset.slot4):st.slots.delete(t.dataset.slot4)}
   else if(t.dataset.site){t.checked?st.sites.add(t.dataset.site):st.sites.delete(t.dataset.site)}
