@@ -108,7 +108,6 @@ const golfres = {
         const html = new TextDecoder('euc-kr').decode(await res.arrayBuffer());
         // 전체코스 탭(tab0)만 읽어 중복을 피합니다.
         const tab0 = html.split(/id="tab1"/)[0];
-        if (args.debug) console.log(`${c.name} 첫 행: ${JSON.stringify(table.find((t) => t.some((x) => /\d{2}:\d{2}/.test(x))) || null)}`);
         let n = 0;
         for (const tr of tab0.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
           const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
@@ -211,6 +210,7 @@ const calendar = {
           return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
         });
         if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
+        if (args.debug) console.log(`${c.name} 첫 행: ${JSON.stringify(table.find((t) => t.some((x) => /\d{2}:\d{2}/.test(x))) || null)}`);
         let n = 0;
         for (const tds of table) {
           const ti = tds.findIndex((x) => x.length <= 12 && /(^|\D)\d{2}:\d{2}(\D|$)/.test(x)); if (ti < 0) continue;
