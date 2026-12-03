@@ -79,7 +79,7 @@
 .tgx-btn{display:inline-flex;align-items:center;gap:8px;border:1.5px dashed var(--green,#0f6b3e);background:transparent;color:var(--green,#0f6b3e);border-radius:10px;padding:9px 14px;font:700 14px/1.2 inherit;cursor:pointer;min-height:40px}
 .tgx-btn:hover{background:color-mix(in srgb,var(--green,#0f6b3e) 8%,transparent)}
 .tgx-btn{padding:4px 14px 4px 6px}
-.tgx-btn svg{width:66px;height:39px;flex:none}
+.tgx-btn svg{width:70px;height:32px;flex:none}
 .tgx-scrim{position:fixed;inset:0;z-index:1000;background:#0008;display:flex;align-items:flex-end;justify-content:center}
 @media(min-width:760px){.tgx-scrim{align-items:center;padding:24px}}
 .tgx{--tl:light-dark(#e1e7e2,#24342b);--tc:light-dark(#fff,#15201a);--ts:light-dark(#5a6b60,#9db0a3);--tsoft:light-dark(#e7f3ec,#173325);color-scheme:light dark;background:var(--tc);color:light-dark(#0f1a14,#e8efe9);width:min(720px,100%);max-height:92svh;overflow:auto;border-radius:18px 18px 0 0;box-shadow:0 20px 60px #0006;font:15px/1.5 "Noto Sans KR",system-ui,sans-serif}
@@ -115,13 +115,13 @@
 .tgx-car{display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--tl);background:transparent;color:inherit;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}
 .tgx-car[aria-pressed=true]{border-color:var(--green,#0f6b3e);background:var(--tsoft)}
 .tgx-car:disabled{opacity:.45;cursor:not-allowed}
-.tgx-car svg{width:76px;height:44px}
+.tgx-car svg{width:80px;height:37px}
 .tgx-scene{--hill1:light-dark(#cfe8d9,#16301f);--hill2:light-dark(#a9d7b8,#1d3d29);--road:light-dark(#5b6670,#2b3138);--bld:light-dark(#b9c6d6,#22303f);position:relative;height:150px;overflow:hidden;background:linear-gradient(light-dark(#dff2ff,#0f2233),light-dark(#f4fbff,#15283a))}
 .tgx-bg{position:absolute;inset:0;width:100%;height:100%}
-.tgx-ride{position:absolute;bottom:2px;left:calc(58% - 160px);width:160px;height:93px;animation:tgx-drive 1.6s cubic-bezier(.2,.7,.2,1) both}
+.tgx-ride{position:absolute;bottom:2px;left:calc(58% - 190px);width:190px;height:87px;animation:tgx-drive 1.6s cubic-bezier(.2,.7,.2,1) both}
 .tgx-still{animation:none}
 .tgx-bob{animation:tgx-bob .5s ease-in-out infinite alternate;transform-origin:120px 110px}
-@keyframes tgx-drive{from{left:-160px}}
+@keyframes tgx-drive{from{left:-190px}}
 @keyframes tgx-bob{to{transform:translateY(-2px)}}
 @media(prefers-reduced-motion:reduce){.tgx-ride,.tgx-bob{animation:none}}
 .tgx-car .n{font-weight:700}
@@ -157,30 +157,37 @@
     VN: () => { const col = '#86c46c'; return `<ellipse cx="100" cy="112" rx="50" ry="44" fill="${col}"/><ellipse cx="100" cy="134" rx="28" ry="16" fill="#a6d891"/><path d="M78 76 q22 -10 44 0" stroke="#6aa755" stroke-width="4" fill="none" stroke-linecap="round"/>` + face(`<ellipse cx="93" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><ellipse cx="107" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><path d="M88 140 q12 9 24 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `<path d="M64 84 Q100 60 136 84 L134 90 Q100 76 66 90Z" fill="#d7263d"/><circle cx="100" cy="72" r="5" fill="#ffd23f"/>`; }
   };
   const head = cc => (HEADS[cc] || HEADS.TH)();
-  // 차종별 몸체: 색과 높이만 다름
-  const BODY = {
-    sedan: { col: '#0f6b3e', top: '#2f8f5b', h: 0 },
-    alphard: { col: '#eceae4', top: '#ffffff', h: 14 },
-    hiace: { col: '#b9c0ca', top: '#dfe3e9', h: 16 },
-    limo: { col: '#3b2a1e', top: '#6a4b33', h: 12 },
-    suv: { col: '#1d4fa0', top: '#3a72c9', h: 6 },
-    van: { col: '#f0a81c', top: '#ffd23f', h: 14 },
-    premium: { col: '#26282c', top: '#4a4f57', h: 12 }
+  // 차종별 옆모습 (viewBox 240x110, 바닥 y=100). 실제 차 비율에 맞춘 실루엣과 무채색
+  // body: 차체, win: 유리창(마스코트가 운전석 창으로 보임), pil: 창 기둥 x, wh: 바퀴 [x, x, r], eye: 운전석 창 안 얼굴 위치 [x, y, 크기]
+  const SHAPES = {
+    sedan: { col: '#5b6068', body: 'M14 84 Q14 70 28 68 L66 64 Q86 44 112 42 L150 42 Q170 44 186 62 L214 66 Q228 69 228 80 L228 88 Q228 92 223 92 L19 92 Q14 92 14 88Z', win: 'M74 63 Q92 48 112 47 L148 47 Q162 48 176 62Z', pil: [126], wh: [58, 190, 15], eye: [152, 57, .3] },
+    suv: { col: '#a9afb7', body: 'M14 86 Q14 62 28 60 L54 58 Q66 34 86 32 L166 32 Q180 33 190 52 L214 58 Q228 61 228 76 L228 88 Q228 93 222 93 L20 93 Q14 93 14 88Z', win: 'M62 57 Q72 38 88 37 L164 37 Q174 38 182 55Z', pil: [108, 140], wh: [58, 188, 17], eye: [160, 48, .34] },
+    van: { col: '#dfe1e4', body: 'M10 88 L10 30 Q10 20 22 20 L178 20 Q194 20 202 34 L218 56 Q228 60 228 72 L228 88 Q228 93 222 93 L16 93 Q10 93 10 88Z', win: 'M22 30 L176 30 Q188 30 194 40 L206 56 L22 56Z', pil: [56, 96, 136], wh: [50, 190, 15], eye: [176, 45, .37] },
+    hiace: { col: '#c4c8cd', body: 'M10 88 L10 28 Q10 18 22 18 L186 18 Q200 18 206 30 L218 54 Q228 58 228 72 L228 88 Q228 93 222 93 L16 93 Q10 93 10 88Z', win: 'M22 28 L184 28 Q194 28 198 36 L210 54 L22 54Z', pil: [64, 108, 150], wh: [50, 192, 15], eye: [180, 43, .37] },
+    alphard: { col: '#2e3035', body: 'M12 88 L12 40 Q12 26 28 26 L162 26 Q182 26 194 42 L214 60 Q228 64 228 76 L228 88 Q228 93 222 93 L18 93 Q12 93 12 88Z', win: 'M26 34 L160 34 Q176 34 186 46 L198 60 L26 60Z', pil: [70, 120], wh: [54, 190, 16], eye: [168, 49, .37] }
   };
-  // 마스코트가 운전하는 차 (viewBox 240x124). 뒤에 골프백, 앞에 헤드라이트
+  SHAPES.premium = SHAPES.alphard;
+  SHAPES.limo = Object.assign({}, SHAPES.alphard, { col: '#45484e' });
+  let uid = 0;
+  // 마스코트가 운전석 창으로 보이는 차
   function rideSvg(cc, type, cls) {
-    const b = BODY[type] || BODY.sedan, y = 44 - b.h;
-    return `<svg class="${cls || ''}" viewBox="0 -16 240 140" aria-hidden="true">
-<ellipse cx="124" cy="114" rx="104" ry="7" fill="#000" opacity=".12"/>
+    const S = SHAPES[type] || SHAPES.sedan, id = 'tgxw' + (++uid), [w1, w2, r] = S.wh, [ex, ey, k] = S.eye;
+    const light = /^#[c-f]/i.test(S.col);
+    const wheel = x => `<circle cx="${x}" cy="${100 - r}" r="${r + 3}" fill="#1b1d20"/><circle cx="${x}" cy="${100 - r}" r="${r}" fill="#26292d"/><circle cx="${x}" cy="${100 - r}" r="${r * .55}" fill="#b9bec5"/><circle cx="${x}" cy="${100 - r}" r="${r * .18}" fill="#6d737b"/>`;
+    return `<svg class="${cls || ''}" viewBox="0 0 240 110" aria-hidden="true">
+<defs><clipPath id="${id}"><path d="${S.win}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
+<ellipse cx="120" cy="102" rx="108" ry="5" fill="#000" opacity=".16"/>
 <g class="tgx-bob">
- <g transform="translate(18 ${10 - b.h})"><rect x="0" y="22" width="24" height="52" rx="8" fill="#d7263d"/><rect x="0" y="38" width="24" height="8" fill="#fff" opacity=".85"/><path d="M6 24 L2 0 M12 24 V-2 M18 24 L23 2" stroke="#59616b" stroke-width="3" stroke-linecap="round"/><circle cx="2" cy="0" r="4" fill="#3a3f46"/><circle cx="12" cy="-2" r="4" fill="#3a3f46"/><circle cx="23" cy="2" r="4" fill="#3a3f46"/></g>
- <g transform="translate(70 ${y - 62}) scale(.58)">${head(cc)}</g>
- <path d="M16 96 Q14 ${y + 26} 40 ${y + 22} L150 ${y + 18} Q170 ${y + 18} 186 ${y + 30} L214 ${y + 34} Q230 ${y + 38} 230 ${y + 52} L230 96 Z" fill="${b.col}"/>
- <path d="M40 ${y + 22} L150 ${y + 18} Q170 ${y + 18} 186 ${y + 30} L40 ${y + 32} Z" fill="${b.top}"/>
- <path d="M30 ${y + 44} H210" stroke="#fff" stroke-width="3" opacity=".35" stroke-linecap="round"/>
- <ellipse cx="224" cy="${y + 44}" rx="5" ry="6" fill="#fff2a8"/>
- <rect x="10" y="${y + 40}" width="8" height="10" rx="2" fill="#d7263d"/>
- <g><circle cx="62" cy="96" r="17" fill="#22262b"/><circle cx="62" cy="96" r="7" fill="#c7ccd3"/><circle cx="190" cy="96" r="17" fill="#22262b"/><circle cx="190" cy="96" r="7" fill="#c7ccd3"/></g>
+ <path d="${S.body}" fill="${S.col}" ${light ? 'stroke="#8d939b" stroke-width="1.2"' : ''}/>
+ <path d="${S.body}" fill="url(#${id}g)"/>
+ <path d="${S.win}" fill="#33404c"/>
+ <g clip-path="url(#${id})"><g transform="translate(${ex - 100 * k} ${ey - 112 * k}) scale(${k})">${head(cc)}</g><path d="M0 0 L60 0 L0 80Z" fill="#fff" opacity=".08"/></g>
+ <path d="${S.win}" fill="none" stroke="${light ? '#7b828b' : '#1d1f23'}" stroke-width="2"/>
+ ${S.pil.map(x => `<rect x="${x - 2}" y="10" width="4" height="60" fill="${S.col}" clip-path="url(#${id})"/>`).join('')}
+ <path d="M24 76 H222" stroke="${light ? '#9aa0a8' : '#00000055'}" stroke-width="1.2"/>
+ <rect x="221" y="70" width="7" height="6" rx="2" fill="#f3f0e2"/>
+ <rect x="11" y="70" width="5" height="7" rx="2" fill="#9a4a42"/>
+ ${wheel(w1)}${wheel(w2)}
 </g></svg>`;
   }
   // 모달 상단 장면: 숙소에서 깃발 꽂힌 그린까지 달려가는 차
