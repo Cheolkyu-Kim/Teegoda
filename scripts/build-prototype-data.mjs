@@ -28,6 +28,23 @@ function toTsArea(region = '') {
     : /제주/.test(prov) ? '제주' : prov;
   return c ? `${top} > ${c}` : top;
 }
+// 동남아 지역: 골프딕 위치 글자(예: 'Bangkadi - Pathumthani')와 위도·경도로 한국 골퍼에게 익숙한 지역명으로 나눕니다.
+function seaArea(r) {
+  const loc = `${r.location || ''} ${r.courseName || ''}`;
+  if (r.lng && r.lng > 102 && r.lat && r.lat < 23.5 && !/thailand/i.test(loc) && (r.lng > 105.5 || /vietnam|viet nam|hanoi|hai phong|da nang|hoi an|ho chi minh|saigon|nha trang|phu quoc|dalat|quang/i.test(loc))) {
+    const city = r.lat > 19.5 ? '하노이·하이퐁' : r.lat > 14 ? '다낭·호이안' : r.lat > 11.6 ? '나트랑·달랏' : '호치민·푸꾸옥';
+    return `베트남 > ${city}`;
+  }
+  const T = [
+    [/phuket|phang ?nga|krabi|samui|surat/i, '푸켓·사무이'], [/chiang ?mai|chiang ?rai|lamphun|lampang/i, '치앙마이'],
+    [/hua ?hin|cha[- ]?am|prach[ua]{2}[bp]|phetch?a?buri|petch?a?buri/i, '후아힌'], [/pattaya|chon ?buri|rayong|sattahip|banglamung|si ?racha|bang ?saen/i, '파타야'],
+    [/khao ?yai|nakhon ?ratchasima|korat|saraburi|nak[ho]+rn? ?nayok|pak ?chong|prachin/i, '카오야이'], [/kanchanaburi|ratchaburi/i, '깐짜나부리'],
+    [/bang ?na|samut ?prakan|samuth?prakarn|samutprakarn|suvarnabhumi|chachoengsao|lat ?krabang|bang ?ph?lee|bang ?phli/i, '방콕(수완나품)'],
+    [/bangkok|krung ?thep|pa?thum|patum|nonthaburi|nakhon ?pathom|ayutthaya|samut ?sakhon|rangsit|lam ?luk ?ka|thanyaburi/i, '방콕'],
+  ];
+  for (const [re, n] of T) if (re.test(loc)) return `태국 > ${n}`;
+  return '태국 > 기타 지역';
+}
 // 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
 const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
@@ -43,7 +60,7 @@ for (const f of files) {
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
   for (const r of rows) {
     if (date && r.playDate && r.playDate !== date) continue;
-    if (!(Number(r.priceKrw ?? r.priceJpy) > 0)) continue;
+    if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
@@ -101,6 +118,13 @@ for (const f of files) {
       add(`kr-de-${r.courseId}`, { country: 'KR', name: r.courseName, area: toTsArea(dir.get(r.courseId)?.region) }, {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
+    } else if (r.source === 'golfdigg') {
+      // 골프딕(태국·베트남): 1인 그린피(현지 통화). 카트비·캐디피는 현장 별도인 곳이 많아 메모로 남깁니다.
+      add(`sea-gd-${r.courseId}`, { country: 'SEA', name: r.courseName, area: seaArea(r), lat: r.lat, lng: r.lng }, {
+        site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
+        ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
+        ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),
+      });
     } else if (r.source === 'rakuten-gora') {
       // 예약 링크는 플랜마다 plan_id 만 달라서, 골프장 단위 틀(urlTpl)과 플랜 번호(pid)로 나눠 저장합니다.
       const tpl = r.planUrl && r.planId ? r.planUrl.split(String(r.planId)).join('{p}') : null;
@@ -124,11 +148,11 @@ const list = [...courses.entries()].map(([id, c]) => {
   return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
 });
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
-let fx = { jpyKrw: 9.3, source: '참고 환율', date: null };
+let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, source: '참고 환율', date: null };
 try {
   const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
   const j = await res.json();
-  if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
+  if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
 } catch { /* 참고 환율 사용 */ }
 await mkdir(outDir, { recursive: true });
 const out = path.join(outDir, `real-${date ?? 'all'}.json`);

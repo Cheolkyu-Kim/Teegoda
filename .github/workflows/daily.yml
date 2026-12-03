@@ -101,6 +101,9 @@ jobs:
       - name: 공식 홈페이지
         continue-on-error: true
         run: node collectors/official/fetch.mjs --date ${{ matrix.date }}
+      - name: 골프딕 (태국·베트남)
+        continue-on-error: true
+        run: node collectors/golfdigg/fetch.mjs --date ${{ matrix.date }}
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.date }}
