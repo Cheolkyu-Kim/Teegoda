@@ -66,3 +66,4 @@ await mkdir('data', { recursive: true });
 const file = `data/golfdigg-${date}.json`;
 await writeFile(file, JSON.stringify(rows, null, 2));
 console.log(`골프딕 티타임 ${rows.length}건 (골프장 ${withTimes}곳) 저장: ${file}${stopped ? ' · 중간에 멈춤' : ''}`);
+if (args.dump) console.log('DUMP ' + JSON.stringify(rows));
