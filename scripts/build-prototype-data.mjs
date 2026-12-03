@@ -47,6 +47,7 @@ for (const f of files) {
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
+        ...(Array.isArray(r.players) && r.players.length ? { pk: r.players } : {}),
       });
     } else if (r.source === 'official') {
       add(`kr-of-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area }, {
