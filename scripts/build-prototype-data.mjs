@@ -120,7 +120,8 @@ for (const f of files) {
       });
     } else if (r.source === 'golfdigg') {
       // 골프딕(태국·베트남): 1인 그린피(현지 통화). 카트비·캐디피는 현장 별도인 곳이 많아 메모로 남깁니다.
-      add(`sea-gd-${r.courseId}`, { country: 'SEA', name: r.courseName, area: seaArea(r), lat: r.lat, lng: r.lng }, {
+      const area = seaArea(r);
+      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: r.courseName, area, lat: r.lat, lng: r.lng }, {
         site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),
