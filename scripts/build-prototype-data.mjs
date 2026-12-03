@@ -123,11 +123,14 @@ for (const f of files) {
       // 골프딕(태국·베트남): 1인 그린피(현지 통화). 카트비·캐디피는 현장 별도인 곳이 많아 메모로 남깁니다.
       const area = seaArea(r);
       const ko = GD_KO[r.slug];
-      // 1인 최종 금액: 그린피 + 캐디피(1인) + 카트비(카트 1대를 2명이 나눔). 카트 없이 칠 수 있는 곳은 카트비를 더하지 않아요.
-      const cad = r.freeCaddy ? 0 : r.caddyFee, cartShare = r.freeCart || !r.cartRequired ? 0 : (r.cartPrice ?? 0) / 2;
-      const tot = r.caddyFee == null && !r.freeCaddy ? null : Math.round(r.price + cad + cartShare);
-      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng }, {
-        ...(tot != null ? { tot, xc: cad || 0, xk: cartShare || 0, walk: r.cartRequired === false && !r.freeCart ? 1 : 0 } : {}),
+      // 1인 최종 금액(골프딕 예약 화면 규칙): 그린피 + 캐디피(1인) + 필수 카트비(1인 1카트).
+      // 카트가 필수가 아니면 걸어서 칠 수 있어요. 그때 카트비는 옵션(ko)으로 따로 둡니다. 무료 포함이면 ci/ki 로 표시합니다.
+      const cad = r.freeCaddy ? 0 : r.caddyFee;
+      const cp = Number(r.cartPrice ?? r.cartFee ?? 0) || 0;
+      const kReq = !r.freeCart && r.cartRequired, kOpt = !r.freeCart && r.cartRequired === false && cp > 0 ? cp : 0;
+      const tot = cad == null ? null : Math.round(r.price + cad + (kReq ? cp : 0));
+      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
+        ...(tot != null ? { tot, xc: cad || 0, ...(r.freeCaddy ? { ci: 1 } : {}), ...(r.freeCart ? { ki: 1 } : {}), ...(kReq ? (cp ? { xk: cp } : { kx: 1 }) : {}), ...(kOpt ? { ko: kOpt } : {}) } : {}),
         site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),

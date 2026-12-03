@@ -4,11 +4,12 @@
 // 티타임은 골프장 페이지가 부르는 공개 목록(api.golfdigg.com/golfdigg/slot/v4/list)을 그대로 읽습니다. 로그인·예약은 하지 않습니다.
 // 차단 응답(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/golfdigg/fetch.mjs --date 2026-12-10 [--delay 1500] [--max-courses 10]
+//        여러 날짜를 한 번에: --dates "2026-12-10 2026-12-11" (골프장 페이지는 한 번만 읽고 날짜별 티타임만 더 읽어요)
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
-const date = args.date;
-if (!date) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
+const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
+if (!dates.length) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Number(args.delay ?? 1500);
 const maxCourses = Number(args['max-courses'] ?? Infinity);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -24,7 +25,7 @@ async function get(url, json = false) {
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const unu = (s) => s.replace(/\\u([0-9a-fA-F]{4})/g, (_, h) => String.fromCharCode(parseInt(h, 16)));
 
-const rows = [];
+const byDate = Object.fromEntries(dates.map((d) => [d, []]));
 const fetchedAt = new Date().toISOString();
 let stopped = null, withTimes = 0;
 try {
@@ -47,27 +48,33 @@ try {
       const location = pick(/"(?:location|address|provinceName|province|areaName)":"([^"]{2,120})"/);
       const lat = pick(/"(?:latitude|lat)":"?(-?\d+\.\d+)/), lng = pick(/"(?:longitude|lng|lon)":"?(-?\d+\.\d+)/);
       if (args.debug) console.log(slug, id, title, '|', location, lat, lng);
+      for (const date of dates) {
       const j = await get(`https://api.golfdigg.com/golfdigg/slot/v4/list/?courseId=${id}&date=${date}`, true);
       const slots = (j.model?.slots ?? []).filter((s) => s.status === 'OPEN' && s.price?.price > 0 && (s.startDateString || '').startsWith(date));
       if (slots.length) withTimes++;
       for (const s of slots) {
-        rows.push({
+        byDate[date].push({
           source: 'golfdigg', site: 'golfdigg.com', courseId: id, courseName: unu(title), slug, location: unu(location),
           lat: lat ? Number(lat) : null, lng: lng ? Number(lng) : null, playDate: date,
           teeTime: s.startDateString.slice(11, 16), price: s.price.price, currency: s.price.currency || 'THB',
           minPlayers: s.minPerson ?? null, maxPlayers: s.maxPerson ?? null,
           cartFee: s.cartSetting?.require ? s.cartSetting.priceSale ?? null : null, freeCart: !!s.freeCart, freeCaddy: !!s.freeCaddy,
-          // 카트비는 카트 1대 값(보통 2명이 같이 탐), 캐디피는 1인 값. require=false면 카트 없이 걸어서 칠 수 있어요.
-          cartPrice: s.cartSetting?.priceSale ?? s.cartSetting?.priceOriginal ?? null, cartRequired: !!s.cartSetting?.require,
+          // 골프딕 예약 화면 규칙: 카트 필수(require)이고 온라인 판매(sale)면 인원수만큼 카트를 담아요(1인 1카트).
+          // 카트 필수가 아니면 카트는 고르는 옵션이고(걸어서 칠 수 있음), 고르면 역시 1인 1대 값이에요.
+          cartPrice: s.cartSetting?.priceSale || s.cartSetting?.priceOriginal || 0, cartRequired: !!s.cartSetting?.require, cartSale: !!s.cartSetting?.sale,
           caddyFee: s.caddySetting ? (s.caddySetting.priceSale || s.caddySetting.priceBase || s.caddySetting.priceOriginal || 0) : null,
           deal: s.priceCategory && s.priceCategory !== 'NORMAL' ? s.priceCategory : null,
           reserveUrl: page, imageUrl: image, fetchedAt,
         });
       }
+      }
     } catch (e) { if (e instanceof Blocked) throw e; console.log(`${slug}: ${e.message}`); }
   }
 } catch (e) { stopped = e.message; console.log(`멈춤: ${e.message}`); }
 await mkdir('data', { recursive: true });
-const file = `data/golfdigg-${date}.json`;
-await writeFile(file, JSON.stringify(rows, null, 2));
-console.log(`골프딕 티타임 ${rows.length}건 (골프장 ${withTimes}곳) 저장: ${file}${stopped ? ' · 중간에 멈춤' : ''}`);
+for (const [date, rows] of Object.entries(byDate)) {
+  const file = `data/golfdigg-${date}.json`;
+  await writeFile(file, JSON.stringify(rows, null, 2));
+  console.log(`골프딕 티타임 ${rows.length}건 저장: ${file}`);
+}
+console.log(`골프장·날짜 ${withTimes}건에 티타임 있음${stopped ? ' · 중간에 멈춤' : ''}`);
