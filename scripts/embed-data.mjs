@@ -127,7 +127,7 @@ let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
-tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720' } })</script>` : ''));
+tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720', gettransfer: 'campaign_id=147&marker=816023&p=4439&trs=610720' } })</script>` : ''));
 if (split) {
   // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.
   await mkdir(`${split}/days`, { recursive: true });

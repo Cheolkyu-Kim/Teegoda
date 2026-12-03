@@ -59,6 +59,7 @@
         { net: 'kkday', region: 'tokyo', name: 'KKday', type: '왕복', title: '도쿄→지바·사이타마·이바라키 골프장 전세 · 9인', krw: null, from: '사이트에서 확인', url: 'https://livejapan.com/en/ka0147086' },
         { net: 'kkday', region: 'tokyo', name: 'KKday', type: '골프+차량', title: '지바 PGM 골프 + 나리타산 투어 · 2인~ · 10시간', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/285144' },
         { net: 'kiwitaxi', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Kiwitaxi', type: '편도', title: '일본 공항↔호텔 픽업 · 차종 선택', krw: null, from: '사이트에서 확인', url: 'https://kiwitaxi.com/en/japan' },
+        { net: 'gettransfer', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'GetTransfer', type: '왕복 견적', title: '호텔→골프장 경로를 넣으면 기사들이 가격 제시', krw: null, from: '견적 받기', url: 'https://gettransfer.com/' },
         { net: 'klook', region: ['tokyo', 'fuji'], name: '클룩', type: '시간제', title: '도쿄 출발 후지 지역 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
         { net: 'kkday', region: 'okinawa', name: 'KKday', type: '왕복+대기', title: '나하↔골프장 셔틀 7·10시간', krw: 264000, from: '28,700엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-other/in-pref-okinawa/activity-car_charter_and_private_transfers/ka0570990/' },
         { net: 'veltra', region: 'okinawa', name: 'Veltra', type: '편도', title: '나하↔골프장 전용차 · 최대 9명', krw: 105000, from: '$74.66부터', url: 'https://www.veltra.com/en/a_ynhx18cdjdn6-okinawa-naha-city-golf-course-private-transfer-service-up' },
