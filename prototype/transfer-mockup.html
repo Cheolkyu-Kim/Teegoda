@@ -25,6 +25,7 @@ header .wrap{display:flex;align-items:center;height:60px;gap:12px}
 .thumb{border-radius:12px;background:linear-gradient(160deg,#2f8f5b,#0f6b3e);position:relative;min-height:110px;overflow:hidden}
 .thumb svg{position:absolute;inset:0;width:100%;height:100%}
 .top h2{margin:0;font-size:20px;letter-spacing:-.02em}
+.cty{margin:0 0 2px;font-size:13px;font-weight:700;color:var(--green)}
 .meta{color:var(--sub);font-size:14px;margin:2px 0 10px}
 .rows{display:grid;gap:6px}
 .r{display:flex;justify-content:space-between;gap:12px;font-size:15px;border-bottom:1px dashed var(--line);padding-bottom:6px}
@@ -43,39 +44,50 @@ header .wrap{display:flex;align-items:center;height:60px;gap:12px}
 <header><div class="wrap"><span class="logo">티고다</span><span class="flag">차량 시안</span></div></header>
 <main class="wrap">
  <section class="intro">
-  <h1>골프장 카드에 왕복 차량을 붙인 모습</h1>
-  <p>아래 카드는 시안용 예시예요. 그린피 줄과 차량 가격은 모두 샘플이고, 차량 가격은 클룩·몽키트래블·현지 업체 공개가를 참고해 만든 예상가예요. 버튼을 눌러 예약 화면을 확인해 보세요.</p>
+  <h1>나라별 골프장 왕복 차량 시안</h1>
+  <p>아래 카드는 시안용 예시예요. 그린피 줄과 차량 가격은 모두 샘플이고, 차량 가격은 클룩·몽키트래블·NearMe·현지 업체 공개가를 참고해 만든 예상가예요. 나라마다 그 나라 캐디가 운전해요. 버튼을 눌러 예약 화면을 확인해 보세요.</p>
  </section>
 
- <article class="card">
-  <div class="top">
-   <div class="thumb"><svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 80 C40 50 90 95 170 60 L170 120 L-10 120Z" fill="#7cc576" opacity=".55"/><path d="M20 120 C50 70 100 60 130 30" stroke="#c9ecb4" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="130" cy="30" r="7" fill="#e6f5d8"/><path d="M130 30 V8" stroke="#fff" stroke-width="2"/><path d="M130 8 l14 5 -14 5z" fill="#ffd23f"/></svg></div>
-   <div>
-    <h2>라차캄 골프 클럽</h2>
-    <div class="meta">태국 · 방콕 근교(아유타야) · 12월 14일(월) 07:12 · 2인</div>
-    <div class="rows">
-     <div class="r lo"><span>예약처 A <small style="color:var(--sub)">(샘플)</small></span><b>1인 98,000원</b></div>
-     <div class="r"><span>예약처 B <small style="color:var(--sub)">(샘플)</small></span><b>1인 104,000원</b></div>
-    </div>
-   </div>
-  </div>
-  <div class="add" id="slot"></div>
- </article>
+ <div id="cards"></div>
 
  <section class="how">
   <h3>붙이고 떼는 방법</h3>
   <ul>
    <li>붙이기: 페이지에 <code>&lt;script src="addons/transfer/transfer.js" defer&gt;&lt;/script&gt;</code> 한 줄을 넣고, 카드 그리는 곳에서 <code>TeegodaTransfer.button({...})</code>를 호출해요.</li>
    <li>떼기: 그 두 곳을 지우고 <code>addons/transfer</code> 폴더를 삭제하면 끝이에요. 스타일과 기능이 전부 그 파일 안에 있어요.</li>
-   <li>요금표가 없는 나라·거리면 버튼이 아예 안 나와요. 지금은 태국(샘플)만 들어 있어요.</li>
+   <li>요금표가 없는 나라·거리면 버튼이 아예 안 나와요. 지금은 태국·일본·베트남 샘플 요금표가 들어 있어요.</li>
   </ul>
  </section>
 </main>
 <script src="addons/transfer/transfer.js"></script>
 <script>
 {
-  const btn = window.TeegodaTransfer ? TeegodaTransfer.button({country:'TH',course:'라차캄 골프 클럽',area:'방콕 근교',distanceKm:60,date:'12월 14일(월)',teeTime:'07:12',holes:18,players:2,bags:2,pickup:'Centara Grand at Central Plaza Ladprao'}) : '';
-  document.getElementById('slot').innerHTML = btn ? btn + '<small>그린피와 함께 예약하면 숙소에서 골프장까지 같은 기사님이 왕복해요.</small>' : '';
+  const T = window.TeegodaTransfer;
+  const ex = [
+    { cc: 'TH', flag: '태국 · 캐디 창창', meta: '방콕 근교(아유타야) · 12월 14일(월) 07:12 · 2인', fees: ['1인 98,000원', '1인 104,000원'],
+      opt: { country: 'TH', course: '라차캄 골프 클럽', area: '방콕 근교', distanceKm: 60, date: '12월 14일(월)', teeTime: '07:12', holes: 18, players: 2, bags: 2, pickup: 'Centara Grand at Central Plaza Ladprao' } },
+    { cc: 'JP', flag: '일본 · 캐디 마루', meta: '지바현 · 12월 16일(수) 08:05 · 4인', fees: ['1인 142,000원', '1인 151,000원'],
+      opt: { country: 'JP', course: '기미노모리 골프 클럽', area: '지바현', distanceKm: 75, date: '12월 16일(수)', teeTime: '08:05', holes: 18, players: 4, bags: 4, pickup: '신주쿠 호텔' } },
+    { cc: 'VN', flag: '베트남 · 캐디 꾸이', meta: '다낭 · 12월 18일(금) 06:40 · 2인', fees: ['1인 186,000원', '1인 195,000원'],
+      opt: { country: 'VN', course: '몽고메리 링크스', area: '다낭', distanceKm: 32, date: '12월 18일(금)', teeTime: '06:40', holes: 18, players: 2, bags: 2, pickup: '미케비치 호텔' } }
+  ];
+  const fair = ['#2f8f5b', '#3f7fbf', '#c08a2a'];
+  document.getElementById('cards').innerHTML = ex.map((e, i) => `
+ <article class="card">
+  <div class="top">
+   <div class="thumb" style="background:linear-gradient(160deg,${fair[i]},#0f6b3e)"><svg viewBox="0 0 160 110" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><path d="M-10 80 C40 50 90 95 170 60 L170 120 L-10 120Z" fill="#7cc576" opacity=".55"/><path d="M20 120 C50 70 100 60 130 30" stroke="#c9ecb4" stroke-width="16" fill="none" stroke-linecap="round"/><circle cx="130" cy="30" r="7" fill="#e6f5d8"/><path d="M130 30 V8" stroke="#fff" stroke-width="2"/><path d="M130 8 l14 5 -14 5z" fill="#ffd23f"/></svg></div>
+   <div>
+    <p class="cty">${e.flag}</p>
+    <h2>${e.opt.course}</h2>
+    <div class="meta">${e.meta}</div>
+    <div class="rows">
+     <div class="r lo"><span>예약처 A <small style="color:var(--sub)">(샘플)</small></span><b>${e.fees[0]}</b></div>
+     <div class="r"><span>예약처 B <small style="color:var(--sub)">(샘플)</small></span><b>${e.fees[1]}</b></div>
+    </div>
+   </div>
+  </div>
+  <div class="add">${T ? T.button(e.opt) : ''}<small>그린피와 함께 예약하면 숙소에서 골프장까지 같은 기사님이 왕복해요.</small></div>
+ </article>`).join('');
 }
 </script>
 </body>

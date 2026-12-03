@@ -28,7 +28,43 @@
       bench: [
         { who: '클룩 방콕 8시간 차량투어 · 이코노미', price: 92900, note: '100km 제한' },
         { who: '몽키트래블 랏프라오→라차캄 18홀 · 승용차', price: 102675, note: '' }
-      ]
+      ],
+      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 승용 1대)'
+    },
+    // 일본: NearMe 정액 왕복(도쿄 29,800엔·지바 48,000엔, 4인)과 클룩 10시간 대절($391) 참고. 1엔≈9.2원
+    JP: {
+      label: '일본',
+      speed: 55,
+      zones: [{ id: 'A', max: 50 }, { id: 'B', max: 80 }, { id: 'C', max: 120 }],
+      cars: [
+        { id: 'sedan', name: '세단 하이어', model: '도요타 크라운급', pax: 3, bags: 3, price: { A: 265000, B: 395000, C: 470000 } },
+        { id: 'alphard', name: '알파드', model: '도요타 알파드·벨파이어', pax: 5, bags: 5, price: { A: 320000, B: 460000, C: 545000 } },
+        { id: 'hiace', name: '하이에이스', model: '도요타 하이에이스 그랜드캐빈', pax: 9, bags: 9, price: { A: 370000, B: 510000, C: 600000 } }
+      ],
+      overtime: 55000, // 시간당 (약 6,000엔)
+      bench: [
+        { who: 'NearMe 도쿄 23구↔지바 골프장 정액 왕복 · 4인', price: 441600, note: '48,000엔' },
+        { who: '클룩 도쿄 출발 10시간 대절 · 세단', price: 545000, note: '$391' }
+      ],
+      benchLabel: '같은 조건 타사 판매가 (2026-12-02 확인, 차량 1대)'
+    },
+    // 베트남: Hoian Private Car(다낭 골프장 왕복 승용 1,000,000동), Vietnam Vacation(하노이 1,700,000동) 참고. 1동≈0.054원
+    VN: {
+      label: '베트남',
+      speed: 40,
+      zones: [{ id: 'A', max: 25 }, { id: 'B', max: 45 }, { id: 'C', max: 90 }],
+      cars: [
+        { id: 'sedan', name: '승용차', model: '도요타 비오스급', pax: 3, bags: 2, price: { A: 49000, B: 59000, C: 89000 } },
+        { id: 'suv', name: 'SUV 7인승', model: '도요타 이노바·포추너급', pax: 4, bags: 4, price: { A: 55000, B: 65000, C: 99000 } },
+        { id: 'van', name: '미니밴 16인승', model: '포드 트랜짓', pax: 8, bags: 8, price: { A: 65000, B: 76000, C: 120000 } },
+        { id: 'limo', name: '리무진 밴', model: '디카(DCar) 리무진', pax: 6, bags: 6, price: { A: 105000, B: 125000, C: 165000 } }
+      ],
+      overtime: 10000, // 시간당 (약 $7)
+      bench: [
+        { who: 'Hoian Private Car 다낭→몽고메리 링크스 왕복 · 승용차', price: 54000, note: '1,000,000동' },
+        { who: 'Vietnam Vacation 하노이→반찌·킹스아일랜드 왕복 · 승용차', price: 92000, note: '1,700,000동' }
+      ],
+      benchLabel: '같은 조건 현지 업체 판매가 (2026-12-02 확인)'
     }
   };
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
@@ -114,12 +150,19 @@
   const face = e => `<circle cx="80" cy="112" r="7" fill="${INK}"/><circle cx="120" cy="112" r="7" fill="${INK}"/><circle cx="82.5" cy="109.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="109.5" r="2.4" fill="#fff"/><ellipse cx="66" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/><ellipse cx="134" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/>${e || ''}`;
   const HEADS = {
     // 태국 창창(코끼리)
-    TH: () => { const col = '#a7b3cc', acc = '#d4a017'; return `<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="100" cy="110" rx="50" ry="46" fill="${col}"/>` + face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`) + `<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${acc}"/><circle cx="100" cy="36" r="4" fill="${acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`; }
+    TH: () => { const col = '#a7b3cc', acc = '#d4a017'; return `<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="100" cy="110" rx="50" ry="46" fill="${col}"/>` + face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`) + `<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${acc}"/><circle cx="100" cy="36" r="4" fill="${acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`; },
+    // 일본 마루(시바견)
+    JP: () => { const col = '#e3963f', acc = '#d7263d', cr = '#fff4e2'; return `<path d="M52 92 L62 42 L94 70Z" fill="${col}"/><path d="M148 92 L138 42 L106 70Z" fill="${col}"/><path d="M62 82 L66 56 L84 72Z" fill="${cr}"/><path d="M138 82 L134 56 L116 72Z" fill="${cr}"/><ellipse cx="100" cy="112" rx="58" ry="48" fill="${col}"/><path d="M50 122 Q100 168 150 122 Q140 160 100 160 Q60 160 50 122Z" fill="${cr}"/><ellipse cx="100" cy="134" rx="26" ry="18" fill="${cr}"/><ellipse cx="80" cy="98" rx="6" ry="3.4" fill="${cr}"/><ellipse cx="120" cy="98" rx="6" ry="3.4" fill="${cr}"/>` + face(`<ellipse cx="100" cy="128" rx="7.5" ry="5.5" fill="${INK}"/><path d="M93 138 q7 6 14 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `<path d="M50 84 Q100 58 150 84 L148 92 Q100 72 52 92Z" fill="#fff"/><path d="M52 90 Q100 70 148 90 Q170 96 176 104 Q150 92 100 86 Q60 86 52 90Z" fill="${acc}"/><circle cx="100" cy="78" r="6" fill="${acc}"/>`; },
+    // 베트남 꾸이(금거북)
+    VN: () => { const col = '#86c46c'; return `<ellipse cx="100" cy="112" rx="50" ry="44" fill="${col}"/><ellipse cx="100" cy="134" rx="28" ry="16" fill="#a6d891"/><path d="M78 76 q22 -10 44 0" stroke="#6aa755" stroke-width="4" fill="none" stroke-linecap="round"/>` + face(`<ellipse cx="93" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><ellipse cx="107" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><path d="M88 140 q12 9 24 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `<path d="M64 84 Q100 60 136 84 L134 90 Q100 76 66 90Z" fill="#d7263d"/><circle cx="100" cy="72" r="5" fill="#ffd23f"/>`; }
   };
   const head = cc => (HEADS[cc] || HEADS.TH)();
   // 차종별 몸체: 색과 높이만 다름
   const BODY = {
     sedan: { col: '#0f6b3e', top: '#2f8f5b', h: 0 },
+    alphard: { col: '#eceae4', top: '#ffffff', h: 14 },
+    hiace: { col: '#b9c0ca', top: '#dfe3e9', h: 16 },
+    limo: { col: '#3b2a1e', top: '#6a4b33', h: 12 },
     suv: { col: '#1d4fa0', top: '#3a72c9', h: 6 },
     van: { col: '#f0a81c', top: '#ffd23f', h: 14 },
     premium: { col: '#26282c', top: '#4a4f57', h: 12 }
@@ -165,14 +208,14 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
   function quote(o) {
     const R = RATES[o.country]; if (!R) return null;
     const z = zoneOf(R, o.distanceKm); if (!z) return null;
-    const drive = Math.round(o.distanceKm / SPEED * 60 / 5) * 5;
+    const drive = Math.round(o.distanceKm / (R.speed || SPEED) * 60 / 5) * 5;
     const wait = WAIT[o.holes] || 6;
     const cars = R.cars.map(c => {
       const n = Math.max(Math.ceil(o.players / c.pax), Math.ceil(o.bags / c.bags));
       const full = c.price[z.id] * n;
       return { ...c, n, total: o.trip === 'one' ? Math.round(full * 0.6 / 100) * 100 : full };
     });
-    const best = cars.filter(c => c.id !== 'premium').sort((a, b) => a.total - b.total)[0];
+    const best = cars.filter(c => !['premium', 'limo'].includes(c.id)).sort((a, b) => a.total - b.total)[0];
     return { R, z, drive, wait, cars, best };
   }
 
@@ -244,7 +287,7 @@ ${sceneHtml(o.country, pick, played)}
    <li>골프백 적재, 호텔 로비 픽업</li><li>기사 연락처 카톡 안내</li>
    <li class="no">초과 대기 시간당 ${won(q.R.overtime)} (현장 결제)</li><li class="no">기사 팁, 주차비</li>
   </ul>
-  ${q.R.bench.length ? `<div class="tgx-bench"><span>같은 조건 타사 판매가 (2026-12-02 확인, 승용 1대)</span>${q.R.bench.map(b => `<span>${esc(b.who)} <s>${won(b.price)}</s>${b.note ? ' · ' + esc(b.note) : ''}</span>`).join('')}</div>` : ''}
+  ${q.R.bench.length ? `<div class="tgx-bench"><span>${esc(q.R.benchLabel || '')}</span>${q.R.bench.map(b => `<span>${esc(b.who)} <s>${won(b.price)}</s>${b.note ? ' · ' + esc(b.note) : ''}</span>`).join('')}</div>` : ''}
  </div>
 </div>
 <div class="tgx-ft"><div class="tgx-tot">${esc(car.name)}${car.n > 1 ? ' ' + car.n + '대' : ''} · ${o.trip === 'round' ? '왕복' : '편도'} · ${q.z.id}구역<b>${won(car.total)}</b></div><button class="tgx-go" ${o.pickup.trim() ? '' : 'disabled'}>${o.pickup.trim() ? '차량 예약 요청' : '픽업 장소를 입력하세요'}</button></div>`;
