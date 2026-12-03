@@ -37,10 +37,10 @@ function seaArea(r) {
   }
   const T = [
     [/phuket|phang ?nga|krabi|samui|surat/i, '푸켓·사무이'], [/chiang ?mai|chiang ?rai|lamphun|lampang/i, '치앙마이'],
-    [/hua ?hin|cha[- ]?am|prachuap|phetchaburi/i, '후아힌'], [/pattaya|chon ?buri|rayong|sattahip|banglamung|si ?racha|bang ?saen/i, '파타야'],
-    [/khao ?yai|nakhon ?ratchasima|korat|saraburi|nakhon ?nayok|pak ?chong|prachin/i, '카오야이'], [/kanchanaburi|ratchaburi/i, '깐짜나부리'],
-    [/bang ?na|samut ?prakan|samuthpakarn|suvarnabhumi|chachoengsao|lat ?krabang/i, '방콕(수완나품)'],
-    [/bangkok|pathum|nonthaburi|nakhon ?pathom|ayutthaya|samut ?sakhon|rangsit|lam ?luk ?ka/i, '방콕'],
+    [/hua ?hin|cha[- ]?am|prach[ua]{2}[bp]|phetch?a?buri|petch?a?buri/i, '후아힌'], [/pattaya|chon ?buri|rayong|sattahip|banglamung|si ?racha|bang ?saen/i, '파타야'],
+    [/khao ?yai|nakhon ?ratchasima|korat|saraburi|nak[ho]+rn? ?nayok|pak ?chong|prachin/i, '카오야이'], [/kanchanaburi|ratchaburi/i, '깐짜나부리'],
+    [/bang ?na|samut ?prakan|samuth?prakarn|samutprakarn|suvarnabhumi|chachoengsao|lat ?krabang|bang ?ph?lee|bang ?phli/i, '방콕(수완나품)'],
+    [/bangkok|krung ?thep|pa?thum|patum|nonthaburi|nakhon ?pathom|ayutthaya|samut ?sakhon|rangsit|lam ?luk ?ka|thanyaburi/i, '방콕'],
   ];
   for (const [re, n] of T) if (re.test(loc)) return `태국 > ${n}`;
   return '태국 > 기타 지역';
