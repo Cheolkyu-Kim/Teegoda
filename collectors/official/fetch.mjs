@@ -173,14 +173,9 @@ const CALENDAR = [
   { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
   { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
   { id: 'maplebeach', name: '메이플비치', area: '강원동부 > 강릉', url: 'https://www.maplebeach.co.kr/reservation/golf-reservation', price: 'max' },
-  { id: 'blueonesj', name: '블루원상주', area: '경상북부 > 상주', url: 'https://sj.blueone.com/reservation/reservation', price: 'max' },
-  { id: 'blueoneyi', name: '블루원용인', area: '경기남부 > 용인', url: 'https://yi.blueone.com/reservation/reservation', price: 'max' },
-  { id: 'hillmarupc', name: '힐마루포천', area: '경기북부 > 포천', url: 'https://pocheon.hillmaru.com/booking/reservations/reserve', price: 'max' },
-  { id: 'eodeungsan', name: '어등산', area: '전라남부 > 광주', url: 'https://www.eodeungsancc.com/reservation/reservation', price: 'max' },
-  { id: 'monarch', name: '모나크', area: '충청북부 > 음성', url: 'https://monarchcc.co.kr/reservation/reserve-view', price: 'max' },
+  { id: 'monarch', name: '모나크', area: '충청북부 > 음성', url: 'https://monarchcc.co.kr/reservation/reserve-view', price: 'min' },
   { id: 'yangjipine', name: '양지파인', area: '경기남부 > 용인', url: 'https://www.pineresort.com/Reservation/Reservation.aspx', price: 'min' },
   { id: 'raycastle', name: '레이캐슬', area: '충청남부 > 세종', url: 'https://www.sjraycastle.com/Golf/Booking/Reservation.aspx', price: 'min' },
-  { id: 'philos', name: '필로스', area: '경기북부 > 포천', url: 'http://www.philosgc.com/Reservation/Reservation.aspx', price: 'min' },
 ];
 const calendar = {
   id: 'calendar',
@@ -206,7 +201,9 @@ const calendar = {
           if (args.debug) console.log(`${c.name} 달력 칸 ${cells.length}개: ${cells.map((x) => x[1]).join(' / ').slice(0, 200)}`);
           if (!hit || /휴장|마감|오픈전/.test(hit[1])) return null;
           await hit[0].click({ timeout: 8000 });
-          const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
+          const p2 = (n) => String(n).padStart(2, '0');
+          const marks = [`${m}월 ${d}일`, `${y}-${p2(m)}-${p2(d)}`, `${y}.${p2(m)}.${p2(d)}`, `${y}. ${p2(m)}. ${p2(d)}`, `${y}/${p2(m)}/${p2(d)}`];
+          const ok = await page.waitForFunction((ms) => { const t = document.body.innerText; return ms.some((x) => t.includes(x)) && /\d{2}:\d{2}/.test(t); }, marks, { timeout: 20000 }).then(() => true, () => false);
           if (!ok) { if (args.debug) console.log(`${c.name} 누른 뒤 화면: ${(await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 600)}`); return null; }
           await sleep(1500);
           const head = await page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th')].map((th) => th.innerText.trim()).join('|')).filter((h) => /시간|Time/i.test(h)).slice(0, 1));
@@ -216,15 +213,15 @@ const calendar = {
         if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
         let n = 0;
         for (const tds of table) {
-          const ti = tds.findIndex((x) => /^\d{2}:\d{2}$/.test(x)); if (ti < 0) continue;
-          const nums = tds.filter((x) => /^\d{1,3}(,\d{3})+(원)?$/.test(x)).map((x) => Number(x.replace(/\D/g, ''))).filter((v) => v >= 10000);
+          const ti = tds.findIndex((x) => x.length <= 12 && /(^|\D)\d{2}:\d{2}(\D|$)/.test(x)); if (ti < 0) continue;
+          const nums = tds.filter((x, i) => i !== ti && x.length <= 40).flatMap((x) => (x.match(/\d{1,3}(,\d{3})+/g) || []).map((v) => Number(v.replace(/,/g, '')))).filter((v) => v >= 10000 && v <= 2000000);
           if (!nums.length) continue;
           const price = c.price === 'max' ? Math.max(...nums) : Math.min(...nums);
           const list = c.price === 'min' ? Math.max(...nums) : null;
-          const layout = tds.find((x, i) => i !== ti && /코스|길|IN|OUT|East|West|North|South/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
+          const layout = tds.find((x, i) => i !== ti && x.length <= 20 && /코스|길|IN|OUT|East|West|North|South|MOUNTAIN|GRAND|LAKE|VALLEY|HILL/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
           const holes = Number((tds.find((x) => /^\d+\s*홀$/.test(x)) || '').replace(/\D/g, '')) || null;
           all.push({ source: 'official', site: new URL(c.url).hostname.replace(/^www\./, ''), courseId: c.id, courseName: c.name, area: c.area, playDate: day,
-            teeTime: tds[ti], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
+            teeTime: tds[ti].match(/\d{2}:\d{2}/)[0], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
             reserveUrl: c.url, fetchedAt });
           n++;
         }
