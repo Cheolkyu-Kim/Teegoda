@@ -1,38 +1,40 @@
-// 공식 홈페이지 예약 시스템별 대표 1곳에서 날짜를 고를 때 오가는 데이터 요청(주소·보내는 값·응답 앞부분)을 봅니다. 읽기만 합니다.
+// 공식 홈페이지 예약 화면에서 날짜를 고를 때 오가는 요청을 봅니다(읽기만, 로그인·예약 없음).
 import { chromium } from 'playwright';
 const date = process.argv[2] || '2026-12-10';
 const ymd = date.replace(/-/g, ''); const day = Number(date.slice(8));
-const SITES = [
-  ['A 솔라고', 'http://sollago.co.kr/GolfRes/onepage/real_reservation.asp'],
-  ['B 아리지', 'https://www.ariji.co.kr/reservation/reservation'],
-  ['C 모카', 'https://mokacc.co.kr/Reservation/Reservation.aspx'],
-  ['D 오창에딘버러', 'https://www.ochangedincc.com/Booking/ReservationCalendar'],
-  ['E 군산', 'https://www.gunsancc.net/reservation'],
-];
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const browser = await chromium.launch();
-for (const [name, url] of SITES) {
+async function watch(name, url, act) {
   const page = await browser.newPage({ locale: 'ko-KR' });
   const seen = [];
   page.on('response', async (res) => {
     const q = res.request(); const rt = q.resourceType();
     if (rt !== 'xhr' && rt !== 'fetch' && !(rt === 'document' && q.method() === 'POST')) return;
-    if (/cdn-cgi|google|kakao|naver|weather|board|banner|popup|notice/i.test(res.url())) return;
+    if (/cdn-cgi|google|kakao|naver|weather|banner|popup|notice/i.test(res.url())) return;
     let body = ''; try { body = await res.text(); } catch {}
-    const n = (body.match(/\b(0[5-9]|1\d):?[0-5]\d\b/g) || []).length;
-    seen.push({ m: q.method(), u: res.url().slice(0, 160), post: (q.postData() || '').slice(0, 300), n, ct: res.headers()['content-type'], sample: body.replace(/\s+/g, ' ').slice(0, 700) });
+    const h = q.headers(); const hk = Object.keys(h).filter((k) => !/^(sec-|user-agent|accept-language|accept-encoding)/.test(k));
+    seen.push({ st: res.status(), m: q.method(), u: res.url().slice(0, 200), hdr: hk.join(','), auth: h.authorization ? h.authorization.split(' ')[0] : '', post: (q.postData() || '').slice(0, 200), sample: body.replace(/\s+/g, ' ').slice(0, 500) });
   });
-  try {
-    await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-    await sleep(2000);
-    for (const f of page.frames()) {
-      const el = await f.$(`[data-date="${date}"], [data-day="${ymd}"], a[href*="${ymd}"], a[onclick*="${ymd}"], [onclick*="${date}"], td:has-text("${day}") >> nth=0`).catch(() => null);
-      if (el) { await el.click({ timeout: 5000 }).catch(() => {}); break; }
-    }
-    await sleep(4000);
-  } catch (e) { console.log(name, '오류', e.message.slice(0, 80)); }
-  console.log(`===== ${name} (${page.url().slice(0, 100)})`);
-  for (const s of seen.filter((s) => s.n || s.m === 'POST').slice(0, 6)) console.log(JSON.stringify(s));
+  try { await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }); await sleep(1500); await act(page); await sleep(4000); }
+  catch (e) { console.log(name, '오류', e.message.slice(0, 120)); }
+  console.log(`===== ${name} (${page.url().slice(0, 120)})`);
+  for (const s of seen.slice(-12)) console.log(JSON.stringify(s));
+  const txt = (await page.evaluate(() => document.body.innerText).catch(() => '')).replace(/\s+/g, ' ');
+  const i = txt.search(/\b(0[5-9]|1\d):[0-5]\d\b/);
+  console.log('TEXT', i < 0 ? txt.slice(0, 600) : txt.slice(Math.max(0, i - 300), i + 900));
   await page.close(); await sleep(1500);
 }
+const clickDay = async (page) => {
+  for (const f of page.frames()) {
+    const el = await f.$(`[data-date="${date}"], [data-day="${ymd}"], a[href*="${ymd}"], a[onclick*="${ymd}"], [onclick*="${date}"], [onclick*="'${day}'"]`).catch(() => null)
+      || await f.$(`td >> text=/^\\s*${day}\\s*$/`).catch(() => null);
+    if (el) { console.log('click', await el.evaluate((e) => e.outerHTML.slice(0, 200))); await el.click({ timeout: 5000 }).catch((e) => console.log('click fail', e.message.slice(0, 80))); return; }
+  }
+  console.log('날짜 칸 못 찾음');
+};
+await watch('군산', `https://www.gunsancc.net/reservation?startDate=${date}`, async () => {});
+await watch('아리지', 'https://www.ariji.co.kr/reservation/reservation', clickDay);
+await watch('모나크', 'https://www.monarchcc.co.kr/reservation/reservation', clickDay);
+await watch('모카', 'https://mokacc.co.kr/Reservation/Reservation.aspx', clickDay);
+await watch('다이아몬드', 'https://www.diamondcc.co.kr/Reservation/Reservation.aspx', clickDay);
 await browser.close();
