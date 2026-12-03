@@ -7,6 +7,13 @@ on:
         description: '샤드당 최대 사이트 수'
         required: false
         default: '400'
+      stage:
+        description: '1 = 전체 조사, 2 = 후보 예약 화면 상세 조사'
+        required: false
+        default: '1'
+      date:
+        description: '2차 조사 날짜 (YYYY-MM-DD)'
+        required: false
 permissions:
   contents: read
 jobs:
@@ -28,9 +35,14 @@ jobs:
           git fetch --depth=1 origin data
           f=$(git ls-tree --name-only origin/data data/ | grep doubleeagle-courses | tail -1)
           mkdir -p data && git show "origin/data:$f" > data/de.json
+      - name: 2차 조사
+        if: inputs.stage == '2'
+        run: node collectors/official/survey2.mjs data/de.json collectors/official/candidates.txt --date ${{ inputs.date }} --shard ${{ matrix.shard }}/4
       - name: 조사
+        if: inputs.stage != '2'
         run: node collectors/official/survey.mjs data/de.json --max ${{ inputs.max }} --shard ${{ matrix.shard }}/4
-      - uses: actions/upload-artifact@v4
+      - if: inputs.stage != '2'
+        uses: actions/upload-artifact@v4
         with:
           name: official-survey-${{ matrix.shard }}
           path: data/official-survey-*.json
