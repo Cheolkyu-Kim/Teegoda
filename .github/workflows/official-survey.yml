@@ -1,0 +1,36 @@
+name: 공식 홈페이지 조사
+# 더블이글이 공개한 골프장 공식 주소를 돌며 로그인 없이 티타임이 보이는지 조사합니다(읽기만, 저장은 아티팩트로).
+on:
+  workflow_dispatch:
+    inputs:
+      max:
+        description: '샤드당 최대 사이트 수'
+        required: false
+        default: '400'
+permissions:
+  contents: read
+jobs:
+  survey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [0, 1, 2, 3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - name: 더블이글 골프장 목록 받기
+        run: |
+          git fetch --depth=1 origin data
+          f=$(git ls-tree --name-only origin/data data/ | grep doubleeagle-courses | tail -1)
+          mkdir -p data && git show "origin/data:$f" > data/de.json
+      - name: 조사
+        run: node collectors/official/survey.mjs data/de.json --max ${{ inputs.max }} --shard ${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: official-survey-${{ matrix.shard }}
+          path: data/official-survey-*.json
