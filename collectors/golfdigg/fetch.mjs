@@ -29,15 +29,22 @@ const fetchedAt = new Date().toISOString();
 let stopped = null, withTimes = 0;
 try {
   const sm = await get('https://golfdigg.com/sitemap-courses.xml');
-  const slugs = [...new Set([...sm.matchAll(/golfdigg\.com\/en\/courses\/([^<\s/]+)/g)].map((m) => m[1]))].slice(0, maxCourses);
+  const slugs = [...new Set([...sm.matchAll(/golfdigg\.com\/en\/courses\/([^<\s/"']+)/g)].map((m) => m[1]))].slice(0, maxCourses);
   console.log(`사이트맵 골프장 ${slugs.length}곳`);
   for (const slug of slugs) {
     try {
       const page = `https://golfdigg.com/en/courses/${slug}`;
       const h = (await get(page)).replace(/\\"/g, '"');
-      const m = h.match(new RegExp(`"id":"([0-9a-f]{24})","title":"([^"]+)"[^{}]*?"slugUrl":"${esc(slug)}"[^{}]*?"location":"([^"]*)"(?:,"latitude":"([^"]*)","longitude":"([^"]*)")?`));
+      // 페이지 데이터의 {"course":{"id":…,"name":…,"nameEn":…} 이 이 골프장 자신입니다.
+      const m = h.match(/\{"course":\{"id":"([0-9a-f]{24})","name":"([^"]*)","nameEn":"([^"]*)"/);
       if (!m) { console.log(`${slug}: 골프장 정보 못 찾음`); continue; }
-      const [, id, title, location, lat, lng] = m;
+      const [, id, nameTh, nameEn] = m;
+      const tail = h.slice(m.index, m.index + 30000);
+      const pick = (re) => (tail.match(re) || [])[1] || '';
+      const title = nameEn || nameTh;
+      const location = pick(/"(?:location|address|provinceName|province|areaName)":"([^"]{2,120})"/);
+      const lat = pick(/"(?:latitude|lat)":"?(-?\d+\.\d+)/), lng = pick(/"(?:longitude|lng|lon)":"?(-?\d+\.\d+)/);
+      if (args.debug) console.log(slug, id, title, '|', location, lat, lng);
       const j = await get(`https://api.golfdigg.com/golfdigg/slot/v4/list/?courseId=${id}&date=${date}`, true);
       const slots = (j.model?.slots ?? []).filter((s) => s.status === 'OPEN' && s.price?.price > 0 && (s.startDateString || '').startsWith(date));
       if (slots.length) withTimes++;
