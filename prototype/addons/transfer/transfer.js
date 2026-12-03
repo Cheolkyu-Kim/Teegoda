@@ -57,6 +57,16 @@
       partners: [
         { net: '', region: 'tokyo', name: 'NearMe', type: '왕복', title: '도쿄 23구↔골프장 정액 왕복 · 4인 · 수수료 없음', krw: 274000, from: '29,800엔부터', url: 'https://app.nearme.jp/ko/golf-shuttle' },
         { net: 'kkday', region: 'tokyo', name: 'KKday', type: '왕복', title: '도쿄→지바·사이타마·이바라키 골프장 전세 · 9인', krw: null, from: '사이트에서 확인', url: 'https://livejapan.com/en/ka0147086' },
+        { net: 'kkday', region: 'tokyo', name: 'KKday', type: '골프+차량', title: '지바 PGM 골프 + 나리타산 투어 · 2인~ · 10시간', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/285144' },
+        { net: 'kiwitaxi', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Kiwitaxi', type: '편도', title: '일본 공항↔호텔 픽업 · 차종 선택', krw: null, from: '사이트에서 확인', url: 'https://kiwitaxi.com/en/japan' },
+        { net: 'gettransfer', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'GetTransfer', type: '왕복 견적', title: '호텔→골프장 경로를 넣으면 기사들이 가격 제시', krw: null, from: '견적 받기', url: 'https://gettransfer.com/' },
+        { net: 'welcomepickups', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Welcome Pickups', type: '편도', title: '공항↔호텔 픽업 · 기사가 이름표 들고 마중', krw: null, from: '사이트에서 확인', url: 'https://welcomepickups.com' },
+        { net: 'intui', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'intui.travel', type: '편도', title: '공항↔호텔 픽업 · 차종 선택', krw: null, from: '사이트에서 확인', url: 'https://intui.travel' },
+        { net: 'qeeq', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'QEEQ', type: '렌터카', cat: 'rent', title: '여러 렌터카 회사 가격 비교', krw: null, from: '사이트에서 확인', url: 'https://qeeq.com' },
+        { net: 'getrentacar', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'GetRentacar', type: '렌터카', cat: 'rent', title: '현지 렌터카 업체 예약', krw: null, from: '사이트에서 확인', url: 'https://getrentacar.com' },
+        { net: 'economybookings', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Economybookings', type: '렌터카', cat: 'rent', title: '렌터카 가격 비교·예약', krw: null, from: '사이트에서 확인', url: 'https://www.economybookings.com' },
+        { net: 'yesim', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Yesim', type: 'eSIM', cat: 'esim', title: '일본 데이터 eSIM · QR로 바로 개통', krw: null, from: '사이트에서 확인', url: 'https://yesim.tech' },
+        { net: 'saily', region: ['tokyo', 'fuji', 'okinawa', 'hokkaido'], name: 'Saily', type: 'eSIM', cat: 'esim', title: '일본 데이터 eSIM · 앱으로 설치', krw: null, from: '사이트에서 확인', url: 'https://saily.com' },
         { net: 'klook', region: ['tokyo', 'fuji'], name: '클룩', type: '시간제', title: '도쿄 출발 후지 지역 골프 전세 · 10시간', krw: 547000, from: '$391부터', url: 'https://www.klook.com/ko/activity/150851-mt-fuji-golf-day-tour-by-private-car-tokyo-green-fee-not-included/' },
         { net: 'kkday', region: 'okinawa', name: 'KKday', type: '왕복+대기', title: '나하↔골프장 셔틀 7·10시간', krw: 264000, from: '28,700엔부터', url: 'https://livejapan.com/en/in-tokyo/in-pref-other/in-pref-okinawa/activity-car_charter_and_private_transfers/ka0570990/' },
         { net: 'veltra', region: 'okinawa', name: 'Veltra', type: '편도', title: '나하↔골프장 전용차 · 최대 9명', krw: 105000, from: '$74.66부터', url: 'https://www.veltra.com/en/a_ynhx18cdjdn6-okinawa-naha-city-golf-course-private-transfer-service-up' },
@@ -97,7 +107,8 @@
   // 제휴 ID. 사이트에서 TeegodaTransfer.config({ klook: 'aid값', kkday: 'cid값' }) 로 넣으면 링크에 붙음
   const AFF = {};
   const AFF_PARAM = { klook: 'aid', kkday: 'cid' };
-  const affUrl = pt => { const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
+  // Travelpayouts 경유 제휴: config({ tp: { klook: 'campaign_id=…&marker=…&p=…&trs=…' } }) 이면 tp.media 링크로 감쌉니다.
+  const affUrl = pt => { const tp = AFF.tp && AFF.tp[pt.net]; if (tp && new URL(pt.url).hostname.includes(pt.net)) return `https://tp.media/r?${tp}&u=${encodeURIComponent(pt.url)}`; const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
   const SPEED = 45; // 시내 평균 km/h (예상 이동시간 계산용)
 
@@ -268,13 +279,15 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
   }
 
   // 지역에 맞는 제휴 상품: 왕복 우선, 가격순, 가격 모르는 상품은 뒤로
-  function partnersFor(country, region) {
-    const all = (RATES[country] && RATES[country].partners) || [];
+  // cat 이 없는 상품만 차량 목록, cat: 'rent'(렌터카)·'esim'(데이터)은 창 아래에 따로 묶어 보여줌
+  function partnersFor(country, region, cat) {
+    const all = ((RATES[country] && RATES[country].partners) || []).filter(pt => (pt.cat || '') === (cat || ''));
     const local = all.filter(pt => !region || [].concat(pt.region).includes(region));
     const rank = pt => (/왕복/.test(pt.type) ? 0 : 1);
     return (region ? local : all).slice().sort((a, b) => rank(a) - rank(b) || (a.krw == null) - (b.krw == null) || (a.krw || 0) - (b.krw || 0));
   }
   const ptRows = pts => pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('');
+  const extraSec = (o, cat, h) => { const xs = partnersFor(o.country, o.region, cat); return xs.length ? `<h3 style="margin-top:16px">${esc(h)}</h3><div class="tgx-pts">${ptRows(xs).replace(/<span class="tgx-rec">[^<]*<\/span>/g, '')}</div>` : ''; };
   const LIVE_CAR = { TH: 'sedan', JP: 'alphard', VN: 'suv' };
 
   // 실제 사이트용(live): 샘플 예상가 없이 제휴 상품 공개가만 보여줌
@@ -286,6 +299,7 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
 <div class="tgx-hd"><div><h2 id="tgx-h">골프장 왕복 차량</h2><p>${esc(o.course || '')}${o.area ? ' · ' + esc(o.area) : ''}${o.date ? ' · ' + esc(o.date) : ''}</p></div><button class="tgx-x" aria-label="닫기">×</button></div>
 ${sceneHtml(o.country, LIVE_CAR[o.country] || 'sedan', false)}
 <div class="tgx-bd"><div class="tgx-sec"><h3>이 지역 골프장 차량 상품</h3><div class="tgx-pts">${ptRows(pts)}</div>
+${extraSec(o, 'rent', '직접 운전한다면 · 렌터카')}${extraSec(o, 'esim', '현지 데이터 · eSIM')}
 <p class="tgx-bench">가격은 각 예약처에 공개된 시작가(2026-12-03 확인)예요. 날짜·인원·차종에 따라 달라지고, 예약과 결제는 예약처에서 해요.</p></div></div>
 ${pts.length ? `<div class="tgx-ft"><div class="tgx-tot">${esc(pts[0].type)} · ${esc(pts[0].name)}<b>${esc(pts[0].from)}</b></div><a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 보기 ↗</a></div>` : ''}</div>`;
     const prev = document.activeElement;
