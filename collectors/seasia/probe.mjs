@@ -1,4 +1,6 @@
-// 골프딕 api 서브도메인 robots.txt 전문과 골프장 페이지에서 courseId 를 얻는 방법 확인(읽기만).
-const r = await fetch('https://api.golfdigg.com/robots.txt'); console.log((await r.text()).split('\n').filter((l) => l && !l.startsWith('#')).join('\n'));
-const h = await (await fetch('https://golfdigg.com/en/courses/nikanti-golf-club')).text();
-const m = h.match(/\/courses\/nikanti-golf-club[^]{0,0}/); console.log('id near slot', (h.match(/courseId[^0-9a-f]{1,12}([0-9a-f]{24})/) || [])[1], (h.match(/"id[^0-9a-f]{1,12}([0-9a-f]{24})[^{}]{0,200}nikanti/i) || [])[1]);
+// 골프딕 전체 골프장 페이지 HTML 에서 골프장 id·이름·slug 를 읽을 수 있는지 확인(읽기만).
+const h = (await (await fetch('https://golfdigg.com/en/allCourse')).text()).replace(/\\"/g, '"');
+const i = h.indexOf('slugUrl'); console.log('len', h.length, 'slugUrl at', i);
+console.log(h.slice(Math.max(0, i - 700), i + 500));
+const rows = [...h.matchAll(/"id":"([0-9a-f]{24})","title":"([^"]+)"[^{}]*?"slugUrl":"([^"]+)"/g)];
+console.log('rows', rows.length, rows.slice(0, 5).map((m) => m.slice(1).join(' | ')).join('\n'));
