@@ -165,37 +165,60 @@ const gunsan = {
   },
 };
 
-// 모카CC(구 세일): ASP.NET 예약 화면. 달력에서 날짜를 누르면 같은 화면이 티타임 표(코스·시간·정가·할인 그린피)로 바뀝니다.
-const moka = {
-  id: 'moka',
+// 달력형 예약 화면: 누구나 보는 예약 화면을 열고 달력에서 날짜를 누르면 나오는 티타임 표를 읽습니다(로그인·예약 없음).
+//   모카CC(구 세일): 코스·시간·정가·할인 그린피 → 할인 그린피가 가격, 정가는 할인 전 가격.
+//   아리지CC: 시간·코스·홀·회원가·비회원가 → 누구나 예약할 수 있는 비회원가가 가격.
+const CALENDAR = [
+  { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
+  { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
+];
+const calendar = {
+  id: 'calendar',
   async fetch(day) {
-    const origin = 'https://mokacc.co.kr'; const path = '/Reservation/Reservation.aspx';
-    if (!(await allowed(origin, path))) { console.log('모카: robots 금지'); return []; }
-    await sleep(delay);
     const [y, m, d] = day.split('-').map(Number);
     const now = new Date(Date.now() + 9 * 3600e3);
     const monthIdx = (y - now.getUTCFullYear()) * 12 + (m - 1 - now.getUTCMonth());
-    const table = await withPage(async (page) => {
-      await page.goto(origin + path, { waitUntil: 'networkidle', timeout: 40000 });
-      const cells = await page.$$(`td >> text=/^\\s*${d}\\s*$/`);
-      const el = cells[monthIdx]; if (!el) throw new Error('날짜 칸 없음');
-      await el.click({ timeout: 8000 });
-      await page.waitForFunction((s) => document.body.innerText.includes(s), `${y}년 ${m}월 ${d}일`, { timeout: 20000 });
-      await sleep(1000);
-      return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
-    });
-    const rows = [];
-    for (const tds of table) {
-      const ti = tds.findIndex((x) => /^\d{2}:\d{2}$/.test(x)); if (ti < 0) continue;
-      const nums = tds.filter((x) => /^\d{1,3}(,\d{3})+$/.test(x)).map((x) => Number(x.replace(/,/g, ''))).filter((n) => n >= 10000);
-      if (!nums.length) continue;
-      const price = Math.min(...nums), list = Math.max(...nums);
-      rows.push({ source: 'official', site: 'mokacc.co.kr', courseId: 'moka', courseName: '모카', area: '충청북부 > 충주', playDate: day,
-        teeTime: tds[ti], courseLayout: ti > 0 ? tds[ti - 1] : null, priceKrw: price, ...(list > price ? { listPriceKrw: list } : {}),
-        reserveUrl: origin + path, fetchedAt });
+    const all = [];
+    for (const c of CALENDAR.filter((x) => !args.club || x.id === args.club)) {
+      const { origin, pathname } = new URL(c.url);
+      if (!(await allowed(origin, pathname))) { console.log(`${c.name}: robots 금지`); continue; }
+      await sleep(delay);
+      try {
+        const table = await withPage(async (page) => {
+          await page.goto(c.url, { waitUntil: 'networkidle', timeout: 40000 });
+          // 달력 칸: 날짜 숫자로 시작하는 td(뒤에 '예약가능'·'휴장' 같은 상태 글자가 붙기도 함). 이번 달, 다음 달 순서로 나옵니다.
+          const cells = [];
+          for (const td of await page.$$('td')) {
+            const t = (await td.innerText().catch(() => '')).replace(/\s+/g, ' ').trim();
+            if (new RegExp(`^${d}(\\D|$)`).test(t) && !/\d{2}:\d{2}/.test(t)) cells.push([td, t]);
+          }
+          const hit = cells[monthIdx];
+          if (!hit || /휴장|마감|오픈전/.test(hit[1])) return null;
+          await hit[0].click({ timeout: 8000 });
+          const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
+          if (!ok) return null;
+          await sleep(1500);
+          return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
+        });
+        if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
+        let n = 0;
+        for (const tds of table) {
+          const ti = tds.findIndex((x) => /^\d{2}:\d{2}$/.test(x)); if (ti < 0) continue;
+          const nums = tds.filter((x) => /^\d{1,3}(,\d{3})+(원)?$/.test(x)).map((x) => Number(x.replace(/\D/g, ''))).filter((v) => v >= 10000);
+          if (!nums.length) continue;
+          const price = c.price === 'max' ? Math.max(...nums) : Math.min(...nums);
+          const list = c.price === 'min' ? Math.max(...nums) : null;
+          const layout = tds.find((x, i) => i !== ti && /코스|길|IN|OUT|East|West|North|South/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
+          const holes = Number((tds.find((x) => /^\d+\s*홀$/.test(x)) || '').replace(/\D/g, '')) || null;
+          all.push({ source: 'official', site: new URL(c.url).hostname.replace(/^www\./, ''), courseId: c.id, courseName: c.name, area: c.area, playDate: day,
+            teeTime: tds[ti], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
+            reserveUrl: c.url, fetchedAt });
+          n++;
+        }
+        console.log(`${c.name}: 티타임 ${n}건`);
+      } catch (e) { console.log(`${c.name}: 실패 ${e.message.slice(0, 120)}`); }
     }
-    console.log(`모카: 티타임 ${rows.length}건`);
-    return rows;
+    return all;
   },
 };
 
@@ -222,7 +245,7 @@ const ochang = {
   },
 };
 
-const adapters = [seowon, golfres, gunsan, ochang, moka].filter((a) => !args.only || a.id === args.only);
+const adapters = [seowon, golfres, gunsan, ochang, calendar].filter((a) => !args.only || a.id === args.only);
 const all = [];
 for (const a of adapters) {
   try { all.push(...(await a.fetch(date))); }
