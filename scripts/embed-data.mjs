@@ -21,23 +21,36 @@ const topArea = (a = '') => a.split(' > ')[0];
 const cleanName = (s) => s.replace(/\s*\|.*/, '').replace(/\s*\((P\d*)\)/g, '').trim();
 // 조인처럼 지역 체계가 다른 출처는 괄호 안 코스명까지 떼고 이름만으로 맞춥니다. 후보가 딱 하나일 때만 묶습니다.
 const loose = (s = '') => norm(s.replace(/\([^)]*\)/g, '').replace(/\s+(P|퍼블릭|대중제)$/i, ''));
+// 같은 이름이라도 9홀 퍼블릭은 따로 운영되는 다른 골프장이라 묶지 않습니다(예: 코리아 vs 코리아 퍼블릭 9홀).
+// 이름에 (P9)·퍼9·(9홀) 표기가 있거나, 티타임이 모두 9홀이면서 같은 이름의 18홀 골프장이 따로 있을 때 9홀로 봅니다.
+const NINE = /\(P9\)|\(퍼9\)|[-\s]?퍼9|\(9홀\)|\(9H\)|퍼블릭\(9홀\)|\s*9\s*[xX×*]\s*2/gi;
+const nineMark = (c) => c.country === 'KR' && new RegExp(NINE.source, 'i').test(c.name);
+const nineLay = (c) => c.country === 'KR' && c.offers.length > 0 && c.offers.every((o) => /9\s*홀/.test(o.layout || ''));
+const strip9 = (s = '') => s.replace(NINE, '');
+const tail9 = (k) => k.endsWith('|9');
+const n9 = (c) => norm(strip9(c.name));
 function mergeCourses(all) {
   const courses = all.filter((c) => !c.loose);
+  const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
   const groups = new Map();
   const attachLoose = () => {
     const byName = new Map();
     for (const [key, g] of groups) {
       if (!key.startsWith('KR|')) continue;
-      for (const n of new Set(g.map((c) => loose(c.name)))) {
-        if (!byName.has(n)) byName.set(n, new Set());
-        byName.get(n).add(key);
+      // 9홀만 있는 골프장(나눌 18홀 본 코스가 없는 곳)은 9홀 표기가 없는 이름으로도 찾을 수 있게 둡니다.
+      const plain9 = tail9(key) && !split.has(key.split('|')[1]);
+      for (const b of new Set(g.map((c) => loose(strip9(c.name))))) {
+        for (const n of tail9(key) ? (plain9 ? [b + '|9', b] : [b + '|9']) : [b]) {
+          if (!byName.has(n)) byName.set(n, new Set());
+          byName.get(n).add(key);
+        }
       }
     }
     for (const c of all.filter((x) => x.loose)) {
-      const n = loose(c.name);
+      const n = loose(strip9(c.name)) + (nineMark(c) ? '|9' : '');
       let keys = byName.get(n);
       if (!keys && n.length >= 2) {
-        const hits = [...byName.entries()].filter(([k]) => k.length >= 2 && (k.startsWith(n) || n.startsWith(k)));
+        const hits = [...byName.entries()].filter(([k]) => k.length >= 2 && tail9(k) === tail9(n) && (k.startsWith(n) || n.startsWith(k)));
         if (hits.length) keys = new Set(hits.flatMap(([, v]) => [...v]));
       }
       if (keys && keys.size === 1) groups.get([...keys][0]).push(c);
@@ -48,13 +61,20 @@ function mergeCourses(all) {
       }
     }
   };
+  const baseKey = (c) => `KR|${norm(strip9(c.name))}|${topArea(c.area)}`;
+  // 9홀 골프장은 출처마다 지역 표기가 달라도 이름만으로 묶습니다.
+  // 9홀 퍼블릭을 따로 떼는 건 같은 이름의 18홀 이상 본 코스가 따로 있을 때만입니다(예: 코리아 27홀 + 코리아 퍼블릭 9홀).
+  // 9홀만 있는 골프장(아세코밸리처럼 9홀×2로 도는 곳)은 표기가 달라도 한 골프장으로 둡니다.
   for (const c of courses) {
-    const key = c.country === 'KR' ? `KR|${norm(c.name)}|${topArea(c.area)}` : `${c.country}|${c.id}`;
+    const nine = c.country === 'KR' && (nineMark(c) || nineLay(c));
+    const key = c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c);
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
   attachLoose();
-  return [...groups.values()].map((g) => {
+  const label9 = (key, c) => (!tail9(key) ? c : { ...c, name: split.has(key.split('|')[1]) ? `${cleanName(strip9(c.name)).trim()} 퍼블릭(9홀)` : cleanName(strip9(c.name)).trim() });
+  return [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
+  function mergeGroup(g) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
     const famCount = g.reduce((m, c) => m.set(fam(c), (m.get(fam(c)) ?? 0) + 1), new Map());
@@ -77,7 +97,7 @@ function mergeCourses(all) {
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),
       sources: [...new Set(offers.map((o) => o.site))],
     };
-  });
+  }
 }
 const days = [];
 for (const file of argv) {
