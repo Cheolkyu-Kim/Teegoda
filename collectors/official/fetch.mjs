@@ -171,6 +171,15 @@ const gunsan = {
 const CALENDAR = [
   { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
   { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
+  { id: 'maplebeach', name: '메이플비치', area: '강원동부 > 강릉', url: 'https://www.maplebeach.co.kr/reservation/golf-reservation', price: 'max' },
+  { id: 'blueonesj', name: '블루원상주', area: '경상북부 > 상주', url: 'https://sj.blueone.com/reservation/reservation', price: 'max' },
+  { id: 'blueoneyi', name: '블루원용인', area: '경기남부 > 용인', url: 'https://yi.blueone.com/reservation/reservation', price: 'max' },
+  { id: 'hillmarupc', name: '힐마루포천', area: '경기북부 > 포천', url: 'https://pocheon.hillmaru.com/booking/reservations/reserve', price: 'max' },
+  { id: 'eodeungsan', name: '어등산', area: '전라남부 > 광주', url: 'https://www.eodeungsancc.com/reservation/reservation', price: 'max' },
+  { id: 'monarch', name: '모나크', area: '충청북부 > 음성', url: 'https://monarchcc.co.kr/reservation/reserve-view', price: 'max' },
+  { id: 'yangjipine', name: '양지파인', area: '경기남부 > 용인', url: 'https://www.pineresort.com/Reservation/Reservation.aspx', price: 'min' },
+  { id: 'raycastle', name: '레이캐슬', area: '충청남부 > 세종', url: 'https://www.sjraycastle.com/Golf/Booking/Reservation.aspx', price: 'min' },
+  { id: 'philos', name: '필로스', area: '경기북부 > 포천', url: 'http://www.philosgc.com/Reservation/Reservation.aspx', price: 'min' },
 ];
 const calendar = {
   id: 'calendar',
@@ -198,6 +207,8 @@ const calendar = {
           const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
           if (!ok) return null;
           await sleep(1500);
+          const head = await page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th')].map((th) => th.innerText.trim()).join('|')).filter((h) => /시간|Time/i.test(h)).slice(0, 1));
+          if (args.club || args.only) console.log(`${c.name} 표 머리: ${head[0] || '-'}`);
           return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
         });
         if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
