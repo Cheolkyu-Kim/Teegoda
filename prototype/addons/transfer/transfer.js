@@ -97,7 +97,8 @@
   // 제휴 ID. 사이트에서 TeegodaTransfer.config({ klook: 'aid값', kkday: 'cid값' }) 로 넣으면 링크에 붙음
   const AFF = {};
   const AFF_PARAM = { klook: 'aid', kkday: 'cid' };
-  const affUrl = pt => { const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
+  // Travelpayouts 경유 제휴: config({ tp: { klook: 'campaign_id=…&marker=…&p=…&trs=…' } }) 이면 tp.media 링크로 감쌉니다.
+  const affUrl = pt => { const tp = AFF.tp && AFF.tp[pt.net]; if (tp) return `https://tp.media/r?${tp}&u=${encodeURIComponent(pt.url)}`; const id = AFF[pt.net], k = AFF_PARAM[pt.net]; if (!id || !k) return pt.url; const u = new URL(pt.url); u.searchParams.set(k, id); return u.toString(); };
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
   const SPEED = 45; // 시내 평균 km/h (예상 이동시간 계산용)
 
