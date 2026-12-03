@@ -1,0 +1,51 @@
+name: 골프딕(동남아)만 다시 받기
+
+# 매일 자동 수집을 기다리지 않고 동남아(골프딕) 데이터만 새로 받아, 사이트에 이미 올라간 날짜들에 바꿔 끼웁니다.
+# 다른 나라 데이터는 건드리지 않고, data 브랜치에 커밋을 하나 더 올립니다(강제 푸시 없음).
+on:
+  workflow_dispatch:
+    inputs:
+      dates:
+        description: '날짜 직접 지정 (공백 구분, 비우면 사이트에 있는 모든 날짜)'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-branch
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 지금 사이트 데이터 가져오기
+        run: |
+          git fetch -q origin +data:refs/remotes/origin/data
+          mkdir -p /tmp/cur && git archive origin/data site | tar -x -C /tmp/cur
+          ls /tmp/cur/site/days | head
+      - name: 골프딕 수집 (골프장 페이지는 한 번, 날짜별 티타임)
+        run: |
+          DATES="${{ inputs.dates }}"
+          [ -z "$DATES" ] && DATES=$(python3 -c "import json;print(' '.join(d['date'] for d in json.load(open('/tmp/cur/site/days/index.json'))['days']))")
+          echo "날짜: $DATES"
+          echo "DATES=$DATES" >> "$GITHUB_ENV"
+          node collectors/golfdigg/fetch.mjs --dates "$DATES" --delay 700
+      - name: 동남아 데이터 만들고 바꿔 끼우기
+        run: |
+          for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
+          node scripts/embed-data.mjs --max-offers 30 --split /tmp/sea days/real-*.json
+          node scripts/merge-sea.mjs /tmp/cur/site /tmp/sea
+      - name: data 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git worktree add -q /tmp/dw origin/data
+          rm -rf /tmp/dw/site && cp -r /tmp/cur/site /tmp/dw/site
+          cd /tmp/dw && git add -A site && git commit -qm "site: 골프딕(동남아) 다시 받기 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push origin HEAD:data
