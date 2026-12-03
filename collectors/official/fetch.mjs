@@ -79,7 +79,7 @@ const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(
 // /GolfRes/onepage/real_timelist_ajax_list.asp 가 코스·시간·홀·정상요금·할인요금 표(HTML, EUC-KR)를 돌려줍니다.
 const GOLFRES = [
   { key: 'sollago', name: '솔라고', area: '충청남부 > 태안', base: 'http://sollago.co.kr' },
-  { key: 'silkvalley', name: '이천실크밸리', area: '경기남부 > 이천', base: 'https://silkvalleygc.co.kr' },
+  { key: 'silkvalley', name: '실크밸리', area: '경기남부 > 이천', base: 'https://silkvalleygc.co.kr' },
   { key: 'incheongrand', name: '인천그랜드', area: '경기남부 > 인천', base: 'https://www.incheongrand.cc' },
   { key: 'yangsan', name: '양산', area: '경상남부 > 양산', base: 'https://yangsancc.co.kr' },
   { key: 'kosca', name: '코스카', area: '충청북부 > 음성', base: 'https://www.koscacc.kr' },
