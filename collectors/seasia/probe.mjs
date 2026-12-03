@@ -6,6 +6,8 @@ const SITES = [
   ['golfsavers', 'https://golfsavers.com'],
   ['golfasian', 'https://www.golfasian.com'],
   ['kkday-golf', 'https://www.kkday.com/en/product/155760'],
+  ['klook', 'https://www.klook.com/ko/search/result/?query=golf%20green%20fee'],
+  ['waug', 'https://www.waug.com/ko/search?keyword=%EA%B3%A8%ED%94%84'],
 ];
 for (const [id, url] of SITES) {
   try { const r = await fetch(new URL('/robots.txt', url)); console.log(`## ${id} robots ${r.status}\n${(await r.text()).slice(0, 600)}`); } catch (e) { console.log(id, 'robots 오류', e.message); }
