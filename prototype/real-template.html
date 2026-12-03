@@ -378,11 +378,30 @@ const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:v;
 const KR_STD=new Set(['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']);
 const KR_FALL={'한강이남':'경기남부','강북/경춘':'경기북부','원주/영동':'강원동부','충청':'충청북부','영남':'경상남부','호남':'전라남부'};
 const krNorm=n=>(n||'').replace(/\([^)]*\)|골프존카운티|골프존|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|CC|GC|\s/gi,'');
+// 주소 형태(예: '경기도 여주시', '강원 춘천시', '제주특별자치도 서귀포시')나 예약처 자체 권역을 11개 권역으로 바꿉니다.
+const KR_EAST=/강릉|속초|고성|양양|삼척|동해|태백|정선|영월|평창|설악|영동/;
+const KR_NORTH=/파주|고양|양주|포천|연천|동두천|의정부|가평|구리|강북|경춘|서울/;
+function krProvince(a){a=a||'';
+  if(/제주|서귀포/.test(a))return '제주';
+  if(/강원|춘천|원주|횡성|홍천|철원|인제|화천|양구/.test(a))return KR_EAST.test(a)?'강원동부':'강원서부';
+  if(/충북|충청북|충주|진천|음성|보은|청주|오창|제천|괴산|단양|옥천|영동군/.test(a))return '충청북부';
+  if(/충남|충청남|대전|세종|천안|아산|부여|태안|공주|논산|서산|당진|보령|예산|금산/.test(a))return '충청남부';
+  if(/충청/.test(a))return '충청북부';
+  if(/전북|전라북|군산|익산|전주|남원|무주|임실|고창|김제|정읍|완주/.test(a))return '전라북부';
+  if(/전남|전라남|광주광역|순천|영암|화순|나주|여수|해남|무안|보성|호남/.test(a))return '전라남부';
+  if(/경북|경상북|대구|경주|김천|구미|영천|포항|상주|안동|칠곡|고령|성주|문경/.test(a))return '경상북부';
+  if(/경남|경상남|부산|울산|김해|양산|창원|사천|통영|거제|거창|함양|밀양|진주|영남/.test(a))return '경상남부';
+  if(/경기|인천|용인|여주|이천|안성|광주시|양평|화성|평택|안산|시흥|김포|한강이남|권$/.test(a))return KR_NORTH.test(a)?'경기북부':'경기남부';
+  if(KR_NORTH.test(a))return '경기북부';
+  return ''}
 function krRegions(L){const byName=new Map(),byCity=new Map();
-  for(const c of L)if(c.country==='KR'&&KR_STD.has(c.region)){byName.set(krNorm(c.name),c.region);const city=(c.area||'').split(' > ')[1];if(city&&city.length>=2)byCity.set(city,c.region)}
-  for(const c of L){if(c.country!=='KR'||KR_STD.has(c.region))continue;const old=c.region;
-    let r=byName.get(krNorm(c.name));if(!r)for(const [city,rg] of byCity)if(c.name.includes(city)){r=rg;break}
-    c.region=r||KR_FALL[old]||old;c.area=c.region}
+  for(const c of L)if(c.country==='KR'&&KR_STD.has(c.region)){byName.set(krNorm(c.name),c.region);const city=(c.area||'').split(' > ')[1];if(city&&city.length>=2)byCity.set(city.replace(/권$/,''),c.region)}
+  for(const c of L){if(c.country!=='KR'||KR_STD.has(c.region))continue;const old=c.region||'';
+    let r=byName.get(krNorm(c.name));
+    if(!r)for(const [city,rg] of byCity)if(old.includes(city)){r=rg;break}
+    if(!r)r=krProvince(old)||KR_FALL[old];
+    if(!r)for(const [city,rg] of byCity)if(c.name.includes(city)){r=rg;break}
+    c.region=r||'';c.area=c.region}
   return L}
 const topArea=(c)=>c.country==='KR'?(c.area||'').split(' > ')[0]:c.area;
 let C=[];
@@ -440,7 +459,7 @@ function scoreOf(o,min){const b=o.find(x=>x.price===min);o=o.filter(x=>kindOf(x)
 function maxCap(){const vals=C.filter(c=>c.country===st.country).map(c=>c.minPrice).filter(Boolean).sort((a,b)=>a-b);return vals.length?vals[Math.floor(vals.length*.98)]:0}
 function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:Math.round(cap*st.maxp/100/1000)*1000}
 
-function regions(){const m=new Map();C.filter(c=>c.country===st.country).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
+function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
   const JPO=['홋카이도','아오모리','이와테','미야기','아키타','야마가타','후쿠시마','이바라키','도치기','군마','사이타마','지바','도쿄','가나가와','니가타','도야마','이시카와','후쿠이','야마나시','나가노','기후','시즈오카','아이치','미에','시가','교토','오사카','효고','나라','와카야마','돗토리','시마네','오카야마','히로시마','야마구치','도쿠시마','가가와','에히메','고치','후쿠오카','사가','나가사키','구마모토','오이타','미야자키','가고시마','오키나와'];
   const jr=r=>{const i=JPO.findIndex(p=>r.startsWith(p));return i<0?99:i};
   const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>jr(a)-jr(b));
@@ -465,7 +484,7 @@ function drawJP(){const jp=st.country==='JP';$('pbox').hidden=false;$('instwrap'
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
 // 첫 화면: 지역·현별 바로 검색 (지금 고른 날짜의 실제 골프장 수)
-function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m};
+function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m};
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
