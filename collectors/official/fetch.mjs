@@ -168,9 +168,11 @@ const gunsan = {
 // 달력형 예약 화면: 누구나 보는 예약 화면을 열고 달력에서 날짜를 누르면 나오는 티타임 표를 읽습니다(로그인·예약 없음).
 //   모카CC(구 세일): 코스·시간·정가·할인 그린피 → 할인 그린피가 가격, 정가는 할인 전 가격.
 //   아리지CC: 시간·코스·홀·회원가·비회원가 → 누구나 예약할 수 있는 비회원가가 가격.
+//   모나크CC: 정상가/인터넷회원가가 한 칸 → 인터넷회원가가 가격, 정상가는 할인 전 가격.
 const CALENDAR = [
   { id: 'moka', name: '모카', area: '충청북부 > 충주', url: 'https://mokacc.co.kr/Reservation/Reservation.aspx', price: 'min' },
   { id: 'ariji', name: '아리지', area: '경기남부 > 여주', url: 'https://www.ariji.co.kr/reservation/reservation', price: 'max' },
+  { id: 'monarch', name: '모나크', area: '충청북부 > 음성', url: 'https://monarchcc.co.kr/reservation/reserve-view', price: 'min' },
 ];
 const calendar = {
   id: 'calendar',
@@ -193,25 +195,31 @@ const calendar = {
             if (new RegExp(`^${d}(\\D|$)`).test(t) && !/\d{2}:\d{2}/.test(t)) cells.push([td, t]);
           }
           const hit = cells[monthIdx];
+          if (args.debug) console.log(`${c.name} 달력 칸 ${cells.length}개: ${cells.map((x) => x[1]).join(' / ').slice(0, 200)}`);
           if (!hit || /휴장|마감|오픈전/.test(hit[1])) return null;
           await hit[0].click({ timeout: 8000 });
-          const ok = await page.waitForFunction((s) => document.body.innerText.includes(s), `${m}월 ${d}일`, { timeout: 20000 }).then(() => true, () => false);
-          if (!ok) return null;
+          const p2 = (n) => String(n).padStart(2, '0');
+          const marks = [`${m}월 ${d}일`, `${y}-${p2(m)}-${p2(d)}`, `${y}.${p2(m)}.${p2(d)}`, `${y}. ${p2(m)}. ${p2(d)}`, `${y}/${p2(m)}/${p2(d)}`];
+          const ok = await page.waitForFunction((ms) => { const t = document.body.innerText; return ms.some((x) => t.includes(x)) && /\d{2}:\d{2}/.test(t); }, marks, { timeout: 20000 }).then(() => true, () => false);
+          if (!ok) { if (args.debug) console.log(`${c.name} 누른 뒤 화면: ${(await page.evaluate(() => document.body.innerText)).replace(/\s+/g, ' ').slice(0, 600)}`); return null; }
           await sleep(1500);
+          const head = await page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('th')].map((th) => th.innerText.trim()).join('|')).filter((h) => /시간|Time/i.test(h)).slice(0, 1));
+          if (args.club || args.only) console.log(`${c.name} 표 머리: ${head[0] || '-'}`);
           return page.$$eval('tr', (trs) => trs.map((tr) => [...tr.querySelectorAll('td')].map((td) => td.innerText.replace(/\s+/g, ' ').trim())));
         });
         if (!table) { console.log(`${c.name}: 그날 예약 안 열림`); continue; }
+        if (args.debug) console.log(`${c.name} 첫 행: ${JSON.stringify(table.find((t) => t.some((x) => /\d{2}:\d{2}/.test(x))) || null)}`);
         let n = 0;
         for (const tds of table) {
-          const ti = tds.findIndex((x) => /^\d{2}:\d{2}$/.test(x)); if (ti < 0) continue;
-          const nums = tds.filter((x) => /^\d{1,3}(,\d{3})+(원)?$/.test(x)).map((x) => Number(x.replace(/\D/g, ''))).filter((v) => v >= 10000);
+          const ti = tds.findIndex((x) => x.length <= 12 && /(^|\D)\d{2}:\d{2}(\D|$)/.test(x)); if (ti < 0) continue;
+          const nums = tds.filter((x, i) => i !== ti && x.length <= 40).flatMap((x) => (x.match(/\d{1,3}(,\d{3})+/g) || []).map((v) => Number(v.replace(/,/g, '')))).filter((v) => v >= 10000 && v <= 2000000);
           if (!nums.length) continue;
           const price = c.price === 'max' ? Math.max(...nums) : Math.min(...nums);
           const list = c.price === 'min' ? Math.max(...nums) : null;
-          const layout = tds.find((x, i) => i !== ti && /코스|길|IN|OUT|East|West|North|South/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
+          const layout = tds.find((x, i) => i !== ti && x.length <= 20 && /코스|길|IN|OUT|East|West|North|South|MOUNTAIN|GRAND|LAKE|VALLEY|HILL/i.test(x) && !/\d{2}:\d{2}/.test(x)) || null;
           const holes = Number((tds.find((x) => /^\d+\s*홀$/.test(x)) || '').replace(/\D/g, '')) || null;
           all.push({ source: 'official', site: new URL(c.url).hostname.replace(/^www\./, ''), courseId: c.id, courseName: c.name, area: c.area, playDate: day,
-            teeTime: tds[ti], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
+            teeTime: tds[ti].match(/\d{2}:\d{2}/)[0], courseLayout: layout, ...(holes ? { holes } : {}), priceKrw: price, ...(list && list > price ? { listPriceKrw: list } : {}),
             reserveUrl: c.url, fetchedAt });
           n++;
         }
