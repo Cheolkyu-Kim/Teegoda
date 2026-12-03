@@ -52,6 +52,7 @@ for (const f of files) {
     } else if (r.source === 'official') {
       add(`kr-of-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area }, {
         site: '공식 홈페이지', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, url: r.reserveUrl,
+        ...(r.caddie ? { caddie: r.caddie } : {}), ...(r.players && r.players < 4 ? { pk: [2, 3, 4].filter((n) => n >= r.players) } : {}),
       });
     } else if (r.source === 'kakaogolf') {
       add(`kr-kk-${r.courseId}`, { country: 'KR', name: r.courseName, area: toTsArea(r.region), rating: r.rating, lat: r.lat, lng: r.lng }, {

@@ -59,7 +59,122 @@ const seowon = {
   },
 };
 
-const adapters = [seowon].filter((a) => !args.only || a.id === args.only);
+// robots.txt: 일반 봇(*)에게 금지된 경로면 읽지 않습니다.
+const robotsCache = new Map();
+async function allowed(origin, path) {
+  if (!robotsCache.has(origin)) {
+    let dis = [];
+    try {
+      const r = await fetch(`${origin}/robots.txt`, { signal: AbortSignal.timeout(10000) });
+      if (r.ok) { let on = false; for (const line of (await r.text()).split(/\r?\n/)) { const [k, ...v] = line.split(':'); const val = v.join(':').trim(); if (/^user-agent$/i.test(k.trim())) on = val === '*'; else if (on && /^disallow$/i.test(k.trim()) && val) dis.push(val); } }
+    } catch {}
+    robotsCache.set(origin, dis);
+  }
+  return !robotsCache.get(origin).some((d) => d === '/' || path.startsWith(d.replace(/\*.*$/, '')));
+}
+const won = (s) => Number(String(s).replace(/[^\d]/g, '')) || null;
+const strip = (h) => h.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
+
+// GolfRes 예약 시스템(여러 골프장 공통): 비회원 실시간 예약 화면이 날짜를 고르면 부르는
+// /GolfRes/onepage/real_timelist_ajax_list.asp 가 코스·시간·홀·정상요금·할인요금 표(HTML, EUC-KR)를 돌려줍니다.
+const GOLFRES = [
+  { key: 'sollago', name: '솔라고', area: '충청남부 > 태안', base: 'http://sollago.co.kr' },
+  { key: 'silkvalley', name: '이천실크밸리', area: '경기남부 > 이천', base: 'https://silkvalleygc.co.kr' },
+  { key: 'incheongrand', name: '인천그랜드', area: '경기남부 > 인천', base: 'https://www.incheongrand.cc' },
+  { key: 'yangsan', name: '양산', area: '경상남부 > 양산', base: 'https://yangsancc.co.kr' },
+  { key: 'kosca', name: '코스카', area: '충청북부 > 음성', base: 'https://www.koscacc.kr' },
+  { key: 'edenblue', name: '에덴블루', area: '경기남부 > 안성', base: 'https://www.edenblue.co.kr' },
+  { key: 'yangju', name: '양주', area: '경기북부 > 남양주', base: 'https://www.yangjucc.co.kr' },
+  { key: 'iksan', name: '익산', area: '전라북부 > 익산', base: 'https://santehill.co.kr' },
+  { key: 'maestro', name: '마에스트로', area: '경기남부 > 안성', base: 'https://www.maestrocc.co.kr' },
+  { key: 'dongwonroyal', name: '양산동원로얄', area: '경상남부 > 양산', base: 'https://www.dongwonroyalcc.co.kr' },
+  { key: 'castlepine', name: '캐슬파인', area: '경기남부 > 여주', base: 'https://www.castlepine.co.kr' },
+  { key: 'bearport', name: '웅포', area: '전라북부 > 익산', base: 'https://www.bearportcc.co.kr' },
+];
+const golfres = {
+  id: 'golfres',
+  async fetch(day) {
+    const rows = [];
+    const ymd = day.replace(/-/g, '');
+    const path = '/GolfRes/onepage/real_timelist_ajax_list.asp';
+    for (const c of GOLFRES) {
+      if (args.club && args.club !== c.key) continue;
+      try {
+        if (!(await allowed(c.base, path))) { console.log(`${c.name}: robots 금지, 건너뜀`); continue; }
+        await sleep(delay);
+        const body = new URLSearchParams({ golfrestype: 'T', courseid: '0', usrmemcd: '10', pointdate: ymd, openyn: '1', dategbn: '5', choice_time: '00', cssncourseum: '', inputtype: 'Q' });
+        const res = await fetch(base(c) + path, { method: 'POST', body, headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${c.base}/GolfRes/onepage/real_reservation.asp` } });
+        if (!res.ok) { console.log(`${c.name}: HTTP ${res.status}`); continue; }
+        const html = new TextDecoder('euc-kr').decode(await res.arrayBuffer());
+        // 전체코스 탭(tab0)만 읽어 중복을 피합니다.
+        const tab0 = html.split(/id="tab1"/)[0];
+        let n = 0;
+        for (const tr of tab0.matchAll(/<tr[^>]*>([\s\S]*?)<\/tr>/g)) {
+          const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
+          const ti = tds.findIndex((t) => /^\d{1,2}:\d{2}$/.test(t));
+          if (ti < 0) continue;
+          const nums = tds.slice(ti + 1).map(won).filter((v) => v && v >= 10000);
+          if (!nums.length) continue;
+          const holes = Number((tds.slice(ti + 1).find((t) => /홀|H$/i.test(t)) || '').replace(/\D/g, '')) || null;
+          const list = nums[0], price = nums.length > 1 ? Math.min(nums[0], nums[1]) : nums[0];
+          rows.push({ source: 'official', site: new URL(c.base).hostname, courseId: `golfres-${c.key}`, courseName: c.name, area: c.area, playDate: day,
+            teeTime: tds[ti].padStart(5, '0'), courseLayout: ti > 0 ? tds[ti - 1] : null, holes, priceKrw: price, listPriceKrw: list > price ? list : null,
+            reserveUrl: `${c.base}/GolfRes/onepage/real_reservation.asp`, fetchedAt });
+          n++;
+        }
+        console.log(`${c.name}: 티타임 ${n}건`);
+      } catch (e) { console.log(`${c.name}: 실패 ${e.message}`); }
+    }
+    return rows;
+  },
+};
+const base = (c) => c.base;
+
+// 군산CC: 예약 화면이 부르는 공개 JSON(/api/golf/v2/golf-slots/grouped-by-course/availability)
+const gunsan = {
+  id: 'gunsan',
+  async fetch(day) {
+    const origin = 'https://www.gunsancc.net'; const path = '/api/golf/v2/golf-slots/grouped-by-course/availability';
+    if (!(await allowed(origin, path))) { console.log('군산: robots 금지'); return []; }
+    await sleep(delay);
+    const res = await fetch(`${origin}${path}?date=${day.replace(/-/g, '')}`, { headers: { Accept: 'application/json', Referer: `${origin}/reservation` } });
+    if (!res.ok) { console.log(`군산: HTTP ${res.status}`); return []; }
+    const j = await res.json(); const rows = [];
+    for (const g of j.data?.courses ?? []) for (const t of g.golfSlots?.items ?? []) {
+      if (!t.time || !t.greenFee) continue;
+      rows.push({ source: 'official', site: 'gunsancc.net', courseId: 'gunsan', courseName: '군산', area: '전라북부 > 군산', playDate: day,
+        teeTime: hhmm(t.time), courseLayout: [t.firstCourse?.name, t.secondCourse?.name].filter(Boolean).join('→'), holes: t.holeCount,
+        players: t.guestCount, caddie: t.caddieType?.value === 'noCaddie' ? 'none' : 'caddie', priceKrw: t.greenFee, reserveUrl: `${origin}/reservation`, fetchedAt });
+    }
+    console.log(`군산: 티타임 ${rows.length}건`);
+    return rows;
+  },
+};
+
+// 오창에딘버러: 예약 달력에서 날짜를 고르면 부르는 /Booking/AjaxGetTime_new (HTML 표: 시간·홀·캐디·그린피)
+const ochang = {
+  id: 'ochang',
+  async fetch(day) {
+    const origin = 'https://www.ochangedincc.com'; const path = '/Booking/AjaxGetTime_new';
+    if (!(await allowed(origin, path))) { console.log('오창에딘버러: robots 금지'); return []; }
+    await sleep(delay);
+    const res = await fetch(origin + path, { method: 'POST', body: new URLSearchParams({ day: day.replace(/-/g, ''), change_day: '' }), headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${origin}/Booking/ReservationCalendar` } });
+    if (!res.ok) { console.log(`오창에딘버러: HTTP ${res.status}`); return []; }
+    const html = await res.text(); const rows = [];
+    for (const tr of html.matchAll(/<tr>([\s\S]*?)<\/tr>/g)) {
+      const tds = [...tr[1].matchAll(/<td[^>]*>([\s\S]*?)<\/td>/g)].map((m) => strip(m[1]));
+      if (!/^\d{2}:\d{2}$/.test(tds[0] || '')) continue;
+      const price = won(tds[3]); if (!price) continue;
+      rows.push({ source: 'official', site: 'ochangedincc.com', courseId: 'ochang', courseName: '오창에딘버러', area: '충청북부 > 오창', playDate: day,
+        teeTime: tds[0], holes: Number((tds[1] || '').replace(/\D/g, '')) || null, caddie: /노캐디/.test(tds[2]) ? 'none' : 'caddie', priceKrw: price,
+        reserveUrl: `${origin}/Booking/ReservationCalendar`, fetchedAt });
+    }
+    console.log(`오창에딘버러: 티타임 ${rows.length}건`);
+    return rows;
+  },
+};
+
+const adapters = [seowon, golfres, gunsan, ochang].filter((a) => !args.only || a.id === args.only);
 const all = [];
 for (const a of adapters) {
   try { all.push(...(await a.fetch(date))); }
