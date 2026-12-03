@@ -20,6 +20,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - if: inputs.source == 'official' || inputs.source == 'teescanner' || inputs.source == 'golfrock'
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: 시험 수집
         env:
           GOLFROCK_ID: ${{ secrets.GOLFROCK_ID }}
