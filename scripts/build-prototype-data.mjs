@@ -164,6 +164,16 @@ for (const f of files) {
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
         note: [r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
       });
+    } else if (r.source === 'golft') {
+      // 골프T(태국, 한국어): 날짜별 1시간 단위 시간대 요청형 그린피(바트). 캐디피·카트비는 따로 붙어요.
+      const city = { 푸켓: '푸켓·사무이', 사무이: '푸켓·사무이', 끄라비: '푸켓·사무이', 칸차나부리: '깐짜나부리', 깐짜나부리: '깐짜나부리', 치앙라이: '치앙마이', 후아힌: '후아힌', 카오야이: '카오야이', 방콕: '방콕', 파타야: '파타야', 치앙마이: '치앙마이' }[r.city];
+      const area = city ? `태국 > ${city}` : seaArea({ location: r.address || '', courseName: r.courseNameEn || '' });
+      const tot = r.price + (r.caddyFee || 0) + (r.cartFee || 0);
+      add(`sea-gt-${r.courseId}`, { country: 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area }, {
+        site: '골프T', time: r.teeFrom, price: r.price, cur: 'THB', url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
+        ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
+        note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
+      });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
       const ko = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본' }[r.country] || r.country;
