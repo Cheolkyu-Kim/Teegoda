@@ -1,4 +1,4 @@
-// 라쿠텐 GORA 해외 예약(태국·베트남)의 날짜별 플랜 가격을 가져옵니다. 공식 API만 씁니다.
+// 라쿠텐 GORA 해외 예약(태국·베트남·괌·사이판·하와이)의 날짜별 플랜 가격을 가져옵니다. 공식 API만 씁니다.
 // 사용법: RAKUTEN_APP_ID=... RAKUTEN_ACCESS_KEY=... node collectors/rakuten-gora/overseas.mjs --dates "2026-12-05 2026-12-06" [--delay 1200]
 // - 해외 골프장 목록(areaCode 48)을 한 번 받고, 태국·베트남 골프장마다 날짜별 플랜을 조회합니다.
 //   (플랜 검색은 areaCode 48로는 결과가 없고, 골프장 번호로 조회해야 나옵니다.)
@@ -45,13 +45,24 @@ async function call(api, params) {
 const CITY = { バンコク: '방콕', パタヤ: '파타야', チェンマイ: '치앙마이', ホアヒン: '후아힌', プーケット: '푸켓·사무이', サムイ: '푸켓·사무이', カオヤイ: '카오야이', カンチャナブリ: '깐짜나부리',
   ホーチミン: '호치민·푸꾸옥', フーコック: '호치민·푸꾸옥', ハノイ: '하노이·하이퐁', ダナン: '다낭·호이안', ニャチャン: '나트랑·달랏', ダラット: '나트랑·달랏' };
 function placeOf(name = '') {
-  const tags = [...name.normalize('NFKC').matchAll(/\(([^()]*)\)/g)].map((m) => m[1]);
+  const n = name.normalize('NFKC');
+  const tags = [...n.matchAll(/\(([^()]*)\)/g)].map((m) => m[1]);
   const t = tags.find((x) => /タイ|ベトナム/.test(x));
-  if (!t) return null;
-  const [land, city = ''] = t.split(/[・･]/);
-  const country = /ベトナム/.test(land) ? 'VN' : 'TH';
-  const ko = Object.entries(CITY).find(([k]) => city.includes(k))?.[1];
-  return { country, city: ko ? `${country === 'VN' ? '베트남' : '태국'} > ${ko}` : null, cityJa: city };
+  if (t) {
+    const [land, city = ''] = t.split(/[・･]/);
+    const country = /ベトナム/.test(land) ? 'VN' : 'TH';
+    const ko = Object.entries(CITY).find(([k]) => city.includes(k))?.[1];
+    return { country, city: ko ? `${country === 'VN' ? '베트남' : '태국'} > ${ko}` : null, cityJa: city };
+  }
+  // 괌·사이판·하와이(라쿠텐 GORA 해외의 나머지 지역)
+  const all = tags.join(' ');
+  if (/グアム/.test(all) || /グアム/.test(n)) return { country: 'GU', city: '괌 > 괌', cityJa: 'グアム' };
+  if (/サイパン/.test(all)) return { country: 'MP', city: '사이판 > 사이판', cityJa: 'サイパン' };
+  if (/ハワイ島/.test(all)) return { country: 'HI', city: '하와이 > 하와이섬', cityJa: 'ハワイ島' };
+  if (/マウイ/.test(all)) return { country: 'HI', city: '하와이 > 마우이', cityJa: 'マウイ' };
+  if (/カウアイ/.test(all)) return { country: 'HI', city: '하와이 > 카우아이', cityJa: 'カウアイ' };
+  if (/ハワイ/.test(all)) return { country: 'HI', city: '하와이 > 오아후', cityJa: 'オアフ' };
+  return null;
 }
 
 // 해외 플랜 이름에 자주 나오는 말만 옮깁니다(못 옮긴 원문은 planJa 로 함께 보여 줍니다).
@@ -71,7 +82,7 @@ for (let page = 1; page <= 20; page++) {
   if (page >= (d.pageCount ?? 1)) break;
 }
 const sea = list.map((c) => ({ c, place: placeOf(c.golfCourseName) })).filter((x) => x.place);
-console.log(`해외 골프장 ${list.length}곳 중 태국·베트남 ${sea.length}곳`);
+console.log(`해외 골프장 ${list.length}곳 중 태국·베트남·괌·사이판·하와이 ${sea.length}곳`);
 const dead = new Set();
 await mkdir('data', { recursive: true });
 for (const [i, date] of dates.entries()) {
