@@ -391,8 +391,8 @@ const DAYS=ALLDAYS.filter(d=>!d.date||d.date>=TODAY).length?ALLDAYS.filter(d=>!d
 const TOMORROW=new Date(Date.now()+33*3600e3).toISOString().slice(0,10);
 const START=Math.max(0,DAYS.findIndex(d=>d.date>=TOMORROW));
 // 날짜별로 어느 나라 데이터가 있는지(예약처 이름으로 판단). 정보가 없으면 있다고 봅니다.
-const isJPsite=s=>/楽天|GORA/.test(s);
-const isSEAsite=s=>/골프딕|바이골프/.test(s);
+const isJPsite=s=>/楽天/.test(s);
+const isSEAsite=s=>/골프딕|바이골프|GORA 해외/.test(s);
 // 동남아는 나라별로 따로 봅니다(태국·베트남·말레이시아…). 골프장 country 가 나라 코드입니다.
 // 클룩 골프 상품(Travelpayouts 제휴 링크로 감쌈). 나라 탭 카드에서 '클룩 골프 상품' 줄로 보여줍니다.
 const KLOOK_TP='campaign_id=137&marker=816023&p=4110&trs=610720';
@@ -630,7 +630,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프',by(k))).join('')}
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.

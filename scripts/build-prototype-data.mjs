@@ -4,6 +4,7 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
+const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 
 const args = Object.fromEntries(
@@ -137,6 +138,15 @@ for (const f of files) {
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : ''].filter(Boolean).join(' · '),
       });
+    } else if (r.source === 'rakuten-gora-overseas') {
+      // 라쿠텐 GORA 해외 예약(태국·베트남): 날짜별 플랜(엔화, 1인). 시각은 예약 화면에서 고르므로 비워 둡니다.
+      const en = GR_EN[r.courseId];
+      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : seaArea({ location: r.address, courseName: en || '' }));
+      add(`sea-gr-${r.courseId}`, { country: r.country, name: en || r.courseName, ...(en ? { nameEn: en } : {}), nameJa: r.courseName, area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
+        site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
+        ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
+        note: [r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
+      });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
       if (GD_SKIP.has(r.slug)) continue;
@@ -173,10 +183,6 @@ for (const f of files) {
   }
 }
 
-const list = [...courses.entries()].map(([id, c]) => {
-  c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
-  return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
-});
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, source: '참고 환율', date: null };
 try {
@@ -184,6 +190,21 @@ try {
   const j = await res.json();
   if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, usdKrw: j.rates.USD ? j.rates.KRW / j.rates.USD : undefined, cnyKrw: j.rates.CNY ? j.rates.KRW / j.rates.CNY : undefined, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
 } catch { /* 참고 환율 사용 */ }
+// 라쿠텐 GORA 해외는 엔화로 결제하지만, 같은 골프장의 다른 예약처(바트·동)와 최저가를 비교하려고 현지 통화로 환산해 둡니다.
+// 원래 엔화 금액은 jpy 와 메모에 남깁니다.
+for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
+  const rate = c.country === 'VN' ? fx.vndKrw : fx.thbKrw;
+  for (const o of c.offers) if (o.cur === 'JPY' && o.price) {
+    o.jpy = o.price;
+    o.price = Math.round((o.price * fx.jpyKrw) / rate);
+    o.cur = c.country === 'VN' ? 'VND' : 'THB';
+    o.note = [`엔화 결제 ¥${o.jpy.toLocaleString('en-US')} (환산가)`, o.note].filter(Boolean).join(' · ');
+  }
+}
+const list = [...courses.entries()].map(([id, c]) => {
+  c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+  return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
+});
 await mkdir(outDir, { recursive: true });
 const out = path.join(outDir, `real-${date ?? 'all'}.json`);
 await writeFile(out, JSON.stringify({ date, builtAt: new Date().toISOString(), fx, courses: list }));
