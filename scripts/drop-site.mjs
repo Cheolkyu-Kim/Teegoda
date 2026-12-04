@@ -5,7 +5,9 @@ import { readFile, writeFile } from 'node:fs/promises';
 
 const [dir, ...names] = process.argv.slice(2);
 if (!dir || !names.length) { console.error('사용법: node scripts/drop-site.mjs <site 폴더> <예약처 이름> ...'); process.exit(1); }
-const drop = new Set(names);
+// "골프락" 하나로 "골프락 양도"·"골프락 조인"처럼 같은 회사의 다른 상품 이름까지 함께 뺍니다(입력이 공백으로 나뉘기 때문).
+const names0 = new Set(names);
+const drop = { has: (s) => !!s && (names0.has(s) || [...names0].some((n) => s.startsWith(`${n} `))) };
 const idx = JSON.parse(await readFile(`${dir}/days/index.json`, 'utf8'));
 for (const day of idx.days) {
   const f = `${dir}/days/real-${day.date}.json`;
