@@ -130,6 +130,8 @@ tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
+// 실시간 추가 조회 서버 주소(있을 때만). server/README.md
+if (process.env.TG_LIVE_URL) tpl = tpl.replace('</head>', () => `<script>window.TG_LIVE=${JSON.stringify(process.env.TG_LIVE_URL)}</script>\n</head>`);
 tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720', gettransfer: 'campaign_id=147&marker=816023&p=4439&trs=610720', welcomepickups: 'campaign_id=627&marker=816023&p=8919&trs=610720', intui: 'campaign_id=22&marker=816023&p=657&trs=610720', qeeq: 'campaign_id=172&marker=816023&p=4845&trs=610720', getrentacar: 'campaign_id=222&marker=816023&p=5996&trs=610720', economybookings: 'campaign_id=10&marker=816023&p=2018&trs=610720', yesim: 'campaign_id=224&marker=816023&p=5998&trs=610720', saily: 'campaign_id=629&marker=816023&p=8979&trs=610720' } })</script>` : ''));
 if (split) {
   // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.

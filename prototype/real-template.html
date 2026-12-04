@@ -301,6 +301,11 @@ footer{border-top:0}
 .report{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:14px 18px;margin:10px 0 8px}.report:empty{display:none}
 .report .bav{width:56px;height:64px}.report .bt b:first-child{font-size:15px}.report p{margin:2px 0 4px;font-size:14px;color:var(--ink);word-break:keep-all}.report small{color:var(--sub);font-size:12px}
 body.res .buddy{display:none}
+.livebar{display:flex;align-items:center;gap:12px;background:light-dark(#eef7f0,#16271d);border-radius:20px;padding:10px 16px;margin:0 0 10px}.livebar[hidden]{display:none}
+.livebar .bav{flex:none;width:40px;height:46px}.livebar .bav svg{width:100%;height:100%}.livebar b{display:block;font-size:14px}.livebar small{color:var(--sub);font-size:12px}
+.livebar .spin{margin-left:auto;flex:none;width:20px;height:20px;border-radius:50%;border:3px solid light-dark(#cfe6d6,#2b4636);border-top-color:#1f8a4c;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.livebar .spin{animation:none}}
+.nowchk{display:inline-block;font-size:11px;font-weight:700;color:#0f6b3e;background:light-dark(#e3f4e9,#1c3a28);border-radius:999px;padding:0 7px;margin-left:4px;vertical-align:1px}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -423,6 +428,7 @@ return {svg,shot,NAME,tee,RM};
     <div class="rhead"><h2 id="rh"></h2><span class="pc" id="rpc" hidden></span><span class="sub" id="rs"></span>
       <div class="curt" id="curt" role="group" aria-label="표시 통화"><button type="button" data-cur="KRW" aria-pressed="true">원화</button><button type="button" data-cur="ORIG" aria-pressed="false">원래 통화</button></div></div>
     <div class="report" id="report"></div>
+    <div class="livebar" id="livebar" hidden></div>
     <p class="credit" id="credit"></p>
     <div class="pbox" id="pbox" hidden><div class="ph"><b>예약 조건</b><span>인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요</span></div><div class="party" id="party"></div></div>
     <div class="tabs" id="tabs"></div>
@@ -710,7 +716,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
     return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}${x.price===min&&sc?`<span class="sc ${sc[0]}">${sc[1]}</span>`:''}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(brandOf(x.site))+(x.n>1?` 외 ${x.n-1}개`:'')+(c.country==='KR'?kdChip(bkOf(x)):'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
    +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
-function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':isOV(st.country)?'THB':'KRW';
+function render(){if(document.body.classList.contains('res'))liveStart();chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':isOV(st.country)?'THB':'KRW';
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
   let res=baseCourses().filter(c=>!st.q||(c.name+' '+(c.nameJa||'')+' '+(c.nameEn||'')).toLowerCase().includes(st.q.toLowerCase()))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
@@ -739,7 +745,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
     return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="tag">${isOV(c.country)?OV[c.country]+' · ':jp?'일본 · ':'한국 · '}${esc(c.region)}</span><span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}${c.rating||c.ratingCount?' · ':''}${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices"><div class="low"><div><small>${jp?`${st.party==='g'?'단체':st.party+'인'} 예약 · `:''}${isOV(c.country)?(totOf(o)?'1인 그린피 최저':'1인 그린피 최저 · 카트·캐디 별도'):`1인 총액 최저 · ${sites.length}곳 비교`}</small><span class="big">${fmt(min,best.cur)}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${best.cur!=='KRW'?`<small>${fmt2(min,best.cur)}</small>`:''}${isOV(c.country)?totLine(o,best.cur):''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>
+    <div class="prices"><div class="low"><div><small>${jp?`${st.party==='g'?'단체':st.party+'인'} 예약 · `:''}${isOV(c.country)?(totOf(o)?'1인 그린피 최저':'1인 그린피 최저 · 카트·캐디 별도'):`1인 총액 최저 · ${sites.length}곳 비교`}</small><span class="big">${fmt(min,best.cur)}</span>${best.live?'<span class="nowchk">방금 확인</span>':''}${c.country==='KR'?kdChip(bkOf(best)):''}${best.cur!=='KRW'?`<small>${fmt2(min,best.cur)}</small>`:''}${isOV(c.country)?totLine(o,best.cur):''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>
     ${c.country==='KR'?krCols(o,min):bySite.length>1||isOV(c.country)?`<div class="sitel">${isOV(c.country)?`<a class="pr klk" href="${klookGolf(c)}" target="_blank" rel="noopener sponsored" onclick="event.stopPropagation()"><span>클룩에서 이 골프장 상품 찾기</span><span>보기 ↗</span></a>`:''}${bySite.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
     ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):`<div class="empty"><div class="cad">${TG.svg(st.country)}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
@@ -850,7 +856,34 @@ $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render()};
 $('go').onclick=()=>{st.shown=30;if(TG.RM){render();showRes();return}
   TG.tee(true,st.country,`${josa(buddyName(st.country),'이가','가')} 조사해 둔 ${dateLabel} 티타임을 펼치는 중`);setTimeout(()=>{render();TG.tee(false);showRes()},1100)};
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.
-function showRes(push){if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
+// ── 실시간 추가 조회 ──────────────────────────────────────────
+// 저장해 둔 가격을 먼저 보여주고, 조회 서버(window.TG_LIVE)가 있으면 같은 나라·지역·날짜의 다른 예약처를
+// 그 자리에서 조회해 결과가 오는 대로 카드에 더합니다. 이 결과는 브라우저 화면에만 쓰고 저장하지 않습니다.
+// 서버 주소가 없으면(지금 teegoda.com) 아무것도 하지 않습니다. 프로토콜: server/README.md
+const LIVE={es:null,key:'',srcs:{},added:0,upd:0,t:0};
+function liveStop(){if(LIVE.es){LIVE.es.close();LIVE.es=null}}
+function liveMerge(m){// m: {course:{id,country,name,area,image?,urls?}, offers:[{site,time,price,cur,url?,...}]}
+  if(!m||!m.course||!Array.isArray(m.offers))return;const at=Date.now();
+  let c=C.find(x=>x.id===m.course.id);
+  if(!c){c={...m.course,offers:[],region:topArea(m.course),hue:h(m.course.id),live:1};C.push(c);LIVE.added++}
+  for(const o of m.offers){if(!(o.price>0))continue;const k=o.site+'|'+o.time;const i=c.offers.findIndex(x=>x.site+'|'+x.time===k);
+    const n={...o,live:at};if(i<0){c.offers.push(n)}else{c.offers[i]=n}LIVE.upd++}
+  c.urls={...(c.urls||{}),...(m.course.urls||{})};c.offerCount=c.offers.length;c.minPrice=Math.min(...c.offers.map(x=>x.price));
+  clearTimeout(LIVE.t);LIVE.t=setTimeout(render,400)}
+function liveBar(){const el=$('livebar'),v=Object.values(LIVE.srcs);if(!v.length){el.hidden=true;return}
+  const done=v.filter(x=>x!=='run').length,nm=josa(buddyName(st.country),'이가','가');el.hidden=false;
+  el.innerHTML=`<div class="bav">${TG.svg(st.country)}</div><div><b>${done<v.length?`${nm} 다른 예약처도 지금 확인하는 중이에요 (${done}/${v.length})`:`${nm} 방금 예약처 ${v.filter(x=>x==='ok').length}곳을 더 확인했어요`}</b><small>${LIVE.upd?`방금 확인한 가격 ${LIVE.upd.toLocaleString()}건${LIVE.added?` · 새 골프장 ${LIVE.added}곳`:''}`:'결과가 오는 대로 아래 목록에 더해져요'}</small></div>${done<v.length?'<i class="spin" aria-hidden="true"></i>':''}`}
+function liveStart(){const base=window.TG_LIVE;if(!base||!window.EventSource)return;
+  const key=[st.country,st.region,DATA.date].join('|');if(key===LIVE.key&&LIVE.es)return;liveStop();
+  Object.assign(LIVE,{key,srcs:{},added:0,upd:0});
+  const u=new URL('live',base);u.searchParams.set('country',st.country);u.searchParams.set('region',st.region||'');u.searchParams.set('date',DATA.date);
+  const es=new EventSource(u);LIVE.es=es;
+  es.addEventListener('plan',e=>{try{for(const s of JSON.parse(e.data).sources||[])LIVE.srcs[s]='run'}catch(x){}liveBar()});
+  es.addEventListener('offers',e=>{try{liveMerge(JSON.parse(e.data))}catch(x){}liveBar()});
+  es.addEventListener('source',e=>{try{const d=JSON.parse(e.data);LIVE.srcs[d.source]=d.ok?'ok':'skip'}catch(x){}liveBar()});
+  es.addEventListener('done',()=>{liveStop();for(const k in LIVE.srcs)if(LIVE.srcs[k]==='run')LIVE.srcs[k]='skip';liveBar()});
+  es.onerror=()=>{liveStop();for(const k in LIVE.srcs)if(LIVE.srcs[k]==='run')LIVE.srcs[k]='skip';liveBar()}}
+function showRes(push){liveStart();if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
 function showLand(){document.body.classList.remove('res');window.scrollTo(0,0)}
 addEventListener('popstate',()=>location.hash==='#results'?showRes(false):showLand());
 if(location.hash==='#results')document.body.classList.add('res');
