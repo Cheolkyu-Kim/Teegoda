@@ -34,7 +34,7 @@ async function areaGroups() {
   const all = await req('area/getAllAreaList');
   const tops = all.filter((a) => a.step === 2);
   return tops
-    .filter((t) => !args.area || String(t.area_seq) === String(args.area))
+    .filter((t) => !args.area || String(t.area_seq) === String(args.area) || t.area_name === args.area)
     .map((t) => ({ seq: t.area_seq, name: t.area_name, children: all.filter((c) => c.parent_area_seq === t.area_seq).map((c) => c.area_seq) }))
     .filter((g) => g.children.length);
 }
