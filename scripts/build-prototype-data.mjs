@@ -47,6 +47,15 @@ function seaArea(r) {
   for (const [re, n] of T) if (re.test(loc)) return `태국 > ${n}`;
   return '태국 > 기타 지역';
 }
+// 바이골프 베트남 주소 → 우리 베트남 지역(골프딕과 같은 이름)
+function vnArea(loc = '') {
+  const L = [[/hanoi|ha noi|hai phong|haiphong|quang ninh|ha long|halong|vinh phuc|bac ninh|hoa binh|ninh binh|hung yen|thai nguyen/i, '하노이·하이퐁'],
+    [/da nang|danang|hoi an|quang nam|hue|thua thien|quang binh|quy nhon|binh dinh/i, '다낭·호이안'],
+    [/nha trang|khanh hoa|cam ranh|da lat|dalat|lam dong|phan thiet|binh thuan|mui ne/i, '나트랑·달랏'],
+    [/ho chi minh|hcmc|saigon|sai gon|phu quoc|kien giang|vung tau|ba ria|binh duong|dong nai|long an|tay ninh|bien hoa/i, '호치민·푸꾸옥']];
+  for (const [re, n] of L) if (re.test(loc)) return `베트남 > ${n}`;
+  return '베트남 > 기타 지역';
+}
 // 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
 const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
@@ -119,6 +128,14 @@ for (const f of files) {
       const t = new Date(r.startAt).toLocaleTimeString('ko-KR', { timeZone: 'Asia/Seoul', hour: '2-digit', minute: '2-digit', hour12: false });
       add(`kr-de-${r.courseId}`, { country: 'KR', name: r.courseName, area: toTsArea(dir.get(r.courseId)?.region) }, {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
+      });
+    } else if (r.source === 'baigolf') {
+      // 바이골프(태국·베트남): 시간대별 1인 가격(현지 통화). 시간대는 그 안에서 배정되는 범위라 메모로 남깁니다.
+      const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : seaArea({ location: r.address, courseName: r.courseNameEn });
+      add(`sea-bg-${r.courseId}`, { country: r.country === 'VN' ? 'VN' : 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
+        site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
+        ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
+        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : ''].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
