@@ -489,7 +489,7 @@ const joinNeed=o=>{const m=/(\d)\s*명\s*모집/.exec(o.note||'');return m?+m[1]
 function krOK(o,n){if(o.cur==='JPY'||n==='all')return true;if(o.join)return n<4&&joinNeed(o)>=n;if(o.pk)return o.pk.includes(n)||(n===4&&o.pk.some(x=>x>4));return n===4}
 function partyOK(o,n){if(o.cur!=='JPY')return true;if(n==='g')return !!o.compe;const lo=o.pmin||1,hi=o.pmax||4;return n>=lo&&n<=hi}
 function partyExtra(o,n){return n===2?(o.f2||0):n===3?(o.f3||0):0}
-const instantOK=(c,o)=>c.rsv===1&&(o.ss==null||o.ss<=4);
+const instantOK=(c,o)=>o.rt===1||c.rsv===1&&o.site==='楽天GORA'&&(o.ss==null||o.ss<=4);
 // 연령 조건: 플랜 이름에서 읽은 amin/amax/ag (build 단계)
 const hasAge=o=>!!o.ag;
 // 대상 한정 플랜: 기본은 숨기고, 고른 대상만 일반 플랜과 함께 보여줍니다.
@@ -715,10 +715,10 @@ function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;con
   const pills3=[`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
   const base=o.base??p,ex=p-base;
   const feeT=`<details class="fee"><summary>요금 구성 보기</summary><table><tr><td>플랜 기본 요금 (1인)</td><td>¥${base.toLocaleString()}</td></tr>${ex?`<tr><td>${n}인 플레이 할증 (1인)</td><td>+¥${ex.toLocaleString()}</td></tr>`:''}<tr><td><b>1인 총액</b></td><td><b>¥${p.toLocaleString()}</b> (약 ${won(krw(p,'JPY'))})</td></tr><tr><td>${ppl}인 합계</td><td>¥${(p*ppl).toLocaleString()} (약 ${won(krw(p*ppl,'JPY'))})</td></tr></table>골프장 이용세 등 현장에서 따로 내는 요금이 있을 수 있어요.</details>`;
-  return `<div class="plan"><div><div class="site">라쿠텐 GORA <span class="ota">OTA</span>${c.rsv===1?'<span class="lo">실시간</span>':''}${p===best?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
+  return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)+' <span class="ota">공식</span>'}${ok?'<span class="lo">실시간</span>':''}${p===best?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
   <div class="pills">${pills1}</div><div class="pills">${pills2}</div><div class="pills">${pills3}</div>
-  <div class="cx">${ok?'⚡ 즉시 확정':'⏳ 확정까지 시간이 걸릴 수 있음'}${c.cancel?` · ${esc(c.cancel)}`:''}</div>
-  ${c.cancelJa?`<details><summary>취소 규정 원문 보기</summary>${esc(c.cancelJa)}${c.cancelJa.length>=300?'…':''}</details>`:''}${feeT}</div>
+  <div class="cx">${ok?'⚡ 즉시 확정':'⏳ 확정까지 시간이 걸릴 수 있음'}${c.cancel&&o.site==='楽天GORA'?` · ${esc(c.cancel)}`:''}${o.site!=='楽天GORA'?' · 취소 규정은 예약 페이지에서 확인':''}</div>
+  ${c.cancelJa&&o.site==='楽天GORA'?`<details><summary>취소 규정 원문 보기</summary>${esc(c.cancelJa)}${c.cancelJa.length>=300?'…':''}</details>`:''}${feeT}</div>
   <div class="pp"><b>${fmt(p,'JPY')}</b><small>1인 총액 · ${fmt2(p,'JPY')}</small><small>${ppl}인 합계 ${fmt(p*ppl,'JPY')}</small>
   <a class="go2" href="${esc(jpUrl(c,o))}" target="_blank" rel="noopener">예약 페이지로 ↗</a></div></div>`}
 // 그린 읽기: 예약처(동반자)별 최저가를 공으로, 홀컵을 최저가로. 컵에서 멀수록 비쌉니다.
