@@ -165,7 +165,7 @@ let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, source: '참고 환율', date
 try {
   const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
   const j = await res.json();
-  if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
+  if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, usdKrw: j.rates.USD ? j.rates.KRW / j.rates.USD : undefined, cnyKrw: j.rates.CNY ? j.rates.KRW / j.rates.CNY : undefined, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
 } catch { /* 참고 환율 사용 */ }
 await mkdir(outDir, { recursive: true });
 const out = path.join(outDir, `real-${date ?? 'all'}.json`);

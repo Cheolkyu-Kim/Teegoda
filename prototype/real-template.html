@@ -445,7 +445,10 @@ let C=[];
 const DOW=['일','월','화','수','목','금','토'];
 const labelOf=d=>{const x=new Date(d+'T12:00:00');return `${x.getMonth()+1}월 ${x.getDate()}일(${DOW[x.getDay()]})`};
 let dateLabel='';
-async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date)}
+async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date);xferCur()}
+// 골프장 왕복 차량 가격은 방문자 언어와 같은 통화로 보여줍니다(한국어=원, 日本語=엔, 中文=위안, English=달러).
+function xferCur(){const T=window.TeegodaTransfer;if(!T)return;const fx=DATA.fx||{};const lg=window.TGI18N?TGI18N.lang:'ko';
+  const m={ja:['JPY',JPY_KRW],zh:['CNY',fx.cnyKrw||195],en:['USD',fx.usdKrw||1410]}[lg]||['KRW',1];T.config({cur:m[0],krwPer:m[1]})}
 await setDay(START);
 const slotOf=t=>{if(!t)return null;const m=t.match(/^(\d\d):/)||t.match(/^(\d{1,2})時/);if(!m)return null;const H=+m[1];return H<10?'1':H<13?'2':'3'};
 // 티오프 시간대(현지): 새벽 ~07시, 오전 07~11시, 오후 11시~, 마지막 구간은 나라마다 달라요.
