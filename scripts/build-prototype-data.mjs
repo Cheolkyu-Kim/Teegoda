@@ -97,13 +97,13 @@ for (const f of files) {
         site: '티업', time: r.teeTime, price: r.priceKrw, cur: 'KRW', layout: [r.courseLayout, r.holes && r.holes !== 18 ? `${r.holes}홀` : ''].filter(Boolean).join(' '), url: r.reserveUrl,
         ...(r.deal ? { note: r.deal } : {}),
       });
-    } else if (r.source === 'golfrock' || r.source === 'greenlight') {
-      // 골프락(회원 목록)·그린라이트: 부킹/양도/조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
-      const brand = r.source === 'golfrock' ? '골프락' : '그린라이트';
+    } else if (r.source === 'golfrock' || r.source === 'greenlight' || r.source === 'golfland') {
+      // 골프락(회원 목록)·그린라이트·골프랜드: 부킹/양도/조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
+      const brand = { golfrock: '골프락', greenlight: '그린라이트', golfland: '골프랜드' }[r.source];
       const kind = r.kind === 'join' ? (r.joinType === '양도' ? 'transfer' : 'join') : r.kind;
       const site = kind === 'join' ? `${brand} 조인` : kind === 'transfer' ? `${brand} 양도` : brand;
       const note = [kind === 'transfer' ? '양도' : kind === 'join' ? '조인' : null, r.courseLayout || null, r.seats ? `${r.seats}명 모집` : null, r.players ? `${r.players}인` : null, r.payment || null, r.note || null].filter(Boolean).join(' · ');
-      add(`kr-${r.source === 'golfrock' ? 'gr' : 'gl'}${kind[0]}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+      add(`kr-${{ golfrock: 'gr', greenlight: 'gl', golfland: 'gd' }[r.source]}${kind[0]}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
         site, time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, ...(note ? { note } : {}), ...(kind === 'join' ? { join: true } : {}),
       });
     } else if (r.source === 'itsgolf') {
