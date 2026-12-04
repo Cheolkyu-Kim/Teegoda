@@ -1,0 +1,71 @@
+name: 실시간 조회 서버 배포 (Lightsail)
+
+# server/live.mjs 와 국내 수집기를 Lightsail 서울 서버에 올리고 systemd 로 띄웁니다.
+# 필요한 Secrets: LIVE_HOST(고정 IP), LIVE_SSH_KEY(인스턴스 SSH 키 .pem 내용). 사용자 이름은 ubuntu.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['server/**', 'collectors/**', 'scripts/build-prototype-data.mjs', 'scripts/jp-ko.mjs', '.github/workflows/live-deploy.yml']
+
+concurrency:
+  group: live-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 접속 준비
+        env:
+          KEY: ${{ secrets.LIVE_SSH_KEY }}
+          HOST: ${{ secrets.LIVE_HOST }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "LIVE_SSH_KEY / LIVE_HOST 가 아직 없어 배포를 건너뜁니다."; exit 0; fi
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/live && chmod 600 ~/.ssh/live
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          echo "READY=1" >> "$GITHUB_ENV"
+      - name: 코드 올리기
+        if: env.READY == '1'
+        env:
+          HOST: ${{ secrets.LIVE_HOST }}
+        run: |
+          tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs package.json 2>/dev/null || tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs
+          scp -i ~/.ssh/live /tmp/live.tgz ubuntu@"$HOST":/tmp/live.tgz
+      - name: 설치하고 다시 띄우기
+        if: env.READY == '1'
+        env:
+          HOST: ${{ secrets.LIVE_HOST }}
+        run: |
+          ssh -i ~/.ssh/live ubuntu@"$HOST" 'bash -s' <<'EOS'
+          set -e
+          if ! command -v node >/dev/null || ! node -v | grep -q '^v22'; then
+            curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash - >/dev/null
+            sudo apt-get install -y nodejs >/dev/null
+          fi
+          sudo mkdir -p /opt/teegoda && sudo chown ubuntu /opt/teegoda
+          tar xzf /tmp/live.tgz -C /opt/teegoda
+          cd /opt/teegoda
+          [ -d node_modules/playwright ] || { npm i --no-save playwright@1 >/dev/null && sudo npx playwright install --with-deps chromium >/dev/null; }
+          sudo tee /etc/systemd/system/teegoda-live.service >/dev/null <<'UNIT'
+          [Unit]
+          Description=Teegoda live price lookup
+          After=network.target
+          [Service]
+          User=ubuntu
+          WorkingDirectory=/opt/teegoda
+          Environment=PORT=80
+          Environment=ALLOW_ORIGIN=https://teegoda.com
+          AmbientCapabilities=CAP_NET_BIND_SERVICE
+          ExecStart=/usr/bin/node server/live.mjs
+          Restart=always
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          sudo systemctl daemon-reload
+          sudo systemctl enable --now teegoda-live
+          sudo systemctl restart teegoda-live
+          sleep 2 && curl -fsS localhost/health && echo
+          EOS

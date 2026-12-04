@@ -699,7 +699,10 @@ const buddyName=k=>{const n=TG.NAME[k]||'범이';return /[^이]$/.test(n)&&(n.ch
 const atTime=()=>new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
 const SORTS=[['rec','추천순'],['price','최저가순'],['rate','평점순'],['early','이른 티타임순']];
 // 사진이 없거나 못 불러오면 아래 그림(scene)이 그대로 보입니다.
-const thumb=(c)=>scene(c)+(c.image&&/^https:/.test(c.image)?`<img src="${esc(c.image)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
+// 미리보기(Claude 아티팩트)는 외부 사진을 못 불러와서 img/ 의 줄인 사진 묶음을 씁니다. teegoda.com 에는 이 파일이 없어 원래 주소를 그대로 씁니다.
+const IMG={};const imgOf=u=>IMG[u]||u;
+fetch('img/index.json').then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.packs)return;for(const p of j.packs){try{Object.assign(IMG,await (await fetch('img/'+p)).json())}catch(e){}}render()}).catch(()=>{});
+const thumb=(c)=>scene(c)+(c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
 function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
   const g=new Map();for(const x of o){const k=slot4(x.time)||'f';if(!g.has(k))g.set(k,[]);g.get(k).push(x)}
   const NAMES={...Object.fromEntries(SLOTS().map(([k,n,r])=>[k,n+' '+r])),f:'시간 자유 · 예약 페이지에서 티오프 시각 선택'};
@@ -754,7 +757,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
 
 let cur=null,detailSort='time';
 function openC(id){cur=C.find(x=>x.id===id);detailSort='time';
-  $('dhero').innerHTML=scene(cur,true)+(cur.image&&/^https:/.test(cur.image)?`<img src="${esc(cur.image)}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'')+'<button class="x" id="dx" aria-label="닫기">×</button>';
+  $('dhero').innerHTML=scene(cur,true)+(cur.image&&/^https:/.test(cur.image)?`<img src="${esc(imgOf(cur.image))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'')+'<button class="x" id="dx" aria-label="닫기">×</button>';
   drawDetail();$('dlg').showModal()}
 const CART={1:'2인승 카트',2:'4·5인승 카트',3:'전동 카트',4:'수동 카트'};
 const PT={3:['lim','GORA 한정가'],2:['deal','특가 플랜']};
