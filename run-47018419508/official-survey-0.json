@@ -1,0 +1,1021 @@
+[
+ {
+  "name": "삼삼CC",
+  "region": "경남 사천시",
+  "url": "https://www.samsamcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.samsamcc.co.kr/club/guide?gubun=rulereserve",
+   "https://www.samsamcc.co.kr/club/reserve",
+   "https://www.samsamcc.co.kr/club/reserve?gubun=reserve",
+   "https://www.samsamcc.co.kr/club/reserve/cancel"
+  ],
+  "resv": "https://www.samsamcc.co.kr/club/login",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "이글몬트CC",
+  "region": "경기 안성시",
+  "url": "http://www.eaglemontcc.co.kr",
+  "robotsAll": false,
+  "result": "오류: page.goto: net::ERR_NAME_NOT_RESOLVED at http://www.eaglemon"
+ },
+ {
+  "name": "골드CC",
+  "region": "경기 용인시",
+  "url": "http://www.gakorea.com/",
+  "robotsAll": true,
+  "result": "robots 전체 금지"
+ },
+ {
+  "name": "한양파인CC",
+  "region": "경기 고양시",
+  "url": "http://www.hypine.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "양지파인CC",
+  "region": "경기 용인시",
+  "url": "https://www.pineresort.com/Golf/CourseInfo.aspx",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.pineresort.com/Reservation/Reservation.aspx",
+   "https://www.pineresort.com/Reservation/ReservationResortIntro.aspx",
+   "https://www.pineresort.com/Reservation/ReservationResortList.aspx",
+   "https://www.pineresort.com/Golf/ChargeInfo.aspx"
+  ],
+  "resv": "https://www.pineresort.com/Reservation/Reservation.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "샴발라CC",
+  "region": "경기 포천시",
+  "url": "http://www.shambhalacc.co.kr",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "웰리힐리CC",
+  "region": "강원 횡성군",
+  "url": "https://www.shinangolf.com/club/wellihillicc",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.shinangolf.com/booking",
+   "https://www.shinangolf.com/booking",
+   "https://www.husteel.com/"
+  ],
+  "resv": "https://www.shinangolf.com/member/login",
+  "engines": [
+   "kakao"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "베이스타즈CC",
+  "region": "울산 북구",
+  "url": "https://www.baystars.co.kr",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "안성베네스트GC",
+  "region": "경기 안성시",
+  "url": "https://www.golfsamsung.com/reve/pc/as-course/main.do",
+  "robotsAll": false,
+  "result": "오류: page.goto: net::ERR_NAME_NOT_RESOLVED at https://www.golfsam"
+ },
+ {
+  "name": "인서울27GC",
+  "region": "서울 강서구",
+  "url": "http://inseoul27.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20200305INSEOUL27&resultUrl=https://inseoul27.co.kr/member/login_kakao.php",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20200305INSEOUL27&resultUrl=https://inseoul27.co.kr/member/login_kakao.php",
+   "http://booking.inseoul27.co.kr/m61.asp?login_yn=N&memb_no=&memb_name=&memb_hand_phone=&memb_email=",
+   "http://booking.inseoul27.co.kr/my_reservation.asp?login_yn=N&memb_no=&memb_name=&memb_hand_phone=&memb_email="
+  ],
+  "resv": "https://booking.inseoul27.co.kr/m61.asp?login_yn=N&memb_no=&memb_name=&memb_hand_phone=&memb_email=",
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "세이지우드CC 홍천",
+  "region": "강원 홍천군",
+  "url": "https://www.sagewood.co.kr/hongcheon/main",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.sagewood.co.kr/hongcheon/reservation/list",
+   "https://www.sagewood.co.kr/hongcheon/reservation/list",
+   "https://www.sagewood.co.kr/hongcheon/member/mypage-golf",
+   "https://www.sagewood.co.kr/hongcheon/reservation/golf"
+  ],
+  "resv": "https://www.sagewood.co.kr/hongcheon/reservation/list",
+  "engines": [
+   "egolf"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "에콜리안 정선CC",
+  "region": "강원 정선군",
+  "url": "https://www.ecolian.or.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "무등산CC",
+  "region": "전남 화순군",
+  "url": "https://www.mudeungsancc.com/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "해비치CC 제주",
+  "region": "제주 서귀포시",
+  "url": "https://www.haevichi.com/ccjeju/ko/location",
+  "robotsAll": true,
+  "result": "robots 전체 금지"
+ },
+ {
+  "name": "포레스트힐CC",
+  "region": "경기 포천시",
+  "url": "https://www.foresthill.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=fba0bca4b6c946709461cc995deef5ea74d54def1145459485d3964fbc120530",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=fba0bca4b6c946709461cc995deef5ea74d54def1145459485d3964fbc120530",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=fba0bca4b6c946709461cc995deef5ea74d54def1145459485d3964fbc120530",
+   "https://www.foresthill.kr/html/reserve/reserve01.asp"
+  ],
+  "resv": "https://www.foresthill.kr/html/reserve/reserve01.asp",
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "양평TPC",
+  "region": "경기 양평군",
+  "url": "http://www.tpcgolf.co.kr/",
+  "robotsAll": true,
+  "result": "robots 전체 금지"
+ },
+ {
+  "name": "내장산CC",
+  "region": "전남 장성군",
+  "url": "http://www.naejangsancc.com",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.naejangsancc.com/reservation/main",
+   "https://www.naejangsancc.com/reservation/main",
+   "https://www.naejangsancc.com/reservation/main",
+   "https://www.naejangsancc.com/reservation/main"
+  ],
+  "resv": "https://www.naejangsancc.com/member/login",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "블루원상주CC",
+  "region": "경북 상주시",
+  "url": "https://sj.blueone.com",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://sj.blueone.com/reservation?type=0",
+   "https://sj.blueone.com/reservation?type=0",
+   "https://sj.blueone.com/reservation?type=0",
+   "https://sj.blueone.com/use-information/guide?type=0&subType=1"
+  ],
+  "resv": "https://sj.blueone.com/reservation/reservation?type=0",
+  "engines": [
+   "kakao"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "골프존카운티 더골프",
+  "region": "울산 울주군",
+  "url": "http://www.thegolfclub.co.kr",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.thegolfclub.co.kr/pagesite/reservation/live.asp",
+   "https://www.thegolfclub.co.kr/pagesite/use/reservation_guide.asp"
+  ],
+  "resv": "https://www.thegolfclub.co.kr/login/login.asp?returnurl=/pagesite/reservation/live.asp?",
+  "engines": [
+   "golfzon",
+   "egolf"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "세현CC",
+  "region": "경기 용인시",
+  "url": "https://www.sehyeoncc.com",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "알펜시아700GC",
+  "region": "강원 평창군",
+  "url": "https://www.alpensia.com/golf/main.do",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.alpensia.com/reservation/index.do",
+   "https://www.alpensia.com/reservation/golf/golfcc.do?searchYYMM=",
+   "https://www.alpensia.com/reservation/golf/golf.do?searchYYMM=",
+   "https://www.alpensia.com/reservation/ski/seasonInfoTerms.do"
+  ],
+  "resv": "https://www.alpensia.com/reservation/index.do",
+  "engines": [
+   "teeup",
+   "egolf",
+   "booking_asp",
+   "booking_jsp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "함평엘리체CC",
+  "region": "전남 함평군",
+  "url": "https://www.hpelichecc.co.kr/hampyeong/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp",
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp",
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp"
+  ],
+  "resv": "https://www.hpelichecc.co.kr/hampyeong/html/service/login.asp",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "스카이뷰CC",
+  "region": "경남 함양군",
+  "url": "http://www.skyviewcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "더플레이어스GC",
+  "region": "강원 춘천시",
+  "url": "http://www.playersgc.com",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.clubd.com/theplayers/reservation/reservationCheck.do;jsessionid=022E0A337570DF70CEAD98426C686704",
+   "https://www.clubd.com/theplayers/index.do#hidden1"
+  ],
+  "resv": "https://www.clubd.com/theplayers/member/login.do",
+  "engines": [
+   "booking_jsp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "함평천지CC",
+  "region": "전남 함평군",
+  "url": "https://www.hpnabicc.co.kr/index.asp",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "통도파인이스트CC",
+  "region": "경남 양산시",
+  "url": "http://www.tongdocc.co.kr/",
+  "robotsAll": true,
+  "result": "robots 전체 금지"
+ },
+ {
+  "name": "창원CC",
+  "region": "경남 창원시",
+  "url": "https://www.changwoncountryclub.co.kr",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.changwoncountryclub.co.kr/Reservation/CompanionPost.aspx",
+   "https://www.changwoncountryclub.co.kr/Reservation/ReservInfo.aspx",
+   "https://www.changwoncountryclub.co.kr/Reservation/CompanionPost.aspx",
+   "https://www.changwoncountryclub.co.kr/Reservation/ReservationList.aspx"
+  ],
+  "resv": "https://www.changwoncountryclub.co.kr/main/Default.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "김포씨사이드CC",
+  "region": "경기 김포시",
+  "url": "http://www.gimpocc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.gimpocc.co.kr/reservation/main",
+   "https://www.gimpocc.co.kr/reservation/wait",
+   "https://www.gimpocc.co.kr/reservation/check",
+   "https://www.gimpocc.co.kr/guide/guide"
+  ],
+  "resv": "https://www.gimpocc.co.kr/member/login",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "웅포CC",
+  "region": "전북 익산시",
+  "url": "https://www.bearportcc.co.kr/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.bearportcc.co.kr/pagesite/reservation/guide.asp",
+   "https://www.bearportcc.co.kr/pagesite/reservation/guide.asp",
+   "https://www.bearportcc.co.kr/pagesite/reservation/live.asp",
+   "https://www.bearportcc.co.kr/pagesite/reservation/confirm.asp"
+  ],
+  "resv": "https://www.bearportcc.co.kr/pagesite/reservation/guide.asp",
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "스프링데일CC",
+  "region": "제주 서귀포시",
+  "url": "https://www.springdale.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "월송리CC",
+  "region": "강원 원주시",
+  "url": "https://ipark-golf.com/wolsongri/course",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "로드힐스 골프앤리조트",
+  "region": "강원 춘천시",
+  "url": "http://lordhills.co.kr",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "부곡CC",
+  "region": "경남 창녕군",
+  "url": "https://www.bkcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.bkcc.co.kr/#",
+   "https://www.bkcc.co.kr/sub4_3_1",
+   "https://www.bkcc.co.kr/sub4_4",
+   "https://www.bkcc.co.kr/sub4_1"
+  ],
+  "resv": "https://www.bkcc.co.kr/#",
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "진해신항CC (구 아라미르CC)",
+  "region": "경남 창원시",
+  "url": "https://www.jhnpcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.jhnpcc.co.kr/Guide/ReserveGuide.aspx",
+   "https://www.jhnpcc.co.kr/Reservation/Reservation.aspx",
+   "https://www.jhnpcc.co.kr/Reservation/ReservationList.aspx",
+   "https://www.jhnpcc.co.kr/Reservation/ReservationWait.aspx"
+  ],
+  "resv": "https://www.jhnpcc.co.kr/Guide/ReserveGuide.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "성문안CC",
+  "region": "강원 원주시",
+  "url": "http://www.seongmunan.com",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "남여주GC",
+  "region": "경기 여주시",
+  "url": "http://www.namyeoju.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.namyeoju.co.kr/Reservation/Reservation.aspx",
+   "https://www.namyeoju.co.kr/Reservation/Reservation.aspx",
+   "https://www.namyeoju.co.kr/Reservation/ReservationList.aspx",
+   "https://www.namyeoju.co.kr/Reservation/ReservationGuide.aspx"
+  ],
+  "resv": "https://www.namyeoju.co.kr/Member/Login.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "사이언스대덕GC",
+  "region": "대전 유성구",
+  "url": "http://www.ddgolf.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp"
+  ],
+  "resv": "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "라싸GC",
+  "region": "경기 포천시",
+  "url": "https://www.lassagc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.lassagc.com/reservation/main",
+   "https://www.lassagc.com/reservation/main",
+   "https://www.lassagc.com/reservation/guide",
+   "https://www.lassagc.com/reservation/fee"
+  ],
+  "resv": "https://www.lassagc.com/member/login",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "마에스트로CC",
+  "region": "경기 안성시",
+  "url": "http://www.maestrocc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.maestrocc.co.kr/pagesite/use/reservation.asp",
+   "https://www.maestrocc.co.kr/pagesite/reservation/live.asp",
+   "https://www.maestrocc.co.kr/pagesite/reservation/live.asp",
+   "https://www.maestrocc.co.kr/pagesite/reservation/stand.asp"
+  ],
+  "resv": "https://www.maestrocc.co.kr/pagesite/use/reservation.asp",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 3,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "포웰CC 안성",
+  "region": "경기 안성시",
+  "url": "https://as.4wellcc.com/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "썬힐GC",
+  "region": "경기 가평군",
+  "url": "http://www.sunhillgolf.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.sunhillgolf.co.kr/HomePage/views/guide/reservation",
+   "https://www.sunhillgolf.co.kr/HomePage/views/guide/reservation",
+   "https://www.sunhillgolf.co.kr/HomePage/views/booking",
+   "https://www.sunhillgolf.co.kr/HomePage/views/booking"
+  ],
+  "resv": "https://www.sunhillgolf.co.kr/HomePage/views/guide/reservation",
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "소노펠리체CC 비발디파크 WEST",
+  "region": "강원 홍천군",
+  "url": "https://www.sonofelicecc.com/vc",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.sonofelicecc.com/rsvcc.cal.dp/dmparse.dm?fJiyukCd=30",
+   "https://www.sonofelicecc.com/rsv.rangersList.dp/dmparse.dm?fJiyukCd=30",
+   "https://www.sonofelicecc.com/rsvguide.rsvGuide.dp/dmparse.dm"
+  ],
+  "resv": "https://www.sonofelicecc.com/login.dp/dmparse.dm?url=/rsvcc.cal.dp/dmparse.dm?fJiyukCd=30",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "동부산CC",
+  "region": "경남 양산시",
+  "url": "http://www.dongpusancc.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: net::ERR_CONNECTION_RESET at http://www.dongpusan"
+ },
+ {
+  "name": "천룡CC",
+  "region": "충북 진천군",
+  "url": "http://www.crcc.co.kr/",
+  "robotsAll": false,
+  "status": 400,
+  "result": "HTTP 400"
+ },
+ {
+  "name": "빛고을CC",
+  "region": "광주 남구",
+  "url": "https://www.bitgoeulcc.co.kr/web/index.do",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.bitgoeulcc.co.kr/web/reg/reginfo.do",
+   "https://www.bitgoeulcc.co.kr/web/reg/reserve.do",
+   "https://www.bitgoeulcc.co.kr/web/mypage/schedule.do",
+   "https://www.bitgoeulcc.co.kr/web/reg/reginfo.do"
+  ],
+  "resv": "https://www.bitgoeulcc.co.kr/web/reg/reginfo.do",
+  "engines": [
+   "egolf",
+   "booking_jsp"
+  ],
+  "login": true,
+  "times": 2,
+  "won": 0,
+  "calendar": true,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "베스트밸리GC",
+  "region": "경기 파주시",
+  "url": "https://www.bestvalleygc.com",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.bestvalleygc.com/Reservation/ReservCalendar",
+   "https://www.bestvalleygc.com/Reservation/ReservCalendar",
+   "https://www.bestvalleygc.com/reservation/ReservedList",
+   "https://www.bestvalleygc.com/Info/ReservationInfo"
+  ],
+  "resv": "https://www.bestvalleygc.com/Reservation/ReservCalendar",
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "에딘버러CC 금산",
+  "region": "충남 금산군",
+  "url": "http://www.edinburgh.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.edinburgh.co.kr/Guide/ReservInfo",
+   "https://www.edinburgh.co.kr/Reservation/ReservCalendar",
+   "https://www.edinburgh.co.kr/Reservation/ReservCalendar",
+   "https://www.edinburgh.co.kr/Reservation/DaegiList"
+  ],
+  "resv": "https://www.edinburgh.co.kr/Guide/ReservInfo",
+  "engines": [],
+  "login": false,
+  "times": 1,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "샤인빌파크CC",
+  "region": "제주 서귀포시",
+  "url": "https://www.shinevilleparkcc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "뉴스프링빌CC | 회원제 코스",
+  "region": "경기 이천시",
+  "url": "http://www.newspringvillecc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "통영동원로얄CC",
+  "region": "경남 통영시",
+  "url": "https://www.dongwonresort.co.kr",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "파라지오CC",
+  "region": "경북 의성군",
+  "url": "https://paragio.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "골프존카운티 송도",
+  "region": "인천 연수구",
+  "url": "http://www.orangedunes.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "안성CC",
+  "region": "경기 안성시",
+  "url": "http://www.ansungcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+   "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+   "https://www.ansungcc.co.kr/Reservation/Reservation.aspx",
+   "https://www.ansungcc.co.kr/Reservation/ReservationList.aspx"
+  ],
+  "resv": "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 16,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "에덴블루CC",
+  "region": "경기 안성시",
+  "url": "http://www.edenblue.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.edenblue.co.kr/pagesite/reservation/live.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/live.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/confirm.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/join.asp"
+  ],
+  "resv": "https://www.edenblue.co.kr/GolfRes/onepage/real_reservation.asp#pointdate=20261203&courseid=0&openyn=1&dategbn=5&choice_time=0&settype=R&prevDate=202611&nowDate=202612&nextDate=202701",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 4,
+  "won": 1,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "서서울CC",
+  "region": "경기 파주시",
+  "url": "http://www.seoseoul.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01_appl.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_02.asp"
+  ],
+  "resv": "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20220927SEOSEOUL&resultUrl=https://www.seoseoul.co.kr/html/member/login_k.asp&state=48d3993d73b248e5b5f825cc823ac60168264e6f27e1459ba95ca2ae5a59f796",
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "YJC 골프클럽 (구 여주CC)",
+  "region": "경기 여주시",
+  "url": "https://www.yeojoocc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.yeojoocc.co.kr/swp/reserve_guide",
+   "https://www.yeojoocc.co.kr/swp/reserve_guide",
+   "https://www.yeojoocc.co.kr/reservation/golf",
+   "https://www.yeojoocc.co.kr/reservation/resList"
+  ],
+  "resv": "https://www.yeojoocc.co.kr/member/login?returnURL=/reservation/golf",
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "휘닉스CC",
+  "region": "강원 평창군",
+  "url": "https://phoenixhnr.co.kr/page/main",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/package"
+  ],
+  "resv": "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "김제스파힐스CC",
+  "region": "전북 김제시",
+  "url": "https://www.spahillscc.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "감곡CC",
+  "region": "충북 음성군",
+  "url": "https://www.gamgokcc.com/index.asp",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "파미힐스CC",
+  "region": "경북 칠곡군",
+  "url": "http://www.palmyhillscc.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "진주CC",
+  "region": "경남 진주시",
+  "url": "https://www.chinjucc.co.kr/main/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.chinjucc.co.kr/Reservation/Reservation.aspx",
+   "https://www.chinjucc.co.kr/Guide/ReserveInfo.aspx"
+  ],
+  "resv": "https://www.chinjucc.co.kr/Guide/ReserveInfo.aspx",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "써닝포인트CC",
+  "region": "경기 용인시",
+  "url": "http://www.sunningpoint.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+   "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+   "http://www.sunningpoint.com/mypage/golfMyResList.asp",
+   "http://www.sunningpoint.com/reservation/mobile-reservation.asp"
+  ],
+  "resv": "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "자유로CC",
+  "region": "경기 연천군",
+  "url": "http://www.jayurocc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.jayurocc.com/Reservation/Reservation",
+   "https://www.jayurocc.com/Reservation/Reservation",
+   "https://www.jayurocc.com/Reservation/ReservationWait",
+   "https://www.jayurocc.com/Reservation/ReservationList"
+  ],
+  "resv": "https://www.jayurocc.com/Reservation/Reservation",
+  "engines": [],
+  "login": false,
+  "times": 1,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "클럽모우GC",
+  "region": "강원 홍천군",
+  "url": "https://www.clubmow.com/",
+  "robotsAll": false,
+  "status": 200,
+  "links": [],
+  "engines": [],
+  "login": false,
+  "times": 4,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "광주CC",
+  "region": "전남 곡성군",
+  "url": "https://www.kjcc.co.kr/mobile/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "links": [
+   "https://www.kjcc.co.kr/html/reserve/reserve01.asp",
+   "https://www.kjcc.co.kr/html/reserve/reserve01.asp",
+   "https://www.kjcc.co.kr/html/reserve/reserve02.asp",
+   "https://www.kjcc.co.kr/html/guide03.asp"
+  ],
+  "resv": "https://www.kjcc.co.kr/html/member/login.asp?gopath=",
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ }
+]
