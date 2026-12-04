@@ -85,6 +85,7 @@ for (const f of files) {
     if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
     // 티스캐너는 제휴 전까지 사이트에 싣지 않습니다(약관상 자동 수집 금지). 예전 원본 파일이 섞여도 건너뜁니다.
     if (r.source === 'teescanner') continue;
+    if (r.source === 'golfrock') continue; // 로그인 수집이라 내렸어요(2026-12-04).
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
@@ -106,13 +107,13 @@ for (const f of files) {
         site: '티업', time: r.teeTime, price: r.priceKrw, cur: 'KRW', layout: [r.courseLayout, r.holes && r.holes !== 18 ? `${r.holes}홀` : ''].filter(Boolean).join(' '), url: r.reserveUrl,
         ...(r.deal ? { note: r.deal } : {}),
       });
-    } else if (r.source === 'golfrock' || r.source === 'greenlight') {
-      // 골프락(회원 목록)·그린라이트: 부킹/양도/조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
-      const brand = r.source === 'golfrock' ? '골프락' : '그린라이트';
+    } else if (r.source === 'golfrock' || r.source === 'greenlight' || r.source === 'golfland') {
+      // 골프락(회원 목록)·그린라이트·골프랜드: 부킹/양도/조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
+      const brand = { golfrock: '골프락', greenlight: '그린라이트', golfland: '골프랜드' }[r.source];
       const kind = r.kind === 'join' ? (r.joinType === '양도' ? 'transfer' : 'join') : r.kind;
       const site = kind === 'join' ? `${brand} 조인` : kind === 'transfer' ? `${brand} 양도` : brand;
       const note = [kind === 'transfer' ? '양도' : kind === 'join' ? '조인' : null, r.courseLayout || null, r.seats ? `${r.seats}명 모집` : null, r.players ? `${r.players}인` : null, r.payment || null, r.note || null].filter(Boolean).join(' · ');
-      add(`kr-${r.source === 'golfrock' ? 'gr' : 'gl'}${kind[0]}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+      add(`kr-${{ golfrock: 'gr', greenlight: 'gl', golfland: 'gd' }[r.source]}${kind[0]}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
         site, time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, ...(note ? { note } : {}), ...(kind === 'join' ? { join: true } : {}),
       });
     } else if (r.source === 'itsgolf') {

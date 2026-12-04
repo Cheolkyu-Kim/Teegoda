@@ -120,7 +120,7 @@
     ['§주말', '週末', '周末', 'weekend'], ['§평일', '平日', '工作日', 'weekday'], ['야간', '夜間', '夜场', 'Night'], ['트와일라잇', 'トワイライト', '黄昏', 'Twilight'], ['실제 수집 데이터', '実際の取得データ', '实际采集数据', 'Collected data'], ['수집 §T 기준', '§T 時点', '§T 采集', 'as of §T'],
     ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['¥#부터', '¥#から', '¥#起', 'from ¥#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
     ['티스캐너', 'TeeScanner', 'TeeScanner', 'TeeScanner'], ['골팡', 'Golfpang', 'Golfpang', 'Golfpang'], ['그린라이트', 'Greenlight', 'Greenlight', 'Greenlight'], ['이츠골프', 'ItsGolf', 'ItsGolf', 'ItsGolf'], ['티업', 'Teeup', 'Teeup', 'Teeup'], ['골프락', 'Golfrock', 'Golfrock', 'Golfrock'],
-    ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'],
+    ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'], ['골프랜드', 'Golfland', 'Golfland', 'Golfland'], ['골프랜드 양도', 'Golfland 譲渡', 'Golfland 转让', 'Golfland transfer'], ['골프랜드 조인', 'Golfland ジョイン', 'Golfland 拼组', 'Golfland join'],
     // 지역 이름
     ['경기남부', '京畿南部', '京畿南部', 'Southern Gyeonggi'], ['경기북부', '京畿北部', '京畿北部', 'Northern Gyeonggi'], ['강원서부', '江原西部', '江原西部', 'Western Gangwon'], ['강원동부', '江原東部', '江原东部', 'Eastern Gangwon'],
     ['충청북부', '忠清北部', '忠清北部', 'Northern Chungcheong'], ['충청남부', '忠清南部', '忠清南部', 'Southern Chungcheong'], ['전라북부', '全羅北部', '全罗北部', 'Northern Jeolla'], ['전라남부', '全羅南部', '全罗南部', 'Southern Jeolla'],
