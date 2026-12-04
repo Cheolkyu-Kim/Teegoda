@@ -836,8 +836,8 @@ $('q-country').onchange=e=>setCountry(e.target.value);
 $('q-region').onchange=e=>{st.region=e.target.value;st.rlabel='';st.shown=30;render()};
 placeInit();
 $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender()};nameInit();
-$('go').onclick=()=>{st.shown=30;if(TG.RM){render();showRes();return}
-  TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);setTimeout(()=>{render();TG.tee(false);showRes()},1100)};
+$('go').onclick=async()=>{st.shown=30;if(TG.RM){if(dayP)await dayP;render();showRes();return}
+  TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);const t=Date.now();if(dayP)await dayP;setTimeout(()=>{render();TG.tee(false);showRes()},Math.max(0,1100-(Date.now()-t)))};
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.
 function showRes(push){if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
 function showLand(){document.body.classList.remove('res');window.scrollTo(0,0)}
@@ -857,8 +857,10 @@ function drawCal(){const [Y,M]=calM.split('-').map(Number);const first=new Date(
   for(let d=1;d<=n;d++){const ds=`${calM}-${String(d).padStart(2,'0')}`,i0=IDX.get(ds),i=i0!=null&&hasC(DAYS[i0],st.country)?i0:undefined,dw=(first+d-1)%7;g+=`<button type="button" class="d${i!=null?' on':''}${i===curIdx?' sel':''}${dw===0?' sun':dw===6?' sat':''}" ${i!=null?`data-i="${i}"`:'disabled'} aria-label="${M}월 ${d}일">${d}</button>`}
   $('cal').innerHTML=`<div class="ch"><button type="button" data-m="-1" ${mi<=0?'disabled':''} aria-label="이전 달">‹</button><span>${Y}년 ${M}월</span><button type="button" data-m="1" ${mi>=months.length-1?'disabled':''} aria-label="다음 달">›</button></div><div class="g">${DOW.map(w=>`<span class="w">${w}</span>`).join('')}${g}</div><p class="hint">진하게 표시된 날짜에 수집된 가격이 있어요 (${DAYS.filter(d=>hasC(d,st.country)).length}일).</p>`}
 function openCal(o){$('cal').hidden=!o;$('q-date').setAttribute('aria-expanded',o);if(o){calM=DAYS[curIdx].date.slice(0,7);drawCal()}}
-async function pickDay(i){curIdx=i;$('q-date').textContent=labelOf(DAYS[i].date);openCal(false);const t=Date.now(),slow=!DAYS[i].courses;if(slow)TG.tee(true,st.country,`${labelOf(DAYS[i].date)} 부킹 업체별 티타임 모으는 중`);else $('list').style.opacity=.4;await setDay(i);
-  if(slow&&!TG.RM)await new Promise(ok=>setTimeout(ok,Math.max(0,900-(Date.now()-t))));TG.tee(false);$('list').style.opacity='';st.shown=30;fillRegions();render()}
+// 날짜만 바꿀 때는 로딩 화면을 띄우지 않아요(입력이 끝난 것처럼 보이지 않게). 로딩 화면은 "티샷! 최저가 검색"을 누를 때만 나와요.
+let dayP=null;
+async function pickDay(i){curIdx=i;$('q-date').textContent=labelOf(DAYS[i].date);openCal(false);$('list').style.opacity=.4;dayP=setDay(i);await dayP;
+  $('list').style.opacity='';st.shown=30;fillRegions();render()}
 $('q-date').textContent=labelOf(DAYS[START].date);
 $('q-date').onclick=e=>{e.stopPropagation();openCal($('cal').hidden)};
 $('cal').onclick=e=>{e.stopPropagation();const m=e.target.closest('[data-m]');if(m){calM=months[months.indexOf(calM)+Number(m.dataset.m)]||calM;drawCal();return}const b=e.target.closest('[data-i]');if(b)pickDay(+b.dataset.i)};
