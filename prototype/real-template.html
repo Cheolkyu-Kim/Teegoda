@@ -525,7 +525,7 @@ function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.regio
   const jr=r=>{const i=JPO.findIndex(p=>r.startsWith(p));return i<0?99:i};
   const SEAO=['방콕','파타야','후아힌','카오야이','깐짜나부리','치앙마이','푸켓·사무이','기타 지역','하노이·하이퐁','다낭·호이안','나트랑·달랏','호치민·푸꾸옥'];
   if(isOV(st.country))return [...new Set([...SEAO.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)]);
-  const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>jr(a)-jr(b));
+  const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>m.get(b)-m.get(a)||jr(a)-jr(b)); // 일본: 골프장 많은 순
   return [...new Set([...order.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)])}
 function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
 // 해외 지역 입력: 흔히 아는 도시 이름(도쿄, 오사카, 하코네, 다낭…)을 치면 그 도시가 속한 지역을 추천합니다.
@@ -577,8 +577,8 @@ function placeSugs(q){q=pn(q);const out=[],seen=new Set();
     const n=regs.reduce((a,r)=>a+m.get(r),0);
     out.push({k,regs,label:regs.length>1?`${lab} 주변`:regs[0],sub:`${OVNAME(k)}${regs.length>1?` · ${regs.length}개 지역`:''} · ${n}곳`})})}
   ks.sort((a,b)=>ord(a)-ord(b)).forEach(k=>{const m=regsOf(k);
-    [...m.keys()].filter(r=>!q?k===cur:pn(r).includes(q)).forEach(r=>{const key=k+'|'+r;if(seen.has(key))return;seen.add(key);out.push({k,regs:[r],label:r,sub:`${OVNAME(k)} · ${m.get(r)}곳`})})});
-  return out.slice(0,10)}
+    [...m.keys()].filter(r=>!q?k===cur:pn(r).includes(q)).sort((a,b)=>m.get(b)-m.get(a)).forEach(r=>{const key=k+'|'+r;if(seen.has(key))return;seen.add(key);out.push({k,regs:[r],label:r,sub:`${OVNAME(k)} · ${m.get(r)}곳`})})});
+  return q?out.slice(0,10):out}
 let acItems=[],acIdx=-1;
 function acShow(on){$('acl').hidden=!on;$('q-place').setAttribute('aria-expanded',on?'true':'false')}
 function acRender(){const q=$('q-place').value.trim();acItems=placeSugs(q);acIdx=acItems.length?0:-1;
