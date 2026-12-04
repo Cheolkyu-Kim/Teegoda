@@ -135,6 +135,14 @@ jobs:
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
         run: node collectors/rakuten-gora/fetch.mjs --date ${{ matrix.date }} --area all --pages all
+      - name: 라쿠텐 GORA 해외 (태국·베트남)
+        continue-on-error: true
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
+          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
+        run: node collectors/rakuten-gora/overseas.mjs --dates ${{ matrix.date }}
       - uses: actions/upload-artifact@v4
         with:
           name: raw-jp-${{ matrix.date }}
