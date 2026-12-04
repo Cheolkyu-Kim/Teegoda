@@ -78,12 +78,7 @@ jobs:
       - name: 티업
         continue-on-error: true
         run: node collectors/teeup/fetch.mjs --date ${{ matrix.date }}
-      - name: 골프락 (회원 로그인, 읽기 전용)
-        continue-on-error: true
-        env:
-          GOLFROCK_ID: ${{ secrets.GOLFROCK_ID }}
-          GOLFROCK_PW: ${{ secrets.GOLFROCK_PW }}
-        run: node collectors/golfrock/fetch.mjs --date ${{ matrix.date }}
+      # 골프락: 회원 로그인으로만 가격이 보여서 '전혀 문제없는 출처만' 기준에 맞지 않아 수집하지 않습니다(2026-12-04).
       - name: 이츠골프 (부킹·조인)
         continue-on-error: true
         run: node collectors/itsgolf/fetch.mjs --date ${{ matrix.date }}
