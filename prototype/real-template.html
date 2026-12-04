@@ -332,7 +332,7 @@ return {svg,shot,NAME,tee,RM};
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
-    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option></select></div>
+    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="GU">괌</option><option value="MP">사이판</option><option value="HI">하와이</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
@@ -398,7 +398,7 @@ const isSEAsite=s=>/골프딕|바이골프|GORA 해외/.test(s);
 const KLOOK_TP='campaign_id=137&marker=816023&p=4110&trs=610720';
 // 클룩 검색: 골프장 영어 이름으로 찾아 그 골프장 상품이 바로 나오게 합니다. (이름이 없으면 나라 골프 상품)
 const klookGolf=c=>`https://tp.media/r?${KLOOK_TP}&u=${encodeURIComponent('https://www.klook.com/ko/search/result/?query='+encodeURIComponent(c.nameEn||c.name||OV[c.country]+' 골프'))}`;
-const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스'};const isOV=k=>!!OV[k];
+const OV={TH:'태국',VN:'베트남',GU:'괌',MP:'사이판',HI:'하와이',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스'};const isOV=k=>!!OV[k];
 const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.map(o=>o.site)))]:null);
 const hasC=(d,k)=>{const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
 let DATA=DAYS[START];
@@ -630,7 +630,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],k==='TH'||k==='VN'?'지역 단위 · 골프딕·바이골프·라쿠텐':'섬 단위 · 라쿠텐 GORA 해외',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.

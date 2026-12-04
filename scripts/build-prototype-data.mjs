@@ -190,9 +190,9 @@ try {
   const j = await res.json();
   if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, usdKrw: j.rates.USD ? j.rates.KRW / j.rates.USD : undefined, cnyKrw: j.rates.CNY ? j.rates.KRW / j.rates.CNY : undefined, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
 } catch { /* 참고 환율 사용 */ }
-// 라쿠텐 GORA 해외는 엔화로 결제하지만, 같은 골프장의 다른 예약처(바트·동)와 최저가를 비교하려고 현지 통화로 환산해 둡니다.
+// 라쿠텐 GORA 해외는 엔화로 결제하지만(괌·하와이는 비교할 다른 예약처가 없어 엔화 그대로 둡니다), 같은 골프장의 다른 예약처(바트·동)와 최저가를 비교하려고 현지 통화로 환산해 둡니다.
 // 원래 엔화 금액은 jpy 와 메모에 남깁니다.
-for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
+for (const [id, c] of courses) if (id.startsWith('sea-gr-') && (c.country === 'TH' || c.country === 'VN')) {
   const rate = c.country === 'VN' ? fx.vndKrw : fx.thbKrw;
   for (const o of c.offers) if (o.cur === 'JPY' && o.price) {
     o.jpy = o.price;
