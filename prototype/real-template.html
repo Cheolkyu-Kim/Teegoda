@@ -363,6 +363,34 @@ h1,h2,h3,.big,.logo{font-weight:700}
 /* 캐릭터는 첫 화면에서 빼고, 검색할 때 불러오는 화면에서만 */
 .buddy{display:none!important}
 @media(min-width:701px){body:not(.res) .stage{min-height:clamp(560px,50vw,680px);display:flex;flex-direction:column;justify-content:center}}
+
+/* 첫 화면 아래: 할인 골프장, 나라별 가격 */
+.quick{display:block}
+.qsec{margin:0 0 44px}
+.qh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+.qh h2{margin:0;font-size:clamp(22px,2.4vw,28px);letter-spacing:-.03em}.qh small{color:var(--sub);font-size:13px}
+.dls{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.dl{all:unset;cursor:pointer;display:flex;flex-direction:column;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--card)}
+.dl:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}.dl:focus-visible{outline:2px solid #0f6b3e;outline-offset:2px}
+.dimg{position:relative;display:block;aspect-ratio:16/10;overflow:hidden;background:#cfe3d0}.dimg>*{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.dimg em{position:absolute;inset:auto auto 10px 10px;width:auto;height:auto;font-style:normal;background:#e8452c;color:#fff;font-weight:800;font-size:13px;padding:3px 8px;border-radius:6px}
+.dtx{display:flex;flex-direction:column;gap:2px;padding:12px 14px 14px}.dtx b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.dtx small{color:var(--sub);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dpr{margin:4px 0 2px;white-space:nowrap}.dpr s{color:var(--sub);font-size:13px}.dpr strong{font-size:18px;font-weight:800;letter-spacing:-.02em}
+.cbs{display:flex;flex-direction:column;border-top:1px solid var(--line)}
+.cb{all:unset;cursor:pointer;display:grid;grid-template-columns:150px minmax(0,1fr) 110px 150px;align-items:center;gap:16px;padding:12px 4px;border-bottom:1px solid var(--line)}
+.cb:hover{background:var(--soft)}.cb:focus-visible{outline:2px solid #0f6b3e}
+.cn{display:flex;align-items:center;gap:8px;font-weight:600}
+.ct{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.ct i{display:block;height:100%;background:#b7c9bd;border-radius:6px}.cb.top .ct i{background:#0f6b3e}
+.cv{font-weight:800;text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.cd{color:var(--sub);font-size:13px;white-space:nowrap}.cb.top .cd{color:#0f6b3e;font-weight:600}
+.qn{color:var(--sub);font-size:13px;margin:10px 0 0}
+@media(max-width:1000px){.dls{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.dls{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}.cb{grid-template-columns:96px minmax(0,1fr) auto;gap:10px}.cb .cd{grid-column:2/4;margin-top:-6px}}
+/* 줄간격: 한글은 넉넉하게 */
+body{line-height:1.7}
+.hero h1{line-height:1.22;letter-spacing:-.03em}
+.hero .lede{line-height:1.8}
+.feat p,.fgrid p{line-height:1.8}
+.qh h2,.quick h2{line-height:1.3}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -709,12 +737,23 @@ function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$
     $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small>${d} · ${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
-// 첫 화면: 지역·현별 바로 검색 (지금 고른 날짜의 실제 골프장 수)
-function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m};
-  const kr=by('KR'),jp=by('JP');const save=st.country;
-  const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
-  const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','대한민국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
+// 첫 화면: 지금 할인 중인 골프장 + 지금 가기 좋은 나라 (고른 날짜의 실제 수집 가격으로 계산)
+function drawQuick(){
+  const med=a=>{const v=[...a].sort((x,y)=>x-y);return v.length?v[v.length>>1]:0};
+  const lowK=c=>{let m=Infinity;for(const o of c.offers){const v=krw(o.tot!=null?o.tot+(o.ko||0):o.price,o.cur);if(v>0&&v<m)m=v}return m};
+  // 1) 할인: 정가(list)보다 싸게 나온 티타임이 있는 골프장, 할인율 높은 순
+  const deals=C.map(c=>{let best=null;for(const o of c.offers){if(o.list&&o.list>o.price){const r=1-o.price/o.list;if(!best||r>best.r)best={r,o}}}return best&&best.r>=.15?{c,...best}:null}).filter(Boolean).sort((a,b)=>b.r-a.r).slice(0,8);
+  const dcard=({c,r,o})=>`<button type="button" class="dl" data-oid="${esc(c.id)}"><span class="dimg">${thumb(c)}<em>-${Math.round(r*100)}%</em></span><span class="dtx"><b>${esc(c.name)}</b><small>${esc(OVNAME(c.country)==='KR'?'대한민국':OVNAME(c.country))} · ${esc(c.area||'')}</small><span class="dpr"><s>${fmt(o.list,o.cur)}</s> <strong>${fmt(o.price,o.cur)}</strong></span><small>${o.time?esc(o.time)+' · ':''}${esc(brandOf(o.site))}</small></span></button>`;
+  // 2) 나라별 1인 최저가의 중간값(원화). 대한민국과 비교해 얼마나 싼지
+  const ks=['KR','JP',...Object.keys(OV)].filter(k=>C.some(c=>c.country===k));
+  const rows=ks.map(k=>{const v=C.filter(c=>c.country===k).map(lowK).filter(x=>x<Infinity);return {k,n:v.length,m:med(v)}}).filter(r=>r.n>=3).sort((a,b)=>a.m-b.m);
+  const kr=rows.find(r=>r.k==='KR'),mx=Math.max(...rows.map(r=>r.m));
+  const nm=k=>k==='KR'?'대한민국':OVNAME(k);
+  const top=rows[0];
+  const head=top&&kr&&top.k!=='KR'?`지금은 ${nm(top.k)}가 대한민국보다 ${Math.round((1-top.m/kr.m)*100)}% 싸요`:'나라별 1인 가격';
+  const bars=rows.map(r=>`<button type="button" class="cb${r===top?' top':''}" data-go="${r.k}|"><span class="cn"><span class="flag ${r.k.toLowerCase()}">${r.k}</span>${esc(nm(r.k))}</span><span class="ct"><i style="width:${Math.max(6,r.m/mx*100).toFixed(1)}%"></i></span><span class="cv">${won(r.m)}</span><small class="cd">${kr&&r.k!=='KR'?(r.m<kr.m?`${Math.round((1-r.m/kr.m)*100)}% 저렴`:`${Math.round((r.m/kr.m-1)*100)}% 비쌈`):'기준'} · ${r.n.toLocaleString()}곳</small></button>`).join('');
+  $('quick').innerHTML=`${deals.length?`<section class="qsec"><div class="qh"><h2>지금 할인 중인 골프장</h2><small>${dateLabel} · 정가 대비 할인율 순</small></div><div class="dls">${deals.map(dcard).join('')}</div></section>`:''}
+  <section class="qsec"><div class="qh"><h2>${esc(head)}</h2><small>${dateLabel} · 골프장마다 가장 싼 1인 가격의 중간값, 원화 환산</small></div><div class="cbs">${bars}</div><p class="qn">해외는 그린피에 캐디·카트를 더한 금액이 있으면 그 금액으로 비교해요. 항공·숙박은 빠져 있어요.</p></section>`}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
