@@ -301,6 +301,19 @@ footer{border-top:0}
 .report{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:24px;box-shadow:var(--sh);padding:14px 18px;margin:10px 0 8px}.report:empty{display:none}
 .report .bav{width:56px;height:64px}.report .bt b:first-child{font-size:15px}.report p{margin:2px 0 4px;font-size:14px;color:var(--ink);word-break:keep-all}.report small{color:var(--sub);font-size:12px}
 body.res .buddy{display:none}
+
+/* 3D 얼굴 동반자 */
+.mface{display:block;width:100%;height:100%;object-fit:contain}
+.cad .mface{width:92px;height:92px}.empty .cad .mface{width:104px;height:104px}
+.read .who .mface{flex:none;width:60px;height:60px}
+.buddy .bav,.report .bav{height:auto;aspect-ratio:1;filter:drop-shadow(0 6px 8px #0002)}
+.teeface{position:relative;height:150px;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(#f4f7f2,#e9efe6);border-radius:20px;overflow:hidden}
+.teeface .mface{width:116px;height:116px;margin-bottom:12px;animation:tgbob 1.1s cubic-bezier(.45,0,.55,1) infinite}
+.teeball{position:absolute;bottom:14px;left:-20px;width:16px;height:16px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff,#dfe3e6 70%,#b9c0c6);box-shadow:0 3px 4px #0002;animation:tgroll 1.6s linear infinite}
+@keyframes tgbob{0%,100%{transform:translateY(0) scale(1,1)}45%{transform:translateY(-14px) scale(.98,1.02)}90%{transform:translateY(0) scale(1.04,.96)}}
+@keyframes tgroll{from{left:-20px;transform:rotate(0)}to{left:calc(100% + 20px);transform:rotate(720deg)}}
+@media(prefers-reduced-motion:reduce){.teeface .mface,.teeball{animation:none}.teeball{left:62%}}
+@media(max-width:600px){.cad .mface{width:64px;height:64px}}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -320,54 +333,12 @@ body.res .buddy{display:none}
 <script>
 // 티고다 캐디 마스코트(나라별): 한국 범이(호랑이), 일본 마루(시바견), 태국 창창(코끼리), 베트남 꾸이(금거북)
 window.TG=(()=>{
-const C={kr:{col:'#f08a24',acc:'#1d4fa0'},jp:{col:'#e3963f',acc:'#d7263d'},th:{col:'#a7b3cc',acc:'#d4a017'},vn3:{col:'#86c46c',acc:'#e0b23c'}};
-const ink='#2a1d12';
-function face(e){return `<circle cx="80" cy="112" r="7" fill="${ink}"/><circle cx="120" cy="112" r="7" fill="${ink}"/><circle cx="82.5" cy="109.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="109.5" r="2.4" fill="#fff"/><ellipse cx="66" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/><ellipse cx="134" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/>${e||''}`}
-function club(){return `<g class="arm" style="transform-origin:100px 156px"><path d="M84 160 Q92 178 100 186 M116 160 Q108 178 100 186" stroke="ARM" stroke-width="13" stroke-linecap="round" fill="none"/><line x1="100" y1="186" x2="88" y2="226" stroke="#59616b" stroke-width="3.5" stroke-linecap="round"/><path d="M80 223 h14 a4 4 0 0 1 0 8 h-16 z" fill="#3a3f46"/><circle cx="100" cy="186" r="8" fill="ARMH"/></g>`}
-function body(k){
- const c=C[k];let s='';
- if(k==='jp'){
-  s+=`<path d="M136 196 q30 -10 20 -34 q-10 -16 -24 -4 q12 4 6 16 q-6 10 -16 8z" fill="${c.col}"/><path d="M146 168 q-4 -6 -10 -3" stroke="#fff4e2" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="192" rx="38" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="27" fill="#fff4e2"/><ellipse cx="82" cy="229" rx="14" ry="7" fill="#fff4e2"/><ellipse cx="118" cy="229" rx="14" ry="7" fill="#fff4e2"/>`;
-  s+=`<path d="M52 92 L62 42 L94 70Z" fill="${c.col}"/><path d="M148 92 L138 42 L106 70Z" fill="${c.col}"/><path d="M62 82 L66 56 L84 72Z" fill="#fff4e2"/><path d="M138 82 L134 56 L116 72Z" fill="#fff4e2"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="58" ry="48" fill="${c.col}"/><path d="M50 122 Q100 168 150 122 Q140 160 100 160 Q60 160 50 122Z" fill="#fff4e2"/><ellipse cx="100" cy="134" rx="26" ry="18" fill="#fff4e2"/><ellipse cx="80" cy="98" rx="6" ry="3.4" fill="#fff4e2"/><ellipse cx="120" cy="98" rx="6" ry="3.4" fill="#fff4e2"/>`;
-  s+=face(`<ellipse cx="100" cy="128" rx="7.5" ry="5.5" fill="${ink}"/><path d="M93 138 q7 6 14 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M50 84 Q100 58 150 84 L148 92 Q100 72 52 92Z" fill="#fff"/><path d="M52 90 Q100 70 148 90 Q170 96 176 104 Q150 92 100 86 Q60 86 52 90Z" fill="${c.acc}"/><circle cx="100" cy="78" r="6" fill="${c.acc}"/>`;
-  s+=club().replace(/ARMH/g,'#fff4e2').replace(/ARM/g,c.col);
- }
- if(k==='th'){
-  s+=`<ellipse cx="100" cy="192" rx="40" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="26" fill="#c3cce0"/><ellipse cx="82" cy="229" rx="15" ry="7" fill="#8f9bb6"/><ellipse cx="118" cy="229" rx="15" ry="7" fill="#8f9bb6"/>`;
-  s+=`<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/>`;
-  s+=`<ellipse cx="100" cy="110" rx="50" ry="46" fill="${c.col}"/>`;
-  s+=face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${c.col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${c.acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${c.acc}"/><circle cx="100" cy="36" r="4" fill="${c.acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`;
-  s+=club().replace(/ARMH/g,'#c3cce0').replace(/ARM/g,c.col);
- }
- if(k==='kr'){
-  s+=`<path d="M136 210 q36 4 34 -30" stroke="${c.col}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M162 196 l8 4 M166 186 l8 2" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="192" rx="39" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="27" fill="#fff7ea"/><path d="M64 180 l12 4 M62 196 l12 2 M136 180 l-12 4 M138 196 l-12 2" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><ellipse cx="82" cy="229" rx="14" ry="7" fill="#fff7ea"/><ellipse cx="118" cy="229" rx="14" ry="7" fill="#fff7ea"/>`;
-  s+=`<circle cx="58" cy="74" r="16" fill="${c.col}"/><circle cx="142" cy="74" r="16" fill="${c.col}"/><circle cx="58" cy="76" r="8" fill="${ink}"/><circle cx="142" cy="76" r="8" fill="${ink}"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="56" ry="47" fill="${c.col}"/><path d="M48 104 l14 3 M47 118 l14 0 M152 104 l-14 3 M153 118 l-14 0" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="136" rx="30" ry="20" fill="#fff7ea"/>`;
-  s+=face(`<path d="M94 124 h12 l-6 7z" fill="#e0566e"/><path d="M100 131 v4 M100 135 q-6 5 -11 1 M100 135 q6 5 11 1" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M56 86 Q58 50 100 48 Q142 50 144 86 Q100 74 56 86Z" fill="${c.acc}"/><path d="M54 86 Q100 72 146 86 L146 94 Q100 82 54 94Z" fill="#2e66c4"/><path d="M70 60 v20 M85 53 v24 M100 51 v24 M115 53 v24 M130 60 v20" stroke="#2e66c4" stroke-width="3"/><circle cx="100" cy="44" r="10" fill="#d7263d"/>`;
-  s+=club().replace(/ARMH/g,'#fff7ea').replace(/ARM/g,c.col);
- }
- if(k==='vn3'){
-  s+=`<ellipse cx="100" cy="176" rx="60" ry="56" fill="${c.acc}"/><ellipse cx="100" cy="176" rx="60" ry="56" fill="none" stroke="#b88a22" stroke-width="5"/><path d="M52 150 l20 -6 M148 150 l-20 -6 M44 182 h20 M156 182 h-20 M54 214 l18 -8 M146 214 l-18 -8" stroke="#b88a22" stroke-width="4" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="196" rx="36" ry="36" fill="${c.col}"/><path d="M78 176 Q100 168 122 176 L120 216 Q100 226 80 216Z" fill="#f4e2a6"/><path d="M80 190 h40 M81 204 h38 M100 172 v50" stroke="#d9c07a" stroke-width="2"/><ellipse cx="82" cy="229" rx="15" ry="7" fill="#6aa755"/><ellipse cx="118" cy="229" rx="15" ry="7" fill="#6aa755"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="50" ry="44" fill="${c.col}"/><ellipse cx="100" cy="134" rx="28" ry="16" fill="#a6d891"/><path d="M78 76 q22 -10 44 0" stroke="#6aa755" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  s+=face(`<ellipse cx="93" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><ellipse cx="107" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><path d="M88 140 q12 9 24 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M64 84 Q100 60 136 84 L134 90 Q100 76 66 90Z" fill="#d7263d"/><circle cx="100" cy="72" r="5" fill="#ffd23f"/>`;
-  s+=club().replace(/ARMH/g,'#a6d891').replace(/ARM/g,c.col);
- }
- return s;
-}
-
-const KEY={KR:'kr',JP:'jp',TH:'th',VN:'vn3'};
+// 동반자 4종(범이·마루·창창이·꾸이): 얼굴만 남긴 3D 캐릭터 이미지 (assets/src/heads.js 로 렌더)
+const KEY={KR:'kr',JP:'jp',TH:'th',VN:'vn'};
 const NAME={KR:'범이',JP:'마루',TH:'창창',VN:'꾸이'};
-const svg=(cc,extra='',vb='0 0 200 240')=>`<svg viewBox="${vb}" aria-hidden="true">${extra}${body(KEY[cc]||'kr')}</svg>`;
-// 티샷 장면: 캐디가 스윙하고 공이 그린으로 날아갑니다
-const shot=cc=>`<svg viewBox="0 0 720 300" aria-hidden="true"><defs><linearGradient id="tgsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6f5"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect width="720" height="300" fill="url(#tgsky)"/><circle cx="620" cy="60" r="26" fill="#fff3b0"/><path d="M0 200 Q200 160 420 186 T720 170 V300 H0Z" fill="#8fd0a5"/><path d="M0 236 Q240 206 470 224 T720 214 V300 H0Z" fill="#46b072"/><ellipse cx="660" cy="176" rx="56" ry="10" fill="#6cc08b"/><line x1="664" y1="124" x2="664" y2="174" stroke="#fff" stroke-width="2.5"/><path d="M664 124 l-22 7 l22 7Z" fill="#ffd23f"/><path class="tg-trail" d="M178 226 Q400 -10 660 172" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 8" stroke-linecap="round"/><g transform="translate(96 20)">${body(KEY[cc]||'kr')}</g><circle class="tg-ball" r="6" fill="#fff" stroke="#c9d3cc" stroke-width="1.2"/></svg>`;
+const svg=cc=>`<img class="mface" src="assets/m-${KEY[cc]||'kr'}.webp" alt="" width="256" height="256" decoding="async">`;
+// 불러오는 동안: 동반자 얼굴이 통통 튀고 공이 굴러갑니다
+const shot=cc=>`<div class="teeface">${svg(cc)}<i class="teeball"></i></div>`;
 let raf=0,t0=0,on=false;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tick(now){if(!on)return;const p=((now-t0)%1600)/1600,f=p<.49?0:Math.min(1,(p-.49)/.37);document.getElementById('teeyd').textContent=Math.round(f*(230+((now/1600|0)%4)*9))+' yd';raf=requestAnimationFrame(tick)}
