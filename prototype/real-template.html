@@ -56,7 +56,7 @@ form.search{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px;back
 @media(max-width:600px){.cal{left:0;right:auto;width:min(300px,calc(100vw - 48px))}}
 .go{background:var(--best);color:var(--bestink);border:0;border-radius:10px;font-weight:900;font-size:17px;padding:0 26px;min-height:52px;cursor:pointer}
 .go:hover{filter:brightness(.95)}.go:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:#cfe8da}
+.stats{display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px;font-size:14px;color:#cfe8da}
 .stats b{color:#fff;font-size:16px}
 main .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;padding-top:22px;padding-bottom:48px}
 aside{position:sticky;top:12px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -279,7 +279,7 @@ aside{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:8p
 .quick h2{flex-direction:column;align-items:flex-start;gap:2px}
 }
 @media(max-width:600px){
-.stats{font-size:12.5px;gap:4px 10px}.stats span:last-child b{font-weight:500}
+.stats{font-size:13px;gap:4px 12px}
 .pbox{padding:10px 12px}.pbox .ph{margin-bottom:6px}.pbox .ph span{display:none}
 .party{flex-wrap:nowrap;gap:6px}.party button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 2px;gap:0;font-size:14px}
 .party button svg,.party .pd{display:none}
@@ -810,7 +810,7 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
   const all=C.filter(c=>c.country===st.country);
   {const kr=new Set(C.filter(c=>c.country==='KR').map(c=>c.region)).size,jp=new Set(C.filter(c=>c.country==='JP').map(c=>c.region)).size,sea=C.filter(c=>isOV(c.country)).length,nOv=new Set(C.filter(c=>isOV(c.country)).map(c=>c.country)).size;
    $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 동남아 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
-  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span><span>수집 시각 <b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b></span>`;
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
 let cur=null,detailSort='time';
