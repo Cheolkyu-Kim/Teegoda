@@ -476,7 +476,7 @@ const brandOf=s=>String(s).replace(/\s*(조인|양도)$/,'');
 const kdChip=k=>k?`<span class="kd ${{'부킹':'b','양도':'y','조인':'j'}[k]}">${k}</span>`:'';
 // 국내 카드: 조인(다른 팀과 함께)과 부킹·양도(우리 팀만)를 두 열로 나눠 업체별 최저가를 보여줘요.
 function krCols(o,min){const grp=a=>[...a.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].sort((a,b)=>a[1]-b[1]);
-  const col=(cls,icon,title,sub,a)=>{const g=grp(a);if(!g.length)return '';return `<div class="kcol ${cls}"><h6><span>${icon} ${title}</span><small>${sub}</small></h6>${g.length?g.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s)}${cls==='team'?KINDS.filter(x=>x!=='조인'&&k.has(x)).map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,'KRW')}</span></div>`).join('')+(g.length>4?`<div class="pr na"><span>외 ${g.length-4}곳</span></div>`:''):''}</div>`};
+  const col=(cls,icon,title,sub,a)=>{const g=grp(a);if(!g.length)return '';return `<div class="kcol ${cls}"><h6><span>${icon} ${title}</span></h6>${g.length?g.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s)}${cls==='team'?KINDS.filter(x=>x!=='조인'&&k.has(x)).map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,'KRW')}</span></div>`).join('')+(g.length>4?`<div class="pr na"><span>외 ${g.length-4}곳</span></div>`:''):''}</div>`};
   // 한쪽에 데이터가 없으면 그 칸은 숨기고, 남은 칸을 가로로 넓게 씁니다.
   const cs=[col('join','👥','조인','다른 팀과 함께',o.filter(x=>x.join)),col('team','⛳','부킹·양도','우리 팀만',o.filter(x=>!x.join))].filter(Boolean);
   return cs.length?`<div class="kcols${cs.length===1?' one':''}">${cs.join('')}</div>`:''}
