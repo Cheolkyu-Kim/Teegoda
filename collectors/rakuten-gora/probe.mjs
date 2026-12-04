@@ -29,7 +29,7 @@ const byTag = {};
 for (const c of all) { const t = tag(c.golfCourseName).split('・')[0]; byTag[t] = (byTag[t] || 0) + 1; }
 console.log('overseas total', all.length, JSON.stringify(byTag));
 let withPlans = 0;
-for (const c of all.filter(c => /タイ|ベトナム|マレーシア|インドネシア|バリ|フィリピン|カンボジア/.test(c.golfCourseName))) {
+for (const c of all.filter(c => !/タイ|ベトナム/.test(c.golfCourseName))) {
   const d = await api('GoraPlanSearch', { golfCourseId: String(c.golfCourseId), playDate: date });
   const it = (d.Items ?? [])[0]; const cc = it?.Item ?? it;
   const pl = (cc?.planInfo ?? []).map(p => p.plan ?? p);
