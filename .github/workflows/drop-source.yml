@@ -1,0 +1,37 @@
+name: 예약처 가격 내리기
+
+# 이미 사이트에 올라간 특정 예약처의 가격을 data 브랜치에서 모두 뺍니다(제휴 전 수집 중단 등).
+# data 브랜치에 커밋을 하나 더 올립니다(강제 푸시 없음).
+on:
+  workflow_dispatch:
+    inputs:
+      sites:
+        description: '뺄 예약처 이름 (공백 구분, 예: 티스캐너)'
+        required: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: data-branch
+  cancel-in-progress: false
+
+jobs:
+  drop:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 빼고 올리기
+        env:
+          SITES: ${{ inputs.sites }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin +data:refs/remotes/origin/data
+          git worktree add -q /tmp/dw origin/data
+          node scripts/drop-site.mjs /tmp/dw/site $SITES
+          cd /tmp/dw && git add -A site && git commit -qm "site: 예약처 가격 내리기 ($SITES)" && git push origin HEAD:data

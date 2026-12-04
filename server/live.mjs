@@ -27,7 +27,7 @@ const GP = { 경기남부: ['5'], 경기북부: ['1'], 강원서부: ['1'], 강�
 const gp = (q) => (GP[q.region] ? ['--sector', GP[q.region][0], ...(GP[q.region][1] ? ['--sector2', GP[q.region][1]] : [])] : []);
 const lim = ['--max-ms', String(BUDGET)];
 const SOURCES = [
-  { name: '티스캐너', args: (q) => ['collectors/teescanner/fetch.mjs', '--date', q.date, '--delay', '800', ...lim, ...(q.region ? ['--area', q.region] : [])] },
+  // 티스캐너: 약관상 자동 수집 금지라 제휴가 될 때까지 실시간 조회에서도 뺍니다(2026-12-04).
   { name: '티업', args: (q, m) => ['collectors/teeup/fetch.mjs', '--date', q.date, '--delay', '1200', ...lim, ...(q.region && m.teeup.get(q.region)?.size ? ['--ids', [...m.teeup.get(q.region)].join(',')] : [])] },
   { name: '골팡', args: (q) => ['collectors/golfpang/fetch.mjs', '--date', q.date, '--kind', 'booking', '--delay', '2000', ...lim, ...gp(q)] },
   { name: '골팡 조인', args: (q) => ['collectors/golfpang/fetch.mjs', '--date', q.date, '--kind', 'join', '--delay', '2000', ...lim, ...gp(q)] },

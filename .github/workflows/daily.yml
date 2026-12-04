@@ -71,9 +71,7 @@ jobs:
           node-version: '22'
       - name: 브라우저 준비
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
-      - name: 티스캐너
-        continue-on-error: true
-        run: node collectors/teescanner/fetch.mjs --date ${{ matrix.date }}
+      # 티스캐너: 약관상 자동 수집 금지라 제휴가 될 때까지 수집하지 않습니다(2026-12-04).
       - name: 카카오골프예약
         continue-on-error: true
         run: node collectors/kakaogolf/fetch.mjs --date ${{ matrix.date }}
