@@ -75,6 +75,7 @@ for (const f of files) {
     if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
     // 티스캐너는 제휴 전까지 사이트에 싣지 않습니다(약관상 자동 수집 금지). 예전 원본 파일이 섞여도 건너뜁니다.
     if (r.source === 'teescanner') continue;
+    if (r.source === 'golfrock') continue; // 로그인 수집이라 내렸어요(2026-12-04).
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
