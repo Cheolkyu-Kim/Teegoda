@@ -145,6 +145,7 @@ jobs:
           path: data/
 
   directory:
+    needs: plan
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -158,6 +159,10 @@ jobs:
       - name: 그린라이트 양도·조인 (모든 날짜 한 번에)
         continue-on-error: true
         run: node collectors/greenlight/fetch.mjs
+      - name: 골프세이버스 (캄보디아·라오스·미얀마·필리핀 등, 모든 날짜 한 번에)
+        continue-on-error: true
+        timeout-minutes: 150
+        run: node collectors/golfsavers/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")" --delay 1200
       - uses: actions/upload-artifact@v4
         with:
           name: raw-directory

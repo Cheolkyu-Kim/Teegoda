@@ -1,0 +1,94 @@
+// 골프세이버스(golfsavers.com, 태국 방콕 회사) 동남아·아시아 골프장 날짜별 그린피 수집기.
+// robots.txt: /admin, /client, 검색 결과 화면 등만 막고 골프장 페이지와 /public/pricing 은 막지 않습니다.
+// 이용약관에 자동 수집 금지 조항 없음(2026-12-04 확인).
+// 골프장 목록은 사이트맵(sitemap.xml)의 골프장 페이지에서, 날짜별 가격은 골프장 페이지의 "Book a tee time" 칸이 부르는
+// 공개 가격 조회(POST /public/pricing/golfcourse)를 그대로 읽습니다. 로그인·예약·장바구니는 하지 않습니다.
+// 가격은 1인 미국 달러(USD)이고, 상품 이름에 캐디·카트 포함 여부가 들어 있습니다(예: 18 Holes + Caddie + Shared Cart).
+// 차단 응답(403/429)을 받으면 우회하지 않고 멈춥니다.
+// 사용법: node collectors/golfsavers/fetch.mjs --date 2026-12-10 [--country KH,LA,MM] [--delay 1500] [--max-courses 10]
+//        여러 날짜: --dates "2026-12-10 2026-12-11" (골프장 페이지는 한 번만 읽고, 첫 날짜에 가격이 없는 곳은 다음 날짜를 건너뜁니다)
+import { writeFile, mkdir } from 'node:fs/promises';
+
+const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
+const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
+if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
+const delay = Math.max(1000, Number(args.delay ?? 1500));
+const maxCourses = Number(args['max-courses'] ?? Infinity);
+const players = Number(args.players ?? 2);
+// 사이트 주소의 나라 이름 → 나라 코드. 태국·베트남·일본은 다른 출처가 있어 기본값에서 뺍니다(--country 로 넣을 수 있어요).
+const SLUG = { cambodia: 'KH', laos: 'LA', myanmar: 'MM', philippines: 'PH', china: 'CN', malaysia: 'MY', indonesia: 'ID', singapore: 'SG', thailand: 'TH', vietnam: 'VN', japan: 'JP' };
+const want = new Set(String(args.country || 'KH,LA,MM,PH,CN,MY,ID,SG').split(','));
+const B = 'https://www.golfsavers.com';
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'en' };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+class Blocked extends Error {}
+const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const gsDate = (d) => { const [y, m, dd] = d.split('-'); return `${dd} ${MON[Number(m) - 1]} ${y}`; };
+const hhmm = (ms) => (Number.isFinite(ms) ? `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0')}` : null);
+
+async function get(url, init = {}) {
+  await sleep(delay);
+  const r = await fetch(url, { ...init, headers: { ...H, ...(init.headers || {}) } });
+  if (r.status === 403 || r.status === 429) throw new Blocked(`HTTP ${r.status} ${url}`);
+  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+  return r;
+}
+
+const rows = [];
+let stopped = null;
+const dead = new Set();
+const empty = new Set();
+try {
+  const sm = await (await get(`${B}/sitemap.xml`)).text();
+  const pages = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => {
+    const p = new URL(u).pathname.split('/').filter(Boolean);
+    return p.length === 3 && /-golf-courses$/.test(p[1]) && want.has(SLUG[p[0]]);
+  });
+  const uniq = [...new Set(pages)].slice(0, maxCourses);
+  console.log(`골프장 페이지 ${uniq.length}곳 (${[...want].join(',')})`);
+  for (const url of uniq) {
+    const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
+    let id;
+    try {
+      const html = await (await get(url)).text();
+      id = (html.match(/id="golfCourseId" value='([0-9a-f-]{36})'/) || [])[1];
+    } catch (e) { if (e instanceof Blocked) throw e; console.log(`건너뜀 ${url}: ${e.message}`); continue; }
+    if (!id) continue;
+    for (const date of dates) {
+      if (dead.has(id)) break;
+      let j;
+      try {
+        j = await (await get(`${B}/public/pricing/golfcourse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId: id, date: gsDate(date), players, earliestTime: null, latestTime: null }) })).json();
+      } catch (e) { if (e instanceof Blocked) throw e; console.log(`가격 실패 ${url} ${date}: ${e.message}`); continue; }
+      const c = j.course || {};
+      const cur = j.currency?.from?.code || 'USD';
+      const valid = (j.products || []).filter((p) => p.valid && Number(p.perPerson) > 0);
+      // 앞의 두 날짜 모두 가격이 없으면 판매하지 않는 곳으로 보고 나머지 날짜를 건너뜁니다.
+      if (!valid.length) { if (date === dates[0]) empty.add(id); else if (date === dates[1] && empty.has(id)) dead.add(id); continue; }
+      for (const p of valid) {
+        rows.push({
+          source: 'golfsavers', country: SLUG[slug], region: c.regionName || null, area: c.areaName || null,
+          courseId: id, courseName: c.name || null, holes: c.holes || null,
+          lat: Number(c.latitude) || null, lng: Number(c.longitude) || null,
+          playDate: date, players, price: Number(p.perPerson), cur,
+          productName: p.productName || null,
+          caddie: !!p.caddie?.included, cart: !!p.buggy?.included,
+          teeFrom: hhmm(p.firstTeeTime), teeTo: hhmm(p.lastTeeTime),
+          weekendRate: !!p.isWeekendRate, special: !!p.isSpecialPrice,
+          reserveUrl: url, fetchedAt: new Date().toISOString(),
+        });
+      }
+    }
+  }
+} catch (e) {
+  stopped = e.message;
+  console.log(`골프세이버스 수집 중단: ${stopped}`);
+}
+
+await mkdir('data', { recursive: true });
+for (const date of dates) {
+  const r = rows.filter((x) => x.playDate === date);
+  await writeFile(`data/golfsavers-${date}.json`, JSON.stringify(r, null, 1));
+  const n = new Set(r.map((x) => x.courseId)).size;
+  console.log(`${date}: 골프장 ${n}곳, 상품 ${r.length}건 → data/golfsavers-${date}.json${stopped ? ' (중단됨)' : ''}`);
+}
