@@ -81,6 +81,7 @@ const add = (key, base, offer) => {
   courses.get(key).offers.push(offer);
 };
 
+const accordia = [];
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
@@ -191,6 +192,8 @@ for (const f of files) {
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),
       });
+    } else if (r.source === 'accordia') {
+      accordia.push(r); // 아래에서 라쿠텐 GORA 같은 골프장에 붙입니다.
     } else if (r.source === 'rakuten-gora') {
       // 예약 링크는 플랜마다 plan_id 만 달라서, 골프장 단위 틀(urlTpl)과 플랜 번호(pid)로 나눠 저장합니다.
       const tpl = r.planUrl && r.planId ? r.planUrl.split(String(r.planId)).join('{p}') : null;
@@ -209,6 +212,29 @@ for (const f of files) {
   }
 }
 
+// 아코디아 골프 공식 예약(reserve.accordiagolf.com): 같은 골프장이 라쿠텐 GORA 에 있으면 그 골프장에 예약처로 붙이고,
+// 없으면 아코디아 번호로 따로 만듭니다. 가격은 1인 총액(税込·利用税 포함)입니다.
+{
+  const key = (s = '') => s.normalize('NFKC').replace(/【.*?】|[(（].*?[)）]/g, '').replace(/[\s・·]/g, '');
+  const gora = new Map();
+  for (const [id, c] of courses) if (id.startsWith('jp-gora-')) gora.set(key(c.nameJa || c.name), id);
+  let hit = 0;
+  const seen = new Set();
+  for (const r of accordia) {
+    const gid = gora.get(key(r.courseName));
+    const id = gid || `jp-ac-${r.courseId}`;
+    if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
+    add(id, {
+      country: 'JP', ...localizeJP({ id: null, name: r.courseName, area: r.pref }), image: r.imageUrl || undefined,
+      urls: { '아코디아 공식': r.siteUrl },
+    }, Object.fromEntries(Object.entries({
+      site: '아코디아 공식', time: r.times?.length ? r.times.join(',') : r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
+      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, sc: r.avail ?? undefined, rt: 1, url: r.reserveUrl,
+      ...(ageOf(r.planName) || {}), compe: /コンペ/.test(r.planName || '') || undefined,
+    }).filter(([, v]) => v !== undefined && v !== null)));
+  }
+  if (accordia.length) console.log(`아코디아 공식 ${seen.size}곳 (라쿠텐 GORA 골프장에 붙임 ${hit}곳)`);
+}
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, usdKrw: 1400, source: '참고 환율', date: null };
 try {

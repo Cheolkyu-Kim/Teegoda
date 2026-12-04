@@ -131,6 +131,10 @@ jobs:
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
         run: node collectors/rakuten-gora/fetch.mjs --date ${{ matrix.date }} --area all --pages all
+      - name: 아코디아 골프 공식 (가까운 7일은 매일, 그 뒤는 주말만)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node collectors/accordia/fetch.mjs --date ${{ matrix.date }} --near 7
       - name: 라쿠텐 GORA 해외 (태국·베트남)
         continue-on-error: true
         env:
