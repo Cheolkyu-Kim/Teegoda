@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['server/**', 'collectors/**', 'scripts/build-prototype-data.mjs', 'scripts/jp-ko.mjs', '.github/workflows/live-deploy.yml']
+    paths: ['server/**', 'collectors/**', 'scripts/**', '.github/workflows/live-deploy.yml']
 
 concurrency:
   group: live-deploy
@@ -36,7 +36,7 @@ jobs:
         env:
           HOST: ${{ secrets.LIVE_HOST }}
         run: |
-          tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs package.json 2>/dev/null || tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs
+          tar czf /tmp/live.tgz server collectors scripts
           scp -i ~/.ssh/live /tmp/live.tgz ubuntu@"$HOST":/tmp/live.tgz
       - name: 설치하고 다시 띄우기
         if: env.READY == '1'
@@ -53,7 +53,10 @@ jobs:
           tar xzf /tmp/live.tgz -C /opt/teegoda
           cd /opt/teegoda
           [ -f tls/key.pem ] || { mkdir -p tls && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj '/CN=live.teegoda.com' -keyout tls/key.pem -out tls/cert.pem 2>/dev/null; }
-          [ -d node_modules/playwright ] || { npm i --no-save playwright@1 >/dev/null && sudo npx playwright install --with-deps chromium >/dev/null; }
+          [ -d node_modules/playwright ] || npm i --no-save playwright@1 >/dev/null
+          # 브라우저는 서버를 돌리는 ubuntu 사용자 폴더에, 시스템 라이브러리는 sudo 로 설치합니다.
+          sudo npx playwright install-deps chromium >/dev/null
+          npx playwright install chromium >/dev/null
           sudo tee /etc/systemd/system/teegoda-live.service >/dev/null <<'UNIT'
           [Unit]
           Description=Teegoda live price lookup
