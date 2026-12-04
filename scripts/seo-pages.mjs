@@ -53,7 +53,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <style>${CSS}</style></head><body>
 <header><div class="w"><a class="logo" href="${site}">${LOGO}티고다</a></div></header>
 <main class="w">${body}</main>
-<footer><div class="w">항공권은 스카이스캐너, 호텔은 아고다, 아시아 골프장은 티고다. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
+<footer><div class="w">티고다 · 당신이 원하는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
 </body></html>`;
 }
 
