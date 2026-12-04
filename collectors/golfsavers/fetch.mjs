@@ -72,7 +72,7 @@ try {
           lat: Number(c.latitude) || null, lng: Number(c.longitude) || null,
           playDate: date, players, price: Number(p.perPerson), cur,
           productName: p.productName || null,
-          caddie: !!p.caddie?.included, cart: !!p.buggy?.included,
+          caddie: !!p.caddie?.included, cart: !!p.buggy?.included, rawC: p.caddie, rawB: p.buggy,
           teeFrom: hhmm(p.firstTeeTime), teeTo: hhmm(p.lastTeeTime),
           weekendRate: !!p.isWeekendRate, special: !!p.isSpecialPrice,
           reserveUrl: url, fetchedAt: new Date().toISOString(),

@@ -34,3 +34,8 @@ jobs:
           r=json.load(open(sys.argv[1]));print(sys.argv[1],len(r),'건')
           print(collections.Counter((x.get('kind'),x.get('playDate')) for x in r).most_common(12))
           for x in r[:3]: print(json.dumps({k:v for k,v in x.items() if k!='fetchedAt'},ensure_ascii=False))" "$f"; done
+      - name: 캐디·카트 집계
+        run: |
+          node -e '
+          const fs=require("fs");for(const f of fs.readdirSync("data")){const r=JSON.parse(fs.readFileSync("data/"+f));const m={};for(const x of r){const k=[x.country,"caddie="+!!x.caddie,"cart="+!!x.cart].join(" ");m[k]=(m[k]||0)+1}console.log(f,JSON.stringify(m));
+          const cs={};for(const x of r){const k=x.country+" "+(x.productName||"");cs[k]=(cs[k]||0)+1}console.log(JSON.stringify(Object.entries(cs).sort((a,b)=>b[1]-a[1]).slice(0,40)))}'
