@@ -56,7 +56,7 @@ form.search{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px;back
 @media(max-width:600px){.cal{left:0;right:auto;width:min(300px,calc(100vw - 48px))}}
 .go{background:var(--best);color:var(--bestink);border:0;border-radius:10px;font-weight:900;font-size:17px;padding:0 26px;min-height:52px;cursor:pointer}
 .go:hover{filter:brightness(.95)}.go:focus-visible,button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.stats{display:flex;gap:22px;flex-wrap:wrap;margin-top:14px;font-size:14px;color:#cfe8da}
+.stats{display:flex;gap:22px;flex-wrap:wrap;justify-content:flex-end;margin-top:14px;font-size:14px;color:#cfe8da}
 .stats b{color:#fff;font-size:16px}
 main .wrap{display:grid;grid-template-columns:250px minmax(0,1fr);gap:24px;padding-top:22px;padding-bottom:48px}
 aside{position:sticky;top:12px;align-self:start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;max-height:calc(100vh - 24px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
@@ -248,7 +248,7 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 @container (max-width:780px){#list .card{grid-template-columns:170px minmax(0,1fr) auto}#list .card .prices{display:contents}#list .card .prices .low{grid-column:3;grid-row:1;align-self:start;padding:16px 16px 8px 0}#list .card .prices>:not(.low){grid-column:1/-1;margin:0 16px}#list .card.kr .kcols{margin-top:0;border-top:1px solid var(--line);padding-top:12px}#list .card.kr .prices .opener{justify-self:end;margin:10px 16px 14px}}
 @container (max-width:560px){#list .card{grid-template-columns:minmax(0,1fr) auto}#list .card .thumb{grid-column:1/-1;min-height:120px}#list .card .info{grid-column:1;grid-row:2;padding:14px 12px 8px 16px}#list .card .prices .low{grid-column:2;grid-row:2;padding:14px 14px 8px 0}#list .card .prices>:not(.low){margin:0 12px}#list .card .prices .opener{margin:10px 12px 12px}#list .card .info .meta.ao{display:none}#list .card .prices .low{max-width:46cqw}#list .card .prices .low small{display:block;white-space:normal;text-align:right;line-height:1.3}#list .card .prices .big{white-space:normal;text-align:right}#list .card .big .oc{display:block;font-size:13px}#list .card .info .feats:empty{display:none}}
 .totrow{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.totrow .tot{font-size:15px;font-weight:700;color:#14653a;background:#ecf6ef;border-radius:10px;padding:6px 10px;white-space:nowrap}.totrow .tot b{font-size:18px;font-weight:900}.totrow small{color:var(--sub);font-size:12.5px}
-@container (max-width:560px){#list .card .totrow{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;text-align:left;gap:4px 8px;padding-bottom:4px;border-top:1px solid var(--line);padding-top:10px}#list .card .totrow small{flex:1 1 100%}}
+@container (max-width:560px){#list .card .totrow{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;text-align:right;gap:4px 8px;padding-bottom:4px;border-top:1px solid var(--line);padding-top:10px}#list .card .totrow small{flex:1 1 100%}}
 @container (max-width:440px){.kcols{grid-template-columns:minmax(0,1fr)}}
 .prices .low .tot{margin-top:6px;font-size:15px;font-weight:700;color:#14653a;background:#ecf6ef;border-radius:10px;padding:6px 10px;white-space:nowrap}.prices .low .tot b{font-size:20px;font-weight:900}
 .kd{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;margin-left:4px;font-weight:700;vertical-align:1px}.kd.b{background:#e3f1e8;color:#14653a}.kd.y{background:#fff0d9;color:#9a5300}.kd.j{background:#e6ecfb;color:#2a4fb0}
@@ -270,6 +270,7 @@ body.res.sopen .ssum{display:none}
 .ssum .ss-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ssum .ss-e{flex:none;font-size:13px;color:var(--green);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
 #mcnt{display:none}
+#mb-opt{order:-1}#mb-sort{margin-left:auto}
 aside{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:8px}
 #land{display:flex;flex-direction:column}#land .quick{order:-1;margin-top:18px}
 .feat{gap:0;margin:0 0 24px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
@@ -279,7 +280,7 @@ aside{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:8p
 .quick h2{flex-direction:column;align-items:flex-start;gap:2px}
 }
 @media(max-width:600px){
-.stats{font-size:12.5px;gap:4px 10px}.stats span:last-child b{font-weight:500}
+.stats{font-size:13px;gap:4px 12px}
 .pbox{padding:10px 12px}.pbox .ph{margin-bottom:6px}.pbox .ph span{display:none}
 .party{flex-wrap:nowrap;gap:6px}.party button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 2px;gap:0;font-size:14px}
 .party button svg,.party .pd{display:none}
@@ -810,7 +811,7 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
   const all=C.filter(c=>c.country===st.country);
   {const kr=new Set(C.filter(c=>c.country==='KR').map(c=>c.region)).size,jp=new Set(C.filter(c=>c.country==='JP').map(c=>c.region)).size,sea=C.filter(c=>isOV(c.country)).length,nOv=new Set(C.filter(c=>isOV(c.country)).map(c=>c.country)).size;
    $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 동남아 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
-  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span><span>수집 시각 <b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b></span>`;
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
 let cur=null,detailSort='time';
