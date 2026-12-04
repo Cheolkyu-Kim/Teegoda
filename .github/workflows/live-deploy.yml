@@ -24,7 +24,10 @@ jobs:
           HOST: ${{ secrets.LIVE_HOST }}
         run: |
           if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "LIVE_SSH_KEY / LIVE_HOST 가 아직 없어 배포를 건너뜁니다."; exit 0; fi
-          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/live && chmod 600 ~/.ssh/live
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' > ~/.ssh/live && chmod 600 ~/.ssh/live
+          # 키 모양 점검(내용은 출력하지 않음)
+          echo "키 첫 줄: $(head -1 ~/.ssh/live | cut -c1-40)  줄 수: $(wc -l < ~/.ssh/live)"
+          ssh-keygen -y -f ~/.ssh/live >/dev/null && echo "키 형식 정상" || { echo "LIVE_SSH_KEY 형식이 올바르지 않아요. .pem 파일 전체(BEGIN 줄부터 END 줄까지)를 넣어 주세요."; exit 1; }
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           echo "READY=1" >> "$GITHUB_ENV"
       - name: 코드 올리기
