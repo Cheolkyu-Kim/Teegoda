@@ -3,7 +3,7 @@
 // 가격은 그날 수집한 실제 값만 씁니다. embed-data.mjs --split 이 부릅니다.
 import { writeFile, mkdir } from 'node:fs/promises';
 
-const COUNTRY = { KR: ['kr', '국내'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'] };
+const COUNTRY = { KR: ['kr', '대한민국'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'] };
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const lastArea = (a = '') => a.split(' > ').pop().replace(/\s*\(.*\)\s*/g, '').trim();
 const slugify = (s) => s.normalize('NFC').replace(/[\s/\\?#%&+·.,:;'"()[\]{}<>|]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
@@ -143,7 +143,7 @@ ${order.map((k) => `<h2 id="${COUNTRY[k][0]}">${COUNTRY[k][1]}</h2>
 ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([area, list]) => `<h3>${esc(area)} <small>${list.length}곳</small></h3>
 <ul class="list">${list.sort((a, b) => a.c.name.localeCompare(b.c.name, 'ko')).map((e) => `<li><a href="${site}${e.path}">${esc(e.c.name)}</a></li>`).join('')}</ul>`).join('\n')}`).join('\n')}`;
   await mkdir(`${outDir}/golf`, { recursive: true });
-  await writeFile(`${outDir}/golf/index.html`, page({ site, path: 'golf/', title: '국내·일본·태국 골프장 그린피 비교 목록 | 티고다', desc: `티고다가 가격을 비교하는 골프장 ${entries.length.toLocaleString('ko-KR')}곳 목록. 나라·지역별로 골프장을 골라 날짜별 최저가와 예약처를 확인하세요.`, body: listBody }));
+  await writeFile(`${outDir}/golf/index.html`, page({ site, path: 'golf/', title: '대한민국·일본·태국 골프장 그린피 비교 목록 | 티고다', desc: `티고다가 가격을 비교하는 골프장 ${entries.length.toLocaleString('ko-KR')}곳 목록. 나라·지역별로 골프장을 골라 날짜별 최저가와 예약처를 확인하세요.`, body: listBody }));
 
   const urls = ['', 'golf/', ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
