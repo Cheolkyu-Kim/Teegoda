@@ -332,7 +332,7 @@ return {svg,shot,NAME,tee,RM};
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
-    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option></select></div>
+    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
@@ -392,24 +392,24 @@ const TOMORROW=new Date(Date.now()+33*3600e3).toISOString().slice(0,10);
 const START=Math.max(0,DAYS.findIndex(d=>d.date>=TOMORROW));
 // 날짜별로 어느 나라 데이터가 있는지(예약처 이름으로 판단). 정보가 없으면 있다고 봅니다.
 const isJPsite=s=>/楽天/.test(s);
-const isSEAsite=s=>/골프딕|바이골프|GORA 해외/.test(s);
+const isSEAsite=s=>/골프딕|바이골프|GORA 해외|골프세이버스/.test(s);
 // 동남아는 나라별로 따로 봅니다(태국·베트남·말레이시아…). 골프장 country 가 나라 코드입니다.
 // 클룩 골프 상품(Travelpayouts 제휴 링크로 감쌈). 나라 탭 카드에서 '클룩 골프 상품' 줄로 보여줍니다.
 const KLOOK_TP='campaign_id=137&marker=816023&p=4110&trs=610720';
 // 클룩 검색: 골프장 영어 이름으로 찾아 그 골프장 상품이 바로 나오게 합니다. (이름이 없으면 나라 골프 상품)
 const klookGolf=c=>`https://tp.media/r?${KLOOK_TP}&u=${encodeURIComponent('https://www.klook.com/ko/search/result/?query='+encodeURIComponent(c.nameEn||c.name||OV[c.country]+' 골프'))}`;
-const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스'};const isOV=k=>!!OV[k];
+const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스',MM:'미얀마',CN:'중국',SG:'싱가포르'};const isOV=k=>!!OV[k];
 const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.map(o=>o.site)))]:null);
 const hasC=(d,k)=>{const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
 let DATA=DAYS[START];
 async function loadDay(d){if(!d.courses){const r=await fetch(`days/real-${d.date}.json`);Object.assign(d,await r.json())}return d}
-let JPY_KRW=9.3,THB_KRW=42,VND_KRW=0.055; // 엔·바트·동→원 환율: 날짜 파일의 fx 값(수집 날 ExchangeRate-API)으로 바뀝니다
+let JPY_KRW=9.3,THB_KRW=42,VND_KRW=0.055,USD_KRW=1400; // 엔·바트·동→원 환율: 날짜 파일의 fx 값(수집 날 ExchangeRate-API)으로 바뀝니다
 const h=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}x^=x>>>13;x=Math.imul(x,1274126177);return((x^x>>>16)>>>0)/4294967296};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const won=v=>'₩'+Math.round(v).toLocaleString('ko-KR');
-const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):cur==='THB'?'฿'+Math.round(v).toLocaleString('en-US'):cur==='VND'?Math.round(v).toLocaleString('vi-VN')+'₫':won(v);
-const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:cur==='THB'?v*THB_KRW:cur==='VND'?v*VND_KRW:v;
+const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):cur==='THB'?'฿'+Math.round(v).toLocaleString('en-US'):cur==='VND'?Math.round(v).toLocaleString('vi-VN')+'₫':cur==='USD'?'US$'+Math.round(v).toLocaleString('en-US'):won(v);
+const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:cur==='THB'?v*THB_KRW:cur==='VND'?v*VND_KRW:cur==='USD'?v*USD_KRW:v;
 // 골팡은 '한강이남·강북/경춘·충청' 같은 자체 권역을 써서, 티스캐너 권역(경기남부·경기북부…)으로 합칩니다.
 // 1) 같은 이름의 골프장이 있으면 그 권역 2) 이름에 든 도시(이천·거창·순천…)의 권역 3) 아니면 가장 가까운 권역.
 const KR_STD=new Set(['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']);
@@ -445,7 +445,7 @@ let C=[];
 const DOW=['일','월','화','수','목','금','토'];
 const labelOf=d=>{const x=new Date(d+'T12:00:00');return `${x.getMonth()+1}월 ${x.getDate()}일(${DOW[x.getDay()]})`};
 let dateLabel='';
-async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date);xferCur()}
+async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;if(DATA.fx&&DATA.fx.usdKrw)USD_KRW=DATA.fx.usdKrw;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date);xferCur()}
 // 골프장 왕복 차량 가격은 방문자 언어와 같은 통화로 보여줍니다(한국어=원, 日本語=엔, 中文=위안, English=달러).
 function xferCur(){const T=window.TeegodaTransfer;if(!T)return;const fx=DATA.fx||{};const lg=window.TGI18N?TGI18N.lang:'ko';
   const m={ja:['JPY',JPY_KRW],zh:['CNY',fx.cnyKrw||195],en:['USD',fx.usdKrw||1410]}[lg]||['KRW',1];T.config({cur:m[0],krwPer:m[1]})}
@@ -565,6 +565,17 @@ const PLACES=[
  ['하노이','VN',['하노이','하이퐁','하롱','hanoi','haiphong'],['하노이·하이퐁']],
  ['다낭','VN',['다낭','호이안','danang','da nang','hoian'],['다낭·호이안']],
  ['나트랑·달랏','VN',['나트랑','냐짱','달랏','캄란','nhatrang','nha trang','dalat'],['나트랑·달랏']],
+ ['시엠립','KH',['시엠립','씨엠립','siemreap','siem reap','앙코르'],['시엠립']],
+ ['프놈펜','KH',['프놈펜','phnompenh','phnom penh'],['프놈펜']],
+ ['비엔티안','LA',['비엔티안','비엔티엔','vientiane','방비엥'],['비엔티안']],
+ ['양곤','MM',['양곤','yangon','미얀마'],['양곤']],
+ ['마닐라','PH',['마닐라','manila','클락','clark'],['마닐라','클락']],
+ ['세부','PH',['세부','cebu','막탄'],['세부']],
+ ['쿠알라룸푸르','MY',['쿠알라룸푸르','kualalumpur','kl'],['쿠알라룸푸르']],
+ ['코타키나발루','MY',['코타키나발루','kotakinabalu','코타'],['코타키나발루']],
+ ['발리','ID',['발리','bali'],['발리']],
+ ['빈탄·바탐','ID',['빈탄','바탐','bintan','batam'],['빈탄','바탐']],
+ ['하이난','CN',['하이난','海南','hainan','하이커우','싼야'],['하이난']],
  ['호치민·푸꾸옥','VN',['호치민','사이공','푸꾸옥','붕따우','hochiminh','ho chi minh','saigon','phuquoc'],['호치민·푸꾸옥']],
 ];
 const pn=t=>String(t||'').toLowerCase().replace(/[\s·()>.,-]/g,'');
@@ -630,7 +641,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],k==='TH'||k==='VN'?'지역 단위 · 골프딕·바이골프·라쿠텐':'지역 단위 · 골프세이버스',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.

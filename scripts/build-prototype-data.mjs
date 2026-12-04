@@ -62,6 +62,16 @@ const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
   for (const c of JSON.parse(await readFile(path.join(inDir, f), 'utf8'))) dir.set(c.courseId, c);
 }
+// 골프세이버스 지역 이름(영어) → 우리말
+const GS_REGION = {
+  'siem reap': '시엠립', 'phnom penh': '프놈펜', 'sihanoukville': '시아누크빌', 'kampot': '캄폿',
+  vientiane: '비엔티안', 'luang prabang': '루앙프라방', 'vang vieng': '방비엥', yangon: '양곤', mandalay: '만달레이', bagan: '바간', 'nay pyi taw': '네피도', naypyidaw: '네피도',
+  manila: '마닐라', clark: '클락', cebu: '세부', boracay: '보라카이', tagaytay: '타가이타이', davao: '다바오', 'subic bay': '수빅', subic: '수빅',
+  'kuala lumpur': '쿠알라룸푸르', penang: '페낭', langkawi: '랑카위', 'kota kinabalu': '코타키나발루', johor: '조호르', 'johor bahru': '조호르', malacca: '말라카', melaka: '말라카', 'pahang': '파항',
+  bali: '발리', jakarta: '자카르타', bintan: '빈탄', batam: '바탐', lombok: '롬복', bandung: '반둥',
+  guangdong: '광둥', hainan: '하이난', shanghai: '상하이', beijing: '베이징', yunnan: '윈난', shenzhen: '선전', 'hong kong': '홍콩',
+  singapore: '싱가포르',
+};
 const add = (key, base, offer) => {
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   courses.get(key).offers.push(offer);
@@ -148,6 +158,15 @@ for (const f of files) {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
         note: [r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
+      });
+    } else if (r.source === 'golfsavers') {
+      // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
+      const ko = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본' }[r.country] || r.country;
+      const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
+      add(`sea-gs-${r.courseId}`, { country: r.country, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
+        site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl, pmin: r.players || undefined,
+        ...(r.caddie && r.cart ? { tot: r.price, xc: 0 } : {}), ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}),
+        note: [r.productName, r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.

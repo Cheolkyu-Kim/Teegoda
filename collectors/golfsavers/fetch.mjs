@@ -37,6 +37,7 @@ async function get(url, init = {}) {
 const rows = [];
 let stopped = null;
 const dead = new Set();
+const empty = new Set();
 try {
   const sm = await (await get(`${B}/sitemap.xml`)).text();
   const pages = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => {
@@ -62,7 +63,8 @@ try {
       const c = j.course || {};
       const cur = j.currency?.from?.code || 'USD';
       const valid = (j.products || []).filter((p) => p.valid && Number(p.perPerson) > 0);
-      if (!valid.length) { if (date === dates[0]) dead.add(id); continue; }
+      // 앞의 두 날짜 모두 가격이 없으면 판매하지 않는 곳으로 보고 나머지 날짜를 건너뜁니다.
+      if (!valid.length) { if (date === dates[0]) empty.add(id); else if (date === dates[1] && empty.has(id)) dead.add(id); continue; }
       for (const p of valid) {
         rows.push({
           source: 'golfsavers', country: SLUG[slug], region: c.regionName || null, area: c.areaName || null,
