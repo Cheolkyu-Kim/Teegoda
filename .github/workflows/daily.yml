@@ -82,6 +82,9 @@ jobs:
       - name: 골프랜드 부킹프라자 (양도·조인)
         continue-on-error: true
         run: node collectors/golfland/fetch.mjs --date ${{ matrix.date }}
+      - name: 골프라베 양도 (대구·경북)
+        continue-on-error: true
+        run: node collectors/golflabe/fetch.mjs --date ${{ matrix.date }}
       - name: 이츠골프 (부킹·조인)
         continue-on-error: true
         run: node collectors/itsgolf/fetch.mjs --date ${{ matrix.date }}
