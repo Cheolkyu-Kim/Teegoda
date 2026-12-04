@@ -53,7 +53,7 @@ try {
     if (!fresh || trs.length < 100) break;
   }
 } catch (e) {
-  stopped = e.message;
+  stopped = [e.message, e.cause?.code, e.cause?.message].filter(Boolean).join(' / ');
   console.log(`골프코리아1 수집 중단: ${stopped}`);
 }
 await mkdir('data', { recursive: true });
