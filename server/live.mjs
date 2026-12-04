@@ -43,8 +43,10 @@ async function runSource(src, q) {
     const r = await run(process.execPath, src.args(q).map((a) => (a.endsWith('.mjs') ? path.join(ROOT, a) : a)), dir, 8 * 60e3);
     const blocked = /차단|HTTP 403|HTTP 429|captcha/i.test(r.out);
     const files = (await readdir(path.join(dir, 'data')).catch(() => [])).filter((f) => f.endsWith('.json'));
-    if (!files.length) return { ok: false, blocked, courses: [] };
-    await run(process.execPath, [path.join(ROOT, 'scripts/build-prototype-data.mjs'), '--date', q.date, '--in', 'data', '--out', 'out'], dir, 60e3);
+    const tail = r.out.split('\n').filter(Boolean).slice(-3).join(' | ').slice(0, 300);
+    if (!files.length) return { ok: false, blocked, courses: [], note: tail };
+    const b = await run(process.execPath, [path.join(ROOT, 'scripts/build-prototype-data.mjs'), '--date', q.date, '--in', 'data', '--out', 'out'], dir, 60e3);
+    if (b.code !== 0) return { ok: false, blocked, courses: [], note: 'build: ' + b.out.split('\n').filter(Boolean).slice(-3).join(' | ').slice(0, 300) };
     const day = JSON.parse(await readFile(path.join(dir, 'out', `real-${q.date}.json`), 'utf8'));
     const courses = day.courses.filter((c) => c.country === 'KR' && (!q.region || (c.area || '').startsWith(q.region)));
     return { ok: !blocked, blocked, courses };
@@ -68,9 +70,9 @@ function job(q) {
     try {
       const r = await runSource(s, q);
       for (const c of r.courses) emit('offers', { course: { id: c.id, country: c.country, name: c.name, area: c.area, image: c.image, urls: c.urls }, offers: c.offers });
-      emit('source', { source: s.name, ok: r.ok, blocked: r.blocked, courses: r.courses.length, ms: Date.now() - t });
+      emit('source', { source: s.name, ok: r.ok, blocked: r.blocked, courses: r.courses.length, ms: Date.now() - t, note: r.note });
     } catch (e) {
-      emit('source', { source: s.name, ok: false, ms: Date.now() - t });
+      emit('source', { source: s.name, ok: false, ms: Date.now() - t, note: String(e.message || e).slice(0, 300) });
     }
   })).then(() => { j.done = true; emit('done', {}); });
   return j;
