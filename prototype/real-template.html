@@ -4,9 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light dark">
-<title>티고다 - 당신이 찾는 골프장을 더 좋은 가격에</title>
+<title>티고다 - 당신이 원하는 골프장을 더 좋은 가격에</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" rel="stylesheet">
 <style>
 /* VOICE  shipped consumer app, confident and quiet, like a travel metasearch
    IDEA   a scorecard and tee sheet: every booking site lined up on one card, the lowest price circled like a birdie
@@ -320,7 +321,7 @@ body.res .buddy{display:none}
    - 왼쪽 정렬 제목, 지역 바로가기는 나라마다 한 줄씩 같은 폭으로 */
 :root{--sh:0 0 0 1px var(--line)}
 .hero h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.04em;line-height:1.08;margin:0 0 14px}
-.stage .head{text-align:left;margin:0 0 clamp(28px,5vw,60px);max-width:560px}
+.stage .head{text-align:left;margin:0 0 clamp(28px,5vw,60px);max-width:760px}
 .hero .lede{display:block;background:none;backdrop-filter:none;padding:0;border-radius:0;margin:0 0 10px;font-size:clamp(15px,1.4vw,17px);line-height:1.6;color:#2b302c;max-width:32em;word-break:keep-all}
 .hero #herosub{display:none;background:none;backdrop-filter:none;padding:0;border-radius:0;font-size:13px;color:#4a504b}
 .stats{justify-content:flex-start;gap:0;margin:18px 0 0}
@@ -350,6 +351,14 @@ footer{border-top:1px solid var(--line);padding:32px 0 40px;margin-top:24px}
 .flinks a{color:var(--sub);text-decoration:none;margin-right:14px}.flinks a:hover{color:var(--ink);text-decoration:underline}
 footer .copy{margin:24px 0 0;font-size:12px}
 @media(max-width:700px){.stage .head{text-align:center;margin:0 auto}.hero .lede{margin:0 auto 8px}.stats{justify-content:center}.buddy{justify-content:center;margin:14px auto 0}.feat div{border-left:0;padding:16px 0;border-top:1px solid var(--line)}.feat div:first-child{border-top:0}.qc{grid-template-columns:minmax(0,1fr);gap:10px}.qc h3 small{flex-basis:auto;padding-left:0}.fgrid{grid-template-columns:minmax(0,1fr);gap:18px}.stats span{padding:0 12px}.stats b{font-size:16px;white-space:nowrap}}
+
+/* 글꼴: Pretendard(가변). 제목은 굵게 하되 900 대신 700, 자간을 조여 단단하게 */
+body,button,input,select{font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Apple SD Gothic Neo","Noto Sans KR",sans-serif}
+body{-webkit-font-smoothing:antialiased;letter-spacing:-.01em}
+h1,h2,h3,.big,.logo{font-weight:700}
+.hero h1{font-weight:700;letter-spacing:-.035em;line-height:1.12}
+.logo{letter-spacing:-.04em}
+.stats b,.big,.tot b{font-feature-settings:"tnum"}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -390,7 +399,7 @@ return {svg,shot,NAME,tee,RM};
 
 <section class="hero"><div class="wrap"><div class="stage">
   <picture class="scene3d" aria-hidden="true"><source media="(max-width:700px)" srcset="assets/hero-tall.webp"><img src="assets/hero-wide.webp" alt="" fetchpriority="high" onerror="this.closest('.stage').classList.add('noimg')"></picture>
-  <div class="head"><div class="t"><h1>골프장 가격은<br>예약처마다 다릅니다</h1><p class="lede">국내·일본·태국·베트남 예약처의 티타임 가격을 매일 아침 모아, 1인이 실제로 내는 금액으로 나란히 보여 드려요.</p>
+  <div class="head"><div class="t"><h1>당신이 원하는 골프장을<br>더 좋은 가격에</h1><p class="lede">AI가 세계 각국 골프장의 다양한 플랜을 매일 비교하고, 지금 가장 좋은 조건을 골라 추천해 드려요.</p>
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
@@ -766,7 +775,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
    $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 동남아 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
   {const k=st.country,nm=buddyName(k),nS0=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
    $('buddy').innerHTML=`<div class="bav">${TG.svg(k)}</div><p><b>${esc(josa(nm,'이가','가'))}</b> 매일 아침 예약처 ${nS0}곳을 돌며 ${(k==='KR'?'국내':k==='JP'?'일본':OV[k]||'')} 골프장 가격을 조사해 둬요. 지역과 날짜만 골라 주세요.</p>`}
-  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>${st.country==='JP'?'플랜':'티타임'}</span><span><b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b>수집</span>`;
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
 let cur=null,detailSort='time';
