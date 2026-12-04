@@ -14,6 +14,9 @@ const BASE = 'https://www.golfpang.com';
 const delay = Math.max(2000, Number(args.delay ?? 3000));
 const kind = args.kind === 'join' ? 'join' : 'booking';
 const maxPages = Number(args['max-pages'] ?? (kind === 'join' ? 80 : 150));
+const until = Date.now() + Number(args['max-ms'] ?? Infinity); // 실시간 조회용 시간 제한: 넘으면 받은 것까지만 저장
+// 지역 코드(골팡 화면의 지역 선택과 같은 값): 5 한강이남, 1 강북/경춘, 4 충청, 8 원주/영동, 16 영호남/제주(+sector2 3 영남, 6 호남, 7 제주)
+const sector = args.sector ?? '', sector2 = args.sector2 ?? '';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fetchedAt = new Date().toISOString();
 const strip = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
@@ -21,8 +24,8 @@ const strip = (h) => h.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').
 async function page(n) {
   await sleep(delay);
   const body = new URLSearchParams(kind === 'join'
-    ? { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', notima: '', jitype1: '', cust_nick: '', clubname: '', sector2: '', cdOrder: '' }
-    : { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector: '', idx: '', cust_nick: '', clubname: '', sector2: '', sector3: '', cdOrder: '' });
+    ? { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector, idx: '', notima: '', jitype1: '', cust_nick: '', clubname: '', sector2, cdOrder: '' }
+    : { pageNum: String(n), bkOrder: '', rd_date: date, ampm: '', sector, idx: '', cust_nick: '', clubname: '', sector2, sector3: '', cdOrder: '' });
   const opts = {
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'X-Requested-With': 'XMLHttpRequest', Referer: `${BASE}/web/round/${kind}_list.do`, 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf green-fee comparison)' },
@@ -46,6 +49,7 @@ let lastPage = 1;
 let stopped = null;
 try {
   for (let n = 1; n <= Math.min(lastPage, maxPages); n++) {
+    if (Date.now() > until) { console.log('시간 제한으로 여기까지만 저장합니다'); break; }
     const html = await page(n);
     if (n === 1) lastPage = Math.max(1, ...[...html.matchAll(/goPage\((\d+)\)/g)].map((m) => Number(m[1])));
     else lastPage = Math.max(lastPage, ...[...html.matchAll(/goPage\((\d+)\)/g)].map((m) => Number(m[1])), n);

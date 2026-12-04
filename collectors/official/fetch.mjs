@@ -254,13 +254,19 @@ const ochang = {
 };
 
 const adapters = [seowon, golfres, gunsan, ochang, calendar].filter((a) => !args.only || a.id === args.only);
+// 어댑터마다 다른 사이트라 동시에 돌립니다(사이트 하나에는 여전히 한 번에 하나씩). --max-ms 가 있으면 그 시간 안에 끝난 것만 씁니다.
+const maxMs = Number(args['max-ms'] ?? 0);
 const all = [];
-for (const a of adapters) {
-  try { all.push(...(await a.fetch(date))); }
-  catch (e) { console.log(`${a.id}: 실패 ${e.message}`); }
-}
+await Promise.all(adapters.map(async (a) => {
+  try {
+    const job = a.fetch(date);
+    const rows = maxMs ? await Promise.race([job, new Promise((ok) => setTimeout(() => ok(null), maxMs))]) : await job;
+    if (rows) all.push(...rows); else console.log(`${a.id}: 시간 제한으로 건너뜀`);
+  } catch (e) { console.log(`${a.id}: 실패 ${e.message}`); }
+}));
 if (browserP) await (await browserP).close().catch(() => {});
 await mkdir('data', { recursive: true });
 const file = `data/official-${date}.json`;
 await writeFile(file, JSON.stringify(all, null, 2));
 console.log(`공식 홈페이지 ${adapters.length}개 어댑터, 티타임 ${all.length}건 저장: ${file}`);
+if (maxMs) process.exit(0); // 시간 제한으로 건너뛴 어댑터가 아직 돌고 있어도 여기서 끝냅니다
