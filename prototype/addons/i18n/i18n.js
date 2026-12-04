@@ -34,7 +34,7 @@
     ['지역별 바로 검색', 'エリアから探す', '按地区搜索', 'Search by area'], ['§D · 골프장 수는 실제 수집 기준', '§D・ゴルフ場数は実際の取得数', '§D・球场数量按实际采集', '§D · course counts from collected data'],
     ['권역 단위', '地域単位', '按区域', 'By region'], ['현 단위 (괄호는 대표 도시)', '都道府県単位（カッコ内は代表都市）', '按都道府县（括号内为主要城市）', 'By prefecture (main city in brackets)'], ['지역 단위 · 골프딕', 'エリア単位・Golfdigg', '按地区・Golfdigg', 'By area · Golfdigg'], ['지역 단위 · 골프딕·바이골프', 'エリア単位・Golfdigg・BaiGolf', '按地区・Golfdigg・百高', 'By area · Golfdigg · BaiGolf'], ['지역 단위 · 골프딕·바이골프·라쿠텐', 'エリア単位・Golfdigg・BaiGolf・楽天', '按地区・Golfdigg・百高・乐天', 'By area · Golfdigg · BaiGolf · Rakuten'],
     // 왼쪽 필터
-    ['골프장 이름', 'ゴルフ場名', '球场名称', 'Course name'], ['골프장 이름 검색 (예: 비에이비스타)', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'],
+    ['골프장 이름', 'ゴルフ場名', '球场名称', 'Course name'], ['골프장 이름 검색 (예: 비에이비스타)', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'], ['골프장 이름 검색', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'],
     ['도시 이름 (예: 도쿄, 오사카)', '都市名（例：東京、大阪）', '城市名（例：东京、大阪）', 'City (e.g. Tokyo, Osaka)'], ['도시 이름 (예: 방콕, 파타야)', '都市名（例：バンコク、パタヤ）', '城市名（例：曼谷、芭提雅）', 'City (e.g. Bangkok, Pattaya)'], ['도시 이름 (예: 다낭, 하노이)', '都市名（例：ダナン、ハノイ）', '城市名（例：岘港、河内）', 'City (e.g. Da Nang, Hanoi)'],
     ['대상 한정 플랜 함께 보기', '対象限定プランも表示', '同时显示限定对象套餐', 'Also show restricted plans'],
     ['나이·학생 조건이 붙은 플랜은 기본으로 숨겨요. 해당하는 대상을 고르면 일반 플랜과 함께 보여드려요.', '年齢・学生条件付きのプランは初期設定で非表示です。該当する対象を選ぶと通常プランと一緒に表示します。', '默认隐藏有年龄或学生条件的套餐。选择对应对象后会与普通套餐一起显示。', 'Plans with age or student conditions are hidden by default. Pick one to show them too.'],
