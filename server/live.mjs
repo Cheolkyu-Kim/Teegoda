@@ -13,7 +13,8 @@ import path from 'node:path';
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const PORT = Number(process.env.PORT || 8080);
 const ORIGIN = process.env.ALLOW_ORIGIN || 'https://teegoda.com';
-const TTL = 10 * 60e3;
+const TTL = 10 * 60e3; // 이 안에 같은 조회가 오면 다시 조회하지 않고 그 결과를 그대로 씁니다
+const KEEP = 60 * 60e3; // 끝난 조회 결과를 메모리에 두는 시간(1시간). 다음 사람에게 먼저 보여 주고 뒤에서 다시 조회해 고칩니다
 const KR_REGIONS = ['경기남부', '경기북부', '충청북부', '충청남부', '경상북부', '경상남부', '전라북부', '전라남부', '강원서부', '강원동부', '제주'];
 
 // 예약처별 수집기. 저장형(제휴·API) 데이터는 사이트가 이미 가지고 있으니 여기서는 국내 비제휴처만 조회합니다.
@@ -93,8 +94,10 @@ async function runSource(src, q, m) {
 
 // 같은 나라·지역·날짜 요청은 한 번만 조회하고, 결과를 기다리는 사람 모두에게 흘려보냅니다.
 const jobs = new Map(); // key -> { events: [], subs: Set, done, at }
+const last = new Map(); // key -> { at, offers: [[ev, data]] } 1시간까지, 디스크에 쓰지 않음
+const keyOf = (q) => `${q.country}|${q.region}|${q.date}`;
 function job(q) {
-  const key = `${q.country}|${q.region}|${q.date}`;
+  const key = keyOf(q);
   const old = jobs.get(key);
   if (old && Date.now() - old.at < TTL) return old;
   const j = { events: [], subs: new Set(), done: false, at: Date.now() };
@@ -110,10 +113,10 @@ function job(q) {
     } catch (e) {
       emit('source', { source: s.name, ok: false, ms: Date.now() - t, note: String(e.message || e).slice(0, 300) });
     }
-  }))).then(() => { j.done = true; emit('done', {}); });
+  }))).then(() => { j.done = true; last.set(key, { at: j.at, offers: j.events.filter(([ev]) => ev === 'offers') }); emit('done', {}); });
   return j;
 }
-setInterval(() => { for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs.delete(k); }, 60e3).unref();
+setInterval(() => { for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs.delete(k); for (const [k, l] of last) if (Date.now() - l.at > KEEP) last.delete(k); }, 60e3).unref();
 
 function handle(req, res) {
   const u = new URL(req.url, 'http://x');
@@ -130,6 +133,13 @@ function handle(req, res) {
   q.region = q.region.split('|')[0];
   res.writeHead(200, { ...cors, 'content-type': 'text/event-stream', 'cache-control': 'no-cache', 'x-accel-buffering': 'no' });
   const send = (ev, data) => res.write(`event: ${ev}\ndata: ${JSON.stringify(data)}\n\n`);
+  // 10분이 지난 조회라면: 1시간 안의 이전 결과를 먼저 보내고(cached, 조사 시각 포함) 새 조회를 이어서 흘려보냅니다.
+  const prev = jobs.get(keyOf(q));
+  const l = last.get(keyOf(q));
+  if (!(prev && Date.now() - prev.at < TTL) && l && Date.now() - l.at < KEEP) {
+    send('cached', { at: new Date(l.at).toISOString(), courses: l.offers.length });
+    for (const [ev, data] of l.offers) send(ev, { ...data, cachedAt: new Date(l.at).toISOString() });
+  }
   const j = job(q);
   for (const [ev, data] of j.events) send(ev, data);
   if (j.done) return res.end();
