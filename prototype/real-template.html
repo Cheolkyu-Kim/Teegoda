@@ -685,8 +685,12 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
-const XREG=[[/^(지바|이바라키|사이타마|가나가와|도쿄)/,'tokyo'],[/^(야마나시|시즈오카)/,'fuji'],[/^오키나와/,'okinawa'],[/^홋카이도/,'hokkaido']];
-const XFER=c=>{const T=window.TeegodaTransfer;if(!T||c.country!=='JP')return'';const m=XREG.find(([re])=>re.test(c.area||''));if(!m)return'';const b=T.button({country:'JP',region:m[1],course:c.name,area:c.area,date:dateLabel});return b?`<div class="xfer">${b}</div>`:''};
+// 태국·베트남은 수집 지역명(태국 > 방콕 등)으로 나눕니다. 베트남 '호치민·푸꾸옥'은 이름에 푸꾸옥이 있으면 푸꾸옥 상품을 붙입니다.
+const XREG={JP:[[/^(지바|이바라키|사이타마|가나가와|도쿄)/,'tokyo'],[/^(야마나시|시즈오카)/,'fuji'],[/^오키나와/,'okinawa'],[/^홋카이도/,'hokkaido']],
+  TH:[[/방콕/,'bangkok'],[/파타야/,'pattaya'],[/치앙마이/,'chiangmai'],[/후아힌/,'huahin'],[/푸켓/,'phuket']],
+  VN:[[/하노이/,'hanoi'],[/다낭/,'danang'],[/나트랑/,'nhatrang'],[/호치민/,'hcm']]};
+const xregOf=c=>{const m=(XREG[c.country]||[]).find(([re])=>re.test(c.area||''));if(!m)return'';const nm=(c.name||'')+' '+(c.nameEn||'');if(m[1]==='phuket'&&/사무이|samui/i.test(nm)||m[1]==='nhatrang'&&/달랏|dalat|da lat/i.test(nm))return'';return m[1]==='hcm'&&/푸꾸옥|푸꼭|phu ?quoc/i.test(nm)?'phuquoc':m[1]};
+const XFER=c=>{const T=window.TeegodaTransfer;if(!T)return'';const r=xregOf(c);if(!r)return'';const b=T.button({country:c.country,region:r,course:c.name,area:c.area,date:dateLabel});return b?`<div class="xfer">${b}</div>`:''};
 const SORTS=[['rec','추천순'],['price','최저가순'],['rate','평점순'],['early','이른 티타임순']];
 // 사진이 없거나 못 불러오면 아래 그림(scene)이 그대로 보입니다.
 // 미리보기(Claude 아티팩트)는 외부 사진을 못 불러와서 img/ 의 줄인 사진 묶음을 씁니다. teegoda.com 에는 이 파일이 없어 원래 주소를 그대로 씁니다.
