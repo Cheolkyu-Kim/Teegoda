@@ -66,12 +66,16 @@ for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
 const GS_REGION = {
   'siem reap': '시엠립', 'phnom penh': '프놈펜', 'sihanoukville': '시아누크빌', 'kampot': '캄폿',
   vientiane: '비엔티안', 'luang prabang': '루앙프라방', 'vang vieng': '방비엥', yangon: '양곤', mandalay: '만달레이', bagan: '바간', 'nay pyi taw': '네피도', naypyidaw: '네피도',
-  manila: '마닐라', clark: '클락', cebu: '세부', boracay: '보라카이', tagaytay: '타가이타이', davao: '다바오', 'subic bay': '수빅', subic: '수빅',
+  manila: '마닐라', 'metro manila': '마닐라', clark: '클락', 'clark-angeles': '클락', cebu: '세부', boracay: '보라카이', tagaytay: '타가이타이', davao: '다바오', 'subic bay': '수빅', subic: '수빅',
   'kuala lumpur': '쿠알라룸푸르', penang: '페낭', langkawi: '랑카위', 'kota kinabalu': '코타키나발루', johor: '조호르', 'johor bahru': '조호르', malacca: '말라카', melaka: '말라카', 'pahang': '파항',
   bali: '발리', jakarta: '자카르타', bintan: '빈탄', batam: '바탐', lombok: '롬복', bandung: '반둥',
   guangdong: '광둥', hainan: '하이난', shanghai: '상하이', beijing: '베이징', yunnan: '윈난', shenzhen: '선전', 'hong kong': '홍콩',
   singapore: '싱가포르',
 };
+// 골프세이버스 상품 이름(영어) → 짧은 우리말. 모르는 말은 그대로 둡니다.
+const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bShared Cart\b/gi, '2인 1카트').replace(/\bSingle Cart\b/gi, '1인 1카트')
+  .replace(/\bCaddie\b/gi, '캐디').replace(/\bCart\b/gi, '카트').replace(/\bBuggy\b/gi, '카트').replace(/\bEarly Start\b/gi, '이른 시간').replace(/\bTwilight\b/gi, '트와일라잇')
+  .replace(/\bWeekend\b/gi, '주말').replace(/\bWeekday\b/gi, '평일').replace(/\bLunch\b/gi, '점심').replace(/\s*\+\s*/g, ' · ').trim();
 const add = (key, base, offer) => {
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   courses.get(key).offers.push(offer);
@@ -165,9 +169,9 @@ for (const f of files) {
       const ko = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본' }[r.country] || r.country;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: r.country, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
-        site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl, pmin: r.players || undefined,
+        site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...(r.caddie && r.cart ? { tot: r.price, xc: 0 } : {}), ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}),
-        note: [r.productName, r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
+        note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
@@ -206,7 +210,7 @@ for (const f of files) {
 }
 
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
-let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, source: '참고 환율', date: null };
+let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, usdKrw: 1400, source: '참고 환율', date: null };
 try {
   const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
   const j = await res.json();
