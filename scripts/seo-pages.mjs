@@ -53,7 +53,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <style>${CSS}</style></head><body>
 <header><div class="w"><a class="logo" href="${site}">${LOGO}티고다</a></div></header>
 <main class="w">${body}</main>
-<footer><div class="w">티고다 · 당신이 원하는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
+<footer><div class="w"><a href="${site}about/">티고다 소개</a> · <a href="${site}golf/">골프장 목록</a><br>티고다 · 당신이 원하는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
 </body></html>`;
 }
 
@@ -120,7 +120,7 @@ ${rows.length > 1 ? `<h2>날짜별 최저가</h2>
 ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td class="n">${r.sites.size}곳</td><td class="n">${money(price(r.best), r.best.cur, r.fx)}</td></tr>`).join('\n')}
 </tbody></table>` : ''}
 <a class="cta" href="${site}">티고다에서 다른 날짜·주변 골프장과 비교하기</a>
-<p class="note">가격은 각 예약 사이트에 로그인 없이 공개된 값을 조사 시각에 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
+<p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -145,8 +145,31 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   await mkdir(`${outDir}/golf`, { recursive: true });
   await writeFile(`${outDir}/golf/index.html`, page({ site, path: 'golf/', title: '대한민국·일본·태국 골프장 그린피 비교 목록 | 티고다', desc: `티고다가 가격을 비교하는 골프장 ${entries.length.toLocaleString('ko-KR')}곳 목록. 나라·지역별로 골프장을 골라 날짜별 최저가와 예약처를 확인하세요.`, body: listBody }));
 
-  const urls = ['', 'golf/', ...entries.map((e) => e.path)];
+  // 소개 페이지: 무엇을 어떻게 비교하는지 사실만 적습니다. AI 검색이 "골프장 가격비교 사이트" 질문에 근거로 쓰기 좋게요.
+  const sites = [...new Set(use.flatMap((d) => d.courses.flatMap((c) => c.offers.map((o) => o.site.replace(/\s*(조인|양도)$/, '')))))].sort((a, b) => a.localeCompare(b, 'ko'));
+  const counts = order.map((k) => `${COUNTRY[k][1]} ${Object.values(groups[k]).flat().length.toLocaleString('ko-KR')}곳`).join(' · ');
+  const last = use[use.length - 1]?.date ?? today;
+  const latestBuilt = use.map((d) => d.builtAt).filter(Boolean).sort().pop();
+  const aboutBody = `<p class="bc"><a href="${site}">티고다</a> › 티고다 소개</p>
+<h1>티고다 소개</h1>
+<p class="alt">당신이 원하는 골프장을 더 좋은 가격에.</p>
+<div class="lead">티고다는 여러 골프 예약 사이트에 공개된 그린피를 골프장·날짜별로 모아, 1인이 실제로 내는 금액 기준으로 나란히 비교해 주는 골프장 가격비교 서비스예요. 예약은 가장 좋은 조건의 예약처에서 직접 하시면 돼요.</div>
+<h2>지금 비교하는 범위</h2>
+<p>골프장 ${entries.length.toLocaleString('ko-KR')}곳 (${counts}), 라운드 날짜 ${use.length}일치 (${dlabel(use[0]?.date ?? today)} ~ ${dlabel(last)}). 마지막 조사 ${esc(kstStamp(latestBuilt))} (한국 시간).</p>
+<h2>가격을 모으는 예약처 (${sites.length}곳)</h2>
+<ul class="list">${sites.map((n) => `<li>${esc(n)}</li>`).join('')}</ul>
+<h2>가격을 모으는 방식</h2>
+<p>매일 아침 각 예약 사이트에 게시된 가격을 모아요. 예약처가 수집을 막아 둔 곳은 모으지 않아요. 해외 골프장은 현지 통화 가격과 조사일 환율로 계산한 원화 참고값을 함께 보여드려요.</p>
+<p><a href="${site}golf/">골프장 목록 보기</a></p>`;
+  await mkdir(`${outDir}/about`, { recursive: true });
+  await writeFile(`${outDir}/about/index.html`, page({ site, path: 'about/', title: '티고다 소개 | 골프장 그린피 가격비교 서비스', desc: `티고다는 골프 예약 사이트 ${sites.length}곳의 공개 그린피를 모아 골프장 ${entries.length.toLocaleString('ko-KR')}곳(${counts})을 날짜별로 비교하는 서비스예요.`, body: aboutBody, ld: { '@context': 'https://schema.org', '@type': 'AboutPage', name: '티고다 소개', url: `${site}about/` } }));
+  // AI용 안내 파일(llms.txt): 공식 표준은 아니지만 비용이 거의 없어 함께 둡니다.
+  await writeFile(`${outDir}/llms.txt`, `# 티고다 (Teegoda)\n\n> 당신이 원하는 골프장을 더 좋은 가격에. 골프 예약 사이트 ${sites.length}곳의 공개 그린피를 모아 골프장 ${entries.length}곳(${counts})을 날짜별·1인 총액 기준으로 비교하는 서비스. 매일 갱신.\n\n## 주요 페이지\n\n- [홈: 날짜·지역별 가격 비교](${site})\n- [티고다 소개: 비교 범위와 수집 방식](${site}about/)\n- [골프장 목록: 골프장별 그린피 최저가 페이지](${site}golf/)\n`);
+
+  const urls = ['', 'about/', 'golf/', ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
-  await writeFile(`${outDir}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
+  // 모든 검색엔진 허용. AI 검색용 봇(ChatGPT·Claude·Perplexity 검색)도 이름으로 허용을 적어 둡니다.
+  const aiSearch = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Yeti', 'Googlebot', 'Bingbot'];
+  await writeFile(`${outDir}/robots.txt`, `${aiSearch.map((b) => `User-agent: ${b}\nAllow: /\n`).join('\n')}\nUser-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
   return entries.length;
 }
