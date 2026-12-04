@@ -89,6 +89,7 @@ input[type=range]{width:100%;accent-color:var(--green)}
 .ja{font-size:12px;color:var(--sub);margin:-2px 0 4px}
 .namebox input{width:100%;box-sizing:border-box;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;font-size:15px;min-height:42px}
 .namebox h3{margin-top:0}
+.nwrap{position:relative}.nwrap .acl{width:100%;box-sizing:border-box}.acl li em{font-style:normal;font-size:11px;color:#b5651d;background:#fff4e5;border-radius:5px;padding:1px 6px;margin-left:6px;font-weight:600}
 .namebox input:focus{outline:2px solid var(--green);outline-offset:1px}
 .card{display:grid;grid-template-columns:200px minmax(0,1fr) 260px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:14px;cursor:pointer;transition:border-color .15s}
 .card:hover{border-color:var(--green)}
@@ -351,7 +352,7 @@ return {svg,shot,NAME,tee,RM};
 
 <main><div class="wrap">
   <aside>
-    <div class="namebox"><h3><label for="q-name">골프장 이름</label></h3><input id="q-name" type="search" placeholder="골프장 이름 검색 (예: 비에이비스타)" autocomplete="off"></div>
+    <div class="namebox"><h3><label for="q-name">골프장 이름</label></h3><div class="nwrap"><input id="q-name" type="search" placeholder="골프장 이름 검색 (예: 비에이비스타)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="ncl"><ul id="ncl" class="acl" role="listbox" hidden></ul></div></div>
     <div class="grp" id="tgtwrap" hidden><h3>대상 한정 플랜 함께 보기</h3><p>나이·학생 조건이 붙은 플랜은 기본으로 숨겨요. 해당하는 대상을 고르면 일반 플랜과 함께 보여드려요.</p><div id="tgt"></div></div>
     <div class="grp"><h3>티오프 시간 <small style="font-weight:400;color:var(--sub)">(현지)</small></h3><div id="slotChips"></div></div>
     <div class="grp"><h3>1인 총액 상한</h3><input type="range" id="maxp" min="0" max="100" step="5" value="100" aria-label="1인 총액 상한"><div class="rv" id="maxpv"></div></div>
@@ -620,6 +621,45 @@ function placeInit(){const inp=$('q-place');
 
 const PSVG=n=>`<svg viewBox="0 0 ${n*14} 24" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g fill="currentColor" transform="translate(${i*14})"><circle cx="7" cy="6" r="4.2"/><path d="M1 22 q0-10 6-10 q6 0 6 10z"/></g>`).join('')}</svg>`;
 const inReg=c=>!st.region||st.region.split('|').includes(c.region);
+// 골프장 이름 찾기: 띄어쓰기와 CC·GC·컨트리클럽 같은 꼬리말을 무시하고, 초성(ㅂㅇㅂㅅㅌ)·영문 이름·한두 글자 오타도 잡습니다.
+const NSUF=/컨트리클럽|컨트리|골프클럽|골프앤리조트|골프리조트|골프장|골프|클럽|리조트|country|golf|club|resort|links|c\.?c|g\.?c/g;
+const nk0=s=>(s||'').replace(/[^\u3131-\u318E]+/g,m=>m.normalize('NFKC')).toLowerCase().replace(/[\s·・\-_().,'’&]/g,'');
+const nk=s=>nk0(s).replace(NSUF,'');
+const CHO='ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ',JUNG='ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ',JONG=' ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ';
+const cho=s=>[...s].map(ch=>{const k=ch.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[(k/588)|0]:ch}).join('');
+const jamo=s=>[...s].map(ch=>{const k=ch.charCodeAt(0)-0xAC00;return k>=0&&k<11172?CHO[(k/588)|0]+JUNG[((k%588)/28)|0]+(k%28?JONG[k%28]:''):ch}).join('');
+// q 가 t 의 어느 부분과 몇 글자 다른지(부분 문자열 편집 거리)
+function subDist(q,t){let prev=new Array(t.length+1).fill(0);for(let i=1;i<=q.length;i++){const cur=[i];for(let j=1;j<=t.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(q[i-1]===t[j-1]?0:1));prev=cur}return Math.min(...prev)}
+const nameCache=new WeakMap();
+function nameKeys(c){let k=nameCache.get(c);if(!k){k=[c.name,c.nameJa,c.nameEn,c.nameKo].filter(Boolean).map(n=>{const n2=nk(n);return{n:n2,c:cho(n2),j:jamo(n2)}});nameCache.set(c,k)}return k}
+function nameScore(c,q){if(!nk0(q))return 1;const qn=nk(q);if(!qn){const q0=nk0(q);return [c.name,c.nameJa,c.nameEn].some(n=>nk0(n).includes(q0))?90:0}const qc=/^[ㄱ-ㅎ]+$/.test(qn),qj=jamo(qn);let best=0;
+  for(const k of nameKeys(c)){
+    if(k.n.startsWith(qn))best=Math.max(best,100);else if(k.n.includes(qn))best=Math.max(best,85);
+    else if(qc&&k.c.includes(qn))best=Math.max(best,k.c.startsWith(qn)?80:70);
+    else if(qj.length>=5){const d=subDist(qj,k.j);const ok=Math.max(1,Math.floor(qj.length/6));if(d<=ok)best=Math.max(best,50-d)}}
+  return best}
+// 영문으로 친 흔한 골프장 낱말을 한글로도 찾아봅니다(예: sky72 → 스카이72, lakeside → 레이크사이드).
+const EN_KO=[['country','컨트리'],['valley','밸리'],['lakeside','레이크사이드'],['lake','레이크'],['hills','힐스'],['hill','힐'],['view','뷰'],['vista','비스타'],['sky','스카이'],['palm','팜'],['pine','파인'],['ocean','오션'],['sun','썬'],['blue','블루'],['green','그린'],['royal','로얄'],['grand','그랜드'],['island','아일랜드'],['mountain','마운틴'],['forest','포레스트'],['river','리버'],['bay','베이'],['park','파크'],['castle','캐슬'],['dream','드림'],['star','스타'],['gold','골드'],['silver','실버'],['crystal','크리스탈'],['eagle','이글'],['jade','제이드'],['oak','오크'],['rose','로즈'],['dragon','드래곤'],['nine','나인'],['bridge','브릿지'],['south','사우스'],['north','노스'],['east','이스트'],['west','웨스트'],['new','뉴'],['the','더'],['ba','비에이']];
+const enKo=q=>{let t=q.toLowerCase();for(const [e,k] of EN_KO)t=t.split(e).join(k);return t};
+const nameScore2=(c,q)=>{const a=nameScore(c,q);if(a>=85||!/[a-z]/i.test(q))return a;const b=nameScore(c,enKo(q));return Math.max(a,b?Math.min(b,84):0)};
+const nameHit=(c,q)=>!q||nameScore2(c,q)>0;
+let ncItems=[],ncIdx=-1;
+function ncShow(on){$('ncl').hidden=!on;$('q-name').setAttribute('aria-expanded',on?'true':'false')}
+function ncRender(){const q=$('q-name').value.trim();if(!q){ncShow(false);return}
+  ncItems=C.filter(c=>c.country===st.country).map(c=>({c,s:nameScore2(c,q)})).filter(x=>x.s>0).sort((a,b)=>b.s-a.s||(inReg(b.c)-inReg(a.c))||a.c.name.localeCompare(b.c.name)).slice(0,8);ncIdx=-1;
+  $('ncl').innerHTML=ncItems.length?ncItems.map((x,i)=>`<li role="option" id="nc${i}" data-nc="${i}" aria-selected="false"><b>${esc(x.c.name)}${x.s<60?'<em>비슷한 이름</em>':''}</b><small>${esc(x.c.area||x.c.region||'')}${inReg(x.c)?'':' · 다른 지역'}</small></li>`).join(''):`<li class="none">비슷한 이름의 골프장이 이 날짜에 없어요</li>`;
+  ncShow(true)}
+function ncPick(x){ncShow(false);if(!x)return;const c=x.c;
+  if(!inReg(c)){st.region='';st.rlabel='';$('q-region').value='';syncPlace()}
+  $('q-name').value=c.name;st.q=c.name;st.shown=30;render()}
+function nameInit(){const inp=$('q-name');
+  inp.addEventListener('focus',ncRender);
+  inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('ncl').hidden)ncRender();if(!ncItems.length)return;ncIdx=(ncIdx+(e.key==='ArrowDown'?1:-1)+ncItems.length)%ncItems.length;
+      $('ncl').querySelectorAll('[data-nc]').forEach(li=>li.setAttribute('aria-selected',li.dataset.nc===String(ncIdx)?'true':'false'));inp.setAttribute('aria-activedescendant','nc'+ncIdx);$('nc'+ncIdx)?.scrollIntoView({block:'nearest'})}
+    else if(e.key==='Enter'){if(ncIdx>=0&&!$('ncl').hidden){e.preventDefault();ncPick(ncItems[ncIdx])}else ncShow(false)}
+    else if(e.key==='Escape')ncShow(false)});
+  $('ncl').addEventListener('mousedown',e=>{const li=e.target.closest('[data-nc]');if(!li)return;e.preventDefault();ncPick(ncItems[+li.dataset.nc])});
+  inp.addEventListener('blur',()=>setTimeout(()=>ncShow(false),120))}
 function baseCourses(){return C.filter(c=>c.country===st.country&&inReg(c))}
 function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=>o.cur!=='JPY'||partyOK(o,st.party)));
   const cnt=f=>all.filter(f).length;
@@ -665,7 +705,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
 function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':isOV(st.country)?'THB':'KRW';
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
-  let res=baseCourses().filter(c=>!st.q||(c.name+' '+(c.nameJa||'')+' '+(c.nameEn||'')).toLowerCase().includes(st.q.toLowerCase()))
+  let res=baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
   const med=(()=>{const v=res.map(r=>r.min).sort((a,b)=>a-b);return v[v.length>>1]||1})();
   const rec=r=>r.min/med-(r.c.rating?(r.c.rating-3.5)*.12:0)-(r.score?.[0]==='eagle'?.15:r.score?.[0]==='birdie'?.07:0)-Math.min(.1,r.sites.length*.03);
@@ -795,7 +835,7 @@ function setCountry(k){st.country=k;st.region='';st.rlabel='';st.shown=30;st.sit
 $('q-country').onchange=e=>setCountry(e.target.value);
 $('q-region').onchange=e=>{st.region=e.target.value;st.rlabel='';st.shown=30;render()};
 placeInit();
-$('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render()};
+$('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender()};nameInit();
 $('go').onclick=()=>{st.shown=30;if(TG.RM){render();showRes();return}
   TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);setTimeout(()=>{render();TG.tee(false);showRes()},1100)};
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.

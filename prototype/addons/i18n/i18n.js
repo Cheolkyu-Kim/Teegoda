@@ -43,6 +43,7 @@
     ['#인 총액 상한', '1人総額の上限', '每人总价上限', 'Max total per player'], ['제한 없음', '上限なし', '不限', 'No limit'],
     ['예약처', '予約サイト', '预订网站', 'Booking sites'], ['조건', '条件', '条件', 'Options'], ['즉시 확정만', '即時確定のみ', '仅限即时确认', 'Instant confirmation only'], ['노캐디·셀프 가능', 'セルフプレー可', '可无球童自助', 'No caddie / self play'], ['할인 중인 티타임만', '割引中のティータイムのみ', '仅限折扣开球时间', 'Discounted tee times only'], ['필터 초기화', 'フィルターをリセット', '重置筛选', 'Reset filters'],
     ['아코디아 공식', 'アコーディア公式', 'Accordia官方', 'Accordia Golf (official)'], ['취소 규정은 예약 페이지에서 확인', 'キャンセル規定は予約ページでご確認ください', '取消规定请在预订页面确认', 'Check the cancellation policy on the booking page'],
+    ['비슷한 이름', '似た名前', '相似名称', 'Similar name'], ['다른 지역', '別の地域', '其他地区', 'Other area'], ['비슷한 이름의 골프장이 이 날짜에 없어요', 'この日に似た名前のゴルフ場はありません', '这一天没有名称相似的球场', 'No similarly named course on this date'],
     ['라쿠텐 GORA', '楽天GORA', '乐天GORA', 'Rakuten GORA'], ['골프딕', 'Golfdigg', 'Golfdigg', 'Golfdigg'], ['바이골프', 'BaiGolf', '百高', 'BaiGolf'], ['라쿠텐 GORA 해외', '楽天GORA 海外', '乐天GORA 海外', 'Rakuten GORA Overseas'], ['공식 홈페이지', '公式サイト', '官方网站', 'Official site'],
     ['예약은 각 예약처 화면으로 이동해서 진행합니다.', '予約は各予約サイトに移動して行います。', '预订将跳转到各预订网站进行。', 'Booking continues on each booking site.'],
     // 결과 머리
