@@ -1,0 +1,33 @@
+name: 미리보기용 골프장 사진 묶음
+
+# Claude 미리보기(아티팩트)는 외부 사진을 못 불러와서, 사이트 사진을 작게 줄여 preview-img 브랜치에 묶어 둡니다.
+# teegoda.com 에는 영향이 없습니다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  pack:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: 지금 사이트 데이터 가져오기
+        run: |
+          git fetch -q origin +data:refs/remotes/origin/data
+          mkdir -p /tmp/cur && git archive origin/data site | tar -x -C /tmp/cur
+      - name: 사진 받아서 줄이기
+        run: |
+          pip install -q pillow
+          python3 scripts/preview-images.py /tmp/cur/site/days /tmp/img
+          du -sh /tmp/img
+      - name: preview-img 브랜치에 올리기
+        run: |
+          cd /tmp/img
+          git init -q -b preview-img
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A && git commit -qm "미리보기 사진 묶음 $(date -u +%F)"
+          git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" HEAD:preview-img
