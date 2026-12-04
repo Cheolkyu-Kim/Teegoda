@@ -2,6 +2,7 @@
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
 import { readFile, writeFile, mkdir, copyFile } from 'node:fs/promises';
+import { buildSeoPages } from './seo-pages.mjs';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
@@ -162,11 +163,10 @@ if (split) {
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   await writeFile(`${split}/index.html`, tpl);
-  // 검색엔진용 파일: robots.txt, sitemap.xml, 공유 미리보기 이미지(og.png). 사이트 주소는 SITE_URL로 바꿀 수 있어요.
+  // 검색엔진용 파일: 골프장별 정적 페이지(/golf/...), sitemap.xml, robots.txt, 공유 미리보기 이미지(og.png). 사이트 주소는 SITE_URL로 바꿀 수 있어요.
   const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');
-  const today = new Date().toISOString().slice(0, 10);
-  await writeFile(`${split}/robots.txt`, `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
-  await writeFile(`${split}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n  <url><loc>${site}</loc><lastmod>${today}</lastmod><changefreq>daily</changefreq></url>\n</urlset>\n`);
+  const n = await buildSeoPages(days, split, site);
+  console.log(`${split}/golf/: 골프장 페이지 ${n}개`);
   await copyFile('prototype/og.png', `${split}/og.png`).catch(() => {});
   console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
 } else {
