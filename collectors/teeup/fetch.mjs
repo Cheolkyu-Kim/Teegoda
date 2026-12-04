@@ -13,6 +13,8 @@ const date = args.date;
 if (!date) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Number(args.delay ?? 2500);
 const maxClubs = Number(args['max-clubs'] ?? Infinity);
+const until = Date.now() + Number(args['max-ms'] ?? Infinity); // 실시간 조회용 시간 제한: 넘으면 받은 것까지만 저장
+const only = args.ids ? new Set(String(args.ids).split(',')) : null; // 실시간 조회: 그 지역 골프장 번호만
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR' };
 class Blocked extends Error {}
@@ -36,9 +38,10 @@ let stopped = null, clubsWithTimes = 0;
 const fetchedAt = new Date().toISOString();
 try {
   const sm = await get('/sitemap.xml');
-  const ids = [...new Set([...sm.matchAll(/\/club\/(\d+)(?=[<?"])/g)].map((x) => x[1]))].slice(0, maxClubs);
+  const ids = [...new Set([...sm.matchAll(/\/club\/(\d+)(?=[<?"])/g)].map((x) => x[1]))].filter((id) => !only || only.has(id)).slice(0, maxClubs);
   console.log(`사이트맵 골프장 ${ids.length}곳`);
   for (const id of ids) {
+    if (Date.now() > until) { console.log('시간 제한으로 여기까지만 저장합니다'); break; }
     let html;
     try { html = await get(`/club/${id}?dateFirst=${date}`); } catch (e) { if (e instanceof Blocked) throw e; console.log(`${id}: ${e.message}`); continue; }
     const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)].map((x) => { try { return JSON.parse(x[1]); } catch { return null; } });
