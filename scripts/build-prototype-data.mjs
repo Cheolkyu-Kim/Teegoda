@@ -120,6 +120,12 @@ for (const f of files) {
       add(`kr-${{ golfrock: 'gr', greenlight: 'gl', golfland: 'gd' }[r.source]}${kind[0]}-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
         site, time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl, ...(note ? { note } : {}), ...(kind === 'join' ? { join: true } : {}),
       });
+    } else if (r.source === 'golfkorea1') {
+      // 골프코리아1(부킹 채널 솔루션): 실시간 부킹 티타임. 지역 체계가 달라 이름으로만 묶습니다(loose).
+      add(`kr-gk-${r.courseName}`, { country: 'KR', name: r.courseName, area: r.region ?? '', loose: true }, {
+        site: '골프코리아1', time: r.teeTime, price: r.priceKrw, cur: 'KRW', url: r.reserveUrl,
+        ...(r.courseLayout ? { layout: r.courseLayout } : {}), ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.note ? { note: r.note } : {}),
+      });
     } else if (r.source === 'itsgolf') {
       // 이츠골프: 할인부킹(대부분 양도)과 조인. 지역 체계가 달라 이름으로만 묶습니다(loose).
       const join = r.kind === 'join';
