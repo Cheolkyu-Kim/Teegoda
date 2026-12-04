@@ -65,9 +65,18 @@ function mergeCourses(all) {
   // 9홀 골프장은 출처마다 지역 표기가 달라도 이름만으로 묶습니다.
   // 9홀 퍼블릭을 따로 떼는 건 같은 이름의 18홀 이상 본 코스가 따로 있을 때만입니다(예: 코리아 27홀 + 코리아 퍼블릭 9홀).
   // 9홀만 있는 골프장(아세코밸리처럼 9홀×2로 도는 곳)은 표기가 달라도 한 골프장으로 둡니다.
-  for (const c of courses) {
+  // 동남아: 바이골프 골프장은 영어 이름이 같은 골프딕 골프장과 묶습니다(딱 한 곳일 때만).
+  const en = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+  const seaEn = new Map();
+  for (const c of courses) if ((c.country === 'TH' || c.country === 'VN') && !c.id.startsWith('sea-bg-')) {
+    const k = `${c.country}|${en(c.nameEn || c.name)}`;
+    seaEn.set(k, seaEn.has(k) ? null : `${c.country}|${c.id}`);
+  }
+  const ordered = [...courses.filter((c) => !c.id.startsWith('sea-bg-')), ...courses.filter((c) => c.id.startsWith('sea-bg-'))];
+  for (const c of ordered) {
     const nine = c.country === 'KR' && (nineMark(c) || nineLay(c));
-    const key = c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c);
+    const bg = c.id.startsWith('sea-bg-') && en(c.nameEn || '').length >= 4 ? seaEn.get(`${c.country}|${en(c.nameEn)}`) : null;
+    const key = bg || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
@@ -83,7 +92,9 @@ function mergeCourses(all) {
     const base = byPriority[0];
     const de = g.find((c) => fam(c) === 'de');
     const named = g.some((c) => !c.loose) ? g.filter((c) => !c.loose) : g;
-    const display = de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
+    const sea = g.find((c) => c.nameEn) && (base.country === 'TH' || base.country === 'VN');
+    const display = sea ? (g.find((c) => c.nameEn && !c.id.startsWith('sea-bg-')) || g.find((c) => c.nameEn)).name
+      : de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
     const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
       .sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
@@ -91,6 +102,7 @@ function mergeCourses(all) {
       ...base,
       id: g.map((c) => c.id).sort().join('+'),
       name: display,
+      ...(sea ? { nameEn: g.find((c) => c.nameEn).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
       rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
       offers,

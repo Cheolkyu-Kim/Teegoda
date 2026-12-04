@@ -104,6 +104,9 @@ jobs:
       - name: 골프딕 (태국·베트남)
         continue-on-error: true
         run: node collectors/golfdigg/fetch.mjs --date ${{ matrix.date }}
+      - name: 바이골프 (태국·베트남)
+        continue-on-error: true
+        run: node collectors/baigolf/fetch.mjs --date ${{ matrix.date }}
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.date }}
