@@ -29,7 +29,7 @@ header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 header nav a{color:#d7eadf;text-decoration:none;font-size:14px;padding:8px 10px;border-radius:8px}
 header nav a:hover{background:#ffffff1a;color:#fff}
 @media(max-width:600px){header .wrap{flex-wrap:wrap;height:auto;padding-top:10px;padding-bottom:6px;row-gap:4px}.logo{font-size:22px}.langsel{margin-left:auto}header nav{order:3;width:100%;margin-left:0;flex-wrap:nowrap;justify-content:space-between;overflow-x:auto}header nav a{padding:6px 8px;white-space:nowrap}}
-.langsel{flex:none;margin-left:6px;background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:8px;font-size:13px;padding:6px 8px;cursor:pointer}.langsel option{color:#0f1a14}
+.langsel{flex:none;margin-left:12px;background:#ffffff1a;color:#fff;border:1px solid #ffffff40;border-radius:8px;font-size:13px;padding:6px 8px;cursor:pointer}.langsel option{color:#0f1a14}
 .hero{background:var(--green);color:#fff;padding:26px 0 30px}
 .hero h1{font-size:clamp(26px,4vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0 0 6px;font-weight:900;text-wrap:balance}
 .hero p{margin:0 0 18px;color:#cfe8da;font-size:16px}
@@ -227,6 +227,8 @@ h1,h2,h3,.feat p,.bub{word-break:keep-all}
 body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .hero .stats{display:none}body.res .hero{padding:14px 0 16px}
 .logo{cursor:pointer}.curt[hidden]{display:none}
 .hero h1 .hl{color:#7ee2a8}header .tagline{font-size:13px;opacity:.8;margin-left:4px}@media(max-width:700px){header .tagline{display:none}}
+/* 모바일 첫 화면: 타이틀 한 줄만 남기고(부제·설명·마스코트는 숨김) 검색창을 위로 올립니다. 3D 디자인이 끝나면 이 자리를 바꿉니다. */
+@media(max-width:600px){header .wrap .langsel{margin-left:auto}.hero{padding:16px 0 20px}.hero .head{margin-bottom:12px}.hero h1{font-size:24px;margin:0}.hero h1 br,.hero h1 .hl,#herosub,.hero .cad{display:none}.stats{margin-top:10px}}
 .thumb .tag{top:auto;bottom:10px}
 .prices{gap:8px;padding:14px 16px}.prices .low{border-top:0;padding-top:0;margin-top:0;text-align:right;justify-content:flex-end}.prices .low>div{display:flex;flex-direction:column;align-items:flex-end}
 .prices .big{font-size:26px}.prices .save{font-size:12px;margin-top:2px}
@@ -596,7 +598,7 @@ function placeSugs(q){q=pn(q);const out=[],seen=new Set();
   return q?out.slice(0,10):out}
 let acItems=[],acIdx=-1;
 function acShow(on){$('acl').hidden=!on;$('q-place').setAttribute('aria-expanded',on?'true':'false')}
-function acRender(){const q=$('q-place').value.trim();acItems=placeSugs(q);acIdx=acItems.length?0:-1;
+function acRender(all){const q=all?'':$('q-place').value.trim();acItems=placeSugs(q);acIdx=acItems.length?0:-1;
   $('acl').innerHTML=(q?'':`<li role="option" data-ac="all" aria-selected="false"><b>${esc(OVNAME(st.country))} 전체</b><small>모든 지역</small></li>`)+
     (acItems.length?acItems.map((it,i)=>`<li role="option" id="ac${i}" data-ac="${i}" aria-selected="${i===acIdx}"><b>${esc(it.label)}</b><small>${esc(it.sub)}</small></li>`).join(''):`<li class="none">이 날짜에 맞는 지역이 없어요. 다른 도시 이름으로 찾아보세요</li>`);
   acShow(true)}
@@ -608,7 +610,9 @@ async function acPick(it){acShow(false);
 function syncPlace(){const kr=st.country==='KR';$('q-region').hidden=!kr;$('q-place').hidden=kr;$('lb-region').htmlFor=kr?'q-region':'q-place';
   $('q-place').value=st.region?(st.rlabel||st.region):'';$('q-place').placeholder=st.country==='JP'?'도시 이름 (예: 도쿄, 오사카)':st.country==='VN'?'도시 이름 (예: 다낭, 하노이)':'도시 이름 (예: 방콕, 파타야)'}
 function placeInit(){const inp=$('q-place');
-  inp.addEventListener('focus',()=>{inp.select();acRender()});
+  // 지역이 이미 골라져 있으면, 칸을 누를 때 그 나라 지역 목록 전체를 바로 보여 줍니다(다시 눌러도 같아요).
+  inp.addEventListener('focus',()=>{inp.select();acRender(!!st.region)});
+  inp.addEventListener('click',()=>{if(st.region&&inp.value===(st.rlabel||st.region))acRender(true)});
   inp.addEventListener('input',()=>{if(!inp.value.trim()&&st.region){st.region='';st.rlabel='';st.shown=30;render()}acRender()});
   inp.addEventListener('keydown',e=>{if($('acl').hidden&&e.key!=='Escape')acRender();
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!acItems.length)return;acIdx=(acIdx+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;
