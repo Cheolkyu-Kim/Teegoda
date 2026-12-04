@@ -620,7 +620,7 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
   $('mchips').innerHTML=SLOTS().map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
 
 function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$('instwrap').hidden=!jp;if(isOV(st.country))return;
-  $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'2·3인은 그 인원으로 예약을 받는 티타임(티스캐너)과 조인을, 1인은 조인을 보여드려요';
+  $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'2·3인은 그 인원으로 예약을 받는 티타임과 조인을, 1인은 조인을 보여드려요';
   if(!jp){const base=baseCourses();
     $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small>${d} · ${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
