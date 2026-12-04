@@ -698,8 +698,8 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
 // 모바일: 정렬과 옵션을 한 줄의 두 버튼으로 모으고, 누르면 아래에서 선택창이 올라옵니다.
 const optCount=()=>st.slots.size+(st.nocaddy?1:0)+(st.disc?1:0);
 function mbarDraw(n){const so=(SORTS.find(x=>x[0]===st.sort)||SORTS[0])[1],k=optCount();
-  $('mb-sort').innerHTML=`정렬: ${esc(so)} ▾`;$('mb-opt').innerHTML=`옵션${k?`<b>${k}</b>`:''} ▾`;$('mb-opt').classList.toggle('on',!!k);
-  $('mcnt').textContent=n?`${n.toLocaleString()}곳`:'';if($('msheet').open)sheetDraw()}
+  $('mb-sort').innerHTML=`<span>정렬</span>: <span>${esc(so)}</span> ▾`;$('mb-opt').innerHTML=`<span>옵션</span>${k?`<b>${k}</b>`:''} ▾`;$('mb-opt').classList.toggle('on',!!k);
+  $('mcnt').textContent=n?`골프장 ${n.toLocaleString()}곳`:'';if($('msheet').open)sheetDraw()}
 let sheetKind='sort';
 function sheetDraw(){const sb=$('msh-b');
   if(sheetKind==='sort'){$('msh-t').textContent='정렬 기준';sb.innerHTML=`<div class="rad">${SORTS.map(([v,n])=>`<button type="button" data-sort="${v}" aria-pressed="${st.sort===v}">${n}</button>`).join('')}</div>`;return}
