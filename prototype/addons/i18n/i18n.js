@@ -15,6 +15,10 @@
   const D = [
     // 머리말·첫 화면
     ['티고다', 'ティゴダ', 'Teegoda', 'Teegoda'],
+    ['골프장 가격은', 'ゴルフ場の料金は', '球场价格', 'Golf course prices'], ['예약처마다 다릅니다', '予約サイトごとに違います', '每个预订网站都不一样', 'differ by booking site'],
+    ['국내·일본·태국·베트남 예약처의 티타임 가격을 매일 아침 모아, 1인이 실제로 내는 금액으로 나란히 보여 드려요.', '韓国・日本・タイ・ベトナムの予約サイトの料金を毎朝集め、1人が実際に払う金額で並べて表示します。', '每天早上汇总韩国、日本、泰国、越南预订网站的开球价格，按每人实际支付金额并排比较。', 'Every morning we collect tee-time prices from booking sites in Korea, Japan, Thailand and Vietnam and line them up by what one player actually pays.'],
+    ['골프장 티타임 가격 비교. 가격은 각 예약처 공개 화면과 제휴 API에서 수집한 시점 기준이고, 예약과 결제는 각 예약처에서 진행됩니다.', 'ゴルフ場ティータイム料金比較。料金は各予約サイトの公開画面と提携APIから収集した時点のもので、予約と決済は各予約サイトで行います。', '球场开球时间价格比较。价格以从各预订网站公开页面和合作API收集时为准，预订和付款在各预订网站完成。', 'Golf tee-time price comparison. Prices are as collected from each booking site\'s public pages and partner APIs; booking and payment happen on that site.'],
+    ['나라별 보기', '国別', '按国家', 'By country'], ['가격 출처', '料金の出典', '价格来源', 'Price sources'], ['골프장', 'ゴルフ場', '球场', 'courses'], ['수집', '収集', '收集', 'collected'],
     ['당신이 찾는 골프장을 더 좋은 가격에', '探しているゴルフ場を、もっとお得に', '用更好的价格预订心仪球场', 'The golf course you want, for less'],
     ['당신이 찾는 골프장을 더 좋은 가격에.', '探しているゴルフ場を、もっとお得に。', '用更好的价格预订心仪球场。', 'The golf course you want, for less.'],
     ['여러 사이트의 모든 플랜을 한눈에 비교하세요.', '複数サイトのプランをひと目で比較。', '一眼比较多个网站的所有套餐。', 'Compare every plan across sites at a glance.'],

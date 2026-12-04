@@ -314,6 +314,42 @@ body.res .buddy{display:none}
 @keyframes tgroll{from{left:-20px;transform:rotate(0)}to{left:calc(100% + 20px);transform:rotate(720deg)}}
 @media(prefers-reduced-motion:reduce){.teeface .mface,.teeball{animation:none}.teeball{left:62%}}
 @media(max-width:600px){.cad .mface{width:64px;height:64px}}
+
+/* 다듬기: AI 템플릿 느낌 걷어내기
+   - 큰 그림자 대신 가는 선, 알약 배지 대신 맨 글자, 아이콘 카드 대신 선으로 나눈 띠
+   - 왼쪽 정렬 제목, 지역 바로가기는 나라마다 한 줄씩 같은 폭으로 */
+:root{--sh:0 0 0 1px var(--line)}
+.hero h1{font-size:clamp(34px,5vw,60px);letter-spacing:-.04em;line-height:1.08;margin:0 0 14px}
+.stage .head{text-align:left;margin:0 0 clamp(28px,5vw,60px);max-width:560px}
+.hero .lede{display:block;background:none;backdrop-filter:none;padding:0;border-radius:0;margin:0 0 10px;font-size:clamp(15px,1.4vw,17px);line-height:1.6;color:#2b302c;max-width:32em;word-break:keep-all}
+.hero #herosub{display:none;background:none;backdrop-filter:none;padding:0;border-radius:0;font-size:13px;color:#4a504b}
+.stats{justify-content:flex-start;gap:0;margin:18px 0 0}
+.stats span{background:none;backdrop-filter:none;border-radius:0;padding:0 18px;border-left:1px solid #0000002a;display:flex;flex-direction:column;font-size:12px;color:#3d423e;line-height:1.3}
+.stats span:first-child{padding-left:0;border-left:0}
+.stats b{font-size:20px;font-weight:800;letter-spacing:-.02em;color:#111;font-variant-numeric:tabular-nums}
+.buddy{justify-content:flex-start;margin:16px 0 0;max-width:620px}
+.buddy p{box-shadow:none;border:1px solid #0000001a}
+form.search{margin:0;box-shadow:0 1px 2px #00000014,0 8px 24px #1b3a241f}
+.feat{gap:0;margin:28px 0 36px;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.feat div{display:block;box-shadow:none;border-radius:0;padding:18px 22px 20px;border-left:1px solid var(--line)}
+.feat div:first-child{border-left:0;padding-left:0}
+.feat b{font-size:16px;margin:0 0 6px}
+.feat p{font-size:14px;line-height:1.6}
+.quick{grid-template-columns:minmax(0,1fr);gap:0;margin-bottom:40px}
+.quick h2{margin-bottom:14px}
+.qc{display:grid;grid-template-columns:200px minmax(0,1fr);gap:16px;align-items:start;box-shadow:none;border-radius:0;border-top:1px solid var(--line);padding:18px 0;background:none}
+.qc:last-child{border-bottom:1px solid var(--line)}
+.qc h3{margin:4px 0 0;flex-wrap:wrap;row-gap:2px}.qc h3 small{flex-basis:100%;padding-left:38px}
+.qc .chips button{border-radius:8px;padding:6px 11px;background:var(--soft)}
+.card,aside,.report{box-shadow:none;border:1px solid var(--line)!important}
+.card:hover{box-shadow:0 6px 20px #0000000f}
+footer{border-top:1px solid var(--line);padding:32px 0 40px;margin-top:24px}
+.fgrid{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.8fr) minmax(0,1.4fr);gap:28px}
+.fgrid b{display:block;color:var(--ink);font-size:14px;margin-bottom:8px}.fgrid .flogo{font-size:18px;font-weight:900;letter-spacing:-.03em}
+.fgrid p{margin:0;line-height:1.65;word-break:keep-all}
+.flinks a{color:var(--sub);text-decoration:none;margin-right:14px}.flinks a:hover{color:var(--ink);text-decoration:underline}
+footer .copy{margin:24px 0 0;font-size:12px}
+@media(max-width:700px){.stage .head{text-align:center;margin:0 auto}.hero .lede{margin:0 auto 8px}.stats{justify-content:center}.buddy{justify-content:center;margin:14px auto 0}.feat div{border-left:0;padding:16px 0;border-top:1px solid var(--line)}.feat div:first-child{border-top:0}.qc{grid-template-columns:minmax(0,1fr);gap:10px}.qc h3 small{flex-basis:auto;padding-left:0}.fgrid{grid-template-columns:minmax(0,1fr);gap:18px}.stats span{padding:0 12px}.stats b{font-size:16px;white-space:nowrap}}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -348,13 +384,13 @@ return {svg,shot,NAME,tee,RM};
 </script>
 <script>TG.tee(true,'KR','범이가 조사해 둔 가격을 불러오는 중')</script>
 <header><div class="wrap">
-  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</div><span class="tagline">당신이 찾는 골프장을 더 좋은 가격에</span>
+  <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</div>
   <nav><a href="#" data-country="KR" class="keep">국내</a><a href="#" data-country="JP" class="keep">일본</a><a href="#" data-country="TH" class="keep">태국</a><a href="#" data-country="VN" class="keep">베트남</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap"><div class="stage">
   <picture class="scene3d" aria-hidden="true"><source media="(max-width:700px)" srcset="assets/hero-tall.webp"><img src="assets/hero-wide.webp" alt="" fetchpriority="high" onerror="this.closest('.stage').classList.add('noimg')"></picture>
-  <div class="head"><div class="t"><h1>당신이 찾는 골프장을 더 좋은 가격에.<br><span class="hl">여러 사이트의 모든 플랜을 한눈에 비교하세요.</span></h1>
+  <div class="head"><div class="t"><h1>골프장 가격은<br>예약처마다 다릅니다</h1><p class="lede">국내·일본·태국·베트남 예약처의 티타임 가격을 매일 아침 모아, 1인이 실제로 내는 금액으로 나란히 보여 드려요.</p>
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
@@ -369,9 +405,9 @@ return {svg,shot,NAME,tee,RM};
 
 <div class="wrap" id="land">
   <div class="feat">
-    <div><img class="ic" src="assets/i-ticket.webp" alt="" loading="lazy"><b>1인 총액으로 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 나란히 비교해요. 일본은 2인·3인 할증까지 더해 보여드려요.</p></div>
-    <div><img class="ic" src="assets/i-clock.webp" alt="" loading="lazy"><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 엔화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 원래 통화로도 볼 수 있어요.</p></div>
-    <div><img class="ic" src="assets/i-flag.webp" alt="" loading="lazy"><b>예약처 실제 데이터</b><p>각 예약처 공개 화면과 라쿠텐 GORA API에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.</p></div>
+    <div><b>1인 총액으로 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 나란히 비교해요. 일본은 2인·3인 할증까지 더해 보여드려요.</p></div>
+    <div><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 엔화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 원래 통화로도 볼 수 있어요.</p></div>
+    <div><b>예약처 실제 데이터</b><p>각 예약처 공개 화면과 라쿠텐 GORA API에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.</p></div>
   </div>
   <div class="quick" id="quick"></div>
 </div>
@@ -403,7 +439,14 @@ return {svg,shot,NAME,tee,RM};
   </section>
 </div></main>
 
-<footer><div class="wrap" id="foot"></div></footer>
+<footer><div class="wrap">
+  <div class="fgrid">
+    <div><b class="flogo">티고다</b><p>골프장 티타임 가격 비교. 가격은 각 예약처 공개 화면과 제휴 API에서 수집한 시점 기준이고, 예약과 결제는 각 예약처에서 진행됩니다.</p></div>
+    <div><b>나라별 보기</b><p class="flinks"><a href="#" data-country="KR">국내</a><a href="#" data-country="JP">일본</a><a href="#" data-country="TH">태국</a><a href="#" data-country="VN">베트남</a></p></div>
+    <div><b>가격 출처</b><p id="foot"></p></div>
+  </div>
+  <p class="copy">© 2026 티고다</p>
+</div></footer>
 
 <dialog id="dlg"><div class="dh" id="dhero"><button class="x" id="dx" aria-label="닫기">×</button></div><div class="db" id="dbody"></div></dialog>
 
@@ -723,7 +766,7 @@ function render(){chips();drawJP();caddie();drawQuick();const cap=capValue();con
    $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 동남아 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
   {const k=st.country,nm=buddyName(k),nS0=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
    $('buddy').innerHTML=`<div class="bav">${TG.svg(k)}</div><p><b>${esc(josa(nm,'이가','가'))}</b> 매일 아침 예약처 ${nS0}곳을 돌며 ${(k==='KR'?'국내':k==='JP'?'일본':OV[k]||'')} 골프장 가격을 조사해 둬요. 지역과 날짜만 골라 주세요.</p>`}
-  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span><span>수집 시각 <b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b></span>`;
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>${st.country==='JP'?'플랜':'티타임'}</span><span><b>${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})}</b>수집</span>`;
 }
 
 let cur=null,detailSort='time';
@@ -851,7 +894,7 @@ document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('q-date').focus()}});
 const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.offers.map(o=>o.site))).map(brandOf))];
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
-$('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
+$('foot').textContent=srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')+(srcs.includes('楽天GORA')?' (라쿠텐 GORA는 사진 포함)':'');
 if(window.TGI18N){document.querySelector('header .wrap').appendChild(TGI18N.picker());if(TGI18N.lang!=='ko'){st.cur='ORIG';document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur==='ORIG'?'true':'false'))}TGI18N.start()}
 fillRegions();render();TG.tee(false);
 </script>
