@@ -252,9 +252,36 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 .kd{display:inline-block;font-size:11px;line-height:1.5;padding:0 6px;border-radius:6px;margin-left:4px;font-weight:700;vertical-align:1px}.kd.b{background:#e3f1e8;color:#14653a}.kd.y{background:#fff0d9;color:#9a5300}.kd.j{background:#e6ecfb;color:#2a4fb0}
 .prices .opener{margin-top:auto;width:auto;align-self:flex-end;padding:9px 18px;font-size:15px}
 .slot em{display:block;font-style:normal;font-size:11px;font-weight:700}.slot em.lim{color:#d7263d}.slot em.lun{color:#9a5b00}
-body.res header,body.res .hero{background:#10233b}body.res .hero form.search{box-shadow:none}body.res .go{background:#ff7a1a;color:#fff}
+body.res header,body.res .hero{background:var(--green2)}body.res .hero form.search{box-shadow:none}
 body.res .hero .cad{display:none}
 .card .xfer{grid-column:1/-1;padding:0 14px 12px}
+
+/* 모바일 디자인 정리: 결과 화면 검색 요약 줄, 인원 한 줄, 첫 화면 순서·밀도 */
+.ssum{display:none}.qmore{display:contents}.qc:not(.open) .qmore,.qc.open .qmb{display:none}
+.qc .qmb{border:1px dashed var(--line);background:transparent;color:var(--green);font-weight:700}
+@media(max-width:900px){
+body.res .hero{padding:10px 0 12px}
+body.res:not(.sopen) .hero form.search{display:none}
+body.res .ssum{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;background:var(--card);color:var(--ink);border:0;border-radius:12px;padding:0 8px 0 14px;min-height:48px;font:inherit;font-size:15px;font-weight:700;text-align:left;cursor:pointer;box-shadow:0 2px 8px #0000001a}
+body.res.sopen .ssum{display:none}
+.ssum svg{width:18px;height:18px;flex:none;color:var(--sub)}
+.ssum .ss-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ssum .ss-e{flex:none;font-size:13px;color:var(--green);border:1px solid var(--line);border-radius:999px;padding:5px 12px}
+#mcnt{display:none}
+aside{background:transparent;border:0;box-shadow:none;padding:0;margin-bottom:8px}
+#land{display:flex;flex-direction:column}#land .quick{order:-1;margin-top:18px}
+.feat{gap:0;margin:0 0 24px;background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+.feat div{position:relative;border:0;border-top:1px solid var(--line);border-radius:0;box-shadow:none;padding:12px 14px 12px 48px}
+.feat div:first-child{border-top:0}.feat i{position:absolute;left:14px;top:11px;font-size:20px}
+.feat b{margin:0 0 2px;font-size:15px}.feat p{font-size:13px;line-height:1.5}
+.quick h2{flex-direction:column;align-items:flex-start;gap:2px}
+}
+@media(max-width:600px){
+.stats{font-size:12.5px;gap:4px 10px}.stats span:last-child b{font-weight:500}
+.pbox{padding:10px 12px}.pbox .ph{margin-bottom:6px}.pbox .ph span{display:none}
+.party{flex-wrap:nowrap;gap:6px}.party button{flex:1 1 0;min-width:0;min-height:48px;padding:6px 2px;gap:0;font-size:14px}
+.party button svg,.party .pd{display:none}
+}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -339,6 +366,7 @@ return {svg,shot,NAME,tee,RM};
   <div class="head"><div class="t"><h1>당신이 찾는 골프장을 더 좋은 가격에.<br><span class="hl">여러 사이트의 모든 플랜을 한눈에 비교하세요.</span></h1>
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
+  <button type="button" class="ssum" id="ssum" aria-controls="sf" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ss-t" id="ssum-t"></span><span class="ss-e">변경</span></button>
   <form class="search" id="sf" onsubmit="return false">
     <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
@@ -709,15 +737,16 @@ function openSheet(k){sheetKind=k;sheetDraw();const d=$('msheet');if(!d.open)d.s
 function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$('instwrap').hidden=!jp;if(isOV(st.country))return;
   $('pbox').querySelector('.ph span').textContent=jp?'인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요':'2·3인은 그 인원으로 예약을 받는 티타임과 조인을, 1인은 조인을 보여드려요';
   if(!jp){const base=baseCourses();
-    $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small>${d} · ${k.toLocaleString()}곳</small></button>`}).join('');return}
+    $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small><span class="pd">${d} · </span>${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
 // 첫 화면: 지역·현별 바로 검색 (지금 고른 날짜의 실제 골프장 수)
 function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m};
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
-  const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],k==='TH'||k==='VN'?'지역 단위 · 골프딕·바이골프·라쿠텐·골프T':'지역 단위 · 골프세이버스',by(k))).join('')}
+  const LIM=12,chipsOf=k=>{const a=ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`);return a.length>LIM+2?a.slice(0,LIM).join('')+`<span class="qmore">${a.slice(LIM).join('')}</span><button type="button" class="qmb" data-qmore>전체 보기 (+${a.length-LIM})</button>`:a.join('')};
+  const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?chipsOf(k):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
@@ -751,7 +780,7 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
   const rec=r=>r.min/med-(r.c.rating?(r.c.rating-3.5)*.12:0)-(r.score?.[0]==='eagle'?.15:r.score?.[0]==='birdie'?.07:0)-Math.min(.1,r.sites.length*.03);
   const K={rec:(a,b)=>rec(a)-rec(b),price:(a,b)=>a.min-b.min,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.min-b.min,early:(a,b)=>a.early-b.early||a.min-b.min};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
-  $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;
+  $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
   $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
@@ -847,6 +876,7 @@ document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');
   if(e.target.closest('[data-sheetclose]')||e.target===$('msheet')){$('msheet').close();return}
   if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=false;['c-nocaddy','c-disc'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
   const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
+  const qm=e.target.closest('[data-qmore]');if(qm){qm.closest('.qc').classList.add('open');return}
   const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;st.shown=30;render();return}
   const pa=e.target.closest('[data-party]');if(pa){st.party=pa.dataset.party==='g'?'g':+pa.dataset.party;st.shown=30;render();return}
   const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();return}
@@ -883,8 +913,9 @@ $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender
 $('go').onclick=async()=>{st.shown=30;if(TG.RM){if(dayP)await dayP;render();showRes();return}
   TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);const t=Date.now();if(dayP)await dayP;setTimeout(()=>{render();TG.tee(false);showRes()},Math.max(0,1100-(Date.now()-t)))};
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.
-function showRes(push){if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
-function showLand(){document.body.classList.remove('res');window.scrollTo(0,0)}
+function showRes(push){document.body.classList.remove('sopen');$('ssum').setAttribute('aria-expanded','false');if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
+$('ssum').onclick=()=>{document.body.classList.add('sopen');$('ssum').setAttribute('aria-expanded','true');$('q-country').focus()};
+function showLand(){document.body.classList.remove('res','sopen');window.scrollTo(0,0)}
 addEventListener('popstate',()=>location.hash==='#results'?showRes(false):showLand());
 if(location.hash==='#results')document.body.classList.add('res');
 document.querySelector('header .logo').addEventListener('click',()=>{if(document.body.classList.contains('res')){try{history.pushState({},'',location.pathname+location.search)}catch(e){}showLand()}});
