@@ -1,7 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, readdir, copyFile } from 'node:fs/promises';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
@@ -138,6 +138,9 @@ if (split) {
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   await writeFile(`${split}/index.html`, tpl);
+  // 3D 그림 등 정적 파일(prototype/assets/*.webp)을 사이트 폴더로 복사합니다.
+  await mkdir(`${split}/assets`, { recursive: true });
+  for (const f of (await readdir(new URL('../prototype/assets/', import.meta.url))).filter((f) => /\.(webp|png|jpg|svg)$/.test(f))) await copyFile(new URL(`../prototype/assets/${f}`, import.meta.url), `${split}/assets/${f}`);
   console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
 } else {
   const json = JSON.stringify({ days }).replace(/</g, '\\u003c');
