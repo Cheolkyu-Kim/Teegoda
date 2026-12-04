@@ -359,6 +359,10 @@ h1,h2,h3,.big,.logo{font-weight:700}
 .hero h1{font-weight:700;letter-spacing:-.035em;line-height:1.12}
 .logo{letter-spacing:-.04em}
 .stats b,.big,.tot b{font-feature-settings:"tnum"}
+
+/* 캐릭터는 첫 화면에서 빼고, 검색할 때 불러오는 화면에서만 */
+.buddy{display:none!important}
+@media(min-width:701px){body:not(.res) .stage{min-height:clamp(560px,50vw,680px);display:flex;flex-direction:column;justify-content:center}}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -394,7 +398,7 @@ return {svg,shot,NAME,tee,RM};
 <script>TG.tee(true,'KR','범이가 조사해 둔 가격을 불러오는 중')</script>
 <header><div class="wrap">
   <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</div>
-  <nav><a href="#" data-country="KR" class="keep">국내</a><a href="#" data-country="JP" class="keep">일본</a><a href="#" data-country="TH" class="keep">태국</a><a href="#" data-country="VN" class="keep">베트남</a></nav>
+  <nav><a href="#" data-country="KR" class="keep">대한민국</a><a href="#" data-country="JP" class="keep">일본</a><a href="#" data-country="TH" class="keep">태국</a><a href="#" data-country="VN" class="keep">베트남</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap"><div class="stage">
@@ -403,7 +407,7 @@ return {svg,shot,NAME,tee,RM};
   <p id="herosub"></p></div>
   <div class="cad" id="cad"></div></div>
   <form class="search" id="sf" onsubmit="return false">
-    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option></select></div>
+    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">대한민국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
@@ -451,7 +455,7 @@ return {svg,shot,NAME,tee,RM};
 <footer><div class="wrap">
   <div class="fgrid">
     <div><b class="flogo">티고다</b><p>골프장 티타임 가격 비교. 가격은 각 예약처 공개 화면과 제휴 API에서 수집한 시점 기준이고, 예약과 결제는 각 예약처에서 진행됩니다.</p></div>
-    <div><b>나라별 보기</b><p class="flinks"><a href="#" data-country="KR">국내</a><a href="#" data-country="JP">일본</a><a href="#" data-country="TH">태국</a><a href="#" data-country="VN">베트남</a></p></div>
+    <div><b>나라별 보기</b><p class="flinks"><a href="#" data-country="KR">대한민국</a><a href="#" data-country="JP">일본</a><a href="#" data-country="TH">태국</a><a href="#" data-country="VN">베트남</a></p></div>
     <div><b>가격 출처</b><p id="foot"></p></div>
   </div>
   <p class="copy">© 2026 티고다</p>
@@ -710,7 +714,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
   const kr=by('KR'),jp=by('JP');const save=st.country;
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`).join(''):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','대한민국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위 · 골프딕·바이골프·라쿠텐',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.

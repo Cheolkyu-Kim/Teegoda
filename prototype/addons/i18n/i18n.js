@@ -15,6 +15,7 @@
   const D = [
     // 머리말·첫 화면
     ['티고다', 'ティゴダ', 'Teegoda', 'Teegoda'],
+    ['대한민국', '韓国', '韩国', 'Korea'],
     ['당신이 원하는 골프장을', 'お好みのゴルフ場を', '心仪的球场', 'The golf course you want,'], ['더 좋은 가격에', 'もっとお得に', '更优惠的价格', 'for less'],
     ['AI가 세계 각국 골프장의 다양한 플랜을 매일 비교하고, 지금 가장 좋은 조건을 골라 추천해 드려요.', 'AIが世界各国のゴルフ場のさまざまなプランを毎日比較し、今いちばん良い条件をおすすめします。', 'AI每天比较世界各国球场的多种套餐，为您推荐当下最划算的选择。', 'Every day, AI compares plans from golf courses around the world and recommends the best deal right now.'],
     ['티고다 - 당신이 원하는 골프장을 더 좋은 가격에', 'ティゴダ - お好みのゴルフ場をもっとお得に', 'Teegoda - 以更优惠的价格预订心仪球场', 'Teegoda - The golf course you want, for less'],
