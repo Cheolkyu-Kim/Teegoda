@@ -52,6 +52,7 @@ jobs:
           sudo mkdir -p /opt/teegoda && sudo chown ubuntu /opt/teegoda
           tar xzf /tmp/live.tgz -C /opt/teegoda
           cd /opt/teegoda
+          [ -f tls/key.pem ] || { mkdir -p tls && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj '/CN=live.teegoda.com' -keyout tls/key.pem -out tls/cert.pem 2>/dev/null; }
           [ -d node_modules/playwright ] || { npm i --no-save playwright@1 >/dev/null && sudo npx playwright install --with-deps chromium >/dev/null; }
           sudo tee /etc/systemd/system/teegoda-live.service >/dev/null <<'UNIT'
           [Unit]
@@ -71,5 +72,5 @@ jobs:
           sudo systemctl daemon-reload
           sudo systemctl enable --now teegoda-live
           sudo systemctl restart teegoda-live
-          sleep 2 && curl -fsS localhost/health && echo
+          sleep 2 && curl -fsS localhost/health && echo && curl -fsSk https://localhost/health && echo
           EOS

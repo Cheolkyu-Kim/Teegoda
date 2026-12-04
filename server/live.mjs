@@ -3,6 +3,8 @@
 // 같은 지역 골프장만 흘려보냅니다. 결과는 임시 폴더에서 바로 지우고, 같은 요청을 묶으려고 메모리에 10분만 둡니다.
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
+import https from 'node:https';
+import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
 import { mkdtemp, readFile, rm, readdir } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -75,7 +77,7 @@ function job(q) {
 }
 setInterval(() => { for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs.delete(k); }, 60e3).unref();
 
-http.createServer((req, res) => {
+function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const cors = { 'access-control-allow-origin': ORIGIN, vary: 'origin' };
   if (u.pathname === '/health') { res.writeHead(200, cors); return res.end('ok'); }
@@ -97,4 +99,8 @@ http.createServer((req, res) => {
   j.subs.add(sub);
   const ping = setInterval(() => res.write(': ping\n\n'), 20e3);
   req.on('close', () => { clearInterval(ping); j.subs.delete(sub); });
-}).listen(PORT, () => console.log(`live server :${PORT}`));
+}
+http.createServer(handle).listen(PORT, () => console.log(`live server :${PORT}`));
+// Cloudflare SSL 모드가 Full 이면 443으로 들어와요. 자체 서명 인증서로 받습니다(Cloudflare ↔ 서버 구간 암호화).
+const CERT = process.env.TLS_DIR || '/opt/teegoda/tls';
+if (existsSync(`${CERT}/key.pem`)) https.createServer({ key: readFileSync(`${CERT}/key.pem`), cert: readFileSync(`${CERT}/cert.pem`) }, handle).listen(443, () => console.log('live server :443'));
