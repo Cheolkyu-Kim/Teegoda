@@ -32,7 +32,7 @@
     ['예약처 실제 데이터', '予約サイトの実データ', '预订网站真实数据', 'Real booking-site data'],
     ['각 예약처 공개 화면과 라쿠텐 GORA API에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.', '各予約サイトの公開ページと楽天GORA APIから毎日集めた実際の価格だけを表示します。予約と支払いは予約サイトで行います。', '只显示每天从各预订网站公开页面和乐天GORA API采集的真实价格。预订和付款在预订网站完成。', 'We only show real prices collected daily from booking sites and the Rakuten GORA API. You book and pay on the booking site.'],
     ['지역별 바로 검색', 'エリアから探す', '按地区搜索', 'Search by area'], ['§D · 골프장 수는 실제 수집 기준', '§D・ゴルフ場数は実際の取得数', '§D・球场数量按实际采集', '§D · course counts from collected data'],
-    ['권역 단위', '地域単位', '按区域', 'By region'], ['현 단위 (괄호는 대표 도시)', '都道府県単位（カッコ内は代表都市）', '按都道府县（括号内为主要城市）', 'By prefecture (main city in brackets)'], ['지역 단위 · 골프딕', 'エリア単位・Golfdigg', '按地区・Golfdigg', 'By area · Golfdigg'],
+    ['권역 단위', '地域単位', '按区域', 'By region'], ['현 단위 (괄호는 대표 도시)', '都道府県単位（カッコ内は代表都市）', '按都道府县（括号内为主要城市）', 'By prefecture (main city in brackets)'], ['지역 단위 · 골프딕', 'エリア単位・Golfdigg', '按地区・Golfdigg', 'By area · Golfdigg'], ['지역 단위 · 골프딕·바이골프', 'エリア単位・Golfdigg・BaiGolf', '按地区・Golfdigg・百高', 'By area · Golfdigg · BaiGolf'], ['지역 단위 · 골프딕·바이골프·라쿠텐', 'エリア単位・Golfdigg・BaiGolf・楽天', '按地区・Golfdigg・百高・乐天', 'By area · Golfdigg · BaiGolf · Rakuten'],
     // 왼쪽 필터
     ['골프장 이름', 'ゴルフ場名', '球场名称', 'Course name'], ['골프장 이름 검색 (예: 비에이비스타)', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'],
     ['도시 이름 (예: 도쿄, 오사카)', '都市名（例：東京、大阪）', '城市名（例：东京、大阪）', 'City (e.g. Tokyo, Osaka)'], ['도시 이름 (예: 방콕, 파타야)', '都市名（例：バンコク、パタヤ）', '城市名（例：曼谷、芭提雅）', 'City (e.g. Bangkok, Pattaya)'], ['도시 이름 (예: 다낭, 하노이)', '都市名（例：ダナン、ハノイ）', '城市名（例：岘港、河内）', 'City (e.g. Da Nang, Hanoi)'],
@@ -42,7 +42,7 @@
     ['티오프 시간', 'ティーオフ時間', '开球时间', 'Tee-off time'], ['(현지)', '（現地）', '（当地）', '(local)'], ['새벽', '早朝', '清晨', 'Dawn'], ['오전', '午前', '上午', 'Morning'], ['오후', '午後', '下午', 'Afternoon'], ['트와일라잇·야간', 'トワイライト・ナイター', '黄昏・夜场', 'Twilight · night'], ['시간 자유', '時間自由', '时间自由', 'Any time'], ['종일 · #', '終日・#', '全天・#', 'All day · #'],
     ['#인 총액 상한', '1人総額の上限', '每人总价上限', 'Max total per player'], ['제한 없음', '上限なし', '不限', 'No limit'],
     ['예약처', '予約サイト', '预订网站', 'Booking sites'], ['조건', '条件', '条件', 'Options'], ['즉시 확정만', '即時確定のみ', '仅限即时确认', 'Instant confirmation only'], ['노캐디·셀프 가능', 'セルフプレー可', '可无球童自助', 'No caddie / self play'], ['할인 중인 티타임만', '割引中のティータイムのみ', '仅限折扣开球时间', 'Discounted tee times only'], ['필터 초기화', 'フィルターをリセット', '重置筛选', 'Reset filters'],
-    ['라쿠텐 GORA', '楽天GORA', '乐天GORA', 'Rakuten GORA'], ['골프딕', 'Golfdigg', 'Golfdigg', 'Golfdigg'], ['공식 홈페이지', '公式サイト', '官方网站', 'Official site'],
+    ['라쿠텐 GORA', '楽天GORA', '乐天GORA', 'Rakuten GORA'], ['골프딕', 'Golfdigg', 'Golfdigg', 'Golfdigg'], ['바이골프', 'BaiGolf', '百高', 'BaiGolf'], ['라쿠텐 GORA 해외', '楽天GORA 海外', '乐天GORA 海外', 'Rakuten GORA Overseas'], ['공식 홈페이지', '公式サイト', '官方网站', 'Official site'],
     ['예약은 각 예약처 화면으로 이동해서 진행합니다.', '予約は各予約サイトに移動して行います。', '预订将跳转到各预订网站进行。', 'Booking continues on each booking site.'],
     // 결과 머리
     ['국내 전체', '韓国すべて', '韩国全部', 'All of Korea'], ['일본 전체', '日本すべて', '日本全部', 'All of Japan'], ['태국 전체', 'タイすべて', '泰国全部', 'All of Thailand'], ['베트남 전체', 'ベトナムすべて', '越南全部', 'All of Vietnam'],

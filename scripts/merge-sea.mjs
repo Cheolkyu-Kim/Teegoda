@@ -18,7 +18,7 @@ for (const day of idx.days) {
   if (n.fx) d.fx = { ...d.fx, ...(n.fx.thbKrw ? { thbKrw: n.fx.thbKrw } : {}), ...(n.fx.vndKrw ? { vndKrw: n.fx.vndKrw } : {}) };
   await writeFile(f, JSON.stringify(d));
   const s = seaIdx.days.find((x) => x.date === day.date);
-  if (s) day.sites = [...new Set([...day.sites.filter((x) => x !== '골프딕'), ...s.sites])];
+  if (s) day.sites = [...new Set([...day.sites.filter((x) => x !== '골프딕' && x !== '바이골프' && x !== '라쿠텐 GORA 해외'), ...s.sites])];
   console.log(`${day.date}: 동남아 ${before}곳 → ${d.courses.filter((c) => c.id.startsWith('sea-')).length}곳`);
 }
 await writeFile(`${cur}/days/index.json`, JSON.stringify(idx));

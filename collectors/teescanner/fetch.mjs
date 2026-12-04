@@ -15,6 +15,7 @@ const date = args.date;
 if (!date) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Number(args.delay ?? 1500);
 const maxCourses = Number(args['max-courses'] ?? Infinity);
+const until = Date.now() + Number(args['max-ms'] ?? Infinity); // 실시간 조회용 시간 제한: 넘으면 받은 것까지만 저장
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const HEADERS = { Accept: 'application/json', Origin: 'https://www.teescanner.com', Referer: 'https://www.teescanner.com/' };
 const decode = (s = '') => s.replace(/&#40;/g, '(').replace(/&#41;/g, ')').replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&');
@@ -62,7 +63,7 @@ async function coursesIn(group) {
   const url = `https://www.teescanner.com/booking/list?${new URLSearchParams({ tab: 'golfcourse', roundDay: date, areaList: group.children.join(','), orderType: 'recommend' })}`;
   await page.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
   // 목록이 스크롤할 때마다 20곳씩 더 불러오므로 끝까지 천천히 스크롤
-  for (let i = 0; i < 40 && seen.size < total; i++) {
+  for (let i = 0; i < 40 && seen.size < total && Date.now() < until; i++) {
     const before = seen.size;
     await page.mouse.wheel(0, 4000);
     await page.waitForTimeout(delay);
@@ -80,7 +81,7 @@ async function main() {
     const courses = await coursesIn(g);
     console.log(`${g.name}: 골프장 ${courses.length}곳`);
     for (const c of courses) {
-      if (courseCount >= maxCourses) break;
+      if (courseCount >= maxCourses || Date.now() > until) break;
       courseCount++;
       let tees = [];
       try {
@@ -110,7 +111,7 @@ async function main() {
         });
       }
     }
-    if (courseCount >= maxCourses) break;
+    if (courseCount >= maxCourses || Date.now() > until) break;
   }
   if (browser) await browser.close();
   await mkdir('data', { recursive: true });

@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['server/**', 'collectors/**', 'scripts/build-prototype-data.mjs', 'scripts/jp-ko.mjs', '.github/workflows/live-deploy.yml']
+    paths: ['server/**', 'collectors/**', 'scripts/**', '.github/workflows/live-deploy.yml']
 
 concurrency:
   group: live-deploy
@@ -24,7 +24,11 @@ jobs:
           HOST: ${{ secrets.LIVE_HOST }}
         run: |
           if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "LIVE_SSH_KEY / LIVE_HOST 가 아직 없어 배포를 건너뜁니다."; exit 0; fi
-          mkdir -p ~/.ssh && printf '%s\n' "$KEY" > ~/.ssh/live && chmod 600 ~/.ssh/live
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' > ~/.ssh/live && chmod 600 ~/.ssh/live
+          # BEGIN/END 줄 없이 본문만 넣었으면 Lightsail 기본 키(RSA) 머리·꼬리를 붙입니다. 키 내용은 절대 출력하지 않아요.
+          grep -q -- '-----BEGIN' ~/.ssh/live || { sed -i '1i -----BEGIN RSA PRIVATE KEY-----' ~/.ssh/live; echo "BEGIN 줄을 붙였어요"; }
+          grep -q -- '-----END' ~/.ssh/live || { echo '-----END RSA PRIVATE KEY-----' >> ~/.ssh/live; echo "END 줄을 붙였어요"; }
+          ssh-keygen -y -f ~/.ssh/live >/dev/null && echo "키 형식 정상" || { echo "LIVE_SSH_KEY 형식이 올바르지 않아요. .pem 파일 전체(BEGIN 줄부터 END 줄까지)를 넣어 주세요."; exit 1; }
           ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
           echo "READY=1" >> "$GITHUB_ENV"
       - name: 코드 올리기
@@ -32,7 +36,7 @@ jobs:
         env:
           HOST: ${{ secrets.LIVE_HOST }}
         run: |
-          tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs package.json 2>/dev/null || tar czf /tmp/live.tgz server collectors scripts/build-prototype-data.mjs scripts/jp-ko.mjs
+          tar czf /tmp/live.tgz server collectors scripts
           scp -i ~/.ssh/live /tmp/live.tgz ubuntu@"$HOST":/tmp/live.tgz
       - name: 설치하고 다시 띄우기
         if: env.READY == '1'
@@ -48,7 +52,11 @@ jobs:
           sudo mkdir -p /opt/teegoda && sudo chown ubuntu /opt/teegoda
           tar xzf /tmp/live.tgz -C /opt/teegoda
           cd /opt/teegoda
-          [ -d node_modules/playwright ] || { npm i --no-save playwright@1 >/dev/null && sudo npx playwright install --with-deps chromium >/dev/null; }
+          [ -f tls/key.pem ] || { mkdir -p tls && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj '/CN=live.teegoda.com' -keyout tls/key.pem -out tls/cert.pem 2>/dev/null; }
+          [ -d node_modules/playwright ] || npm i --no-save playwright@1 >/dev/null
+          # 브라우저는 서버를 돌리는 ubuntu 사용자 폴더에, 시스템 라이브러리는 sudo 로 설치합니다.
+          sudo npx playwright install-deps chromium >/dev/null
+          npx playwright install chromium >/dev/null
           sudo tee /etc/systemd/system/teegoda-live.service >/dev/null <<'UNIT'
           [Unit]
           Description=Teegoda live price lookup
@@ -67,5 +75,5 @@ jobs:
           sudo systemctl daemon-reload
           sudo systemctl enable --now teegoda-live
           sudo systemctl restart teegoda-live
-          sleep 2 && curl -fsS localhost/health && echo
+          sleep 2 && curl -fsS localhost/health && echo && curl -fsSk https://localhost/health && echo
           EOS
