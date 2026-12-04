@@ -34,7 +34,7 @@
     ['지역별 바로 검색', 'エリアから探す', '按地区搜索', 'Search by area'], ['§D · 골프장 수는 실제 수집 기준', '§D・ゴルフ場数は実際の取得数', '§D・球场数量按实际采集', '§D · course counts from collected data'],
     ['권역 단위', '地域単位', '按区域', 'By region'], ['현 단위 (괄호는 대표 도시)', '都道府県単位（カッコ内は代表都市）', '按都道府县（括号内为主要城市）', 'By prefecture (main city in brackets)'], ['지역 단위 · 골프딕', 'エリア単位・Golfdigg', '按地区・Golfdigg', 'By area · Golfdigg'], ['지역 단위 · 골프딕·바이골프', 'エリア単位・Golfdigg・BaiGolf', '按地区・Golfdigg・百高', 'By area · Golfdigg · BaiGolf'], ['지역 단위 · 골프딕·바이골프·라쿠텐', 'エリア単位・Golfdigg・BaiGolf・楽天', '按地区・Golfdigg・百高・乐天', 'By area · Golfdigg · BaiGolf · Rakuten'],
     // 왼쪽 필터
-    ['골프장 이름', 'ゴルフ場名', '球场名称', 'Course name'], ['골프장 이름 검색 (예: 비에이비스타)', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'],
+    ['골프장 이름', 'ゴルフ場名', '球场名称', 'Course name'], ['골프장 이름 검색 (예: 비에이비스타)', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'], ['골프장 이름 검색', 'ゴルフ場名で検索', '按球场名称搜索', 'Search course name'],
     ['도시 이름 (예: 도쿄, 오사카)', '都市名（例：東京、大阪）', '城市名（例：东京、大阪）', 'City (e.g. Tokyo, Osaka)'], ['도시 이름 (예: 방콕, 파타야)', '都市名（例：バンコク、パタヤ）', '城市名（例：曼谷、芭提雅）', 'City (e.g. Bangkok, Pattaya)'], ['도시 이름 (예: 다낭, 하노이)', '都市名（例：ダナン、ハノイ）', '城市名（例：岘港、河内）', 'City (e.g. Da Nang, Hanoi)'],
     ['대상 한정 플랜 함께 보기', '対象限定プランも表示', '同时显示限定对象套餐', 'Also show restricted plans'],
     ['나이·학생 조건이 붙은 플랜은 기본으로 숨겨요. 해당하는 대상을 고르면 일반 플랜과 함께 보여드려요.', '年齢・学生条件付きのプランは初期設定で非表示です。該当する対象を選ぶと通常プランと一緒に表示します。', '默认隐藏有年龄或学生条件的套餐。选择对应对象后会与普通套餐一起显示。', 'Plans with age or student conditions are hidden by default. Pick one to show them too.'],
@@ -44,6 +44,7 @@
     ['예약처', '予約サイト', '预订网站', 'Booking sites'], ['조건', '条件', '条件', 'Options'], ['즉시 확정만', '即時確定のみ', '仅限即时确认', 'Instant confirmation only'], ['노캐디·셀프 가능', 'セルフプレー可', '可无球童自助', 'No caddie / self play'], ['할인 중인 티타임만', '割引中のティータイムのみ', '仅限折扣开球时间', 'Discounted tee times only'], ['필터 초기화', 'フィルターをリセット', '重置筛选', 'Reset filters'],
     ['아코디아 공식', 'アコーディア公式', 'Accordia官方', 'Accordia Golf (official)'], ['취소 규정은 예약 페이지에서 확인', 'キャンセル規定は予約ページでご確認ください', '取消规定请在预订页面确认', 'Check the cancellation policy on the booking page'],
     ['비슷한 이름', '似た名前', '相似名称', 'Similar name'], ['다른 지역', '別の地域', '其他地区', 'Other area'], ['비슷한 이름의 골프장이 이 날짜에 없어요', 'この日に似た名前のゴルフ場はありません', '这一天没有名称相似的球场', 'No similarly named course on this date'],
+    ['정렬', '並べ替え', '排序', 'Sort'], ['옵션', 'オプション', '筛选', 'Filters'], ['정렬 기준', '並べ替え', '排序方式', 'Sort by'], ['적용하기', '適用', '应用', 'Apply'], ['옵션 모두 해제', 'すべて解除', '全部清除', 'Clear all'],
     ['라쿠텐 GORA', '楽天GORA', '乐天GORA', 'Rakuten GORA'], ['골프딕', 'Golfdigg', 'Golfdigg', 'Golfdigg'], ['바이골프', 'BaiGolf', '百高', 'BaiGolf'], ['라쿠텐 GORA 해외', '楽天GORA 海外', '乐天GORA 海外', 'Rakuten GORA Overseas'], ['공식 홈페이지', '公式サイト', '官方网站', 'Official site'],
     ['예약은 각 예약처 화면으로 이동해서 진행합니다.', '予約は各予約サイトに移動して行います。', '预订将跳转到各预订网站进行。', 'Booking continues on each booking site.'],
     // 결과 머리
