@@ -1,0 +1,1246 @@
+[
+ {
+  "name": "더헤븐CC",
+  "region": "경기 안산시",
+  "url": "https://www.islandresort.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: net::ERR_CERT_COMMON_NAME_INVALID at https://www."
+ },
+ {
+  "name": "푸른솔포천GC",
+  "region": "경기 포천시",
+  "url": "https://www.purunsol.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright (c) Purunsol Golf Club. All Right Reserved.",
+  "links": [
+   "https://www.purunsol.co.kr/Board/EventView.aspx?cfgid=event&postidx=1449&page=1&prg=1",
+   "https://www.purunsolgc.co.kr/Board/EventView.aspx?cfgid=event&postidx=1607"
+  ],
+  "resv": "https://www.purunsol.co.kr/Board/EventView.aspx?cfgid=event&postidx=1449&page=1&prg=1",
+  "creditResv": "Copyright(c)Purunsol Golf Club. All Right Reserved",
+  "hosts": [
+   "www.purunsolgc.co.kr"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "뉴스프링빌CC | 퍼블릭",
+  "region": "경기 이천시",
+  "url": "https://icheon.newspring.co.kr",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "베이스타즈CC",
+  "region": "울산 북구",
+  "url": "https://www.baystars.co.kr",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "설해원CC",
+  "region": "강원 양양군",
+  "url": "https://www.seolhaeone.com",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [
+   "https://www.seolhaeone.com/reservation/golf-day_new.do"
+  ],
+  "resv": "https://www.seolhaeone.com/member/login_new.do?redirect=/reservation/golf-day_new.do",
+  "creditResv": "",
+  "hosts": [
+   "stdpay.paywelcome.co.kr"
+  ],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "레이크사이드CC",
+  "region": "경기 용인시",
+  "url": "https://www.lakeside.kr",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "서귀포팬텀CC",
+  "region": "제주 서귀포시",
+  "url": "https://spgr.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT© 2025 SEOGWIPO PHANTOM GOLF & RESORT ALLRIGHT RESERVED.",
+  "links": [
+   "https://spgr.co.kr/reservation/golf",
+   "https://spgr.co.kr/reservation/golf",
+   "https://spgr.co.kr/reservation/golf",
+   "https://spgr.co.kr/reservation/resList"
+  ],
+  "resv": "https://spgr.co.kr/member/login?returnURL=/reservation/golf",
+  "creditResv": "COPYRIGHT© 2025 SEOGWIPO PHANTOM GOLF & RESORT ALLRIGHT RESERVED.",
+  "hosts": [],
+  "engines": [
+   "teeup",
+   "kakao"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "사우스스프링스CC",
+  "region": "경기 이천시",
+  "url": "http://www.sscc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT 2016 SOUTH SPRINGS ALL RIGHTS RESERVED",
+  "links": [],
+  "creditResv": "COPYRIGHT 2016 SOUTH SPRINGS ALL RIGHTS RESERVED",
+  "hosts": [
+   "erpimage.smartscore.kr"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "남서울CC",
+  "region": "경기 성남시",
+  "url": "http://www.nscc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT ⒸNAMSEOUL CONTRY CLUB. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://nscc.co.kr/reservation/resLot",
+   "https://nscc.co.kr/reservation/resLot",
+   "https://nscc.co.kr/reservation/resList",
+   "https://nscc.co.kr/swp/reserve"
+  ],
+  "resv": "https://nscc.co.kr/member/login?returnURL=/reservation/resLot",
+  "creditResv": "COPYRIGHT ⒸNAMSEOUL CONTRY CLUB. ALL RIGHTS RESERVED.",
+  "hosts": [],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "파인스톤CC",
+  "region": "충남 당진시",
+  "url": "http://www.pinestonecc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT(C) PINESTONE COUNTRY CLUB. ALL RIGHTS RESERVED",
+  "links": [
+   "https://www.pinestonecc.com/info/booking",
+   "https://www.teeupnjoy.com/hp/join/reslist.do?joinType=all"
+  ],
+  "resv": "https://www.pinestonecc.com/info/booking",
+  "creditResv": "COPYRIGHT(C) PINESTONE COUNTRY CLUB. ALL RIGHTS RESERVED",
+  "hosts": [],
+  "engines": [],
+  "login": false,
+  "times": 2,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "골프존카운티 더골프",
+  "region": "울산 울주군",
+  "url": "http://www.thegolfclub.co.kr",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright | COPYRIGHT(C) 골프존카운티 더골프. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://www.thegolfclub.co.kr/pagesite/reservation/live.asp",
+   "https://www.thegolfclub.co.kr/pagesite/use/reservation_guide.asp"
+  ],
+  "resv": "https://www.thegolfclub.co.kr/login/login.asp?returnurl=/pagesite/reservation/live.asp?",
+  "creditResv": "Copyright | COPYRIGHT(C) 골프존카운티 더골프. ALL RIGHTS RESERVED.",
+  "hosts": [
+   "ssl.pstatic.net"
+  ],
+  "engines": [
+   "golfzon",
+   "egolf"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "더시에나 제주CC",
+  "region": "제주 제주시",
+  "url": "https://thesiena.co.kr",
+  "robotsAll": true,
+  "result": "robots 전체 금지"
+ },
+ {
+  "name": "소노펠리체CC 비발디파크 WEST",
+  "region": "강원 홍천군",
+  "url": "https://www.sonofelicecc.com/vc",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT© SONO INTERNATIONAL Co., Ltd. All Rights Reserved.",
+  "links": [
+   "https://www.sonofelicecc.com/rsvcc.cal.dp/dmparse.dm?fJiyukCd=30",
+   "https://www.sonofelicecc.com/rsv.rangersList.dp/dmparse.dm?fJiyukCd=30",
+   "https://www.sonofelicecc.com/rsvguide.rsvGuide.dp/dmparse.dm"
+  ],
+  "resv": "https://www.sonofelicecc.com/login.dp/dmparse.dm?url=/rsvcc.cal.dp/dmparse.dm?fJiyukCd=30",
+  "creditResv": "COPYRIGHT© SONO INTERNATIONAL Co., Ltd. All Rights Reserved.",
+  "hosts": [
+   "www.sonohotelsresorts.com"
+  ],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "로얄포레CC",
+  "region": "충북 충주시",
+  "url": "https://www.alldaygolf.co.kr/club/club_ro.asp",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "대구CC",
+  "region": "경북 경산시",
+  "url": "http://www.daegucc.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "로제비앙GC (구 큐로CC)",
+  "region": "경기 광주시",
+  "url": "https://www.logebiengc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright © LOGEBIEN GOLF CLUB. All Right Reserved.",
+  "links": [
+   "https://www.logebiengc.com/html/reservation/reservation_01_01.asp",
+   "https://www.logebiengc.com/html/reservation/reservation_01_01.asp",
+   "https://www.logebiengc.com/html/reservation/reservation_02_waiting.asp",
+   "https://www.logebiengc.com/html/reservation/reservation_03.asp"
+  ],
+  "resv": "https://www.logebiengc.com/html/member/login.asp?gopath=/html/reservation/reservation_01_01.asp",
+  "creditResv": "Copyright © LOGEBIEN GOLF CLUB. All Right Reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "디오션CC",
+  "region": "전남 여수시",
+  "url": "http://theoceanresort.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [
+   "https://reserv.theoceanresort.co.kr/coupon/couponCheck.do?PID=03",
+   "https://www.theoceanresort.co.kr/Reservation",
+   "https://reserv.theoceanresort.co.kr/main/reserve.do?PID=0901#noback",
+   "https://www.theoceanresort.co.kr/convention/GroupReservation"
+  ],
+  "resv": "https://www.theoceanresort.co.kr/Reservation",
+  "creditResv": "Copyright 2025. 여수디오션리조트. All rights reserved.",
+  "hosts": [],
+  "engines": [
+   "golfzon",
+   "booking_jsp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "수원CC",
+  "region": "경기 용인시",
+  "url": "http://www.suwoncc.co.kr",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "한성CC",
+  "region": "경기 용인시",
+  "url": "http://www.hansung-cc.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "리앤리CC",
+  "region": "경기 가평군",
+  "url": "https://www.leenleecc.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "사이언스대덕GC",
+  "region": "대전 유성구",
+  "url": "http://www.ddgolf.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+   "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp"
+  ],
+  "resv": "http://www.ddgolf.co.kr/03reservation/reservation01_240826.asp",
+  "creditResv": "",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "아름다운 골프앤리조트",
+  "region": "충남 아산시",
+  "url": "https://www.arumdaunresort.com/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright ⓒ ARUMDAUN GOLF & RESORT All rights reserved.",
+  "links": [
+   "https://www.arumdaunresort.com/html/reserve/reserve01.asp",
+   "https://www.arumdaunresort.com/html/reserve/reserve01.asp",
+   "https://www.arumdaunresort.com/html/reserve/reserve01.asp",
+   "https://www.arumdaunresort.com/html/reserve/resort.asp"
+  ],
+  "resv": "https://www.arumdaunresort.com/html/member/login.asp?gopath=/html/reserve/reserve01.asp",
+  "creditResv": "Copyright ⓒ ARUMDAUN GOLF & RESORT All rights reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 4,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "센추리21CC",
+  "region": "강원 원주시",
+  "url": "http://www.century21cc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "© NAVER Corp. | Copyright ⓒ Century21 Country Club All Rights Reserved.",
+  "links": [
+   "https://www.century21cc.co.kr/guide_book",
+   "http://member.century21cc.co.kr/",
+   "http://member.century21cc.co.kr/",
+   "https://www.century21cc.co.kr/guide_book"
+  ],
+  "resv": "https://www.century21cc.co.kr/guide_book",
+  "creditResv": "Copyright ⓒ Century21 Country Club All Rights Reserved.",
+  "hosts": [
+   "hangeul.pstatic.net",
+   "player.vimeo.com",
+   "f.vimeocdn.com",
+   "apis.data.go.kr",
+   "i.vimeocdn.com",
+   "arclight.vimeo.com",
+   "skyfire.vimeocdn.com",
+   "vod-adaptive-ak.vimeocdn.com",
+   "vimeo.com",
+   "nrbe.pstatic.net",
+   "ssl.pstatic.net",
+   "kr-col-ext.nelo.navercorp.com"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "푸른솔장성GC",
+  "region": "전남 장성군",
+  "url": "https://www.purunsolgc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright (c) Purunsol Golf Club. All Right Reserved.",
+  "links": [
+   "https://www.purunsol.co.kr/Board/EventView.aspx?cfgid=event&postidx=1449",
+   "https://www.purunsolgc.co.kr/Board/EventView.aspx?cfgid=event&postidx=1607"
+  ],
+  "resv": "https://www.purunsol.co.kr/Board/EventView.aspx?cfgid=event&postidx=1449",
+  "creditResv": "Copyright(c)Purunsol Golf Club. All Right Reserved",
+  "hosts": [
+   "www.purunsol.co.kr"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "포레스트힐CC",
+  "region": "경기 포천시",
+  "url": "https://www.foresthill.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "대표이사 : 홍승범 사업자등록번호 : 127-86-02011 업체명 : 화현개발(주) 통신판매업신고번호 제 2011-경기포천-1695호 | Copyright © ForestHill Country Club. All Rights Reserved.",
+  "links": [
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=8c6ee8be912c49f88b0222f691cb4128e73a8796fc2dd4c92a8704c1c0e8c3a9",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=8c6ee8be912c49f88b0222f691cb4128e73a8796fc2dd4c92a8704c1c0e8c3a9",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20190425FORESTHILL&resultUrl=https://www.foresthill.kr/html/member/login_kakao.asp&state=8c6ee8be912c49f88b0222f691cb4128e73a8796fc2dd4c92a8704c1c0e8c3a9",
+   "https://www.foresthill.kr/html/reserve/reserve01.asp"
+  ],
+  "resv": "https://www.foresthill.kr/html/reserve/reserve01.asp",
+  "creditResv": "업체명 : 화현개발(주) 통신판매업신고번호 제 2011-경기포천-1695호 | Copyright © ForestHill Country Club. All Rights Reserved.",
+  "hosts": [],
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "금강CC",
+  "region": "경기 여주시",
+  "url": "https://www.kccgolf.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright (c) KUMGANG LEISURE Co., Ltd. All rights reserved. Designed by WEBMIND",
+  "links": [
+   "https://www.kccgolf.co.kr/common/reservation/reservation01.php",
+   "https://www.kccgolf.co.kr/common/reservation/reservation01.php",
+   "https://www.kccgolf.co.kr/common/reservation/reservation02.php",
+   "https://www.kccgolf.co.kr/common/reservation/reservation03.php"
+  ],
+  "resv": "https://www.kccgolf.co.kr/common/member/login.php",
+  "creditResv": "Copyright (c) KUMGANG LEISURE Co., Ltd. All rights reserved. Designed by WEBMIND",
+  "hosts": [],
+  "engines": [
+   "kakao",
+   "booking_php"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "샤인데일CC",
+  "region": "강원 홍천군",
+  "url": "https://www.shinedale.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "©2015 Shinedale. ALL RIGHTS RESERVED",
+  "links": [
+   "https://www.shinedale.com/Guide/RservationGuide.aspx",
+   "https://www.shinedale.com/Reservation/Reservation.aspx",
+   "https://www.shinedale.com/Reservation/Reservation.aspx",
+   "https://www.shinedale.com/Reservation/ReservationList.aspx"
+  ],
+  "resv": "https://www.shinedale.com/Guide/RservationGuide.aspx",
+  "creditResv": "©2015 Shinedale. ALL RIGHTS RESERVED",
+  "hosts": [
+   "ssl.pstatic.net"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "강동디아너스CC",
+  "region": "경북 경주시",
+  "url": "https://www.kangdongcnl.com",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT(C) KANGDONG C&L CO., LTD. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://gj.kangdongcnl.com/content/05community/05_01.jsp?proc_type=mview&a_num=11811&b_num=21&rtn_url=%2Fcontent%2F05community%2F05_01.jsp%3Fp_page%3D2%26p_search%3D%26p_keyword%3D%26p_cate%3D",
+   "http://wd.kangdongcnl.com/content/05reservation/02_01.jsp",
+   "http://market.kangdongcnl.com/",
+   "http://market.kangdongcnl.com/shop/condo/type1/step1.jsp?corp_code=01"
+  ],
+  "resv": "https://gj.kangdongcnl.com/content/05community/05_01.jsp?proc_type=mview&a_num=11811&b_num=21&rtn_url=%2Fcontent%2F05community%2F05_01.jsp%3Fp_page%3D2%26p_search%3D%26p_keyword%3D%26p_cate%3D",
+  "creditResv": "COPYRIGHT(C) KANGDONG ALL RIGHTS RESERVED.",
+  "hosts": [
+   "rum.beusable.net",
+   "analytics.tiktok.com",
+   "analytics-ipv6.tiktokw.us"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 1,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "세레니티 강촌CC (구 파가니아CC)",
+  "region": "강원 춘천시",
+  "url": "https://www.serenitygangchon.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [],
+  "creditResv": "",
+  "hosts": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "그랜드CC",
+  "region": "충북 청주시",
+  "url": "http://www.grandgolf.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "(청주개발주식회사) 충북 청주시 청원구 오창읍 꽃화산길 51-20 | Tel : 043-212-7111 | Fax : 043-218-7115 | Copyright © GRAND COUNTRY CLUB. All Right Reserved.",
+  "links": [
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20230725GRAND&resultUrl=https://www.grandgolf.co.kr/html/member/login_kakao.asp&state=ee81835236ab4df7aa5953cc751a0f6821be6b2bd1c644b568dad5ea63fe667f",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20230725GRAND&resultUrl=https://www.grandgolf.co.kr/html/member/login_kakao.asp&state=ee81835236ab4df7aa5953cc751a0f6821be6b2bd1c644b568dad5ea63fe667f",
+   "https://www.grandgolf.co.kr/html/reservation/reservation_01.asp",
+   "https://www.grandgolf.co.kr/html/reservation/reservation_02.asp"
+  ],
+  "resv": "https://www.grandgolf.co.kr/html/reservation/reservation_01.asp",
+  "creditResv": "(청주개발주식회사) 충북 청주시 청원구 오창읍 꽃화산길 51-20 | Tel : 043-212-7111 | Fax : 043-218-7115 | Copyright © GRAND COUNTRY CLUB. All Right Reserved.",
+  "hosts": [],
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 5,
+  "won": 0,
+  "calendar": false,
+  "result": "티타임 공개"
+ },
+ {
+  "name": "서경타니CC (구 타니CC)",
+  "region": "경남 사천시",
+  "url": "https://www.tanicc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "copyright ⓒ 2021 SEO KYUNG TANI Country Club All rights reserved.",
+  "links": [
+   "https://www.tanicc.co.kr/?bct=02&mct=01",
+   "https://www.tanicc.co.kr/?bct=02&mct=01",
+   "https://www.tanicc.co.kr/?bct=02&mct=02",
+   "https://www.tanicc.co.kr/?bct=02&mct=01"
+  ],
+  "resv": "https://www.tanicc.co.kr/?bct=07&mct=01&strPrevURL=/index.asp%3Fbct%3D02%26mct%3D01",
+  "creditResv": "copyright ⓒ 2021 SEO KYUNG TANI Country Club All rights reserved.",
+  "hosts": [],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "세현CC",
+  "region": "경기 용인시",
+  "url": "https://www.sehyeoncc.com",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "로드힐스 골프앤리조트",
+  "region": "강원 춘천시",
+  "url": "http://lordhills.co.kr",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "전주샹그릴라CC",
+  "region": "전북 임실군",
+  "url": "http://www.jeonjucc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright © 2014 JEONJU Shangrila Country Club. All Rights Reserverd.",
+  "links": [
+   "http://www.jeonjucc.co.kr/html/reserve/reserve01.asp",
+   "http://www.jeonjucc.co.kr/html/reserve/reserve01.asp",
+   "http://www.jeonjucc.co.kr/html/reserve/reserve01.asp",
+   "http://www.jeonjucc.co.kr/html/reserve/reserve02.asp"
+  ],
+  "resv": "http://www.jeonjucc.co.kr/html/reserve/reserve01.asp",
+  "creditResv": "Copyright © 2014 JEONJU Shangrila Country Club. All Rights Reserverd.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "인천국제CC",
+  "region": "인천 서구",
+  "url": "http://incheoncc.com/index.asp",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "무등산CC",
+  "region": "전남 화순군",
+  "url": "https://www.mudeungsancc.com/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "남여주GC",
+  "region": "경기 여주시",
+  "url": "http://www.namyeoju.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "통신판매업신고번호 : 경기여주-0027호 | 사업자등록번호 : 126-81-17608 | 남여주레저개발주식회사 대표이사 : 강봉석 | ⓒ Namyeoju. All Right Reserved.",
+  "links": [
+   "https://www.namyeoju.co.kr/Reservation/Reservation.aspx",
+   "https://www.namyeoju.co.kr/Reservation/Reservation.aspx",
+   "https://www.namyeoju.co.kr/Reservation/ReservationList.aspx",
+   "https://www.namyeoju.co.kr/Reservation/ReservationGuide.aspx"
+  ],
+  "resv": "https://www.namyeoju.co.kr/Member/Login.aspx",
+  "creditResv": "통신판매업신고번호 : 경기여주-0027호 | 사업자등록번호 : 126-81-17608 | 남여주레저개발주식회사 대표이사 : 강봉석 | ⓒ Namyeoju. All Right Reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "남춘천CC",
+  "region": "강원 춘천시",
+  "url": "http://www.namchuncheon.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "라싸GC",
+  "region": "경기 포천시",
+  "url": "https://www.lassagc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT (C) LASSA GOLF CLUB ALL RIGHT RESERVED.",
+  "links": [
+   "https://www.lassagc.com/reservation/main",
+   "https://www.lassagc.com/reservation/main",
+   "https://www.lassagc.com/reservation/guide",
+   "https://www.lassagc.com/reservation/fee"
+  ],
+  "resv": "https://www.lassagc.com/member/login",
+  "creditResv": "COPYRIGHT (C) LASSA GOLF CLUB ALL RIGHT RESERVED.",
+  "hosts": [],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "아난티 중앙GC",
+  "region": "충북 진천군",
+  "url": "https://joongang.ananti.kr/kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "중앙관광개발(주) : 충청북도 진천군 백곡면 배티로 818-105 | 818-105, Baeti-ro, Baekgok-myeon, Jincheon-gun, Chungcheongbuk-do, Korea | Ananti©",
+  "links": [
+   "https://ananti.kr/ko/joongang/JOAN0105",
+   "https://ananti.kr/ko/reservation",
+   "https://ananti.kr/ko/joongang/JOAN0105"
+  ],
+  "resv": "https://ananti.kr/ko/joongang/JOAN0105",
+  "creditResv": "중앙관광개발(주) : 충청북도 진천군 백곡면 배티로 818-105 | 818-105, Baeti-ro, Baekgok-myeon, Jincheon-gun, Chungcheongbuk-do, Korea | Ananti©",
+  "hosts": [
+   "ananti.kr",
+   "fin.rainbownine.net",
+   "cdn.ananti.kr",
+   "kn.acrosspf.com",
+   "openfpcdn.io",
+   "ssl.pstatic.net",
+   "log.acrosspf.com",
+   "idm.skplanet.com"
+  ],
+  "engines": [
+   "kakao"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "인천그랜드CC",
+  "region": "인천 서구",
+  "url": "http://www.incheongrand.cc/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [
+   "https://www.incheongrand.cc/pagesite/reservation/live.asp",
+   "https://www.incheongrand.cc/pagesite/reservation/live.asp",
+   "https://www.incheongrand.cc/pagesite/reservation/join_cal.asp",
+   "https://www.incheongrand.cc/pagesite/reservation/group.asp"
+  ],
+  "resv": "https://www.incheongrand.cc/GolfRes/onepage/real_reservation.asp#pointdate=20261205&courseid=0&openyn=1&dategbn=7&choice_time=00&settype=T&prevDate=202611&nowDate=202612&nextDate=202701",
+  "creditResv": "",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 12,
+  "won": 1,
+  "calendar": false,
+  "result": "티타임 공개"
+ },
+ {
+  "name": "함평엘리체CC",
+  "region": "전남 함평군",
+  "url": "https://www.hpelichecc.co.kr/hampyeong/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright © 2017 HamPyeong Eliche Country Club CO.,LTD. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp",
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp",
+   "https://www.hpelichecc.co.kr/hampyeong/html/reserve/reserve01.asp"
+  ],
+  "resv": "https://www.hpelichecc.co.kr/hampyeong/html/service/login.asp",
+  "creditResv": "Copyright © 2017 HamPyeong Eliche Country Club CO.,LTD. ALL RIGHTS RESERVED.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "라온CC",
+  "region": "제주 제주시",
+  "url": "https://www.raon.co.kr",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [],
+  "creditResv": "",
+  "hosts": [],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "로얄링스CC",
+  "region": "충남 태안군",
+  "url": "https://www.royallinks.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT© ROYAL LINKS COUNTRY CLUB CO., LTD. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://www.royallinks.co.kr/reservation/reservation.asp",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20221012ROYALLINKS&resultUrl=https://www.royallinks.co.kr/agency/kakaoPath.asp",
+   "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20221012ROYALLINKS&resultUrl=https://www.royallinks.co.kr/agency/kakaoPath.asp",
+   "https://www.royallinks.co.kr/reservation/reservation.asp"
+  ],
+  "resv": "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20221012ROYALLINKS&resultUrl=https://www.royallinks.co.kr/agency/kakaoPath.asp",
+  "creditResv": "",
+  "hosts": [
+   "reserv.kakao.golf",
+   "spoqa.github.io",
+   "cf-images.kakao.golf"
+  ],
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "한원CC",
+  "region": "경기 용인시",
+  "url": "https://www.hanwoncc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [
+   "https://www.hanwoncc.co.kr/use/reservation_info.asp",
+   "https://www.hanwoncc.co.kr/reservation/reservation.asp",
+   "https://www.hanwoncc.co.kr/reservation/reservation.asp",
+   "https://www.hanwoncc.co.kr/reservation/reservation_info.asp"
+  ],
+  "resv": "https://www.hanwoncc.co.kr/use/reservation_info.asp",
+  "creditResv": "",
+  "hosts": [
+   "ssl.pstatic.net"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 7,
+  "won": 0,
+  "calendar": true,
+  "result": "티타임 공개"
+ },
+ {
+  "name": "포천힐스CC",
+  "region": "경기 포천시",
+  "url": "http://www.fortunehills.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright (c) HankyungL&D Inc. All rights reserved.",
+  "links": [
+   "https://www.fortunehills.co.kr/Reservation/Reservation.aspx",
+   "https://www.fortunehills.co.kr/Guide/ReservationGuide.aspx",
+   "https://www.fortunehills.co.kr/Reservation/Reservation.aspx",
+   "https://www.fortunehills.co.kr/Reservation/ReservationWait.aspx"
+  ],
+  "resv": "https://www.fortunehills.co.kr/Reservation/Reservation.aspx",
+  "creditResv": "사업장주소 경기도 포천시 군내면 반월산성로 375번길 34 전화번호 031-538-7000 팩스번호 031-543-1272 사업자등록번호 127-86-02118 통신판매신고 2009경기포천11458 Copyright (c) HankyungL&D Inc. All rights reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 18,
+  "won": 0,
+  "calendar": true,
+  "result": "티타임 공개"
+ },
+ {
+  "name": "시그너스CC",
+  "region": "충북 충주시",
+  "url": "http://www.cygnuscc.com/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "에이원CC",
+  "region": "경남 양산시",
+  "url": "http://www.aonecc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright(C)2017 A-ONE COUNTRY CLUB. All rights reserved.",
+  "links": [
+   "https://www.a-onecc.co.kr/mypage_reserve.asp",
+   "https://www.a-onecc.co.kr/reservation_info.asp",
+   "https://www.a-onecc.co.kr/reservation_online.asp",
+   "https://www.a-onecc.co.kr/mypage_reserve.asp"
+  ],
+  "resv": "https://www.a-onecc.co.kr/reservation_info.asp",
+  "creditResv": "Copyright(C)2017 A-ONE COUNTRY CLUB. All rights reserved.",
+  "hosts": [
+   "www.a-onecc.co.kr",
+   "apis.data.go.kr"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "솔라시도CC",
+  "region": "전남 해남군",
+  "url": "https://www.solaseadocc.com/main/main.asp",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "뉴스프링빌CC | 회원제 코스",
+  "region": "경기 이천시",
+  "url": "http://www.newspringvillecc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [],
+  "creditResv": "",
+  "hosts": [
+   "www.newspring.co.kr"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "파라지오CC",
+  "region": "경북 의성군",
+  "url": "https://paragio.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "골프존카운티 송도",
+  "region": "인천 연수구",
+  "url": "http://www.orangedunes.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "",
+  "links": [],
+  "creditResv": "",
+  "hosts": [
+   "orangedunesyj.com"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "안성CC",
+  "region": "경기 안성시",
+  "url": "http://www.ansungcc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "copyright © 2014 Ansung Country Club. All right reserved. Powered by moonos",
+  "links": [
+   "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+   "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+   "https://www.ansungcc.co.kr/Reservation/Reservation.aspx",
+   "https://www.ansungcc.co.kr/Reservation/ReservationList.aspx"
+  ],
+  "resv": "https://www.ansungcc.co.kr/Reservation/Guide.aspx",
+  "creditResv": "copyright © 2014 Ansung Country Club. All right reserved. Powered by moonos",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 16,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "에덴블루CC",
+  "region": "경기 안성시",
+  "url": "http://www.edenblue.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "통신판매업신고 : 제2009-경기안성-0146호 사업자번호: 125-81-45120 Copyright Copyright(C) EDENBLUE COUNTRY CLUB. All Rights Reserved.",
+  "links": [
+   "https://www.edenblue.co.kr/pagesite/reservation/live.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/live.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/confirm.asp",
+   "https://www.edenblue.co.kr/pagesite/reservation/join.asp"
+  ],
+  "resv": "https://www.edenblue.co.kr/GolfRes/onepage/real_reservation.asp#pointdate=20261205&courseid=0&openyn=1&dategbn=7&choice_time=0&settype=R&prevDate=202611&nowDate=202612&nextDate=202701",
+  "creditResv": "통신판매업신고 : 제2009-경기안성-0146호 사업자번호: 125-81-45120 Copyright Copyright(C) EDENBLUE COUNTRY CLUB. All Rights Reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 9,
+  "won": 1,
+  "calendar": true,
+  "result": "티타임 공개"
+ },
+ {
+  "name": "서서울CC",
+  "region": "경기 파주시",
+  "url": "http://www.seoseoul.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright © 2020 SEO SEOUL COUNTRY CLUB. All rights reserved.",
+  "links": [
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_01_appl.asp",
+   "https://www.seoseoul.co.kr/html/reservation/reservation_02.asp"
+  ],
+  "resv": "https://reserv.kakao.golf/login?type=LOGIN&golfcode=KG20220927SEOSEOUL&resultUrl=https://www.seoseoul.co.kr/html/member/login_k.asp&state=56d620b520354e709a3cfbfdc5a850cc10101246d15f482093398f651ab4dcc3",
+  "creditResv": "",
+  "hosts": [
+   "reserv.kakao.golf",
+   "spoqa.github.io",
+   "cf-images.kakao.golf"
+  ],
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "YJC 골프클럽 (구 여주CC)",
+  "region": "경기 여주시",
+  "url": "https://www.yeojoocc.co.kr/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT Ⓒ 2025 YEO JU CLASSIC GOLF CLUB. ALL RIGHT RESERVED.",
+  "links": [
+   "https://www.yeojoocc.co.kr/swp/reserve_guide",
+   "https://www.yeojoocc.co.kr/swp/reserve_guide",
+   "https://www.yeojoocc.co.kr/reservation/golf",
+   "https://www.yeojoocc.co.kr/reservation/resList"
+  ],
+  "resv": "https://www.yeojoocc.co.kr/member/login?returnURL=/reservation/golf",
+  "creditResv": "COPYRIGHT Ⓒ 2025 YEO JU CLASSIC GOLF CLUB. ALL RIGHT RESERVED.",
+  "hosts": [],
+  "engines": [],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "휘닉스CC",
+  "region": "강원 평창군",
+  "url": "https://phoenixhnr.co.kr/page/main",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "COPYRIGHT PHOENIX HOTELS&RESORTS. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+   "https://phoenixhnr.co.kr/page/reservation/pyeongchang/package"
+  ],
+  "resv": "https://phoenixhnr.co.kr/page/reservation/pyeongchang/room",
+  "creditResv": "COPYRIGHT PHOENIX HOTELS&RESORTS. ALL RIGHTS RESERVED.",
+  "hosts": [
+   "pg.easypay.co.kr",
+   "ssl.pstatic.net"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": true,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "김제스파힐스CC",
+  "region": "전북 김제시",
+  "url": "https://www.spahillscc.co.kr/",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "감곡CC",
+  "region": "충북 음성군",
+  "url": "https://www.gamgokcc.com/index.asp",
+  "robotsAll": false,
+  "status": 403,
+  "result": "HTTP 403"
+ },
+ {
+  "name": "파미힐스CC",
+  "region": "경북 칠곡군",
+  "url": "http://www.palmyhillscc.co.kr/",
+  "robotsAll": false,
+  "result": "오류: page.goto: Timeout 25000ms exceeded.\nCall log:\n  - navigatin"
+ },
+ {
+  "name": "진주CC",
+  "region": "경남 진주시",
+  "url": "https://www.chinjucc.co.kr/main/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "경상남도 진주시 진성면 진성로 464번길 82 / 상호명 : 진주개발(주) / 대표자 : 성세연 / 예약실 055-759-4117~8 | Copyright ⓒ 2016 CHINJU Country Club. ALL RIGHTS RESERVED.",
+  "links": [
+   "https://www.chinjucc.co.kr/Reservation/Reservation.aspx",
+   "https://www.chinjucc.co.kr/Guide/ReserveInfo.aspx"
+  ],
+  "resv": "https://www.chinjucc.co.kr/Guide/ReserveInfo.aspx",
+  "creditResv": "경상남도 진주시 진성면 진성로 464번길 82 / 상호명 : 진주개발(주) / 대표자 : 성세연 / 예약실 055-759-4117~8 | Copyright ⓒ 2016 CHINJU Country Club. ALL RIGHTS RESERVED.",
+  "hosts": [
+   "spoqa.github.io"
+  ],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "써닝포인트CC",
+  "region": "경기 용인시",
+  "url": "http://www.sunningpoint.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "Copyright (c) Sunning Point Country Club. All rights reserved.",
+  "links": [
+   "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+   "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+   "http://www.sunningpoint.com/mypage/golfMyResList.asp",
+   "http://www.sunningpoint.com/reservation/mobile-reservation.asp"
+  ],
+  "resv": "http://www.sunningpoint.com/golfRes/real_calendar.asp",
+  "creditResv": "Copyright (c) Sunning Point Country Club. All rights reserved.",
+  "hosts": [],
+  "engines": [
+   "kakao",
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ },
+ {
+  "name": "자유로CC",
+  "region": "경기 연천군",
+  "url": "http://www.jayurocc.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "법인명 : 백학관광개발원주식회사 | 대표 : 구자태 | 대표번호 : 031-839-1500 | 팩스번호 : 031-839-1516 | COPYRIGHT ⓒ JAYURO C.C. All rights reserved.",
+  "links": [
+   "https://www.jayurocc.com/Reservation/Reservation",
+   "https://www.jayurocc.com/Reservation/Reservation",
+   "https://www.jayurocc.com/Reservation/ReservationWait",
+   "https://www.jayurocc.com/Reservation/ReservationList"
+  ],
+  "resv": "https://www.jayurocc.com/Reservation/Reservation",
+  "creditResv": "법인명 : 백학관광개발원주식회사 | 대표 : 구자태 | 대표번호 : 031-839-1500 | 팩스번호 : 031-839-1516 | COPYRIGHT ⓒ JAYURO C.C. All rights reserved.",
+  "hosts": [
+   "ssl.pstatic.net"
+  ],
+  "engines": [],
+  "login": false,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 화면 있음(티타임 미확인)"
+ },
+ {
+  "name": "클럽모우GC",
+  "region": "강원 홍천군",
+  "url": "https://www.clubmow.com/",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "상호: 주식회사 와이에이치레저개발 | Copyright © 2024 ClubMOW. All Rights Reserved",
+  "links": [],
+  "creditResv": "상호: 주식회사 와이에이치레저개발 | Copyright © 2024 ClubMOW. All Rights Reserved",
+  "hosts": [],
+  "engines": [],
+  "login": false,
+  "times": 4,
+  "won": 0,
+  "calendar": false,
+  "result": "예약 링크 없음"
+ },
+ {
+  "name": "광주CC",
+  "region": "전남 곡성군",
+  "url": "https://www.kjcc.co.kr/mobile/index.asp",
+  "robotsAll": false,
+  "status": 200,
+  "creditHome": "사업자등록번호:408-81-03379 법인명:광주관광개발(주) 대표이사:이영 개인정보 관리 책임자:이영 | Copyright © 2016. Kwangju Country Club. All Rights Reserved.",
+  "links": [
+   "https://www.kjcc.co.kr/html/reserve/reserve01.asp",
+   "https://www.kjcc.co.kr/html/reserve/reserve01.asp",
+   "https://www.kjcc.co.kr/html/reserve/reserve02.asp",
+   "https://www.kjcc.co.kr/html/guide03.asp"
+  ],
+  "resv": "https://www.kjcc.co.kr/html/member/login.asp?gopath=",
+  "creditResv": "사업자등록번호:408-81-03379 법인명:광주관광개발(주) 대표이사:이영 개인정보 관리 책임자:이영 | Copyright © 2016. Kwangju Country Club. All Rights Reserved.",
+  "hosts": [],
+  "engines": [
+   "booking_asp"
+  ],
+  "login": true,
+  "times": 0,
+  "won": 0,
+  "calendar": false,
+  "result": "로그인 필요"
+ }
+]
