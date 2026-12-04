@@ -118,7 +118,7 @@
     ['캐디 무료 포함', 'キャディ無料込み', '含免费球童', 'Caddie included free'], ['카트 무료 포함', 'カート無料込み', '含免费球车', 'Cart included free'], ['카트비 현장 별도', 'カート代は現地払い', '球车费现场另付', 'Cart paid on site'], ['캐디 없음', 'キャディなし', '无球童', 'No caddie'], ['카트 없음', 'カートなし', '无球车', 'No cart'],
     ['#개 지역', '#エリア', '#个地区', '# areas'], ['#곳', '#件', '#家', '#'], ['#개', '#件', '#个', '#'],
     ['§주말', '週末', '周末', 'weekend'], ['§평일', '平日', '工作日', 'weekday'], ['야간', '夜間', '夜场', 'Night'], ['트와일라잇', 'トワイライト', '黄昏', 'Twilight'], ['실제 수집 데이터', '実際の取得データ', '实际采集数据', 'Collected data'], ['수집 §T 기준', '§T 時点', '§T 采集', 'as of §T'],
-    ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
+    ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['¥#부터', '¥#から', '¥#起', 'from ¥#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
     ['티스캐너', 'TeeScanner', 'TeeScanner', 'TeeScanner'], ['골팡', 'Golfpang', 'Golfpang', 'Golfpang'], ['그린라이트', 'Greenlight', 'Greenlight', 'Greenlight'], ['이츠골프', 'ItsGolf', 'ItsGolf', 'ItsGolf'], ['티업', 'Teeup', 'Teeup', 'Teeup'], ['골프락', 'Golfrock', 'Golfrock', 'Golfrock'],
     ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'],
     // 지역 이름

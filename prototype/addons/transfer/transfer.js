@@ -112,7 +112,20 @@
   const WAIT = { 18: 6, 27: 7, 36: 9 }; // 홀 수별 포함 대기 시간
   const SPEED = 45; // 시내 평균 km/h (예상 이동시간 계산용)
 
-  const won = n => n.toLocaleString('ko-KR') + '원';
+  // 표시 통화: 방문자 언어와 같게(한국어=원, 日本語=엔, 中文=위안, English=달러). config({ cur, krwPer }) 로 바꿉니다.
+  // 요금표는 원화로 들고 있고, krwPer(1단위가 몇 원인지)로 나눠 보여줍니다.
+  const CUR = { cur: 'KRW', krwPer: 1 };
+  const won = n => {
+    if (CUR.cur === 'KRW' || !(CUR.krwPer > 0)) return Math.round(n).toLocaleString('ko-KR') + '원';
+    const v = n / CUR.krwPer;
+    if (CUR.cur === 'USD') return '$' + Math.round(v).toLocaleString('en-US');
+    if (CUR.cur === 'CNY') return '¥' + Math.round(v).toLocaleString('zh-CN');
+    return '¥' + (Math.round(v / 10) * 10).toLocaleString('ja-JP');
+  };
+  // 상품 시작가: 원화 값(krw)이 있으면 방문자 통화로 바꾸고, 없으면('사이트에서 확인' 등) 원문 그대로.
+  // 예약처가 방문자 통화로 값을 내놨으면($66, 29,800엔) 환산하지 않고 그 값을 그대로 씁니다.
+  const native = f => { const m = /^\$([\d,.]+)/.exec(f) || /^([\d,]+)엔/.exec(f); if (!m) return null; const v = Number(m[1].replace(/,/g, '')); return f[0] === '$' ? (CUR.cur === 'USD' ? '$' + Math.round(v).toLocaleString('en-US') : null) : (CUR.cur === 'JPY' ? '¥' + v.toLocaleString('ja-JP') : null); };
+  const fromOf = pt => pt.krw ? (native(pt.from || '') || won(pt.krw)) + (/부터/.test(pt.from || '') ? '부터' : '') : pt.from;
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const hm = m => { m = ((m % 1440) + 1440) % 1440; return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); };
   const toMin = t => { const [h, m] = String(t).split(':').map(Number); return h * 60 + (m || 0); };
@@ -286,7 +299,7 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
     const rank = pt => (/왕복/.test(pt.type) ? 0 : 1);
     return (region ? local : all).slice().sort((a, b) => rank(a) - rank(b) || (a.krw == null) - (b.krw == null) || (a.krw || 0) - (b.krw || 0));
   }
-  const ptRows = pts => pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(pt.from)}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('');
+  const ptRows = pts => pts.map((pt, i) => `<a class="tgx-pt" href="${esc(affUrl(pt))}" target="_blank" rel="noopener sponsored"><span><b>${esc(pt.name)}</b><span class="tgx-ty">${esc(pt.type || '')}</span>${i === 0 && pt.krw ? `<span class="tgx-rec">${/왕복/.test(pt.type) ? '왕복 최저가' : '최저가'}</span>` : ''}<span class="m">${esc(pt.title)}</span></span><span class="p">${esc(fromOf(pt))}<span class="pp">예약하러 가기 ↗</span></span></a>`).join('');
   const extraSec = (o, cat, h) => { const xs = partnersFor(o.country, o.region, cat); return xs.length ? `<h3 style="margin-top:16px">${esc(h)}</h3><div class="tgx-pts">${ptRows(xs).replace(/<span class="tgx-rec">[^<]*<\/span>/g, '')}</div>` : ''; };
   const LIVE_CAR = { TH: 'sedan', JP: 'alphard', VN: 'suv' };
 
@@ -301,7 +314,7 @@ ${sceneHtml(o.country, LIVE_CAR[o.country] || 'sedan', false)}
 <div class="tgx-bd"><div class="tgx-sec"><h3>이 지역 골프장 차량 상품</h3><div class="tgx-pts">${ptRows(pts)}</div>
 ${extraSec(o, 'rent', '직접 운전한다면 · 렌터카')}${extraSec(o, 'esim', '현지 데이터 · eSIM')}
 <p class="tgx-bench">가격은 각 예약처에 공개된 시작가(2026-12-03 확인)예요. 날짜·인원·차종에 따라 달라지고, 예약과 결제는 예약처에서 해요.</p></div></div>
-${pts.length ? `<div class="tgx-ft"><div class="tgx-tot">${esc(pts[0].type)} · ${esc(pts[0].name)}<b>${esc(pts[0].from)}</b></div><a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 보기 ↗</a></div>` : ''}</div>`;
+${pts.length ? `<div class="tgx-ft"><div class="tgx-tot">${esc(pts[0].type)} · ${esc(pts[0].name)}<b>${esc(fromOf(pts[0]))}</b></div><a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 보기 ↗</a></div>` : ''}</div>`;
     const prev = document.activeElement;
     const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); prev && prev.focus && prev.focus(); };
     const onKey = e => { if (e.key === 'Escape') close(); };
@@ -415,7 +428,7 @@ ${sceneHtml(o.country, pick, played)}
       const pts = partnersFor(opts && opts.country, opts && opts.region);
       if (!opts.region || !pts.length) return '';
       const lo = pts.filter(p => p.krw).sort((a, b) => a.krw - b.krw)[0];
-      return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, LIVE_CAR[opts.country] || 'sedan')}골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · ' + esc(lo.from) : ''}</button>`;
+      return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, LIVE_CAR[opts.country] || 'sedan')}골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · ' + esc(fromOf(lo)) : ''}</button>`;
     }
     if (!RATES[opts && opts.country] || !zoneOf(RATES[opts.country], opts.distanceKm)) return '';
     const q = quote(Object.assign({ players: 2, bags: 2, holes: 18, trip: 'round' }, opts));
@@ -426,6 +439,6 @@ ${sceneHtml(o.country, pick, played)}
     if (b) { try { open(JSON.parse(b.dataset.tgx)); } catch (err) { /* 잘못된 데이터면 무시 */ } }
   });
 
-  const config = c => Object.assign(AFF, c || {});
+  const config = c => { c = { ...(c || {}) }; if (c.cur) { CUR.cur = c.cur; CUR.krwPer = c.krwPer || 1; } delete c.cur; delete c.krwPer; Object.assign(AFF, c); };
   window.TeegodaTransfer = { open, button, quote, config, RATES };
 })();
