@@ -62,6 +62,12 @@ for (const [i, t] of targets.entries()) {
     r.status = res?.status();
     if (r.status >= 400) { r.result = `HTTP ${r.status}`; throw 0; }
     await sleep(2500);
+    const credit = async () => (await page.evaluate(() => {
+      const g = document.querySelector('meta[name=generator]')?.content || '';
+      const t = (document.body?.innerText || '').split(/\n/).filter((l) => /copyright|ⓒ|©|powered|designed|제작|개발|호스팅|hosting/i.test(l)).slice(-3).join(' | ');
+      return [g, t].filter(Boolean).join(' | ').replace(/\s+/g, ' ').slice(0, 300);
+    }).catch(() => ''));
+    r.creditHome = await credit();
     // 예약 링크 찾기
     const links = await page.$$eval('a[href]', (as) => as.map((a) => ({ t: (a.innerText || a.title || '').replace(/\s+/g, ' ').trim().slice(0, 20), h: a.href })));
     const cand = links.filter((l) => /예약|부킹|티타임|reserv|booking|tee/i.test(l.t + ' ' + l.h) && /^https?:/.test(l.h) && !/javascript|tel:|mailto/i.test(l.h));
@@ -77,6 +83,11 @@ for (const [i, t] of targets.entries()) {
     }
     const html = await page.content();
     const all = [...urls, page.url(), html.slice(0, 200000)].join(' ');
+    r.creditResv = await credit();
+    const own = new URL(t.url).hostname.replace(/^www\./, '');
+    r.hosts = [...new Set([...urls].map((u) => { try { return new URL(u).hostname; } catch { return ''; } }))]
+      .filter((h) => h && !h.endsWith(own) && !/google|gstatic|googleapis|facebook|naver\.(com|net)|daum|kakao\.com|kakaocdn|jquery|cloudflare|jsdelivr|unpkg|fonts|youtube|ytimg|doubleclick|instagram|twitter|bootstrapcdn|fontawesome|cdnjs|criteo|channel\.io|wcs\.naver/.test(h))
+      .slice(0, 15);
     r.engines = ENGINES.filter(([, re]) => re.test(all)).map(([n]) => n);
     r.login = !!(await page.$('input[type=password]')) || /로그인\s*후\s*(이용|예약)|회원만|login/i.test(page.url());
     const text = await page.innerText('body').catch(() => '');
