@@ -19,6 +19,16 @@ const courses = new Map();
 // 더블이글 지역명(예: "경기 파주시")을 티스캐너 지역 체계(예: "경기북부 > 파주")로 맞춥니다.
 const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포|철원/;
 const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '전남', 전라북도: '전북', 전북특별자치도: '전북', 충청남도: '충남', 충청북도: '충북', 강원도: '강원', 강원특별자치도: '강원', 경기도: '경기', 제주특별자치도: '제주', 제주도: '제주' };
+// 골프세이버스 1인 최종 금액: 포함된 캐디·카트는 0, 없는 서비스(available false)는 0, 필수인데 별도면 그 요금을 더합니다.
+// 선택(필수 아님) 서비스는 더하지 않고 표시만 합니다. 별도 필수인데 요금을 모르면 합계를 만들지 않아요.
+function gsTotal(r) {
+  const part = (inc, avail, req, fee) => (inc ? { v: 0, inc: 1 } : avail === false ? { v: 0, none: 1 } : req ? (fee > 0 ? { v: fee } : null) : avail ? { v: 0, opt: 1 } : null);
+  const c = part(r.caddie, r.caddieAvail, r.caddieReq, r.caddieFee), k = part(r.cart, r.cartAvail, r.cartReq, r.cartFee);
+  const flags = { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) };
+  if (!c || !k) return flags;
+  return { ...flags, tot: Math.round((r.price + c.v + k.v) * 100) / 100, xc: c.v, ...(k.v ? { xk: k.v } : {}), ...(c.opt ? { co: 1 } : {}), ...(k.opt ? { kop: 1 } : {}) };
+}
+
 function toTsArea(region = '') {
   let [prov = '', city = ''] = region.split(/\s+/);
   prov = PROV[prov] ?? prov;
@@ -85,7 +95,17 @@ const accordia = [];
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
+  // 바이골프는 같은 골프장·같은 시간대·같은 서비스(캐디·카트·홀·최소 인원)·같은 결제 방식인데 상품 번호만 다른 가격이 함께 나올 때가 있어요
+  // (예: 프로모션 상품과 정가 상품). 화면에서 조건을 구분할 수 없으니 가장 싼 것 하나만 둡니다.
+  const bgBest = new Map();
   for (const r of rows) {
+    if (r.source !== 'baigolf') continue;
+    const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit].join('|');
+    if (!bgBest.has(k) || r.price < bgBest.get(k).price) bgBest.set(k, r);
+  }
+  const bgKeep = new Set(bgBest.values());
+  for (const r of rows) {
+    if (r.source === 'baigolf' && !bgKeep.has(r)) continue;
     if (date && r.playDate && r.playDate !== date) continue;
     if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
     // 티스캐너는 제휴 전까지 사이트에 싣지 않습니다(약관상 자동 수집 금지). 예전 원본 파일이 섞여도 건너뜁니다.
@@ -153,6 +173,8 @@ for (const f of files) {
       const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : seaArea({ location: r.address, courseName: r.courseNameEn });
       add(`sea-bg-${r.courseId}`, { country: r.country === 'VN' ? 'VN' : 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
         site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
+        // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
+        ...(r.caddie && r.cart ? { tot: r.price, xc: 0, ci: 1, ki: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1 } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : ''].filter(Boolean).join(' · '),
       });
@@ -181,7 +203,7 @@ for (const f of files) {
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: r.country, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
         site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
-        ...(r.caddie && r.cart ? { tot: r.price, xc: 0 } : {}), ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}),
+        ...gsTotal(r),
         note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
