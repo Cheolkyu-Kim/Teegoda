@@ -3,6 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
+const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 
 const args = Object.fromEntries(
@@ -120,6 +121,8 @@ for (const f of files) {
         site: r.via === '공홈' ? '공식 홈페이지(더블이글 확인)' : `${r.via ?? '기타'}(더블이글 확인)`, time: t, price: r.priceKrw, cur: 'KRW', layout: r.courseLayout, url: dir.get(r.courseId)?.website ?? dir.get(r.courseId)?.pageUrl,
       });
     } else if (r.source === 'golfdigg') {
+      // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
+      if (GD_SKIP.has(r.slug)) continue;
       // 골프딕(태국·베트남): 1인 그린피(현지 통화). 카트비·캐디피는 현장 별도인 곳이 많아 메모로 남깁니다.
       const area = seaArea(r);
       const ko = GD_KO[r.slug];
