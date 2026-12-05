@@ -199,7 +199,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .rhead h2{font-size:21px;margin:0;letter-spacing:-.02em}.rhead .pc{background:var(--soft);color:var(--green);font-weight:700;font-size:13px;border-radius:6px;padding:2px 8px}
 .rhead .sub{color:var(--sub);font-size:14px}
 .curt{margin-left:auto;display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}.curt button{border:0;background:var(--card);padding:6px 12px;font-size:13px;cursor:pointer;min-height:34px}.curt button[aria-pressed=true]{background:var(--ink);color:var(--card);font-weight:700}
-.credit{font-size:12px;color:var(--sub);margin:0 0 12px}.credit b{color:var(--green)}.credit a{color:var(--sub)}
+.credit{font-size:12px;color:var(--sub);margin:0 0 12px}@media(max-width:900px){main section{display:flex;flex-direction:column}main section>#pbox{order:-1;margin-bottom:10px}main section>.rhead{flex-wrap:wrap}main section>.rhead .curt{flex-basis:auto;margin:6px 0 10px}}.credit b{color:var(--green)}.credit a{color:var(--sub)}
 .pbox{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:12px}
 .pbox .ph{display:flex;justify-content:space-between;font-size:13px;color:var(--sub);margin-bottom:8px}.pbox .ph b{color:var(--ink);font-size:14px}
 .party{margin:0}.party button{display:grid;place-items:center;gap:2px;padding:10px 6px;min-height:78px;font-weight:700}
@@ -404,7 +404,6 @@ return {svg,shot,NAME,tee,RM};
   <section>
     <div class="rhead"><h2 id="rh"></h2><span class="pc" id="rpc" hidden></span><span class="sub" id="rs"></span>
       <div class="curt" id="curt" role="group" aria-label="표시 통화"><button type="button" data-cur="KRW" aria-pressed="true">원화</button><button type="button" data-cur="ORIG" aria-pressed="false">현지 통화</button></div></div>
-    <p class="credit" id="credit"></p>
     <div class="pbox" id="pbox" hidden><div class="ph"><b>예약 조건</b><span>인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요</span></div><div class="party" id="party"></div></div>
     <div class="tabs" id="tabs"></div>
     <div class="mchips" id="mchips"></div>
@@ -414,7 +413,7 @@ return {svg,shot,NAME,tee,RM};
   </section>
 </div></main>
 
-<footer><div class="wrap" id="foot"></div></footer>
+<footer><div class="wrap"><div id="foot"></div><p class="credit" id="credit" style="margin:6px 0 0"></p></div></footer>
 
 <dialog id="msheet" class="sheet" aria-labelledby="msh-t"><div class="sh"><b id="msh-t"></b><button type="button" class="x2" data-sheetclose aria-label="닫기">×</button></div><div class="sb" id="msh-b"></div><button type="button" class="shdone" data-sheetclose>적용하기</button></dialog>
 <dialog id="dlg"><div class="dh" id="dhero"><button class="x" id="dx" aria-label="닫기">×</button></div><div class="db" id="dbody"></div></dialog>
@@ -787,7 +786,8 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
   $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
-  $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
+  // 수집 시각·환율 줄은 화면에서 뺐어요. 출처 표기가 필요한 라쿠텐 API·환율 API 표기만 바닥글에 둡니다.
+  $('credit').innerHTML=st.country==='JP'?`<a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:'';
   // 현지 통화 버튼: 고른 나라의 화폐 이름으로(일본 엔화, 태국 바트, 베트남 동, 그 밖의 나라는 미국 달러 가격이라 달러)
   $('curt').hidden=st.country==='KR';if(st.country==='KR')st.cur='KRW';
   {const ob=document.querySelector('#curt [data-cur="ORIG"]'),nm=LOCAL_CUR[st.country]||'달러';if(ob&&ob.dataset.nm!==nm){ob.dataset.nm=nm;ob.textContent=nm}}
