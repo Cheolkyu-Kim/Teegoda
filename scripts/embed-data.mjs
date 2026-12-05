@@ -159,7 +159,8 @@ if (split) {
   // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.
   await mkdir(`${split}/days`, { recursive: true });
   for (const d of days) await writeFile(`${split}/days/real-${d.date}.json`, JSON.stringify(d));
-  const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))] }));
+  // ctry: 그날 티타임(가격)이 하나라도 있는 국가. 화면의 국가 목록은 어느 날짜에도 없는 국가를 숨깁니다.
+  const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   await writeFile(`${split}/index.html`, tpl);
   console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
