@@ -262,14 +262,14 @@ for (const f of files) {
     if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
     add(id, {
       country: 'JP', ...localizeJP({ id: null, name: r.courseName, area: r.pref }), image: r.imageUrl || undefined,
-      urls: { '아코디아 공식': r.siteUrl },
+      urls: { '아코디아 골프': r.siteUrl },
     }, Object.fromEntries(Object.entries({
-      site: '아코디아 공식', time: r.times?.length ? r.times.join(',') : r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
+      site: '아코디아 골프', time: r.times?.length ? r.times.join(',') : r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
       caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, sc: r.avail ?? undefined, rt: 1, url: r.reserveUrl,
       ...(ageOf(r.planName) || {}), compe: /コンペ/.test(r.planName || '') || undefined,
     }).filter(([, v]) => v !== undefined && v !== null)));
   }
-  if (accordia.length) console.log(`아코디아 공식 ${seen.size}곳 (라쿠텐 GORA 골프장에 붙임 ${hit}곳)`);
+  if (accordia.length) console.log(`아코디아 골프 ${seen.size}곳 (라쿠텐 GORA 골프장에 붙임 ${hit}곳)`);
 }
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, usdKrw: 1400, source: '참고 환율', date: null };
