@@ -371,7 +371,7 @@ return {svg,shot,NAME,tee,RM};
   <div class="cad" id="cad"></div></div>
   <button type="button" class="ssum" id="ssum" aria-controls="sf" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ss-t" id="ssum-t"></span><span class="ss-e">변경</span></button>
   <form class="search" id="sf" onsubmit="return false">
-    <div class="f"><label for="q-country">나라</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
+    <div class="f"><label for="q-country">국가</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
@@ -382,7 +382,7 @@ return {svg,shot,NAME,tee,RM};
 <div class="wrap" id="land">
   <div class="feat">
     <div><i aria-hidden="true">🧾</i><b>1인 총액으로 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 나란히 비교해요. 일본은 2인·3인 할증까지 더해 보여드려요.</p></div>
-    <div><i aria-hidden="true">🕖</i><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 엔화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 원래 통화로도 볼 수 있어요.</p></div>
+    <div><i aria-hidden="true">🕖</i><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 현지 통화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 엔화·바트·동 같은 현지 통화로도 볼 수 있어요.</p></div>
     <div><i aria-hidden="true">🔗</i><b>예약처 실제 데이터</b><p>각 예약처 공개 화면과 라쿠텐 GORA API에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.</p></div>
   </div>
   <div class="quick" id="quick"></div>
@@ -404,7 +404,7 @@ return {svg,shot,NAME,tee,RM};
   </aside>
   <section>
     <div class="rhead"><h2 id="rh"></h2><span class="pc" id="rpc" hidden></span><span class="sub" id="rs"></span>
-      <div class="curt" id="curt" role="group" aria-label="표시 통화"><button type="button" data-cur="KRW" aria-pressed="true">원화</button><button type="button" data-cur="ORIG" aria-pressed="false">원래 통화</button></div></div>
+      <div class="curt" id="curt" role="group" aria-label="표시 통화"><button type="button" data-cur="KRW" aria-pressed="true">원화</button><button type="button" data-cur="ORIG" aria-pressed="false">현지 통화</button></div></div>
     <p class="credit" id="credit"></p>
     <div class="pbox" id="pbox" hidden><div class="ph"><b>예약 조건</b><span>인원을 고르면 그 인원으로 예약 가능한 골프장 수와 1인 총액이 바뀌어요</span></div><div class="party" id="party"></div></div>
     <div class="tabs" id="tabs"></div>
@@ -437,7 +437,11 @@ const isSEAsite=s=>/골프딕|바이골프|GORA 해외|골프세이버스|골프
 // 동남아는 나라별로 따로 봅니다(태국·베트남·말레이시아…). 골프장 country 가 나라 코드입니다.
 const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스',MM:'미얀마',CN:'중국',SG:'싱가포르'};const isOV=k=>!!OV[k];
 const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.map(o=>o.site)))]:null);
-const hasC=(d,k)=>{const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
+// 어느 날짜에도 티타임이 없는 국가(예: 아직 가격이 없는 캄보디아·라오스)는 국가 목록과 메뉴에서 숨깁니다.
+const ctryOf=d=>d.ctry||(d.courses?d.courses.filter(c=>c.offers.length).map(c=>c.country):null);
+const CTRY=(()=>{const L=DAYS.map(ctryOf);return L.some(x=>!x)?null:new Set(L.flat())})();
+if(CTRY){document.querySelectorAll('#q-country option').forEach(o=>{if(!CTRY.has(o.value))o.remove()});document.querySelectorAll('nav [data-country]').forEach(a=>{if(!CTRY.has(a.dataset.country))a.remove()})}
+const hasC=(d,k)=>{const cs=ctryOf(d);if(cs)return cs.includes(k);const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
 let DATA=DAYS[START];
 async function loadDay(d){if(!d.courses){const r=await fetch(`days/real-${d.date}.json`);Object.assign(d,await r.json())}return d}
 let JPY_KRW=9.3,THB_KRW=42,VND_KRW=0.055,USD_KRW=1400; // 엔·바트·동→원 환율: 날짜 파일의 fx 값(수집 날 ExchangeRate-API)으로 바뀝니다
@@ -498,7 +502,8 @@ const slot4=t=>{const H=hourOf(t);return H==null?null:H<7?'d':H<11?'m':H<SLOTB()
 const slotSet=t=>{if(!t)return new Set(['f']);const p=String(t).split(',').map(slot4).filter(Boolean);return new Set(p.length?p:['f'])};
 const slotHit=(o,S)=>{for(const k of slotSet(o.time))if(S.has(k))return true;return false};
 const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
-// 표시 통화: 원화(엔화는 수집한 날 환율로 환산) 또는 원래 통화
+// 표시 통화: 원화(현지 통화는 수집한 날 환율로 환산) 또는 현지 통화
+const LOCAL_CUR={JP:'엔화',TH:'바트',VN:'동'};
 const fmt=(v,c)=>st.cur==='KRW'?won(krw(v,c)):money(v,c);
 const fmt2=(v,c)=>c&&c!=='KRW'?(st.cur==='KRW'?money(v,c):won(krw(v,c))):'';
 // 동남아: 캐디·카트를 더한 1인 최종 금액. 카트는 골프딕 규칙대로 1인 1카트, 걸어서 칠 수 있는 곳은 카트 타는 값과 걸어서 치는 값을 같이 보여줍니다.
@@ -772,7 +777,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
     return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}${x.price===min&&sc?`<span class="sc ${sc[0]}">${sc[1]}</span>`:''}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(brandOf(x.site))+(x.n>1?` 외 ${x.n-1}개`:'')+(c.country==='KR'?kdChip(bkOf(x)):'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}${/중 배정/.test(x.note||'')?`<em class="lun">${esc(x.note.split(' · ')[0])}</em>`:''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
    +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
-function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':isOV(st.country)?'THB':'KRW';
+function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':st.country==='VN'?'VND':st.country==='TH'?'THB':isOV(st.country)?'USD':'KRW';
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
   let res=baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
@@ -784,7 +789,9 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
   $('credit').innerHTML=`<b>실제 데이터</b> · 수집 ${new Date(DATA.builtAt).toLocaleString('ko-KR',{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'})} 기준${st.country==='JP'?` · 1엔=${JPY_KRW.toFixed(2)}원 · <a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${(DATA.fx||{}).source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}`:''}`;
-  $('curt').hidden=st.country!=='JP';if(st.country!=='JP')st.cur='KRW';
+  // 현지 통화 버튼: 고른 나라의 화폐 이름으로(일본 엔화, 태국 바트, 베트남 동, 그 밖의 나라는 미국 달러 가격이라 달러)
+  $('curt').hidden=st.country==='KR';if(st.country==='KR')st.cur='KRW';
+  {const ob=document.querySelector('#curt [data-cur="ORIG"]'),nm=LOCAL_CUR[st.country]||'달러';if(ob&&ob.dataset.nm!==nm){ob.dataset.nm=nm;ob.textContent=nm}}
   document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cur===st.cur)));
   mbarDraw(res.length);
   $('tabs').innerHTML=SORTS.map(([v,n])=>`<button type="button" data-sort="${v}" aria-pressed="${st.sort===v}">${n}</button>`).join('')+`<span class="cnt">${res.length?`${(SORTS.find(x=>x[0]===st.sort)||[0,''])[1]} ${Math.min(st.shown,res.length).toLocaleString()}곳 조회 / 예약 가능 ${res.length.toLocaleString()}곳`:''}</span>`;
