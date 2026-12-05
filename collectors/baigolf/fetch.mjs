@@ -95,15 +95,18 @@ try {
   console.log(`지역 ${regions.length}곳 (${areas.map((a) => `${a.area_name} ${(a.area_list || []).length}`).join(', ')})`);
   for (const rg of regions) {
     if (Date.now() > until) { stopped = '시간 한도'; break; }
-    let last = 1;
+    let last = 1, got = 0;
+    const rc = {};
     for (let n = 1; n <= last; n++) {
       const p = parse(await get(listUrl(rg.id, n)), rg.area, rg.name, seen);
       last = Math.min(p.last, 200);
       const rows = only ? p.rows.filter((r) => only.has(r.country)) : p.rows;
       all.push(...rows);
-      for (const r of rows) stat[r.country || '?'] = (stat[r.country || '?'] || 0) + 1;
+      for (const r of rows) { stat[r.country || '?'] = (stat[r.country || '?'] || 0) + 1; rc[`${r.country || '?'} ${r.currency}`] = (rc[`${r.country || '?'} ${r.currency}`] || 0) + 1; }
+      got += p.blocks;
       if (!p.blocks) break;
     }
+    console.log(`  ${rg.area} > ${rg.name}: 골프장 ${got}곳, 가격 ${Object.entries(rc).map(([k, v]) => `${k} ${v}`).join(', ') || '없음'} (${last}쪽)`);
   }
 } catch (e) {
   stopped = e.message;

@@ -371,7 +371,7 @@ return {svg,shot,NAME,tee,RM};
   <div class="cad" id="cad"></div></div>
   <button type="button" class="ssum" id="ssum" aria-controls="sf" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ss-t" id="ssum-t"></span><span class="ss-e">변경</span></button>
   <form class="search" id="sf" onsubmit="return false">
-    <div class="f"><label for="q-country">국가</label><select id="q-country"><option value="KR">한국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
+    <div class="f"><label for="q-country">국가</label><select id="q-country"><option value="KR">대한민국</option><option value="JP">일본</option><option value="TH">태국</option><option value="VN">베트남</option><option value="KH">캄보디아</option><option value="LA">라오스</option><option value="MM">미얀마</option><option value="PH">필리핀</option><option value="MY">말레이시아</option><option value="ID">인도네시아</option><option value="SG">싱가포르</option><option value="CN">중국</option></select></div>
     <div class="f fp"><label for="q-region" id="lb-region">지역</label><select id="q-region"></select><input id="q-place" type="search" placeholder="도시 이름 (예: 도쿄, 오사카)" autocomplete="off" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acl" hidden><ul id="acl" class="acl" role="listbox" hidden></ul></div>
     <div class="f fd"><label for="q-date">라운드 날짜</label><button type="button" id="q-date" class="datebtn" aria-haspopup="dialog" aria-expanded="false"></button><div id="cal" class="cal" role="dialog" aria-label="날짜 선택" hidden></div></div>
     <button class="go" type="submit" id="go">티샷! 최저가 검색</button>
@@ -631,7 +631,7 @@ const PLACES=[
  ['호치민·푸꾸옥','VN',['호치민','사이공','푸꾸옥','붕따우','hochiminh','ho chi minh','saigon','phuquoc'],['호치민·푸꾸옥']],
 ];
 const pn=t=>String(t||'').toLowerCase().replace(/[\s·()>.,-]/g,'');
-const OVNAME=k=>k==='JP'?'일본':OV[k]||k;
+const OVNAME=k=>k==='JP'?'일본':k==='KR'?'대한민국':OV[k]||k;
 function regsOf(k){const m=new Map();C.filter(c=>c.country===k&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));return m}
 // 입력한 말로 추천 목록을 만듭니다. 도시 묶음 먼저, 그다음 지역 이름이 직접 맞는 것.
 function placeSugs(q){q=pn(q);const out=[],seen=new Set();
@@ -661,7 +661,7 @@ function syncPlace(){const kr=st.country==='KR';$('q-region').hidden=!kr;$('q-pl
 function placeInit(){const inp=$('q-place');
   // 지역이 이미 골라져 있으면, 칸을 누를 때 그 나라 지역 목록 전체를 바로 보여 줍니다(다시 눌러도 같아요).
   inp.addEventListener('focus',()=>{inp.select();acRender(!!st.region)});
-  inp.addEventListener('click',()=>{if(st.region&&inp.value===(st.rlabel||st.region))acRender(true)});
+  inp.addEventListener('click',()=>{if(!inp.value.trim()||inp.value===(st.rlabel||st.region))acRender(true)});
   inp.addEventListener('input',()=>{if(!inp.value.trim()&&st.region){st.region='';st.rlabel='';st.shown=30;render()}acRender()});
   inp.addEventListener('keydown',e=>{if($('acl').hidden&&e.key!=='Escape')acRender();
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!acItems.length)return;acIdx=(acIdx+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;
@@ -764,7 +764,7 @@ function drawQuick(){const by=k=>{const m=new Map();C.filter(c=>c.country===k&&c
   const ord=k=>{st.country=k;const r=regions();st.country=save;return r};
   const LIM=12,chipsOf=k=>{const a=ord(k).map(([r,n])=>`<button type="button" data-go="${k}|${esc(r)}">${esc(r)} <small>${n}</small></button>`);return a.length>LIM+2?a.slice(0,LIM).join('')+`<span class="qmore">${a.slice(LIM).join('')}</span><button type="button" class="qmb" data-qmore>전체 보기 (+${a.length-LIM})</button>`:a.join('')};
   const card=(k,name,sub,m)=>`<div class="qc"><h3><span class="flag ${k.toLowerCase()}">${k}</span>${name} <small>${sub}</small></h3><div class="chips">${m.size?chipsOf(k):`<button type="button" data-go="${k}|">이 날짜엔 데이터가 없어요 · 가까운 날짜로 보기</button>`}</div></div>`;
-  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','한국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위',by(k))).join('')}
+  $('quick').innerHTML=`<h2>지역별 바로 검색 <small>${dateLabel} · 골프장 수는 실제 수집 기준</small></h2>`+card('KR','대한민국','권역 단위',kr)+card('JP','일본','현 단위 (괄호는 대표 도시)',jp)+Object.keys(OV).filter(k=>by(k).size).map(k=>card(k,OV[k],'지역 단위',by(k))).join('')}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
@@ -798,7 +798,7 @@ function render(){namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chips();drawJP();
   const rec=r=>r.min/med-(r.c.rating?(r.c.rating-3.5)*.12:0)-(r.score?.[0]==='eagle'?.15:r.score?.[0]==='birdie'?.07:0)-Math.min(.1,r.sites.length*.03);
   const K={rec:(a,b)=>rec(a)-rec(b),price:(a,b)=>a.min-b.min,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.min-b.min,early:(a,b)=>a.early-b.early||a.min-b.min};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
-  $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'국내 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
+  $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'대한민국 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
   $('rs').textContent=res.length?`골프장 ${res.length.toLocaleString()}곳 · ${st.country==='JP'?'플랜':'티타임'} ${nT.toLocaleString()}개 · 예약처 ${nS}곳 비교`:'';
   // 수집 시각·환율 줄은 화면에서 뺐어요. 출처 표기가 필요한 라쿠텐 API·환율 API 표기만 바닥글에 둡니다.
@@ -828,7 +828,7 @@ function render(){namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chips();drawJP();
   $('more').hidden=res.length<=st.shown;
   const all=C.filter(c=>c.country===st.country);
   {const kr=new Set(C.filter(c=>c.country==='KR').map(c=>c.region)).size,jp=new Set(C.filter(c=>c.country==='JP').map(c=>c.region)).size,sea=C.filter(c=>isOV(c.country)).length,nOv=new Set(C.filter(c=>isOV(c.country)).map(c=>c.country)).size;
-   $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 해외 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
+   $('herosub').textContent=`대한민국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 해외 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
   $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
@@ -935,7 +935,9 @@ $('go').onclick=async()=>{st.shown=30;if(TG.RM){if(dayP)await dayP;render();show
   TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);const t=Date.now();if(dayP)await dayP;setTimeout(()=>{render();TG.tee(false);showRes()},Math.max(0,1100-(Date.now()-t)))};
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.
 function showRes(push){document.body.classList.remove('sopen');$('ssum').setAttribute('aria-expanded','false');if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
-$('ssum').onclick=()=>{document.body.classList.add('sopen');$('ssum').setAttribute('aria-expanded','true');$('q-country').focus()};
+// 모바일 요약 줄을 누르면 검색창을 열면서 지역 선택 목록을 바로 띄웁니다(지역이 골라져 있어도 한 번에).
+$('ssum').onclick=()=>{document.body.classList.add('sopen');$('ssum').setAttribute('aria-expanded','true');
+  if(st.country==='KR'){const r=$('q-region');r.focus();try{r.showPicker()}catch(e){}}else{const i=$('q-place');i.focus();acRender(true)}};
 function showLand(){document.body.classList.remove('res','sopen');window.scrollTo(0,0)}
 addEventListener('popstate',()=>location.hash==='#results'?showRes(false):showLand());
 if(location.hash==='#results')document.body.classList.add('res');
