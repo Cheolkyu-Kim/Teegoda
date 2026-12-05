@@ -95,14 +95,17 @@ const accordia = [];
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
-  // 바이골프는 같은 골프장·같은 시간대·같은 서비스(캐디·카트·홀·최소 인원)·같은 결제 방식인데 상품 번호만 다른 가격이 함께 나올 때가 있어요
-  // (예: 프로모션 상품과 정가 상품). 화면에서 조건을 구분할 수 없으니 가장 싼 것 하나만 둡니다.
-  const bgBest = new Map();
+  // 바이골프는 같은 골프장·같은 시간대·같은 서비스(캐디·카트·홀·최소 인원)·같은 결제 방식으로 정가 상품과 바이골프 특가 상품을
+  // 함께 올려요(로터스밸리 12/14: 정가 2,199바트, 특가 990바트. 공개 상품 조회상 조건 문구는 같고 특가는 원래 가격 2,199, 포인트·당일 예약 불가).
+  // 가장 싼 것 하나만 두고, 같은 조건의 더 비싼 가격은 정가(list)로 붙여 할인으로 보여 줍니다.
+  const bgBest = new Map(), bgMax = new Map();
   for (const r of rows) {
     if (r.source !== 'baigolf') continue;
     const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit].join('|');
     if (!bgBest.has(k) || r.price < bgBest.get(k).price) bgBest.set(k, r);
+    if (!bgMax.has(k) || r.price > bgMax.get(k)) bgMax.set(k, r.price);
   }
+  for (const [k, r] of bgBest) if (bgMax.get(k) > r.price) r.listPrice = bgMax.get(k);
   const bgKeep = new Set(bgBest.values());
   for (const r of rows) {
     if (r.source === 'baigolf' && !bgKeep.has(r)) continue;
@@ -173,10 +176,11 @@ for (const f of files) {
       const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : seaArea({ location: r.address, courseName: r.courseNameEn });
       add(`sea-bg-${r.courseId}`, { country: r.country === 'VN' ? 'VN' : 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
         site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
+        ...(r.listPrice ? { list: r.listPrice } : {}),
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
         ...(r.caddie && r.cart ? { tot: r.price, xc: 0, ci: 1, ki: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1 } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
-        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : ''].filter(Boolean).join(' · '),
+        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가' : ''].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'rakuten-gora-overseas') {
       // 라쿠텐 GORA 해외 예약(태국·베트남): 날짜별 플랜(엔화, 1인). 시각은 예약 화면에서 고르므로 비워 둡니다.
