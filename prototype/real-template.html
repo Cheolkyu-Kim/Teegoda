@@ -103,6 +103,7 @@ dialog.sheet .shdone{display:block;width:calc(100% - 36px);margin:0 18px 16px;bo
 .info{padding:16px 18px}
 .info h4{margin:0;font-size:19px;letter-spacing:-.02em}
 .meta{color:var(--sub);font-size:14px;margin:2px 0 10px}
+.nw{white-space:nowrap}
 .score{display:inline-flex;align-items:center;gap:6px;font-size:14px}
 .score b{background:var(--green);color:#fff;border-radius:6px;padding:1px 7px;font-size:14px}
 .feats{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
@@ -246,7 +247,7 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 @media(max-width:900px){.card.kr{grid-template-columns:150px minmax(0,1fr)}}@media(max-width:600px){.card.kr{grid-template-columns:minmax(0,1fr)}}
 #list{container-type:inline-size}.card.kr .info h3,.card.kr .info{word-break:keep-all}
 @container (max-width:780px){#list .card{grid-template-columns:170px minmax(0,1fr) auto}#list .card .prices{display:contents}#list .card .prices .low{grid-column:3;grid-row:1;align-self:start;padding:16px 16px 8px 0}#list .card .prices>:not(.low){grid-column:1/-1;margin:0 16px}#list .card.kr .kcols{margin-top:0;border-top:1px solid var(--line);padding-top:12px}#list .card.kr .prices .opener{justify-self:end;margin:10px 16px 14px}}
-@container (max-width:560px){#list .card{grid-template-columns:minmax(0,1fr) auto}#list .card .thumb{grid-column:1/-1;min-height:120px}#list .card .info{grid-column:1;grid-row:2;padding:14px 12px 8px 16px}#list .card .prices .low{grid-column:2;grid-row:2;padding:14px 14px 8px 0}#list .card .prices>:not(.low){margin:0 12px}#list .card .prices .opener{margin:10px 12px 12px}#list .card .info .meta.ao{display:none}#list .card .prices .low{max-width:46cqw}#list .card .prices .low small{display:block;white-space:normal;text-align:right;line-height:1.3}#list .card .prices .big{white-space:normal;text-align:right}#list .card .big .oc{display:block;font-size:13px}#list .card .info .feats:empty{display:none}}
+@container (max-width:560px){#list .card{grid-template-columns:minmax(0,1fr) auto}#list .card .thumb{grid-column:1/-1;min-height:120px}#list .card .info{grid-column:1;grid-row:2;padding:14px 12px 8px 16px}#list .card .prices .low{grid-column:2;grid-row:2;padding:14px 14px 8px 0}#list .card .prices>:not(.low){margin:0 12px}#list .card .prices .opener{margin:10px 12px 12px}#list .card .prices .low{max-width:46cqw}#list .card .prices .low small{display:block;white-space:normal;text-align:right;line-height:1.3}#list .card .prices .big{white-space:normal;text-align:right}#list .card .big .oc{display:block;font-size:13px}#list .card .info .feats:empty{display:none}}
 .totrow{display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}.totrow .tot{font-size:15px;font-weight:700;color:#14653a;background:#ecf6ef;border-radius:10px;padding:6px 10px;white-space:nowrap}.totrow .tot b{font-size:18px;font-weight:900}.totrow small{color:var(--sub);font-size:12.5px}
 @container (max-width:560px){#list .card .totrow{flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:flex-end;text-align:right;gap:4px 8px;padding-bottom:4px;border-top:1px solid var(--line);padding-top:10px}#list .card .totrow small{flex:1 1 100%}}
 @container (max-width:440px){.kcols{grid-template-columns:minmax(0,1fr)}}
@@ -398,6 +399,7 @@ return {svg,shot,NAME,tee,RM};
     <label class="chk" id="instwrap" hidden><input type="checkbox" id="c-inst">즉시 확정만</label>
     <label class="chk"><input type="checkbox" id="c-nocaddy">노캐디·셀프 가능</label>
     <label class="chk"><input type="checkbox" id="c-disc">할인 중인 티타임만</label>
+    <label class="chk" id="p3wrap" hidden><input type="checkbox" id="c-p3">파3 골프장만 보기</label>
     <button type="button" class="linkbtn" id="reset2">필터 초기화</button></div>
     <p class="note" id="srcnote"></p>
   </aside>
@@ -433,22 +435,27 @@ const START=Math.max(0,DAYS.findIndex(d=>d.date>=TOMORROW));
 const isJPsite=s=>/楽天/.test(s);
 const isSEAsite=s=>/골프딕|바이골프|GORA 해외|골프세이버스|골프T/.test(s);
 // 동남아는 나라별로 따로 봅니다(태국·베트남·말레이시아…). 골프장 country 가 나라 코드입니다.
-const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스',MM:'미얀마',CN:'중국',SG:'싱가포르'};const isOV=k=>!!OV[k];
+const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스',MM:'미얀마',CN:'중국',SG:'싱가포르',TW:'대만',HK:'홍콩',MO:'마카오',GU:'괌',MP:'사이판',US:'미국',AU:'호주',NZ:'뉴질랜드',GB:'영국',FR:'프랑스',ES:'스페인',PT:'포르투갈',IT:'이탈리아',DE:'독일',AT:'오스트리아',CZ:'체코',HU:'헝가리',SK:'슬로바키아',IE:'아일랜드',TR:'튀르키예',AE:'아랍에미리트',ZA:'남아프리카공화국',MA:'모로코',MN:'몽골'};
+// 한국·일본 밖은 모두 해외 국가로 봅니다(목록에 없는 새 나라 코드가 와도 빠지지 않게).
+const isOV=k=>!!k&&k!=='KR'&&k!=='JP';
 const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.map(o=>o.site)))]:null);
 // 어느 날짜에도 티타임이 없는 국가(예: 아직 가격이 없는 캄보디아·라오스)는 국가 목록과 메뉴에서 숨깁니다.
 const ctryOf=d=>d.ctry||(d.courses?d.courses.filter(c=>c.offers.length).map(c=>c.country):null);
 const CTRY=(()=>{const L=DAYS.map(ctryOf);return L.some(x=>!x)?null:new Set(L.flat())})();
-if(CTRY){document.querySelectorAll('#q-country option').forEach(o=>{if(!CTRY.has(o.value))o.remove()})}
+if(CTRY){const sel=document.getElementById('q-country');sel.querySelectorAll('option').forEach(o=>{if(!CTRY.has(o.value))o.remove()});
+  const have=new Set([...sel.options].map(o=>o.value));[...CTRY].filter(k=>!have.has(k)).sort((a,b)=>(OV[a]||a).localeCompare(OV[b]||b,'ko')).forEach(k=>sel.add(new Option(OV[k]||k,k)))}
 const hasC=(d,k)=>{const cs=ctryOf(d);if(cs)return cs.includes(k);const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
 let DATA=DAYS[START];
 async function loadDay(d){if(!d.courses){const r=await fetch(`days/real-${d.date}.json`);Object.assign(d,await r.json())}return d}
 let JPY_KRW=9.3,THB_KRW=42,VND_KRW=0.055,USD_KRW=1400; // 엔·바트·동→원 환율: 날짜 파일의 fx 값(수집 날 ExchangeRate-API)으로 바뀝니다
+let FXK={}; // 그 밖의 통화(위안·유로 등) 1단위 = 몇 원: 날짜 파일의 fx.krw
 const h=s=>{let x=2166136261;for(const c of s){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}x^=x>>>13;x=Math.imul(x,1274126177);return((x^x>>>16)>>>0)/4294967296};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const won=v=>'₩'+Math.round(v).toLocaleString('ko-KR');
-const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):cur==='THB'?'฿'+Math.round(v).toLocaleString('en-US'):cur==='VND'?Math.round(v).toLocaleString('vi-VN')+'₫':cur==='USD'?'US$'+Math.round(v).toLocaleString('en-US'):won(v);
-const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:cur==='THB'?v*THB_KRW:cur==='VND'?v*VND_KRW:cur==='USD'?v*USD_KRW:v;
+const curFmt=(v,cur)=>{try{return new Intl.NumberFormat('ko-KR',{style:'currency',currency:cur,maximumFractionDigits:0}).format(v)}catch{return cur+' '+Math.round(v).toLocaleString('en-US')}};
+const money=(v,cur)=>cur==='JPY'?'¥'+v.toLocaleString('ja-JP'):cur==='THB'?'฿'+Math.round(v).toLocaleString('en-US'):cur==='VND'?Math.round(v).toLocaleString('vi-VN')+'₫':cur==='USD'?'US$'+Math.round(v).toLocaleString('en-US'):!cur||cur==='KRW'?won(v):curFmt(v,cur);
+const krw=(v,cur)=>cur==='JPY'?v*JPY_KRW:cur==='THB'?v*THB_KRW:cur==='VND'?v*VND_KRW:cur==='USD'?v*USD_KRW:cur&&cur!=='KRW'&&FXK[cur]?v*FXK[cur]:v;
 // 골팡은 '한강이남·강북/경춘·충청' 같은 자체 권역을 써서, 티스캐너 권역(경기남부·경기북부…)으로 합칩니다.
 // 1) 같은 이름의 골프장이 있으면 그 권역 2) 이름에 든 도시(이천·거창·순천…)의 권역 3) 아니면 가장 가까운 권역.
 const KR_STD=new Set(['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']);
@@ -484,7 +491,7 @@ let C=[];
 const DOW=['일','월','화','수','목','금','토'];
 const labelOf=d=>{const x=new Date(d+'T12:00:00');return `${x.getMonth()+1}월 ${x.getDate()}일(${DOW[x.getDay()]})`};
 let dateLabel='';
-async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;if(DATA.fx&&DATA.fx.usdKrw)USD_KRW=DATA.fx.usdKrw;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date);xferCur()}
+async function setDay(i){DATA=await loadDay(DAYS[i]);if(DATA.fx&&DATA.fx.jpyKrw)JPY_KRW=DATA.fx.jpyKrw;if(DATA.fx&&DATA.fx.thbKrw)THB_KRW=DATA.fx.thbKrw;if(DATA.fx&&DATA.fx.vndKrw)VND_KRW=DATA.fx.vndKrw;if(DATA.fx&&DATA.fx.usdKrw)USD_KRW=DATA.fx.usdKrw;FXK=(DATA.fx&&DATA.fx.krw)||FXK;C=(window.TGI18N?TGI18N.data:x=>x)(krRegions(DATA.courses.map(c=>({...c,region:topArea(c),hue:h(c.id)}))));dateLabel=labelOf(DATA.date);xferCur()}
 // 골프장 왕복 차량 가격은 방문자 언어와 같은 통화로 보여줍니다(한국어=원, 日本語=엔, 中文=위안, English=달러).
 function xferCur(){const T=window.TeegodaTransfer;if(!T)return;const fx=DATA.fx||{};const lg=window.TGI18N?TGI18N.lang:'ko';
   const m={ja:['JPY',JPY_KRW],zh:['CNY',fx.cnyKrw||195],en:['USD',fx.usdKrw||1410]}[lg]||['KRW',1];T.config({cur:m[0],krwPer:m[1]})}
@@ -499,9 +506,13 @@ const slot4=t=>{const H=hourOf(t);return H==null?null:H<7?'d':H<11?'m':H<SLOTB()
 // 시간대가 여러 개인 플랜(예: 7時台,8時台…)은 걸치는 모든 구간에, 시각이 없는 플랜(하루 종일)은 '시간 자유'에 넣습니다.
 const slotSet=t=>{if(!t)return new Set(['f']);const p=String(t).split(',').map(slot4).filter(Boolean);return new Set(p.length?p:['f'])};
 const slotHit=(o,S)=>{for(const k of slotSet(o.time))if(S.has(k))return true;return false};
-const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
+const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,p3:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
 // 표시 통화: 원화(현지 통화는 수집한 날 환율로 환산) 또는 현지 통화
-const LOCAL_CUR={JP:'엔화',TH:'바트',VN:'동'};
+// 국가별 현지 통화 코드와 이름. 표에 없는 나라는 그 나라 티타임에 실제로 붙은 통화로 정합니다.
+const CCUR={JP:'JPY',TH:'THB',VN:'VND',CN:'CNY',TW:'TWD',HK:'HKD',MO:'MOP',SG:'SGD',MY:'MYR',PH:'PHP',ID:'IDR',AU:'AUD',NZ:'NZD',GB:'GBP',FR:'EUR',ES:'EUR',PT:'EUR',IT:'EUR',DE:'EUR',AT:'EUR',SK:'EUR',IE:'EUR',CZ:'CZK',HU:'HUF',KR:'KRW'};
+const CUR_NM={JPY:'엔화',THB:'바트',VND:'동',USD:'달러',CNY:'위안',TWD:'대만 달러',HKD:'홍콩 달러',MOP:'파타카',SGD:'싱가포르 달러',MYR:'링깃',PHP:'페소',IDR:'루피아',AUD:'호주 달러',NZD:'뉴질랜드 달러',GBP:'파운드',EUR:'유로',CZK:'코루나',HUF:'포린트'};
+const curOfCountry=k=>{if(k==='KR')return 'KRW';const m=new Map();C.filter(c=>c.country===k).forEach(c=>c.offers.forEach(o=>o.cur&&m.set(o.cur,(m.get(o.cur)||0)+1)));const top=[...m].sort((a,b)=>b[1]-a[1])[0];return top?top[0]:CCUR[k]||'USD'};
+const LOCAL_CUR=new Proxy({},{get:(_,k)=>CUR_NM[curOfCountry(k)]||curOfCountry(k)});
 const fmt=(v,c)=>st.cur==='KRW'?won(krw(v,c)):money(v,c);
 const fmt2=(v,c)=>c&&c!=='KRW'?(st.cur==='KRW'?money(v,c):won(krw(v,c))):'';
 // 동남아: 캐디·카트를 더한 1인 최종 금액. 카트는 골프딕 규칙대로 1인 1카트, 걸어서 칠 수 있는 곳은 카트 타는 값과 걸어서 치는 값을 같이 보여줍니다.
@@ -564,7 +575,7 @@ function scoreOf(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===m
 function maxCap(){const vals=C.filter(c=>c.country===st.country).map(c=>c.minPrice).filter(Boolean).sort((a,b)=>a-b);return vals.length?vals[Math.floor(vals.length*.98)]:0}
 function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:(u=>Math.round(cap*st.maxp/100/u)*u)(isOV(st.country)?100:1000)}
 
-function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.region).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
+function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.region&&kindOK(c)).forEach(c=>m.set(c.region,(m.get(c.region)||0)+1));
   const JPO=['홋카이도','아오모리','이와테','미야기','아키타','야마가타','후쿠시마','이바라키','도치기','군마','사이타마','지바','도쿄','가나가와','니가타','도야마','이시카와','후쿠이','야마나시','나가노','기후','시즈오카','아이치','미에','시가','교토','오사카','효고','나라','와카야마','돗토리','시마네','오카야마','히로시마','야마구치','도쿠시마','가가와','에히메','고치','후쿠오카','사가','나가사키','구마모토','오이타','미야자키','가고시마','오키나와'];
   const jr=r=>{const i=JPO.findIndex(p=>r.startsWith(p));return i<0?99:i};
   const SEAO=['방콕','파타야','후아힌','카오야이','깐짜나부리','치앙마이','푸켓·사무이','기타 지역','하노이·하이퐁','다낭·호이안','나트랑·달랏','호치민·푸꾸옥'];
@@ -714,7 +725,9 @@ function nameInit(){const inp=$('q-name');
     else if(e.key==='Escape')ncShow(false)});
   $('ncl').addEventListener('mousedown',e=>{const li=e.target.closest('[data-nc]');if(!li)return;e.preventDefault();ncPick(ncItems[+li.dataset.nc])});
   inp.addEventListener('blur',()=>setTimeout(()=>ncShow(false),120))}
-function baseCourses(){return C.filter(c=>c.country===st.country&&inReg(c))}
+// 파3(쇼트 코스)만 있는 골프장은 기본 목록에서 빼고, '파3 골프장' 옵션을 켜면 그 골프장만 보여 줍니다. 이름으로 찾을 때는 둘 다 보여요.
+const kindOK=c=>st.q?true:!!c.p3===st.p3;
+function baseCourses(){return C.filter(c=>c.country===st.country&&inReg(c)&&kindOK(c))}
 function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=>o.cur!=='JPY'||partyOK(o,st.party)));
   const cnt=f=>all.filter(f).length;
   $('slotChips').innerHTML=[...SLOTS(),['f','시간 자유','종일']].map(([v,n,r])=>{const k=cnt(o=>slotSet(o.time).has(v));if(v==='f'&&!k)return '';return `<label class="chk${k?'':' dim'}"><input type="checkbox" data-slot4="${v}" ${st.slots.has(v)?'checked':''}>${n} <small>${r} · ${k.toLocaleString()}</small></label>`}).join('');
@@ -722,10 +735,11 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
   $('sitebox').innerHTML=sites.map(([s,k])=>`<label class="chk"><input type="checkbox" data-site="${esc(s)}" ${st.sites.has(s)?'checked':''}>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)} <small>${k.toLocaleString()}곳</small></label>`).join('')||'<p class="note">예약처 없음</p>';
   const jp=st.country==='JP';$('tgtwrap').hidden=!jp;
   if(jp)$('tgt').innerHTML=TGT.map(([v,n])=>{const k=cnt(o=>o.ag&&(v==='w'?o.aw:o.ag===v));return `<label class="chk${k?'':' dim'}"><input type="checkbox" data-tgt="${v}" ${st.tgt.has(v)?'checked':''}>${n} <small>(${k})</small></label>`}).join('');
-  $('mchips').innerHTML=SLOTS().map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`}
+  $('mchips').innerHTML=SLOTS().map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`+(hasP3()?`<button class="chip" data-tg="p3" aria-pressed="${st.p3}">파3 골프장</button>`:'')}
 
 // 모바일: 정렬과 옵션을 한 줄의 두 버튼으로 모으고, 누르면 아래에서 선택창이 올라옵니다.
-const optCount=()=>st.slots.size+(st.nocaddy?1:0)+(st.disc?1:0);
+const hasP3=()=>C.some(c=>c.p3&&c.country===st.country);
+const optCount=()=>st.slots.size+(st.nocaddy?1:0)+(st.disc?1:0)+(st.p3?1:0);
 function mbarDraw(n){const so=(SORTS.find(x=>x[0]===st.sort)||SORTS[0])[1],k=optCount();
   $('mb-sort').innerHTML=`<span>정렬</span>: <span>${esc(so)}</span> ▾`;$('mb-opt').innerHTML=`<span>옵션</span>${k?`<b>${k}</b>`:''} ▾`;$('mb-opt').classList.toggle('on',!!k);
   $('mcnt').textContent=n?`골프장 ${n.toLocaleString()}곳`:'';if($('msheet').open)sheetDraw()}
@@ -735,6 +749,7 @@ function sheetDraw(){const sb=$('msh-b');
   $('msh-t').textContent='옵션';
   sb.innerHTML=`<h4>티오프 시간</h4><div class="opts">${SLOTS().map(([v,n])=>`<button type="button" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')}</div>`+
     `<h4>조건</h4><div class="opts"><button type="button" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button type="button" data-tg="disc" aria-pressed="${st.disc}">할인 중</button></div>`+
+    (hasP3()?`<h4>골프장 종류</h4><div class="opts"><button type="button" data-tg="p3" aria-pressed="${st.p3}">파3 골프장만 보기</button></div><p class="note" style="margin:6px 0 0">파3·쇼트 코스만 있는 골프장은 기본 목록에서 빼 두었어요.</p>`:'')+
     (optCount()?`<div class="opts" style="margin-top:14px"><button type="button" data-optclear>옵션 모두 해제</button></div>`:'')}
 function openSheet(k){sheetKind=k;sheetDraw();const d=$('msheet');if(!d.open)d.showModal()}
 function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$('instwrap').hidden=!jp;if(isOV(st.country))return;
@@ -775,7 +790,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
     return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}${x.price===min&&sc?`<span class="sc ${sc[0]}">${sc[1]}</span>`:''}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(brandOf(x.site))+(x.n>1?` 외 ${x.n-1}개`:'')+(c.country==='KR'?kdChip(bkOf(x)):'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}${/중 배정/.test(x.note||'')?`<em class="lun">${esc(x.note.split(' · ')[0])}</em>`:''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
    +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
-function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=st.country==='JP'?'JPY':st.country==='VN'?'VND':st.country==='TH'?'THB':isOV(st.country)?'USD':'KRW';
+function render(){namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=curOfCountry(st.country);
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
   let res=baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
@@ -803,17 +818,17 @@ function render(){namePH();chips();drawJP();caddie();drawQuick();const cap=capVa
     const kinds=c.country!=='KR'?[]:KINDS.filter(k=>o.some(x=>bkOf(x)===k));
     const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이':'',o.some(x=>x.list>x.price)?'할인 티타임 있음':'',jp?'':kinds.join(' · ')].filter(Boolean);
     const open=st.open.has(c.id);
-    return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="tag">${isOV(c.country)?OV[c.country]+' · ':jp?'일본 · ':'한국 · '}${esc(c.region)}</span><span class="cc">${c.country}</span></div>
-    <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta${c.rating||c.ratingCount||c.near?'':' ao'}">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}${c.rating||c.ratingCount?' · ':''}${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
+    return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
+    <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.rating||c.ratingCount?`<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}</div>`:''}<div class="meta"><span class="nw">${esc(c.area)}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices"><div class="low"><div><small>${jp?`${st.party==='g'?'단체':st.party+'인'} 예약 · `:''}${isOV(c.country)?(totOf(o)?'1인 그린피 최저':'1인 그린피 최저 · 캐디·카트는 예약처에서 확인'):`1인 총액 최저 · ${sites.length}곳 비교`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>${isOV(c.country)&&totLine(o,best.cur)?`<div class="totrow">${totLine(o,best.cur)}</div>`:''}
+    <div class="prices"><div class="low"><div><small>${isOV(c.country)?(totOf(o)?'<span class="nw">1인 그린피 기준</span>':'<span class="nw">1인 그린피 기준</span> · <span class="nw">캐디·카트는 예약처에서 확인</span>'):`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>${isOV(c.country)&&totLine(o,best.cur)?`<div class="totrow">${totLine(o,best.cur)}</div>`:''}
     ${c.country==='KR'?krCols(o,min):bySite.length>1||isOV(c.country)?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
     ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):`<div class="empty"><div class="cad">${TG.svg(st.country)}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
   $('more').hidden=res.length<=st.shown;
   const all=C.filter(c=>c.country===st.country);
   {const kr=new Set(C.filter(c=>c.country==='KR').map(c=>c.region)).size,jp=new Set(C.filter(c=>c.country==='JP').map(c=>c.region)).size,sea=C.filter(c=>isOV(c.country)).length,nOv=new Set(C.filter(c=>isOV(c.country)).map(c=>c.country)).size;
-   $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 동남아 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
+   $('herosub').textContent=`한국 ${kr}개 권역 · 일본 ${jp}개 현${sea?` · 해외 ${nOv}개국`:''} · ${dateLabel} 예약 가능 골프장 ${C.length.toLocaleString()}곳`}
   $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}</b>곳 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}</b>개 ${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
@@ -880,7 +895,7 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
 
 document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');if(sh){openSheet(sh.dataset.sheet);return}
   if(e.target.closest('[data-sheetclose]')||e.target===$('msheet')){$('msheet').close();return}
-  if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=false;['c-nocaddy','c-disc'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
+  if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=st.p3=false;['c-nocaddy','c-disc','c-p3'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
   const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
   const qm=e.target.closest('[data-qmore]');if(qm){qm.closest('.qc').classList.add('open');return}
   const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;st.shown=30;render();return}
@@ -894,14 +909,14 @@ document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');
   if(e.target.closest('.slots'))return;
   const gq=e.target.closest('[data-go]');if(gq){const [k,r]=gq.dataset.go.split('|');(async()=>{if(st.country!==k)await setCountry(k);st.region=r&&regions().some(([x])=>x===r)?r:'';st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();showRes()})();return}
   if(e.target.closest('#reset2')){resetAll();return}
-  const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];$({nocaddy:'c-nocaddy',disc:'c-disc'}[g.dataset.tg]).checked=st[g.dataset.tg];render();return}
+  const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];$({nocaddy:'c-nocaddy',disc:'c-disc',p3:'c-p3'}[g.dataset.tg]).checked=st[g.dataset.tg];st.shown=30;render();return}
   const ct=e.target.closest('[data-country]');if(ct){e.preventDefault();setCountry(ct.dataset.country);showRes();return}
   if(e.target.closest('#dx')){$('dlg').close();return}
   if(e.target.closest('#more')){st.shown+=30;render();return}
   if(e.target.closest('#reset')){resetAll();return}
   if(e.target.closest('a'))return;
   if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd)openC(cd.dataset.id)});
-function resetAll(){Object.assign(st,{region:'',rlabel:'',maxp:100,nocaddy:false,disc:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';syncPlace();$('maxp').value=100;['c-nocaddy','c-disc','c-inst'].forEach(i=>$(i).checked=false);render()}
+function resetAll(){Object.assign(st,{region:'',rlabel:'',maxp:100,nocaddy:false,disc:false,p3:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';syncPlace();$('maxp').value=100;['c-nocaddy','c-disc','c-inst','c-p3'].forEach(i=>$(i).checked=false);render()}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.slot4){t.checked?st.slots.add(t.dataset.slot4):st.slots.delete(t.dataset.slot4)}
   else if(t.dataset.site){t.checked?st.sites.add(t.dataset.site):st.sites.delete(t.dataset.site)}
@@ -928,6 +943,7 @@ document.querySelector('header .logo').addEventListener('click',()=>{if(document
 $('maxp').oninput=e=>{st.maxp=+e.target.value;render()};
 $('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
 $('c-disc').onchange=e=>{st.disc=e.target.checked;render()};
+$('c-p3').onchange=e=>{st.p3=e.target.checked;st.shown=30;render()};
 $('c-inst').onchange=e=>{st.inst=e.target.checked;st.shown=30;render()};
 // 달력: 데이터가 있는 날만 고를 수 있습니다.
 let curIdx=START,calM=DAYS[START].date.slice(0,7);

@@ -6,7 +6,7 @@ on:
       max_pages:
         description: '최대 페이지 수'
         required: false
-        default: '20'
+        default: ''
 
 permissions:
   contents: read
@@ -23,7 +23,7 @@ jobs:
       - name: 브라우저 준비
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - name: XGOLF 조인 수집
-        run: node collectors/xgolf/fetch.mjs --max-pages ${{ inputs.max_pages }}
+        run: node collectors/xgolf/fetch.mjs ${{ inputs.max_pages && format('--max-pages {0}', inputs.max_pages) || '' }}
       - name: 결과 미리보기
         run: head -c 2000 data/xgolf-join-*.json || true
       - uses: actions/upload-artifact@v4

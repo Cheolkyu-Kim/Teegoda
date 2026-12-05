@@ -5,7 +5,7 @@
 //   (/search/regular/?/date/YYYYMMDD/term/1/gid/<번호>/exflpl/1, 만석 플랜 제외)을 읽습니다.
 // - 가격은 1인 총액(税込·利用税 포함, "総額")을 씁니다. 차단 응답(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/accordia/fetch.mjs --date 2026-12-18 [--delay 1500] [--max-courses 5] [--near 7]
-//   --near N: 오늘부터 N일 뒤까지는 매일, 그 뒤 날짜는 토·일만 받습니다(사이트 부담을 줄이려고). 0이면 모든 날짜.
+//   --near N: (선택) 오늘부터 N일 뒤까지는 매일, 그 뒤 날짜는 토·일만 받습니다. 기본 0 = 모든 날짜.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
@@ -13,7 +13,7 @@ const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
 if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Math.max(1000, Number(args.delay ?? 1500));
 const maxCourses = Number(args['max-courses'] ?? Infinity);
-const near = Number(args.near ?? 7);
+const near = Number(args.near ?? 0);
 const B = 'https://reserve.accordiagolf.com';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ja' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -67,6 +67,9 @@ function vnArea(loc = '') {
   for (const [re, n] of L) if (re.test(loc)) return `베트남 > ${n}`;
   return '베트남 > 기타 지역';
 }
+// 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
+const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
+  TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골' };
 // 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
 const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
@@ -183,9 +186,10 @@ for (const f of files) {
         note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가' : ''].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'rakuten-gora-overseas') {
+      if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
       // 라쿠텐 GORA 해외 예약(태국·베트남): 날짜별 플랜(엔화, 1인). 시각은 예약 화면에서 고르므로 비워 둡니다.
       const en = GR_EN[r.courseId];
-      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : seaArea({ location: r.address, courseName: en || '' }));
+      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa || '기타 지역'}`);
       add(`sea-gr-${r.courseId}`, { country: r.country, name: en || r.courseName, ...(en ? { nameEn: en } : {}), nameJa: r.courseName, area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
@@ -194,16 +198,17 @@ for (const f of files) {
     } else if (r.source === 'golft') {
       // 골프T(태국, 한국어): 날짜별 1시간 단위 시간대 요청형 그린피(바트). 캐디피·카트비는 따로 붙어요.
       const city = { 푸켓: '푸켓·사무이', 사무이: '푸켓·사무이', 끄라비: '푸켓·사무이', 칸차나부리: '깐짜나부리', 깐짜나부리: '깐짜나부리', 치앙라이: '치앙마이', 후아힌: '후아힌', 카오야이: '카오야이', 방콕: '방콕', 파타야: '파타야', 치앙마이: '치앙마이' }[r.city];
-      const area = city ? `태국 > ${city}` : seaArea({ location: r.address || '', courseName: r.courseNameEn || '' });
+      if (!r.cur || !r.country) continue; // 태국 밖 골프장은 통화를 확인한 뒤에 넣습니다.
+      const area = r.country !== 'TH' ? `${CNAME[r.country] || r.country} > ${r.city || '기타 지역'}` : city ? `태국 > ${city}` : seaArea({ location: r.address || '', courseName: r.courseNameEn || '' });
       const tot = r.price + (r.caddyFee || 0) + (r.cartFee || 0);
-      add(`sea-gt-${r.courseId}`, { country: 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area }, {
-        site: '골프T', time: r.teeFrom, price: r.price, cur: 'THB', url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
+      add(`sea-gt-${r.courseId}`, { country: r.country, name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area }, {
+        site: '골프T', time: r.teeFrom, price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
-      const ko = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본' }[r.country] || r.country;
+      const ko = CNAME[r.country] || r.country;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: r.country, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
         site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
@@ -277,20 +282,30 @@ try {
   const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
   const j = await res.json();
   if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, usdKrw: j.rates.USD ? j.rates.KRW / j.rates.USD : undefined, cnyKrw: j.rates.CNY ? j.rates.KRW / j.rates.CNY : undefined, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
+  // 모든 통화의 원화 환율(1단위 = 몇 원). 바이골프 중국·유럽처럼 새 통화가 들어와도 원화로 바꿀 수 있게 통째로 둡니다.
+  if (j?.rates?.KRW) fx.krw = Object.fromEntries(Object.entries(j.rates).filter(([, v]) => v > 0).map(([k, v]) => [k, +(j.rates.KRW / v).toPrecision(6)]));
 } catch { /* 참고 환율 사용 */ }
+// 환율을 못 받았을 때 참고 환율(대략값). 화면에는 환율 출처가 '참고 환율'로 표시됩니다.
+fx.krw ||= { KRW: 1, JPY: fx.jpyKrw, THB: fx.thbKrw, VND: fx.vndKrw, USD: fx.usdKrw, CNY: 195, TWD: 44, HKD: 180, MOP: 175, SGD: 1050, MYR: 320, PHP: 24, IDR: 0.09, AUD: 920, NZD: 830, EUR: 1500, GBP: 1780, CZK: 60, HUF: 3.8 };
+// 나라별 현지 통화: 라쿠텐 GORA 해외(엔화 결제)를 그 나라 통화로 환산해 다른 예약처와 비교할 때 씁니다.
+const LOCAL = { TH: 'THB', VN: 'VND', CN: 'CNY', TW: 'TWD', HK: 'HKD', MO: 'MOP', SG: 'SGD', MY: 'MYR', PH: 'PHP', ID: 'IDR', KH: 'USD', LA: 'USD', MM: 'USD', AU: 'AUD', NZ: 'NZD', KR: 'KRW' };
 // 라쿠텐 GORA 해외는 엔화로 결제하지만, 같은 골프장의 다른 예약처(바트·동)와 최저가를 비교하려고 현지 통화로 환산해 둡니다.
 // 원래 엔화 금액은 jpy 와 메모에 남깁니다.
 for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
-  const rate = c.country === 'VN' ? fx.vndKrw : fx.thbKrw;
+  const to = LOCAL[c.country], rate = to && fx.krw[to];
+  if (!rate) continue; // 현지 통화를 모르면 엔화 그대로 둡니다.
   for (const o of c.offers) if (o.cur === 'JPY' && o.price) {
     o.jpy = o.price;
     o.price = Math.round((o.price * fx.jpyKrw) / rate);
-    o.cur = c.country === 'VN' ? 'VND' : 'THB';
+    o.cur = to;
     o.note = [`엔화 결제 ¥${o.jpy.toLocaleString('en-US')} (환산가)`, o.note].filter(Boolean).join(' · ');
   }
 }
+// 파3(쇼트 코스)만 있는 골프장: 이름에 파3·쇼트 코스·파54 같은 표시가 있는 곳. 화면에서는 기본 목록에서 빼고 옵션으로만 보여 줍니다.
+const P3 = /파\s?3(?!\d)|파쓰리|\bpar\s?-?3(?!\d)|par\s?three|パー\s?3(?!\d)|パースリー|ショートコース|쇼트\s?코스|숏\s?코스|short\s?course|executive\s?course|\bpar\s?(2[7-9]|30|5[4-9]|60)\b|파\s?(2[7-9]|30|5[4-9]|60)(?!\d)/i;
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+  if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
   return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
 });
 await mkdir(outDir, { recursive: true });
