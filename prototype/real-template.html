@@ -22,7 +22,7 @@ body{background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-
 button,input,select{font:inherit;color:inherit}
 .wrap{max-width:1240px;margin:0 auto;padding:0 max(16px,4vw)}
 header{background:var(--green2);color:#fff}
-header .wrap{display:flex;align-items:center;gap:16px;height:60px}
+header .wrap{display:flex;align-items:center;gap:16px;height:60px}header .wrap .langsel{margin-left:auto}
 .logo{font-weight:900;font-size:26px;letter-spacing:-.04em;display:flex;align-items:center;gap:8px;white-space:nowrap;flex:none}
 .logo svg{width:26px;height:26px}
 header nav{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
@@ -362,7 +362,6 @@ return {svg,shot,NAME,tee,RM};
 <script>TG.tee(true,'KR','부킹 업체별 티타임 모으는 중')</script>
 <header><div class="wrap">
   <div class="logo"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</div><span class="tagline">당신이 찾는 골프장을 더 좋은 가격에</span>
-  <nav><a href="#" data-country="KR" class="keep">국내</a><a href="#" data-country="JP" class="keep">일본</a><a href="#" data-country="TH" class="keep">태국</a><a href="#" data-country="VN" class="keep">베트남</a></nav>
 </div></header>
 
 <section class="hero"><div class="wrap">
@@ -440,7 +439,7 @@ const sitesOf=d=>d.sites||(d.courses?[...new Set(d.courses.flatMap(c=>c.offers.m
 // 어느 날짜에도 티타임이 없는 국가(예: 아직 가격이 없는 캄보디아·라오스)는 국가 목록과 메뉴에서 숨깁니다.
 const ctryOf=d=>d.ctry||(d.courses?d.courses.filter(c=>c.offers.length).map(c=>c.country):null);
 const CTRY=(()=>{const L=DAYS.map(ctryOf);return L.some(x=>!x)?null:new Set(L.flat())})();
-if(CTRY){document.querySelectorAll('#q-country option').forEach(o=>{if(!CTRY.has(o.value))o.remove()});document.querySelectorAll('nav [data-country]').forEach(a=>{if(!CTRY.has(a.dataset.country))a.remove()})}
+if(CTRY){document.querySelectorAll('#q-country option').forEach(o=>{if(!CTRY.has(o.value))o.remove()})}
 const hasC=(d,k)=>{const cs=ctryOf(d);if(cs)return cs.includes(k);const ss=sitesOf(d);return !ss||ss.some(s=>k==='JP'?isJPsite(s):isOV(k)?isSEAsite(s):!isJPsite(s)&&!isSEAsite(s))};
 let DATA=DAYS[START];
 async function loadDay(d){if(!d.courses){const r=await fetch(`days/real-${d.date}.json`);Object.assign(d,await r.json())}return d}
