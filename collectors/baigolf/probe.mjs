@@ -1,20 +1,16 @@
-// 바이골프 골프장 화면이 부르는 공개 상품 조회(json.php?op=combo_search)로 같은 날 상품들의 조건을 나란히 비교합니다. 읽기만 합니다.
-const [id = '8825', ...dates] = process.argv.slice(2);
-const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9', 'X-Requested-With': 'XMLHttpRequest', 'Content-Type': 'application/x-www-form-urlencoded' };
+// 바이골프 검색이 쓰는 나라·지역 번호(s_id)를 찾습니다. 공개 화면만 읽습니다.
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9' };
 const B = 'https://www.baigolf.com';
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-for (const date of dates.length ? dates : ['2026-12-14', '2026-12-13']) {
-  await sleep(2500);
-  const j = await (await fetch(`${B}/json.php?op=combo_search`, { method: 'POST', headers: H, body: new URLSearchParams({ course_id: id, date, lan: 'ko_kr' }) })).json();
-  console.log('DATE', date, 'items', j.list?.length, 'price', j.price);
-  const L = j.list || [];
-  for (const it of L) {
-    const o = { ...it }; const ex = o.set_meal_explain; delete o.set_meal_explain;
-    console.log('ITEM', JSON.stringify(o));
-    console.log('EXPLAIN', it.id, JSON.stringify(ex));
-  }
-  if (L.length > 1) {
-    const keys = new Set(L.flatMap(Object.keys));
-    for (const k of keys) { const vals = L.map((x) => JSON.stringify(x[k])); if (new Set(vals).size > 1) console.log('DIFF', k, k === 'set_meal_explain' ? '(설명 다름)' : vals.join(' | ')); }
-  }
+for (const u of ['/', '/list_c.php?lan=ko_kr', '/course_list.php']) {
+  await sleep(2000);
+  try {
+    const h = await (await fetch(B + u, { headers: H })).text();
+    console.log('PAGE', u, h.length);
+    const ids = [...h.matchAll(/s_id=(\d+)[^"'<>]{0,80}["'][^>]*>([^<]{1,30})</g)].map((m) => `${m[1]}=${m[2].trim()}`);
+    console.log('SID', JSON.stringify([...new Set(ids)].slice(0, 80)));
+    const ids2 = [...h.matchAll(/(?:data-id|data-sid|value)="(\d{3,5})"[^>]*>\s*([^<]{1,20})</g)].map((m) => `${m[1]}=${m[2].trim()}`);
+    console.log('VAL', JSON.stringify([...new Set(ids2)].slice(0, 80)));
+    for (const kw of ['7187', '7247', '中国', '중국', 'provinces']) { const i = h.indexOf(kw); if (i >= 0) console.log('CTX', kw, h.slice(Math.max(0, i - 400), i + 600).replace(/\s+/g, ' ')); }
+  } catch (e) { console.log('ERR', u, e.message); }
 }
