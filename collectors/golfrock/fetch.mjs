@@ -13,7 +13,7 @@ const date = args.date;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const ymd = date.replace(/-/g, '');
 const delay = Math.max(2000, Number(args.delay ?? 3000));
-const maxClubs = Number(args['max-clubs'] ?? 200);
+const maxClubs = Number(args['max-clubs'] ?? Infinity);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const UA = 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)';
 const fetchedAt = new Date().toISOString();
@@ -52,7 +52,7 @@ const hhmm = (s) => (/^\d{4}$/.test(s) ? `${s.slice(0, 2)}:${s.slice(2)}` : s);
 // 골프장 목록(코드·이름·지역): 공개 목록 페이지를 끝까지
 async function clubs(more) {
   const list = new Map();
-  for (let page = 1; page <= 30 && list.size < maxClubs; page++) {
+  for (let page = 1; list.size < maxClubs; page++) {
     const { text: h } = await req(`/${more}?cond_area=000&cond_date=${ymd}&cond_am_yn=Y&cond_pm_yn=Y&cond_night_yn=Y&cond_sort=0&page=${page}`);
     const items = [...h.matchAll(/data-value="(\d+)"[\s\S]*?class="club_str">([\s\S]*?)<\/p>[\s\S]*?<span[^>]*>([^<]*)<\/span>/g)];
     let fresh = 0;

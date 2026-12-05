@@ -1,6 +1,6 @@
-// 라쿠텐 GORA 해외 예약(태국·베트남)의 날짜별 플랜 가격을 가져옵니다. 공식 API만 씁니다.
+// 라쿠텐 GORA 해외 예약(해외 전체)의 날짜별 플랜 가격을 가져옵니다. 공식 API만 씁니다.
 // 사용법: RAKUTEN_APP_ID=... RAKUTEN_ACCESS_KEY=... node collectors/rakuten-gora/overseas.mjs --dates "2026-12-05 2026-12-06" [--delay 1200]
-// - 해외 골프장 목록(areaCode 48)을 한 번 받고, 태국·베트남 골프장마다 날짜별 플랜을 조회합니다.
+// - 해외 골프장 목록(areaCode 48)을 한 번 받고, 모든 해외 골프장마다 날짜별 플랜을 조회합니다.
 //   (플랜 검색은 areaCode 48로는 결과가 없고, 골프장 번호로 조회해야 나옵니다.)
 // - 첫 날짜에 플랜이 하나도 없는 골프장은 판매하지 않는 곳으로 보고 다음 날짜부터 건너뜁니다.
 // - 결과: data/rakuten-gora-overseas-<날짜>.json. 키는 코드·로그에 남기지 않습니다.
@@ -44,14 +44,18 @@ async function call(api, params) {
 // 이름 끝 괄호: （タイ・バンコク） → 나라·도시
 const CITY = { バンコク: '방콕', パタヤ: '파타야', チェンマイ: '치앙마이', ホアヒン: '후아힌', プーケット: '푸켓·사무이', サムイ: '푸켓·사무이', カオヤイ: '카오야이', カンチャナブリ: '깐짜나부리',
   ホーチミン: '호치민·푸꾸옥', フーコック: '호치민·푸꾸옥', ハノイ: '하노이·하이퐁', ダナン: '다낭·호이안', ニャチャン: '나트랑·달랏', ダラット: '나트랑·달랏' };
+// 이름 괄호 안의 나라 → 나라 코드. 모르는 나라도 빼지 않고 이름 그대로 넘깁니다(로그에 남김).
+const LAND = { タイ: 'TH', ベトナム: 'VN', フィリピン: 'PH', マレーシア: 'MY', インドネシア: 'ID', バリ: 'ID', カンボジア: 'KH', ラオス: 'LA', ミャンマー: 'MM', シンガポール: 'SG',
+  韓国: 'KR', 台湾: 'TW', 中国: 'CN', 香港: 'HK', マカオ: 'MO', グアム: 'GU', サイパン: 'MP', ハワイ: 'US', アメリカ: 'US', オーストラリア: 'AU', ニュージーランド: 'NZ' };
+const KO = { TH: '태국', VN: '베트남' };
 function placeOf(name = '') {
   const tags = [...name.normalize('NFKC').matchAll(/\(([^()]*)\)/g)].map((m) => m[1]);
-  const t = tags.find((x) => /タイ|ベトナム/.test(x));
-  if (!t) return null;
+  const t = tags.find((x) => Object.keys(LAND).some((k) => x.includes(k))) ?? tags.at(-1);
+  if (!t) return { country: null, city: null, cityJa: null };
   const [land, city = ''] = t.split(/[・･]/);
-  const country = /ベトナム/.test(land) ? 'VN' : 'TH';
+  const country = Object.entries(LAND).find(([k]) => land.includes(k))?.[1] ?? null;
   const ko = Object.entries(CITY).find(([k]) => city.includes(k))?.[1];
-  return { country, city: ko ? `${country === 'VN' ? '베트남' : '태국'} > ${ko}` : null, cityJa: city };
+  return { country, city: ko && KO[country] ? `${KO[country]} > ${ko}` : null, cityJa: city || land };
 }
 
 // 해외 플랜 이름에 자주 나오는 말만 옮깁니다(못 옮긴 원문은 planJa 로 함께 보여 줍니다).
@@ -65,13 +69,15 @@ const planKo = (p = '') => TERMS.reduce((s, [re, to]) => s.replace(re, to), p.no
 const pick = (o, ...keys) => { for (const k of keys) if (o?.[k] != null && o[k] !== '') return o[k]; return null; };
 
 const list = [];
-for (let page = 1; page <= 20; page++) {
+for (let page = 1; ; page++) {
   const d = await call('GoraGolfCourseSearch', { areaCode: '48', page: String(page) });
   list.push(...(d.Items ?? []).map((i) => i.Item ?? i));
-  if (page >= (d.pageCount ?? 1)) break;
+  if (page >= (d.pageCount ?? 1) || !(d.Items ?? []).length) break;
 }
-const sea = list.map((c) => ({ c, place: placeOf(c.golfCourseName) })).filter((x) => x.place);
-console.log(`해외 골프장 ${list.length}곳 중 태국·베트남 ${sea.length}곳`);
+const sea = list.map((c) => ({ c, place: placeOf(c.golfCourseName) }));
+const byCc = sea.reduce((o, x) => ((o[x.place.country ?? '?'] = (o[x.place.country ?? '?'] || 0) + 1), o), {});
+console.log(`해외 골프장 ${list.length}곳 모두 조회 (나라별 ${JSON.stringify(byCc)})`);
+for (const x of sea.filter((x) => !x.place.country)) console.log(`나라를 못 읽은 골프장: ${x.c.golfCourseName}`);
 const dead = new Set();
 await mkdir('data', { recursive: true });
 for (const [i, date] of dates.entries()) {

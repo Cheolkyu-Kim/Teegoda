@@ -29,6 +29,8 @@ const nineLay = (c) => c.country === 'KR' && c.offers.length > 0 && c.offers.eve
 const strip9 = (s = '') => s.replace(NINE, '');
 const tail9 = (k) => k.endsWith('|9');
 const n9 = (c) => norm(strip9(c.name));
+// 해외(한국·일본 밖) 나라: 바이골프·라쿠텐 해외·골프T 골프장을 같은 나라의 다른 출처 골프장과 이름·좌표로 묶습니다.
+const ovc = (k) => !!k && k !== 'KR' && k !== 'JP';
 function mergeCourses(all) {
   const courses = all.filter((c) => !c.loose);
   const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
@@ -70,13 +72,13 @@ function mergeCourses(all) {
   // 라쿠텐 GORA 해외(sea-gr-)도 같은 방식으로 묶고, 이름이 안 맞으면 좌표로 묶습니다(서로 가장 가까운 골프장이고 1km 안일 때만).
   const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-');
   const seaEn = new Map();
-  for (const c of courses) if ((c.country === 'TH' || c.country === 'VN') && !extra(c)) {
+  for (const c of courses) if (ovc(c.country) && !extra(c)) {
     const k = `${c.country}|${en(c.nameEn || c.name)}`;
     seaEn.set(k, seaEn.has(k) ? null : `${c.country}|${c.id}`);
   }
   const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r; return 6371 * Math.hypot(x, y); };
   const hasXY = (c) => c.lat > 1 && c.lng > 1;
-  const baseSea = courses.filter((c) => (c.country === 'TH' || c.country === 'VN') && !extra(c) && hasXY(c));
+  const baseSea = courses.filter((c) => ovc(c.country) && !extra(c) && hasXY(c));
   const grSea = courses.filter((c) => c.id.startsWith('sea-gr-') && hasXY(c));
   const nearest = (c, pool) => pool.reduce((best, o) => { const d = km(c, o); return d < best[1] ? [o, d] : best; }, [null, Infinity]);
   const seaXY = new Map();
@@ -104,7 +106,7 @@ function mergeCourses(all) {
     const base = byPriority[0];
     const de = g.find((c) => fam(c) === 'de');
     const named = g.some((c) => !c.loose) ? g.filter((c) => !c.loose) : g;
-    const sea = g.find((c) => c.nameEn) && (base.country === 'TH' || base.country === 'VN');
+    const sea = g.find((c) => c.nameEn) && ovc(base.country);
     const display = sea ? (g.find((c) => c.id.startsWith('sea-gd-')) || g.find((c) => c.nameEn && !extra(c)) || g.find((c) => c.nameEn)).name
       : de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
@@ -118,6 +120,7 @@ function mergeCourses(all) {
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
       rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
       offers,
+      ...(g.some((c) => c.p3) ? { p3: 1 } : {}),
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),
       sources: [...new Set(offers.map((o) => o.site))],
     };
