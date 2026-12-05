@@ -58,7 +58,7 @@ jobs:
   collect:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 150
     strategy:
       fail-fast: false
       max-parallel: ${{ fromJson(needs.plan.outputs.parallel) }}
@@ -100,7 +100,7 @@ jobs:
       - name: 골프딕 (태국·베트남)
         continue-on-error: true
         run: node collectors/golfdigg/fetch.mjs --date ${{ matrix.date }}
-      - name: 바이골프 (태국·베트남)
+      - name: 바이골프 (모든 나라)
         continue-on-error: true
         run: node collectors/baigolf/fetch.mjs --date ${{ matrix.date }}
       - uses: actions/upload-artifact@v4

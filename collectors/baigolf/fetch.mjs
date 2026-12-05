@@ -32,7 +32,8 @@ const listUrl = (sid, n) => `${B}/list_c.php?${new URLSearchParams({ page: Strin
 
 // 통화 → 국가. 중국 묶음 안의 한국·대만·홍콩·마카오, 유럽처럼 통화가 여러 나라에 걸치는 곳은 지역 이름으로 정합니다.
 const CUR_CC = { THB: 'TH', VND: 'VN', MYR: 'MY', SGD: 'SG', IDR: 'ID', PHP: 'PH', KHR: 'KH', LAK: 'LA', MMK: 'MM', JPY: 'JP', KRW: 'KR', CNY: 'CN', RMB: 'CN', TWD: 'TW', HKD: 'HK', MOP: 'MO', AUD: 'AU', NZD: 'NZ', GBP: 'GB', CZK: 'CZ', HUF: 'HU' };
-const REGION_CC = { 부산: 'KR', 서울: 'KR', 제주도: 'KR', 대만: 'TW', 홍콩: 'HK', 마카오: 'MO', 싱가폴: 'SG', 파리: 'FR', 스코틀랜드: 'GB', 슬로바키아: 'SK' };
+const REGION_CC = { 부산: 'KR', 서울: 'KR', 제주도: 'KR', 대만: 'TW', 홍콩: 'HK', 마카오: 'MO', 싱가폴: 'SG', 파리: 'FR', 스코틀랜드: 'GB', 슬로바키아: 'SK',
+  태국: 'TH', 참빠삭: 'LA', 루앙프라방: 'LA', 비엔티안: 'LA', 씨엠립: 'KH', 프놈펜: 'KH', 만달레이: 'MM', 양곤: 'MM', 마닐라: 'PH' };
 const AREA_CC = { 중국: 'CN', 일본: 'JP', 한국: 'KR' };
 const ADDR_CC = [[/thailand|泰国|태국/i, 'TH'], [/viet ?nam|越南|베트남/i, 'VN'], [/malaysia|马来西亚|말레이시아/i, 'MY'], [/singapore|新加坡|싱가포르/i, 'SG'], [/indonesia|印尼|印度尼西亚|bali|인도네시아/i, 'ID'], [/philippines|菲律宾|필리핀/i, 'PH'], [/cambodia|柬埔寨|캄보디아/i, 'KH'], [/laos|老挝|라오스/i, 'LA'], [/myanmar|缅甸|미얀마/i, 'MM'], [/australia|澳大利亚|호주/i, 'AU'], [/new zealand|新西兰|뉴질랜드/i, 'NZ'], [/austria|奥地利|오스트리아/i, 'AT'], [/czech|捷克|체코/i, 'CZ'], [/hungary|匈牙利|헝가리/i, 'HU'], [/slovakia|斯洛伐克|슬로바키아/i, 'SK']];
 const countryOf = (area, region, cur, address) => REGION_CC[region] || (ADDR_CC.find(([re]) => re.test(address || '')) || [])[1] || CUR_CC[cur] || AREA_CC[area] || null;
@@ -92,6 +93,24 @@ try {
   if (!pj) throw new Error('지역 목록(PROVINCES_JSON)을 찾지 못했어요');
   const areas = JSON.parse(pj[1]);
   const regions = areas.flatMap((a) => (a.area_list || []).map((r) => ({ area: a.area_name, id: r.region_id, name: r.region_name })));
+  // 태국처럼 지역 목록(PROVINCES_JSON)에 안 나오고 도시 목록(CITIES_JSON·HOT_CITIES_JSON)으로만 나오는 나라도 빠지지 않게,
+  // 도시 목록에 들어 있는 상위 지역 번호도 모두 훑습니다. 태국 전체 번호(7187)는 예전부터 쓰던 값이라 함께 넣어요.
+  const known = new Set(regions.map((r) => String(r.id)));
+  const extra = new Map([['7187', '태국']]);
+  for (const v of ['CITIES_JSON', 'HOT_CITIES_JSON']) {
+    const mm = home.match(new RegExp(`${v}\\s*=\\s*([\\[{][\\s\\S]*?[\\]}]);`));
+    if (!mm) continue;
+    try {
+      const walk = (o) => { if (Array.isArray(o)) return o.forEach(walk); if (!o || typeof o !== 'object') return;
+        for (const [k, val] of Object.entries(o)) {
+          if (/^(province_id|provinces_id|region_id|parent_id|pid)$/.test(k) && /^\d+$/.test(String(val)) && !known.has(String(val)) && !extra.has(String(val))) extra.set(String(val), o.province_name || o.region_name || o.parent_name || '');
+          else if (typeof val === 'object') walk(val);
+        } };
+      walk(JSON.parse(mm[1]));
+    } catch { /* 형식이 다르면 건너뜀 */ }
+  }
+  for (const [id, name] of extra) if (!known.has(id)) regions.push({ area: '기타', id, name });
+  console.log(`지역 목록 밖에서 더 훑을 번호 ${[...extra.keys()].filter((id) => !known.has(id)).length}개`);
   console.log(`지역 ${regions.length}곳 (${areas.map((a) => `${a.area_name} ${(a.area_list || []).length}`).join(', ')})`);
   for (const rg of regions) {
     if (Date.now() > until) { stopped = '시간 한도'; break; }
