@@ -198,7 +198,7 @@ for (const f of files) {
       add(`sea-gr-${r.courseId}`, { country: r.country, name: en || r.courseName, ...(en ? { nameEn: en } : {}), nameJa: r.courseName, area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
-        note: [r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
+        note: [r.planJa ? translatePlan(r.planJa) : r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
       });
     } else if (r.source === 'golft') {
       // 골프T(태국, 한국어): 날짜별 1시간 단위 시간대 요청형 그린피(바트). 캐디피·카트비는 따로 붙어요.
