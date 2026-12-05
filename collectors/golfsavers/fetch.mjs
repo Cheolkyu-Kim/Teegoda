@@ -73,6 +73,9 @@ try {
           playDate: date, players, price: Number(p.perPerson), cur,
           productName: p.productName || null,
           caddie: !!p.caddie?.included, cart: !!p.buggy?.included,
+          // 포함이 아닐 때: 서비스가 없는지(available false), 꼭 써야 하는지(compulsory), 1인 요금(single, 없으면 shared)을 같이 남깁니다.
+          caddieAvail: p.caddie?.available ?? null, caddieReq: !!p.caddie?.compulsory, caddieFee: Number(p.caddie?.single ?? p.caddie?.shared) || 0,
+          cartAvail: p.buggy?.available ?? null, cartReq: !!p.buggy?.compulsory, cartFee: Number(p.buggy?.single ?? p.buggy?.shared) || 0,
           teeFrom: hhmm(p.firstTeeTime), teeTo: hhmm(p.lastTeeTime),
           weekendRate: !!p.isWeekendRate, special: !!p.isSpecialPrice,
           reserveUrl: url, fetchedAt: new Date().toISOString(),
