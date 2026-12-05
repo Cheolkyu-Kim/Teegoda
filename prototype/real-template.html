@@ -790,7 +790,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
     return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}${x.price===min&&sc?`<span class="sc ${sc[0]}">${sc[1]}</span>`:''}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(brandOf(x.site))+(x.n>1?` 외 ${x.n-1}개`:'')+(c.country==='KR'?kdChip(bkOf(x)):'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}${/중 배정/.test(x.note||'')?`<em class="lun">${esc(x.note.split(' · ')[0])}</em>`:''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
    +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
-function render(){namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=curOfCountry(st.country);
+function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chips();drawJP();caddie();drawQuick();const cap=capValue();const curc=curOfCountry(st.country);
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
   let res=baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
@@ -846,7 +846,7 @@ function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;con
   const pills3=[`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
   const base=o.base??p,ex=p-base;
   const feeT=`<details class="fee"><summary>요금 구성 보기</summary><table><tr><td>플랜 기본 요금 (1인)</td><td>¥${base.toLocaleString()}</td></tr>${ex?`<tr><td>${n}인 플레이 할증 (1인)</td><td>+¥${ex.toLocaleString()}</td></tr>`:''}<tr><td><b>1인 총액</b></td><td><b>¥${p.toLocaleString()}</b> (약 ${won(krw(p,'JPY'))})</td></tr><tr><td>${ppl}인 합계</td><td>¥${(p*ppl).toLocaleString()} (약 ${won(krw(p*ppl,'JPY'))})</td></tr></table>골프장 이용세 등 현장에서 따로 내는 요금이 있을 수 있어요.</details>`;
-  return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)+' <span class="ota">공식</span>'}${ok?'<span class="lo">실시간</span>':''}${p===best?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
+  return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)}${ok?'<span class="lo">실시간</span>':''}${p===best?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
   <div class="pills">${pills1}</div><div class="pills">${pills2}</div><div class="pills">${pills3}</div>
   <div class="cx">${ok?'⚡ 즉시 확정':'⏳ 확정까지 시간이 걸릴 수 있음'}${c.cancel&&o.site==='楽天GORA'?` · ${esc(c.cancel)}`:''}${o.site!=='楽天GORA'?' · 취소 규정은 예약 페이지에서 확인':''}</div>
   ${c.cancelJa&&o.site==='楽天GORA'?`<details><summary>취소 규정 원문 보기</summary>${esc(c.cancelJa)}${c.cancelJa.length>=300?'…':''}</details>`:''}${feeT}</div>
@@ -933,14 +933,19 @@ placeInit();
 $('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender()};nameInit();
 $('go').onclick=async()=>{st.shown=30;if(TG.RM){if(dayP)await dayP;render();showRes();return}
   TG.tee(true,st.country,`${dateLabel} 티타임 비교 중`);const t=Date.now();if(dayP)await dayP;setTimeout(()=>{render();TG.tee(false);showRes()},Math.max(0,1100-(Date.now()-t)))};
+const SAVE_KEY='tg-search';let restoring=false;
+function searchObj(){const o={c:st.country};if(st.region){o.r=st.region;if(st.rlabel)o.rl=st.rlabel}if(DAYS[curIdx])o.d=DAYS[curIdx].date;o.p=String(st.party);if(st.sort!=='rec')o.s=st.sort;if(st.p3)o.p3='1';return o}
+const searchHash=()=>'#results?'+new URLSearchParams(searchObj());
+function saveSearch(){if(restoring||typeof curIdx==='undefined')return;try{localStorage.setItem(SAVE_KEY,JSON.stringify(searchObj()))}catch(e){}
+  if(location.hash.startsWith('#results')){const h=searchHash();if(location.hash!==h)try{history.replaceState(history.state,'',h)}catch(e){}}}
 // 검색 결과는 따로 한 페이지처럼: 첫 화면을 숨기고 맨 위로. 뒤로 가기로 첫 화면에 돌아옵니다.
-function showRes(push){document.body.classList.remove('sopen');$('ssum').setAttribute('aria-expanded','false');if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'','#results')}catch(e){}}window.scrollTo(0,0)}
+function showRes(push){document.body.classList.remove('sopen');$('ssum').setAttribute('aria-expanded','false');if(!document.body.classList.contains('res')){document.body.classList.add('res');if(push!==false)try{history.pushState({res:1},'',searchHash())}catch(e){}}window.scrollTo(0,0)}
 // 모바일 요약 줄을 누르면 검색창을 열면서 지역 선택 목록을 바로 띄웁니다(지역이 골라져 있어도 한 번에).
 $('ssum').onclick=()=>{document.body.classList.add('sopen');$('ssum').setAttribute('aria-expanded','true');
   if(st.country==='KR'){const r=$('q-region');r.focus();try{r.showPicker()}catch(e){}}else{const i=$('q-place');i.focus();acRender(true)}};
 function showLand(){document.body.classList.remove('res','sopen');window.scrollTo(0,0)}
-addEventListener('popstate',()=>location.hash==='#results'?showRes(false):showLand());
-if(location.hash==='#results')document.body.classList.add('res');
+addEventListener('popstate',()=>location.hash.startsWith('#results')?showRes(false):showLand());
+if(location.hash.startsWith('#results'))document.body.classList.add('res');
 document.querySelector('header .logo').addEventListener('click',()=>{if(document.body.classList.contains('res')){try{history.pushState({},'',location.pathname+location.search)}catch(e){}showLand()}});
 $('maxp').oninput=e=>{st.maxp=+e.target.value;render()};
 $('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
@@ -969,7 +974,15 @@ const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.off
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
 $('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 if(window.TGI18N){document.querySelector('header .wrap').appendChild(TGI18N.picker());if(TGI18N.lang!=='ko'){st.cur='ORIG';document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur==='ORIG'?'true':'false'))}TGI18N.start()}
-fillRegions();render();TG.tee(false);
+// 새로고침·공유 링크: 주소(#results?c=JP&r=…&d=…)나 마지막 검색(브라우저 저장)에서 국가·지역·날짜·인원·정렬을 되살립니다.
+if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(location.hash.slice(8).replace(/^\?/,''));
+  if(q.get('c'))o=Object.fromEntries(q);else try{o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}
+  if(o){restoring=true;
+    if(o.c&&[...$('q-country').options].some(x=>x.value===o.c)){st.country=o.c;$('q-country').value=o.c}
+    if(o.s&&SORTS.some(x=>x[0]===o.s))st.sort=o.s;if(o.p)st.party=o.p==='g'?'g':(+o.p||st.party);st.p3=String(o.p3)==='1';$('c-p3').checked=st.p3;
+    const i=o.d?IDX.get(o.d):undefined;if(i!=null&&i!==curIdx)await pickDay(i);
+    if(o.r){st.region=o.r;st.rlabel=o.rl||''}restoring=false}}
+fillRegions();$('q-region').value=st.region;syncPlace();render();TG.tee(false);
 </script>
 </body>
 </html>

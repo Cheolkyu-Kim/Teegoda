@@ -182,6 +182,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # 수집 중에 머지된 화면 수정도 바로 반영되게 최신 main 으로 만듭니다
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -224,6 +226,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main  # 수집 중에 머지된 화면 수정도 바로 반영되게 최신 main 으로 만듭니다
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

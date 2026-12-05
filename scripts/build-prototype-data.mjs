@@ -67,6 +67,7 @@ function vnArea(loc = '') {
   for (const [re, n] of L) if (re.test(loc)) return `베트남 > ${n}`;
   return '베트남 > 기타 지역';
 }
+const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
   TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골' };
@@ -176,8 +177,12 @@ for (const f of files) {
       });
     } else if (r.source === 'baigolf') {
       // 바이골프(태국·베트남): 시간대별 1인 가격(현지 통화). 시간대는 그 안에서 배정되는 범위라 메모로 남깁니다.
-      const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : seaArea({ location: r.address, courseName: r.courseNameEn });
-      add(`sea-bg-${r.courseId}`, { country: r.country === 'VN' ? 'VN' : 'TH', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
+      // 바이골프는 중국·한국·일본·호주·유럽 등 모든 나라를 받습니다. 나라를 못 정한 골프장만 뺍니다(수집 로그에 남아요).
+      if (!r.country) continue;
+      if (r.country === 'KR' && r.currency !== 'KRW') { bgSkip.push(r.courseName); continue; } // 국내 화면은 원화 기준이라, 원화가 아닌 국내 가격은 확인 후 넣습니다.
+      const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : r.country === 'TH' ? seaArea({ location: r.address, courseName: r.courseNameEn })
+        : r.country === 'KR' ? toTsArea(r.region || '') : r.country === 'JP' ? (r.region || '') : `${CNAME[r.country] || r.country} > ${r.region || '기타 지역'}`;
+      add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
         site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
         ...(r.listPrice ? { list: r.listPrice } : {}),
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
@@ -301,6 +306,7 @@ for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
     o.note = [`엔화 결제 ¥${o.jpy.toLocaleString('en-US')} (환산가)`, o.note].filter(Boolean).join(' · ');
   }
 }
+if (bgSkip.length) console.log(`바이골프 국내 가격 중 원화가 아닌 ${bgSkip.length}건은 넣지 않았어요: ${[...new Set(bgSkip)].slice(0, 10).join(', ')}`);
 // 파3(쇼트 코스)만 있는 골프장: 이름에 파3·쇼트 코스·파54 같은 표시가 있는 곳. 화면에서는 기본 목록에서 빼고 옵션으로만 보여 줍니다.
 const P3 = /파\s?3(?!\d)|파쓰리|\bpar\s?-?3(?!\d)|par\s?three|パー\s?3(?!\d)|パースリー|ショートコース|쇼트\s?코스|숏\s?코스|short\s?course|executive\s?course|\bpar\s?(2[7-9]|30|5[4-9]|60)\b|파\s?(2[7-9]|30|5[4-9]|60)(?!\d)/i;
 const list = [...courses.entries()].map(([id, c]) => {
