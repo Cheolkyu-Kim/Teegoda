@@ -1,0 +1,29 @@
+[
+  {
+    "source": "rakuten-gora-overseas",
+    "country": "TH",
+    "area": "태국 > 방콕",
+    "areaJa": "バンコク",
+    "courseId": "520686",
+    "courseName": "ザ・パインゴルフ&ロッジ(タイ・バンコク)",
+    "address": "39 Moo.8, Sangkasantisuk Road, Katumrai, Nongchok, Bangkok 10530, Thailand",
+    "lat": 13.836179454641,
+    "lng": 100.90604768277,
+    "rating": null,
+    "ratingCount": 1,
+    "imageUrl": "https://booking.gora.golf.rakuten.co.jp/img/golf/520686/photo1.jpg",
+    "playDate": "2026-12-11",
+    "planId": 38635811,
+    "planName": "평일 방콕 시내 호텔 픽업 포함(4명)사전 결제",
+    "planJa": "平日バンコク市内ホテル送迎付(4名様)事前決済",
+    "priceJpy": 17400,
+    "players": [
+      4,
+      4
+    ],
+    "round": "1R",
+    "caddie": 1,
+    "stockStatus": 6,
+    "reserveUrl": "https://hb.afl.rakuten.co.jp/hgc/58b4cb22.6886e063.58b4cb23.f64c8295/?pc=https%3A%2F%2Fbooking.gora.golf.rakuten.co.jp%2Fwaiting%2Fregist%2Fc_id%2F520686%2Fplan_id%2F38635811%2Fdate%2F20261211&rafcid=wsc_g_ps_ce774580-a09b-4a71-95d7-3c03f886b19b"
+  }
+]

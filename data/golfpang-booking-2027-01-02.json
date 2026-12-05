@@ -1,0 +1,34 @@
+[
+ {
+  "source": "golfpang",
+  "kind": "booking",
+  "joinId": "233699936",
+  "courseName": "강릉(비공개)",
+  "region": "원주/영동",
+  "playDate": "2027-01-02",
+  "teeTime": "10:33",
+  "holes": 18,
+  "priceKrw": 170000,
+  "caddie": "일반캐디",
+  "joinType": "양도",
+  "seats": null,
+  "reserveUrl": "https://www.golfpang.com/web/round/booking_list.do",
+  "fetchedAt": "2026-12-04T23:19:25.166Z"
+ },
+ {
+  "source": "golfpang",
+  "kind": "booking",
+  "joinId": "233749868",
+  "courseName": "울진마린",
+  "region": "영남",
+  "playDate": "2027-01-02",
+  "teeTime": "12:25",
+  "holes": 36,
+  "priceKrw": 249000,
+  "caddie": "일반캐디",
+  "joinType": "양도",
+  "seats": null,
+  "reserveUrl": "https://www.golfpang.com/web/round/booking_list.do",
+  "fetchedAt": "2026-12-04T23:19:25.166Z"
+ }
+]

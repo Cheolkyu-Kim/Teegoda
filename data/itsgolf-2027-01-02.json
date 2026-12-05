@@ -1,0 +1,32 @@
+[
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "서산수",
+  "region": "태안권",
+  "playDate": "2027-01-02",
+  "teeTime": "11:30",
+  "priceKrw": 170000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-04T23:19:13.057Z"
+ },
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "서산수",
+  "region": "태안권",
+  "playDate": "2027-01-02",
+  "teeTime": "10:00",
+  "priceKrw": 170000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-04T23:19:13.057Z"
+ }
+]
