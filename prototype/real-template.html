@@ -924,6 +924,8 @@ document.addEventListener('change',e=>{const t=e.target;
   else return;st.shown=30;render()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 function setCountry(k){st.country=k;st.region='';st.rlabel='';st.shown=30;st.sites.clear();st.open.clear();$('q-country').value=k;
+  // 국가를 바꾸면 앞 나라에서 켠 옵션(티오프 시간·노캐디·할인·상한·파3·대상 플랜)을 풀어, 새 나라 결과가 옵션에 가려지지 않게 합니다.
+  st.slots.clear();st.tgt.clear();Object.assign(st,{nocaddy:false,disc:false,p3:false,inst:false,maxp:100});['c-nocaddy','c-disc','c-p3','c-inst'].forEach(i=>{const e=$(i);if(e)e.checked=false});$('maxp').value=100;
   // 고른 날짜에 그 나라 데이터가 없으면(예: 일본은 주말만 있는 날) 가장 가까운 다음 날짜로 옮깁니다.
   if(!hasC(DAYS[curIdx],k)){let j=DAYS.findIndex((d,i)=>i>curIdx&&hasC(d,k));if(j<0)j=DAYS.findLastIndex(d=>hasC(d,k));if(j>=0)return pickDay(j)}
   fillRegions();render()}
