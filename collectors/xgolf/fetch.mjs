@@ -10,7 +10,7 @@ import { chromium } from 'playwright';
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
 );
-const maxPages = Number(args['max-pages'] ?? 20);
+const maxPages = Number(args['max-pages'] ?? Infinity);
 const delay = Number(args.delay ?? 2000);
 const BASE = 'https://www.xgolf.com';
 const LIST = `${BASE}/one_booking/one_booking_normal.asp`;

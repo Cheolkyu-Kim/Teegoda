@@ -11,7 +11,7 @@ const date = args.date;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error('--date YYYY-MM-DD 가 필요합니다');
 const BASE = 'https://www.golfmon.net';
 const delay = Math.max(2000, Number(args.delay ?? 3000));
-const maxPages = Number(args['max-pages'] ?? 400);
+const maxPages = Number(args['max-pages'] ?? Infinity);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fetchedAt = new Date().toISOString();
 const AREA = { 9: '인천', 1: '경인', 8: '경기북부', 2: '경기동부', 3: '경기남부', 4: '충청', 5: '강원', 6: '전라', 7: '경상', 10: '제주' };

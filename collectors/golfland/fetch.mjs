@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (
 const date = args.date;
 if (!/^\d{4}-\d{2}-\d{2}$/.test(date || '')) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Math.max(1500, Number(args.delay ?? 2000));
-const maxPages = Number(args['max-pages'] ?? 60);
+const maxPages = Number(args['max-pages'] ?? Infinity);
 const B = 'https://www.golfland.co.kr';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
