@@ -13,7 +13,7 @@ if (!/^\d{4}-\d{2}-\d{2}$/.test(date ?? '')) throw new Error('--date YYYY-MM-DD 
 const BASE = 'https://www.golfpang.com';
 const delay = Math.max(2000, Number(args.delay ?? 3000));
 const kind = args.kind === 'join' ? 'join' : 'booking';
-const maxPages = Number(args['max-pages'] ?? (kind === 'join' ? 80 : 150));
+const maxPages = Number(args['max-pages'] ?? Infinity);
 const until = Date.now() + Number(args['max-ms'] ?? Infinity); // 실시간 조회용 시간 제한: 넘으면 받은 것까지만 저장
 // 지역 코드(골팡 화면의 지역 선택과 같은 값): 5 한강이남, 1 강북/경춘, 4 충청, 8 원주/영동, 16 영호남/제주(+sector2 3 영남, 6 호남, 7 제주)
 const sector = args.sector ?? '', sector2 = args.sector2 ?? '';

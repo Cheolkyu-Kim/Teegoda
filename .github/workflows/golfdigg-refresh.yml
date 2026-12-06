@@ -19,7 +19,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,10 +37,10 @@ jobs:
           echo "날짜: $DATES"
           echo "DATES=$DATES" >> "$GITHUB_ENV"
           node collectors/golfdigg/fetch.mjs --dates "$DATES" --delay 700
-      - name: 바이골프 수집 (태국·베트남, 날짜별 검색 화면)
+      - name: 바이골프 수집 (모든 나라, 날짜별 검색 화면)
         continue-on-error: true
         run: for d in $DATES; do node collectors/baigolf/fetch.mjs --date $d; done
-      - name: 라쿠텐 GORA 해외 수집 (태국·베트남, 공식 API)
+      - name: 라쿠텐 GORA 해외 수집 (해외 전체, 공식 API)
         continue-on-error: true
         env:
           RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
@@ -48,7 +48,7 @@ jobs:
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
         run: node collectors/rakuten-gora/overseas.mjs --dates "$DATES"
-      - name: 골프T 수집 (태국, 날짜별 시간대 그린피)
+      - name: 골프T 수집 (모든 나라, 날짜별 시간대 그린피)
         continue-on-error: true
         run: node collectors/golft/fetch.mjs --dates "$DATES"
       - name: 동남아 데이터 만들고 바꿔 끼우기

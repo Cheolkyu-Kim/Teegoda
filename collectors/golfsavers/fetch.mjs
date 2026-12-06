@@ -15,9 +15,9 @@ if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { conso
 const delay = Math.max(1000, Number(args.delay ?? 1500));
 const maxCourses = Number(args['max-courses'] ?? Infinity);
 const players = Number(args.players ?? 2);
-// 사이트 주소의 나라 이름 → 나라 코드. 태국·베트남·일본은 다른 출처가 있어 기본값에서 뺍니다(--country 로 넣을 수 있어요).
-const SLUG = { cambodia: 'KH', laos: 'LA', myanmar: 'MM', philippines: 'PH', china: 'CN', malaysia: 'MY', indonesia: 'ID', singapore: 'SG', thailand: 'TH', vietnam: 'VN', japan: 'JP' };
-const want = new Set(String(args.country || 'KH,LA,MM,PH,CN,MY,ID,SG').split(','));
+// 사이트 주소의 나라 이름 → 나라 코드. 기본값은 사이트에 있는 모든 나라예요(--country 로 좁힐 수만 있어요).
+const SLUG = { korea: 'KR', 'south-korea': 'KR', taiwan: 'TW', 'hong-kong': 'HK', macau: 'MO', guam: 'GU', saipan: 'MP', cambodia: 'KH', laos: 'LA', myanmar: 'MM', philippines: 'PH', china: 'CN', malaysia: 'MY', indonesia: 'ID', singapore: 'SG', thailand: 'TH', vietnam: 'VN', japan: 'JP' };
+const want = args.country ? new Set(String(args.country).split(',')) : null;
 const B = 'https://www.golfsavers.com';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'en' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -42,10 +42,12 @@ try {
   const sm = await (await get(`${B}/sitemap.xml`)).text();
   const pages = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => {
     const p = new URL(u).pathname.split('/').filter(Boolean);
-    return p.length === 3 && /-golf-courses$/.test(p[1]) && want.has(SLUG[p[0]]);
+    return p.length === 3 && /-golf-courses$/.test(p[1]) && (!want || want.has(SLUG[p[0]] ?? p[0]));
   });
   const uniq = [...new Set(pages)].slice(0, maxCourses);
-  console.log(`골프장 페이지 ${uniq.length}곳 (${[...want].join(',')})`);
+  console.log(`골프장 페이지 ${uniq.length}곳 (${want ? [...want].join(',') : '모든 나라'})`);
+  const unknown = [...new Set(uniq.map((u) => new URL(u).pathname.split('/').filter(Boolean)[0]).filter((x) => !SLUG[x]))];
+  if (unknown.length) console.log(`나라 코드를 모르는 주소(이름 그대로 저장): ${unknown.join(', ')}`);
   for (const url of uniq) {
     const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
     let id;
@@ -67,7 +69,7 @@ try {
       if (!valid.length) { if (date === dates[0]) empty.add(id); else if (date === dates[1] && empty.has(id)) dead.add(id); continue; }
       for (const p of valid) {
         rows.push({
-          source: 'golfsavers', country: SLUG[slug], region: c.regionName || null, area: c.areaName || null,
+          source: 'golfsavers', country: SLUG[slug] ?? slug, region: c.regionName || null, area: c.areaName || null,
           courseId: id, courseName: c.name || null, holes: c.holes || null,
           lat: Number(c.latitude) || null, lng: Number(c.longitude) || null,
           playDate: date, players, price: Number(p.perPerson), cur,
