@@ -324,6 +324,20 @@ for (const c of courses.values()) if (TO_CN[c.country]) {
   c.area = ['중국', TO_CN[c.country], ...sub].join(' > ');
   c.country = 'CN';
 }
+// 중국 지명은 한자음(상해) 대신 현지 발음 한국어 표기 + (한자음) + 영문으로 보여 줘요. 예: 상하이(상해) Shanghai (사용자 요청 2026-12-07)
+const CN_PLACE = [['북경', '베이징', 'Beijing'], ['상해', '상하이', 'Shanghai'], ['천진', '톈진', 'Tianjin'], ['중경', '충칭', 'Chongqing'], ['광동', '광둥', 'Guangdong'], ['광서', '광시', 'Guangxi'],
+  ['강소', '장쑤', 'Jiangsu'], ['강서', '장시', 'Jiangxi'], ['절강', '저장', 'Zhejiang'], ['복건', '푸젠', 'Fujian'], ['안휘', '안후이', 'Anhui'], ['산동', '산둥', 'Shandong'], ['산서', '산시', 'Shanxi'],
+  ['섬서', '산시', 'Shaanxi'], ['하남', '허난', 'Henan'], ['하북', '허베이', 'Hebei'], ['호남', '후난', 'Hunan'], ['호북', '후베이', 'Hubei'], ['해남', '하이난', 'Hainan'], ['사천', '쓰촨', 'Sichuan'],
+  ['귀주', '구이저우', 'Guizhou'], ['운남', '윈난', 'Yunnan'], ['요녕', '랴오닝', 'Liaoning'], ['길림', '지린', 'Jilin'], ['흑룡강', '헤이룽장', 'Heilongjiang'], ['내몽고', '네이멍구', 'Inner Mongolia'],
+  ['청해', '칭하이', 'Qinghai'], ['감숙', '간쑤', 'Gansu'], ['영하', '닝샤', 'Ningxia'], ['신강', '신장', 'Xinjiang'], ['서장', '시짱', 'Tibet'], ['심천', '선전', 'Shenzhen'], ['광주', '광저우', 'Guangzhou'],
+  ['소주', '쑤저우', 'Suzhou'], ['항주', '항저우', 'Hangzhou'], ['남경', '난징', 'Nanjing'], ['청도', '칭다오', 'Qingdao'], ['대련', '다롄', 'Dalian'], ['하문', '샤먼', 'Xiamen'], ['곤명', '쿤밍', 'Kunming'],
+  ['해구', '하이커우', 'Haikou'], ['삼아', '싼야', 'Sanya'], ['위해', '웨이하이', 'Weihai'], ['연태', '옌타이', 'Yantai'], ['동관', '둥관', 'Dongguan'], ['주해', '주하이', 'Zhuhai'], ['계림', '구이린', 'Guilin']];
+const CN_LABEL = new Map();
+for (const [hj, ko, en] of CN_PLACE) { const l = `${ko}(${hj}) ${en}`; CN_LABEL.set(hj, l); CN_LABEL.set(ko, l); CN_LABEL.set(en.toLowerCase(), l); }
+CN_LABEL.set('홍콩', '홍콩 Hong Kong'); CN_LABEL.set('hong kong', '홍콩 Hong Kong'); CN_LABEL.set('마카오', '마카오 Macau'); CN_LABEL.set('macau', '마카오 Macau');
+for (const c of courses.values()) if (c.country === 'CN' && c.area) {
+  c.area = c.area.split(' > ').map((x, i) => (i ? CN_LABEL.get(x.trim()) || CN_LABEL.get(x.trim().toLowerCase()) || x : x)).join(' > ');
+}
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
   if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
