@@ -122,6 +122,9 @@ dialog.sheet .shdone{display:block;width:calc(100% - 36px);margin:0 18px 16px;bo
 .note{font-size:13px;color:var(--sub);margin-top:6px}
 dialog{border:0;padding:0;border-radius:18px;width:min(920px,calc(100% - 24px));max-height:calc(100% - 24px);background:var(--card);color:var(--ink);box-shadow:0 20px 60px #0006}
 dialog::backdrop{background:#0009}
+#leave{width:min(420px,calc(100% - 32px));padding:22px 20px 18px}#leave h3{margin:0 0 4px;font-size:18px;letter-spacing:-.02em}#leave .lh{color:var(--sub);font-size:13px;margin:0 0 12px;word-break:break-all}
+#leave ul{margin:0 0 14px;padding:0 0 0 18px;font-size:14px;line-height:1.55}#leave li{margin:3px 0}#leave label{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--sub);margin-bottom:14px}
+#leave .lb{display:flex;gap:8px}#leave .lb button{flex:1;height:48px;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:15px;font-weight:700;cursor:pointer}#leave .lb .go{background:var(--green);border-color:var(--green);color:#fff}
 .dh{position:relative;height:200px}.dh svg{position:absolute;inset:0;width:100%;height:100%}
 .x{position:absolute;right:12px;top:12px;width:44px;height:44px;border-radius:50%;border:0;background:#000a;color:#fff;font-size:22px;cursor:pointer}
 .db{padding:18px 22px 24px}
@@ -546,6 +549,7 @@ return {svg,shot,NAME,tee,RM};
 <footer><div class="wrap"><div id="foot"></div><p class="credit" id="credit" style="margin:6px 0 0"></p></div></footer>
 
 <dialog id="msheet" class="sheet" aria-labelledby="msh-t"><div class="sh"><b id="msh-t"></b><button type="button" class="x2" data-sheetclose aria-label="닫기">×</button></div><div class="sb" id="msh-b"></div><button type="button" class="shdone" data-sheetclose>적용하기</button></dialog>
+<dialog id="leave" aria-labelledby="lv-t"><h3 id="lv-t"></h3><p class="lh" id="lv-h"></p><ul id="lv-l"></ul><label><input type="checkbox" id="lv-skip">오늘 하루 이 안내 보지 않기</label><div class="lb"><button type="button" id="lv-no">취소</button><button type="button" class="go" id="lv-go">이동하기</button></div></dialog>
 <dialog id="dlg"><div class="dh" id="dhero"><button class="x" id="dx" aria-label="닫기">×</button></div><div class="db" id="dbody"></div></dialog>
 
 <script type="module">
@@ -1261,6 +1265,31 @@ if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(
     if(i!=null&&o.d2&&o.d2>o.d&&nDays(o.d,o.d2)<=RMAX){st.range={s:o.d,e:o.d2};calMode='range';dateText();rangeLoad()}
     if(o.r){st.region=o.r;st.rlabel=o.rl||''}restoring=false}}
 fillRegions();$('q-region').value=st.region;syncPlace();render();TG.tee(false);
+// 다른 사이트로 나갈 때: 어느 예약처로 가는지와 유의사항을 먼저 보여 주고, '이동하기'를 눌러야 새 창으로 엽니다.
+// 링크 주소(제휴 추적 포함)는 그대로 씁니다. '오늘 하루 보지 않기'를 고르면 24시간 동안 바로 이동해요.
+{const LV_KEY='tg-leave-skip',NOASK=/(^|\.)(webservice\.rakuten\.co\.jp|exchangerate-api\.com)$/;
+ const HOST=[[/rakuten/,'라쿠텐 GORA'],[/accordiagolf/,'아코디아 골프'],[/jalan/,'자란골프'],[/baigolf/,'바이골프'],[/golft\.co/,'골프T'],[/golfdigg/,'골프딕'],[/golfpang/,'골팡'],[/itsgolf/,'이츠골프'],[/golfland/,'골프랜드'],[/teeup/,'티업'],[/greenlight/,'그린라이트'],[/golfsavers/,'골프세이버스'],[/kakao/,'카카오골프예약'],[/teescanner/,'티스캐너']];
+ let pend=null;
+ const siteOf=(href,a)=>{const card=a.closest('[data-id]');const cs=card?C.filter(c=>c.id===card.dataset.id):(typeof cur!=='undefined'&&cur?[cur]:[]);
+   for(const c of cs){for(const o of c.offers||[])if(o.url===href)return [o.site,o];for(const [k,u] of Object.entries(c.urls||{}))if(u===href)return [k,null];if(c.urlTpl&&href.startsWith(c.urlTpl.split('{p}')[0]))return ['楽天GORA',(c.offers||[]).find(o=>o.pid&&href.includes(String(o.pid)))||null]}
+   const h=new URL(href).hostname;const m=HOST.find(([r])=>r.test(h));return [m?m[1]:'',null]};
+ const nm=s=>s==='楽天GORA'?'라쿠텐 GORA':brandOf(s||'');
+ document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(!a||e.defaultPrevented)return;let u;try{u=new URL(a.href)}catch(_){return}
+   if(u.hostname===location.hostname||NOASK.test(u.hostname))return;
+   try{if(+localStorage.getItem(LV_KEY)>Date.now())return}catch(_){}
+   e.preventDefault();const [site,o]=siteOf(a.href,a);const n=nm(site);const off=n==='공식 홈페이지'?'골프장 공식 홈페이지':n?n+' 사이트':'외부 사이트';
+   const cur2=o?o.cur:(isOV(st.country)?'':st.country==='JP'?'JPY':'KRW');const fx=cur2&&cur2!=='KRW'||isOV(st.country)||st.country==='JP';
+   $('lv-t').textContent=`${off}로 이동합니다`;$('lv-h').textContent=u.hostname;
+   $('lv-l').innerHTML=[`예약·결제·취소는 ${n&&n!=='공식 홈페이지'?esc(n):'이동한 사이트'}에서 진행돼요. 티고다는 예약을 대신하지 않아요.`,
+     '가격과 남은 자리는 티고다가 모은 시점 기준이라 지금과 다를 수 있어요. 최종 금액은 예약 화면에서 확인해 주세요.',
+     fx?'현지 통화로 결제돼요. 원화 금액은 참고용이며 환율·카드 수수료에 따라 달라질 수 있어요.':'',
+     isOV(st.country)?(o&&o.tot==null?'이 가격은 그린피만이에요. 캐디·카트 요금은 따로 낼 수 있어요.':'캐디 팁과 현장 추가 요금은 가격에 들어 있지 않아요.'):'',
+     st.country==='JP'?'골프장 이용세 등 현장에서 내는 요금이 따로 있을 수 있어요.':''].filter(Boolean).map(t=>`<li>${t}</li>`).join('');
+   $('lv-skip').checked=false;pend=a.href;$('leave').showModal()},true);
+ $('lv-no').onclick=()=>{pend=null;$('leave').close()};
+ $('lv-go').onclick=()=>{if($('lv-skip').checked)try{localStorage.setItem(LV_KEY,String(Date.now()+864e5))}catch(_){}
+   const h=pend;pend=null;$('leave').close();if(h)window.open(h,'_blank','noopener')};
+ $('leave').addEventListener('click',e=>{if(e.target===$('leave'))$('lv-no').click()})}
 </script>
 </body>
 </html>
