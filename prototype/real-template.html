@@ -405,6 +405,7 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .rtab .rc b{display:block;font-size:13px;font-variant-numeric:tabular-nums}.rtab .rc small{display:block;font-size:10.5px;color:var(--sub);max-width:96px;overflow:hidden;text-overflow:ellipsis}
 .rtab .rc.b{border-color:var(--green);background:var(--soft);box-shadow:inset 0 0 0 1px var(--green)}.rtab .rc.b b{color:var(--green)}
 .rtab .st{font-size:11.5px;color:var(--sub)}.rtab .st.na{color:#c2410c}
+@media(max-width:600px){.rtab{padding:8px 10px 10px}.rtab th:first-child,.rtab td:first-child{min-width:92px;max-width:120px;font-size:12px}.rtab .rc{min-width:64px;padding:3px 4px}.rtab .rc b{font-size:12.5px}}
 .rtab .rn{font-size:11.5px;color:var(--sub);margin:6px 0 0;white-space:normal}
 .prices .rsum{font-size:12.5px;color:var(--sub);white-space:nowrap}.prices .rsum b{color:var(--ink)}
 .rload{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;vertical-align:-1px;margin-right:5px;animation:tgspin 1s linear infinite}
@@ -936,6 +937,9 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
 // 저장된 날짜 파일을 날짜마다 불러와(이미 받은 날짜는 바로) 골프장별로 묶고, 플랜(일본) 또는 예약처(그 밖)마다 날짜별 최저가를 표로 보여줍니다.
 // 아직 받는 중인 날짜는 '조회 중', 그 나라 데이터가 없는 날짜는 '확인 불가'로 표시합니다.
 const RMAX=7;
+// 동남아 등 해외는 캐디·카트를 더한 1인 금액(있을 때)으로 비교합니다. 없는 예약처는 그린피 그대로.
+const rv=x=>isOV(st.country)&&x.tot!=null?x.tot+(x.ko||0):x.price;
+const rk=x=>krw(rv(x),x.cur);
 const addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};
 const mdOf=d=>`${+d.slice(5,7)}/${+d.slice(8,10)}`;
 const dowOf=d=>DOW[new Date(d+'T12:00:00').getDay()];
@@ -947,33 +951,33 @@ function rangeDays(){const out=[];for(let ds=st.range.s;ds<=st.range.e;ds=addD(d
 function rangeRes(RD,cap){const part=new Map(),G=new Map();
   RD.forEach((d,j)=>{if(d.st!=='ok')return;for(const c of d.C){if(c.country!==st.country||!inReg(c)||!kindOK(c)||!nameHit(c,st.q))continue;const o=offersOf(c);if(!o.length)continue;
     const ps=c.id.split('+');let k=ps.map(p=>part.get(p)).find(Boolean);if(!k){k=c.id;G.set(k,{id:k,c,per:[]})}ps.forEach(p=>part.has(p)||part.set(p,k));const g=G.get(k);
-    if(!g.c.image&&c.image)g.c=c;const best=o.reduce((a,x)=>krw(x.price,x.cur)<krw(a.price,a.cur)?x:a);
-    if(!g.per[j]||krw(best.price,best.cur)<krw(g.per[j].best.price,g.per[j].best.cur))g.per[j]={c,o,best}}});
-  return [...G.values()].map(g=>{let bj=-1;g.per.forEach((p,j)=>{if(p&&(bj<0||krw(p.best.price,p.best.cur)<krw(g.per[bj].best.price,g.per[bj].best.cur)))bj=j});if(bj<0)return null;
+    if(!g.c.image&&c.image)g.c=c;const best=o.reduce((a,x)=>rk(x)<rk(a)?x:a);
+    if(!g.per[j]||rk(best)<rk(g.per[j].best))g.per[j]={c,o,best}}});
+  return [...G.values()].map(g=>{let bj=-1;g.per.forEach((p,j)=>{if(p&&(bj<0||rk(p.best)<rk(g.per[bj].best)))bj=j});if(bj<0)return null;
     const best=g.per[bj].best,o=g.per.filter(Boolean).flatMap(p=>p.o);
-    return{...g,c:{...g.c,id:g.id},o,min:best.price,best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
+    return{...g,c:{...g.c,id:g.id},o,min:rv(best),best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
 const rUrl=(c,x)=>c.country==='JP'||x.pid?jpUrl(c,x):x.url||(c.urls||{})[x.site]||'#';
 function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.plan||x.planJa||'플랜'):brandOf(x.site);
   const rows=new Map();
   RD.forEach((d,j)=>{const p=r.per[j];if(!p)return;for(const x of p.o){const k=keyOf(x);let w=rows.get(k);if(!w){w={k,x,cells:[]};rows.set(k,w)}const v=w.cells[j];
-    if(!v||krw(x.price,x.cur)<krw(v.x.price,v.x.cur))w.cells[j]={x,c:p.c,n:(v?v.n:0)+1};else v.n++}});
-  const lo=w=>Math.min(...w.cells.filter(Boolean).map(v=>krw(v.x.price,v.x.cur)));
-  const R=[...rows.values()].sort((a,b)=>lo(a)-lo(b));const gmin=krw(r.best.price,r.best.cur);
-  const sub=(v,kind)=>kind==='min'?(jp?`플랜 ${v.n}개`:esc(brandOf(v.x.site)==='楽天GORA'?'라쿠텐 GORA':brandOf(v.x.site))):jp?(v.x.sc!=null&&v.x.sc<=5?`잔여 ${v.x.sc}팀`:v.x.time?esc(v.x.time.split(',')[0].replace(/時台/,'시대'))+(v.x.time.includes(',')?' 외':''):'시간 자유'):`티타임 ${v.n}개`;
+    if(!v||rk(x)<rk(v.x))w.cells[j]={x,c:p.c,n:(v?v.n:0)+1};else v.n++}});
+  const lo=w=>Math.min(...w.cells.filter(Boolean).map(v=>rk(v.x)));
+  const R=[...rows.values()].sort((a,b)=>lo(a)-lo(b));const gmin=rk(r.best);
+  const sub=(v,kind)=>kind==='min'?(jp?`플랜 ${v.n}개`:esc(brandOf(v.x.site)==='楽天GORA'?'라쿠텐 GORA':brandOf(v.x.site))):jp?(v.x.sc!=null&&v.x.sc<=5?`잔여 ${v.x.sc}팀`:v.x.time?esc(v.x.time.split(',')[0].replace(/時台/,'시대'))+(v.x.time.includes(',')?' 외':''):'시간 자유'):isOV(r.c.country)?(v.x.tot!=null?`그린피 ${money(v.x.price,v.x.cur)}`:'그린피만'):`티타임 ${v.n}개`;
   const cell=(d,v,kind)=>d.st==='load'?'<span class="st">조회 중</span>':d.st==='na'?'<span class="st na">확인 불가</span>':!v?'<span class="st">—</span>':
-    `<a class="rc${krw(v.x.price,v.x.cur)===gmin?' b':''}" href="${esc(rUrl(v.c,v.x))}" target="_blank" rel="noopener" title="${esc(mdOf(d.ds))}(${dowOf(d.ds)}) 예약 페이지로"><b>${fmt(v.x.price,v.x.cur)}</b><small>${sub(v,kind)}</small></a>`;
+    `<a class="rc${rk(v.x)===gmin?' b':''}" href="${esc(rUrl(v.c,v.x))}" target="_blank" rel="noopener" title="${esc(mdOf(d.ds))}(${dowOf(d.ds)}) 예약 페이지로"><b>${fmt(rv(v.x),v.x.cur)}</b><small>${sub(v,kind)}</small></a>`;
   const lab=w=>jp?`${esc(w.k)}<br>${w.x.pt===3?'<i class="lim">GORA 한정가</i>':''}${w.x.lunch?'<i class="lun">점심</i>':''}`:`${esc(w.k==='楽天GORA'?'라쿠텐 GORA':w.k)}${r.c.country==='KR'?KINDS.filter(k=>w.cells.some(v=>v&&bkOf(v.x)===k)).map(kdChip).join(''):''}`;
   const head=`<tr><th>${open?`${jp?'플랜':'예약처'} (${R.length}개)`:'날짜'}</th>${RD.map(d=>{const w=new Date(d.ds+'T12:00:00').getDay();return `<th class="${w===0?'sun':w===6?'sat':''}">${mdOf(d.ds)}<small>(${DOW[w]})</small></th>`}).join('')}</tr>`;
   const minrow=`<tr class="minrow"><td>날짜별 최저</td>${RD.map((d,j)=>`<td>${cell(d,r.per[j]?{x:r.per[j].best,c:r.per[j].c,n:r.per[j].o.length}:null,'min')}</td>`).join('')}</tr>`;
   const body=open?R.map(w=>`<tr><td>${lab(w)}</td>${RD.map((d,j)=>`<td>${cell(d,w.cells[j])}</td>`).join('')}</tr>`).join(''):'';
-  const note=open?`<p class="rn">${jp?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. 칸을 누르면 그 날짜·플랜의 예약 페이지로 가요. 정확한 티오프 시각은 예약 페이지에서 고릅니다.`:`1인 그린피 기준이에요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`}</p>`:'';
+  const note=open?`<p class="rn">${jp?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. 칸을 누르면 그 날짜·플랜의 예약 페이지로 가요. 정확한 티오프 시각은 예약 페이지에서 고릅니다.`:isOV(r.c.country)?`캐디·카트를 더한 1인 금액이에요(캐디 팁 별도). 예약처가 캐디·카트 값을 알려주지 않은 칸은 '그린피만'으로 표시했어요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`:`1인 기준이에요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`}</p>`:'';
   return {html:`<div class="rtab"><table><thead>${head}</thead><tbody>${minrow}${body}</tbody></table>${note}</div>`,n:R.length}}
 function rangeCard(r,RD){const {c,best}=r;const jp=c.country==='JP';const open=st.open.has(c.id);const t=rangeTable(r,RD,open);const N=RD.length;
   const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이':''].filter(Boolean);
   return `<article class="card${c.country==='KR'?' kr':''}" data-id="${esc(c.id)}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.rating||c.ratingCount?`<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}</div>`:''}<div class="meta"><span class="nw">${esc(c.area)}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices"><div class="low"><div><small class="rsum">기간 최저 · <b>${mdOf(RD[r.bj].ds)}(${dowOf(RD[r.bj].ds)})</b> · ${r.avail}/${N}일 가능</small><span class="big">${fmt(r.min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(r.min,best.cur)})</i>`:''}</span></div></div>
+    <div class="prices"><div class="low"><div><small class="rsum"><span class="nw">기간 최저 · <b>${mdOf(RD[r.bj].ds)}(${dowOf(RD[r.bj].ds)})</b></span> · <span class="nw">${r.avail}/${N}일 가능</span></small><span class="big">${fmt(r.min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(r.min,best.cur)})</i>`:''}</span>${isOV(c.country)&&best.tot!=null?'<small class="rsum">캐디·카트 포함 1인</small>':''}</div></div>
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'예약처'} ${t.n}개 날짜별 보기`}</button></div>
     ${t.html}</article>`}
 // 기간의 날짜 파일을 2개씩 받아, 하나 받을 때마다 화면을 다시 그립니다.
