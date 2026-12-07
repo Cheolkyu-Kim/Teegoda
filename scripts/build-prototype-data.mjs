@@ -2,7 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
+import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 // 라쿠텐 GORA 해외 골프장 한국어 이름(태국·베트남 밖, 이름이 가타카나로만 오는 하와이·괌 등). 영어 원명은 GR_EN.
@@ -387,6 +387,8 @@ for (const c of courses.values()) if (c.area) {
   const a = c.area.split('>').map((x) => x.trim()).filter(Boolean).map((x, i) => (i ? AREA_ALIAS[x] || x : x));
   if (CITY_STATE[c.country]) { c.area = `${CITY_STATE[c.country]} > ${CITY_STATE[c.country]}`; continue; }
   c.area = a.join(' > ');
+  // 일본은 어느 출처든 '효고현 (고베·오사카 근교)'처럼 대표 도시를 괄호로 붙입니다(바이골프 등 현 이름만 오는 출처 포함).
+  if (c.country === 'JP') c.area = jpAreaWithCity(c.area);
 }
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));

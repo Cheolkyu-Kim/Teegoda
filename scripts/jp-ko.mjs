@@ -62,6 +62,17 @@ function nearest(lat, lng) {
 const norm = (s) => s.normalize('NFKC').replace(/\s*【.*?】\s*/g, ' ').trim();
 const TAG = { 'アコーディア・ゴルフ': '아코디아 골프', PGM: 'PGM', 'GRAND PGM': '그랜드 PGM', 'レッスン': '레슨', 'PAR 27': '파27', '南阿蘇コース': '미나미아소 코스' };
 
+// 한국어 현 이름만 있는 지역('효고현', '효고', '兵庫県')에 대표 도시를 붙입니다. 이미 괄호가 있으면 그대로.
+const PREF_BY_KO = new Map();
+for (const [ja, [ko, city]] of Object.entries(PREF_KO)) { const v = `${ko} (${city})`; PREF_BY_KO.set(ko, v); PREF_BY_KO.set(ko.replace(/[현부도]$/, ''), v); PREF_BY_KO.set(ja, v); PREF_BY_KO.set(ja.replace(/[県府都道]$/, ''), v); }
+// 출처마다 다른 한국어 표기(바이골프 '치바현' 등)도 같은 현으로 맞춥니다.
+for (const [alt, ko] of [['치바현', '지바현'], ['치바', '지바현'], ['도쿄', '도쿄도'], ['오사카', '오사카부'], ['교토', '교토부'], ['훗카이도', '홋카이도'], ['홋카이도도', '홋카이도']]) if (PREF_BY_KO.has(ko)) PREF_BY_KO.set(alt, PREF_BY_KO.get(ko));
+export function jpAreaWithCity(area = '') {
+  const a = String(area).trim();
+  if (!a || a.includes('(')) return a;
+  const head = a.split(' > ')[0].replace(/^일본\s*>\s*/, '');
+  return PREF_BY_KO.get(a) || PREF_BY_KO.get(head) || a;
+}
 export function localizeJP({ id, name = '', area = '', lat, lng }) {
   if (!(lat > 0) && COORDS[id]) [lat, lng] = COORDS[id];
   const base = norm(name);
