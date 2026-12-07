@@ -225,6 +225,8 @@ for (const f of files) {
       const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa ? grArea(r.areaJa, r.country) : '기타 지역'}`);
       add(`sea-gr-${r.courseId}`, { country: r.country, name: ko || en || r.courseName, ...(en ? { nameEn: en } : {}), ...(ko ? {} : { nameJa: r.courseName }), area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
+        // 라쿠텐 플랜의 cart·caddie 코드는 그 플랜 요금에 포함된 항목이에요. 코드가 오면 플랜 요금을 1인 포함가로 씁니다.
+        ...(r.cart != null ? { tot: r.priceJpy, xc: 0, ...(r.cart > 0 ? { ki: 1 } : {}), ...(r.caddie === 1 ? { ci: 1 } : {}) } : {}),
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
         note: [r.planJa ? translatePlan(r.planJa) : r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
       });
@@ -377,6 +379,7 @@ for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
   for (const o of c.offers) if (o.cur === 'JPY' && o.price) {
     o.jpy = o.price;
     o.price = Math.round((o.price * fx.jpyKrw) / rate);
+    if (o.tot != null) o.tot = o.price; // 플랜 요금 그대로가 포함가
     o.cur = to;
     o.note = [`엔화 결제 ¥${o.jpy.toLocaleString('en-US')} (환산가)`, o.note].filter(Boolean).join(' · ');
   }
@@ -416,6 +419,47 @@ for (const c of courses.values()) if (c.area) {
   c.area = a.join(' > ');
   // 일본은 어느 출처든 '효고현 (고베·오사카 근교)'처럼 대표 도시를 괄호로 붙입니다(바이골프 등 현 이름만 오는 출처 포함).
   if (c.country === 'JP') c.area = jpAreaWithCity(c.area);
+}
+// 바이골프는 같은 골프장 같은 날짜의 티타임마다 같은 상품을 팔지만, 가격표의 캐디·카트 아이콘이 일부 행에만 붙어 나오는 일이 있어요.
+// 한 행이라도 아이콘이 있으면 그 골프장의 아이콘 없는 바이골프 행에도 같은 포함 항목을 적용합니다.
+for (const c of courses.values()) {
+  const bg = c.offers.filter((o) => o.site === '바이골프');
+  const ci = bg.some((o) => o.ci), ki = bg.some((o) => o.ki);
+  if (!ci && !ki) continue;
+  for (const o of bg) {
+    if (o.tot != null) continue;
+    if (ci && ki) Object.assign(o, { tot: o.price, xc: 0, ci: 1, ki: 1 });
+    else Object.assign(o, ci ? { ci: 1 } : { ki: 1 });
+  }
+}
+// 해외 골프장 캐디·카트 요금(사용자 요청 2026-12-07): 예약처가 포함 여부를 알려 주지 않는 가격에, 우리가 골프장 공식 요금표 등에서
+// 직접 확인한 캐디·카트 규칙을 붙여 1인 포함가(tot)를 만듭니다. 출처 URL·확인일은 collectors/fees/overseas-fees.json 에 남겨요.
+//  cart:   'incl'(그린피에 포함) | 'req'(필수, fee 별도) | 'opt'(선택, fee) | 'none'(없음·걷기)
+//  caddie: 'incl' | 'req'(필수, fee) | 'opt'(선택, fee 있으면) | 'none'(제도 없음)
+{
+  let fees = {};
+  try { fees = JSON.parse(await readFile(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {}; } catch { /* 파일이 없으면 건너뜀 */ }
+  let n = 0;
+  for (const [id, c] of courses) {
+    const f = fees[id];
+    if (!f) continue;
+    for (const o of c.offers) {
+      if (o.tot != null || !(o.price > 0)) continue;
+      if (f.cur && f.cur !== o.cur) continue; // 요금표 통화와 가격 통화가 다르면 더하지 않아요.
+      const cart = f.cart || {}, cad = f.caddie || {};
+      // 확인 못 한 곳(unverified)이나 카트·캐디 중 하나라도 규칙을 모르는 곳은 포함가를 만들지 않아요(추측 금지).
+      if (f.confidence === 'unverified' || !cart.mode || !cad.mode || (cart.mode === 'req' && !cart.fee)) continue;
+      // 예약처가 이미 포함이라고 밝힌 항목(o.ci·o.ki)은 요금표 값을 덧붙이지 않아요.
+      const xc = !o.ci && cad.mode === 'req' ? cad.fee || 0 : 0, xk = !o.ki && cart.mode === 'req' ? cart.fee || 0 : 0;
+      // 캐디가 필수인데 금액을 공개한 곳이 없으면 cx(캐디피 별도)로 표시하고 포함가에는 더하지 않아요.
+      Object.assign(o, { tot: o.price + xc + xk, xc, fs: 1 },
+        o.ci ? {} : cad.mode === 'incl' ? { ci: 1 } : cad.mode === 'opt' ? { co: 1 } : cad.mode === 'req' && !cad.fee ? { cx: 1 } : {},
+        o.ki ? {} : cart.mode === 'incl' ? { ki: 1 } : cart.mode === 'req' ? { xk } : cart.mode === 'opt' ? (cart.fee ? { ko: cart.fee } : { kop: 1 }) : {});
+      n++;
+    }
+    if (f.src && c.offers.some((o) => o.fs)) c.feeSrc = f.src;
+  }
+  if (n) console.log(`캐디·카트 요금표 적용: 티타임 ${n}개`);
 }
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
