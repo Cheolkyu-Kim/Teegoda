@@ -1,0 +1,32 @@
+name: 골프장 공식 홈페이지 사진 찾기
+# collectors/course-images/homepages.json 의 홈페이지에서 전경 사진 주소를 찾아 course-images-run 브랜치에 결과(목록·확인용 사진표)를 올립니다.
+# 사진은 내려받지 않습니다. 확인 후 scripts/course-images.json 에 옮겨 적으면 사이트에 출처와 함께 나옵니다.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  find:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 사진 찾기
+        run: node collectors/course-images/find.mjs --in collectors/course-images/homepages.json --out /tmp/out
+      - name: 확인용 사진표 만들기
+        run: |
+          google-chrome --headless=new --no-sandbox --hide-scrollbars --virtual-time-budget=25000 --window-size=1400,9000 --screenshot=/tmp/out/sheet.png file:///tmp/out/sheet.html || true
+          google-chrome --headless=new --no-sandbox --virtual-time-budget=25000 --dump-dom file:///tmp/out/sheet.html | grep -o 'data-fail="[^"]*"' | head -1 > /tmp/out/load-fail.txt || true
+      - name: 결과 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan course-images-run
+          git rm -rfq . || true
+          cp /tmp/out/* .
+          git add -A && git commit -qm "course images $(date -u +%FT%TZ)" && git push -f origin HEAD:course-images-run

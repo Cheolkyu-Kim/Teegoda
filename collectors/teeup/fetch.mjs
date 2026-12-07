@@ -60,6 +60,8 @@ try {
         source: 'teeup', courseId: id, courseName: cleanName(g.name ?? `티업 ${id}`), deal: (g.name ?? '').split('_')[1] || null,
         region: addr.split(/\s+/).slice(0, 2).join(' '), address: addr,
         lat: g.geo?.latitude ?? null, lng: g.geo?.longitude ?? null,
+        // 골프장 페이지에 공개된 대표 사진(JSON-LD image 첫 장). 화면에는 출처(티업)와 함께 원래 주소로 띄웁니다.
+        imageUrl: [].concat(g.image ?? []).find((u) => typeof u === 'string' && /^https:/.test(u)) ?? null,
         playDate: date, teeTime: `${x[3].padStart(2, '0')}:${x[4]}`, courseLayout: x[5] || '', holes: Number(x[6]),
         priceKrw: price, reserveUrl: o.url?.startsWith(B) ? o.url : `${B}/club/${id}?dateFirst=${date}`, fetchedAt,
       });

@@ -161,7 +161,7 @@ for (const f of files) {
       });
     } else if (r.source === 'teeup') {
       // 티업엔조이: 카카오골프예약에 티타임을 공급하는 곳이라 가격이 같습니다. "라싸_특가" 같은 상품은 같은 골프장으로 묶습니다.
-      add(`kr-tu-${r.courseName}`, { country: 'KR', name: r.courseName, area: toTsArea(r.region), lat: r.lat, lng: r.lng }, {
+      add(`kr-tu-${r.courseName}`, { country: 'KR', name: r.courseName, area: toTsArea(r.region), lat: r.lat, lng: r.lng, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
         site: '티업', time: r.teeTime, price: r.priceKrw, cur: 'KRW', layout: [r.courseLayout, r.holes && r.holes !== 18 ? `${r.holes}홀` : ''].filter(Boolean).join(' '), url: r.reserveUrl,
         ...(r.deal ? { note: r.deal } : {}),
       });
@@ -233,7 +233,7 @@ for (const f of files) {
       if (!r.cur || !r.country) continue; // 태국 밖 골프장은 통화를 확인한 뒤에 넣습니다.
       const area = r.country !== 'TH' ? `${CNAME[r.country] || r.country} > ${r.city || '기타 지역'}` : city ? `태국 > ${city}` : seaArea({ location: r.address || '', courseName: r.courseNameEn || '' });
       const tot = r.price + (r.caddyFee || 0) + (r.cartFee || 0);
-      add(`sea-gt-${r.courseId}`, { country: r.country, name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area }, {
+      add(`sea-gt-${r.courseId}`, { country: r.country, name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
         site: '골프T', time: r.teeFrom, price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),

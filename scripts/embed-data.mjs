@@ -119,6 +119,8 @@ function mergeCourses(all) {
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
       rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
+      // 사진: 대표 출처에 없으면 같은 골프장의 다른 예약처 사진을 씁니다(출처 표기도 그 예약처로).
+      ...(() => { const p = [base, ...byPriority].find((c) => c.image); return p ? { image: p.image, imgBy: p.imgBy, imgLink: p.imgLink } : {}; })(),
       ...((g.find((c) => c.rating != null) || {}).ratingCount ? { ratingCount: g.find((c) => c.rating != null).ratingCount } : {}),
       offers,
       ...(g.some((c) => c.p3) ? { p3: 1 } : {}),
@@ -127,10 +129,57 @@ function mergeCourses(all) {
     };
   }
 }
+// ── 골프장 사진 ──
+// 순서: 예약처(CP) 사진 → 같은 골프장이 다른 날짜에 가진 예약처 사진 → 공식 홈페이지 사진(scripts/course-images.json).
+// 사진은 내려받지 않고 원래 주소로 띄우며, 화면에 '사진: 출처'와 사진이 나온 페이지 링크를 붙입니다.
+// 삭제 요청이 오면 scripts/course-images-blocked.json 에 사진 주소나 골프장 이름을 넣으면 다음 빌드부터 빠집니다.
+const siteLabel = (s = '') => s.replace(/\s*(양도|조인)$/, '').replace(/\(.*?확인\)$/, '');
+const BLOCK = JSON.parse(await readFile('scripts/course-images-blocked.json', 'utf8').catch(() => '{}'));
+const blockedImg = new Set(BLOCK.images || []), blockedName = new Set((BLOCK.courses || []).map((x) => norm(x)));
+// scripts/course-images.json: { "골프장 이름(수집 데이터에 나오는 이름)": { image, page, by } } — 이름 앞에 'TH:' 처럼 국가를 붙이면 그 국가(없으면 대한민국).
+const OFFICIAL_RAW = JSON.parse(await readFile('scripts/course-images.json', 'utf8').catch(() => '{}'));
+const enKey = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+const imgKeys = (c) => [`${c.country}|${norm(cleanName(c.name || ''))}`, ...(c.country === 'KR' ? [`KR|${loose(strip9(c.name || ''))}`] : []), ...(c.nameEn && enKey(c.nameEn).length >= 4 ? [`${c.country}|en:${enKey(c.nameEn)}`] : [])];
+const OFFICIAL = {};
+// { "same": "다른 이름" } 은 같은 골프장의 다른 표기라는 뜻: 그 이름으로 찾은 사진(예약처·공식)을 같이 씁니다.
+const SAME = Object.entries(OFFICIAL_RAW).filter(([, v]) => v && v.same);
+for (const [k, v] of Object.entries(OFFICIAL_RAW)) { if (!v || !v.image) continue; const m = k.match(/^([A-Z]{2}):(.*)$/); for (const key of imgKeys({ country: m ? m[1] : 'KR', name: m ? m[2] : k })) OFFICIAL[key] ||= v; }
+const officialOf = (c) => { for (const k of imgKeys(c)) if (OFFICIAL[k]) return OFFICIAL[k]; return null; };
+const okImg = (c) => c.image && /^https:/.test(c.image) && !blockedImg.has(c.image) && !blockedName.has(norm(c.name || ''));
+const tagImage = (c) => {
+  if (!okImg(c)) { delete c.image; return; }
+  if (!c.imgBy) { const o = c.offers.find((x) => x.site) || {}; c.imgBy = siteLabel(o.site) || null; c.imgLink = c.imgLink || o.url || null; }
+};
+const raw = [];
+for (const file of argv) raw.push(JSON.parse(await readFile(file, 'utf8')));
+// 다른 날짜까지 포함해 골프장(원래 번호·이름)별로 찾은 예약처 사진을 모아 둡니다.
+const seen = new Map();
+for (const d of raw) for (const c of d.courses) { tagImage(c); if (c.image) for (const k of [c.id, ...imgKeys(c)]) if (!seen.has(k)) seen.set(k, { image: c.image, imgBy: c.imgBy, imgLink: c.imgLink }); }
+for (const [k, v] of SAME) {
+  const m = k.match(/^([A-Z]{2}):(.*)$/), cc = m ? m[1] : 'KR', name = m ? m[2] : k;
+  const src = imgKeys({ country: cc, name: v.same }).map((x) => seen.get(x) || (OFFICIAL[x] && { image: OFFICIAL[x].image, imgBy: OFFICIAL[x].by || '공식 홈페이지', imgLink: OFFICIAL[x].page || null })).find(Boolean);
+  if (src) for (const key of imgKeys({ country: cc, name })) if (!seen.has(key)) seen.set(key, src);
+}
+const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
 const days = [];
-for (const file of argv) {
-  const data = JSON.parse(await readFile(file, 'utf8'));
+for (const data of raw) {
   data.courses = mergeCourses(data.courses);
+  for (const c of data.courses) {
+    if (!okImg(c)) delete c.image;
+    if (c.image) { imgStat.cp++; continue; }
+    let hit = [...c.id.split('+'), ...imgKeys(c)].map((k) => seen.get(k)).find(Boolean);
+    // 대한민국: '몽베르 남코스'와 '몽베르'처럼 한쪽 이름이 다른 쪽으로 시작하면, 그런 골프장이 딱 하나일 때만 같은 곳으로 봅니다(세 글자 이상).
+    if (!hit && c.country === 'KR') {
+      const n = loose(strip9(c.name || ''));
+      const cands = n.length >= 3 ? [...seen.keys()].filter((k) => k.startsWith('KR|') && !k.startsWith('KR|en:') && (() => { const m = k.slice(3); return m.length >= 3 && (m.startsWith(n) || n.startsWith(m)); })()) : [];
+      const imgs = [...new Set(cands.map((k) => seen.get(k).image))];
+      if (imgs.length === 1) { hit = seen.get(cands[0]); if (process.env.IMG_DEBUG) console.log('이름 앞부분으로 사진 연결:', c.name, '→', cands.join(' / ')); }
+    }
+    if (hit) { Object.assign(c, hit); imgStat.other++; continue; }
+    const of = officialOf(c);
+    if (of && of.image && !blockedImg.has(of.image) && !blockedName.has(norm(c.name || ''))) { Object.assign(c, { image: of.image, imgBy: of.by || '공식 홈페이지', imgLink: of.page || null }); imgStat.official++; continue; }
+    const k = `${c.country} ${cleanName(c.name || '')}`; imgStat.none.set(k, (imgStat.none.get(k) || 0) + 1);
+  }
   for (const c of data.courses) {
     // 출처마다 최소 몇 개는 남겨서 가격 비교가 되도록 고릅니다.
     const priced = c.offers.filter((o) => o.price > 0);
@@ -151,6 +200,10 @@ for (const file of argv) {
   days.push(data);
 }
 days.sort((a, b) => (a.date < b.date ? -1 : 1));
+console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 없음 ${imgStat.none.size}곳`);
+if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.keys()].sort().join(', ')}`);
+// 사진 없는 골프장 목록을 파일로도 남깁니다(공식 홈페이지 사진 찾기에 씀).
+if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
 let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
