@@ -119,6 +119,7 @@ function mergeCourses(all) {
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
       rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
+      ...((g.find((c) => c.rating != null) || {}).ratingCount ? { ratingCount: g.find((c) => c.rating != null).ratingCount } : {}),
       offers,
       ...(g.some((c) => c.p3) ? { p3: 1 } : {}),
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),
