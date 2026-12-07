@@ -694,6 +694,9 @@ function offersOf(c){return c.offers.filter(o=>{
 const kindOf=x=>(/9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test((x.layout||'')+' '+(x.plan||'')+' '+(x.round||''))?'9':'18')+'|'+x.cur;
 let BASE=null;fetch('days/baseline.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BASE=j;try{render()}catch(e){}}}).catch(()=>{});
 const dayKind=()=>{const w=new Date((DATA&&DATA.date||'')+'T00:00:00Z').getUTCDay();return w===0||w===6?'we':'wd'};
+// 이 골프장 최근 같은 요일·시간대 평균가 대비 몇 % 싼지(0.2 = 20% 쌈). 기록이 없으면 null.
+function usualOff(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;
+  const sl=slot4(String(b.time||'').split(',')[0])||'f';const base=(BASE.b[c.id]||{})[`${dayKind()}:${sl}`+(kindOf(b).startsWith('9|')?':9':'')];return base?1-(b.base??b.price)/base:null}
 function scoreOf(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;
   const sl=slot4(String(b.time||'').split(',')[0])||'f';const key=`${dayKind()}:${sl}`+(kindOf(b).startsWith('9|')?':9':'');const base=(BASE.b[c.id]||{})[key];if(!base)return null;
   const r=1-(b.base??b.price)/base;const nm=sl==='f'?'':(SLOTS().find(x=>x[0]===sl)||[])[1]||'';
@@ -955,7 +958,7 @@ function rangeRes(RD,cap){const part=new Map(),G=new Map();
     if(!g.per[j]||rk(best)<rk(g.per[j].best))g.per[j]={c,o,best}}});
   return [...G.values()].map(g=>{let bj=-1;g.per.forEach((p,j)=>{if(p&&(bj<0||rk(p.best)<rk(g.per[bj].best)))bj=j});if(bj<0)return null;
     const best=g.per[bj].best,o=g.per.filter(Boolean).flatMap(p=>p.o);
-    return{...g,c:{...g.c,id:g.id},o,min:rv(best),best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
+    return{...g,c:{...g.c,id:g.id},o,min:rv(best),minK:rk(best),lo:Math.max(0,...o.filter(x=>x.list>x.price).map(x=>1-x.price/x.list)),usual:null,best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
 const rUrl=(c,x)=>c.country==='JP'||x.pid?jpUrl(c,x):x.url||(c.urls||{})[x.site]||'#';
 function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.plan||x.planJa||'플랜'):brandOf(x.site);
   const rows=new Map();
@@ -990,10 +993,19 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   $('maxpv').textContent=cap===Infinity?'제한 없음':fmt(cap,curc)+' 이하';
   const RD=st.range?rangeDays():null;
   let res=RD?rangeRes(RD,cap):baseCourses().filter(c=>nameHit(c,st.q))
-    .map(c=>{const o=offersOf(c);if(!o.length)return null;const min=Math.min(...o.map(x=>x.price));const best=o.find(x=>x.price===min);const disc=Math.max(0,...o.map(x=>(x.list||0)-x.price));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,best,disc,sites,early,score:scoreOf(o,min,c)}}).filter(x=>x&&x.min<=cap);
-  const med=(()=>{const v=res.map(r=>r.min).sort((a,b)=>a-b);return v[v.length>>1]||1})();
-  const rec=r=>r.min/med-(r.c.rating?(r.c.rating-3.5)*.12:0)-(r.score?.[0]==='eagle'?.15:r.score?.[0]==='birdie'?.07:0)-Math.min(.1,r.sites.length*.03);
-  const K={rec:(a,b)=>rec(a)-rec(b),price:(a,b)=>a.min-b.min,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.min-b.min,early:(a,b)=>a.early-b.early||a.min-b.min};res.sort(K[st.sort]||K.rec);
+    .map(c=>{const o=offersOf(c);if(!o.length)return null;
+      // 한 나라 안에 통화가 섞일 수 있어(예: 뉴질랜드 NZD 와 CNY) 최저가는 원화로 환산해 고릅니다.
+      const best=o.reduce((a,x)=>krw(x.price,x.cur)<krw(a.price,a.cur)?x:a);const min=best.price,minK=krw(min,best.cur);const disc=Math.max(0,...o.map(x=>krw((x.list||0)-x.price,x.cur)));const lo=Math.max(0,...o.filter(x=>x.list>x.price).map(x=>1-x.price/x.list));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,minK,best,disc,lo,sites,early,score:scoreOf(o,min,c),usual:usualOff(o,min,c)}}).filter(x=>x&&(cap===Infinity||x.minK<=krw(cap,curc)));
+  const med=(()=>{const v=res.map(r=>r.minK).sort((a,b)=>a-b);return v[v.length>>1]||1})();
+  // 추천 점수(클수록 위): "평소보다 얼마나 싼가"가 중심이에요.
+  //  · 이 골프장 최근 같은 요일·시간대 평균가 대비 할인율(연속값, -30%~+60%로 자름) ×0.9
+  //  · 예약처 정가 대비 할인율 ×0.5
+  //  · 지역 중간가 대비 가격(로그, ±1로 자름) ×0.35 만큼 감점 — 싼 곳이 조금 유리하지만 혼자 순위를 정하지 않게
+  //  · 평점이 있는 곳만 (평점-3.5)×0.15, 고를 수 있는 폭(예약처 수·티타임 수) 최대 +0.15
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
+  const recS=r=>.9*cl(r.usual??0,-.3,.6)+.5*cl(r.lo||0,0,.7)-.35*cl(Math.log(r.minK/med),-1,1)+(r.c.rating?(r.c.rating-3.5)*.15:0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
+  res.forEach(r=>r.rs=recS(r));
+  const K={rec:(a,b)=>b.rs-a.rs||a.minK-b.minK,price:(a,b)=>a.minK-b.minK,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.minK-b.minK,early:(a,b)=>a.early-b.early||a.minK-b.minK};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
   $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'대한민국 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${RD?rangeLabel(st.range.s,st.range.e):dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
