@@ -1,0 +1,356 @@
+{
+ "가평베네스트": {
+  "url": "http://www.golfsamsung.com/",
+  "why": "fetch failed"
+ },
+ "경주": {
+  "url": "http://www.kyongjugolf.co.kr/",
+  "why": "차단 응답 403"
+ },
+ "골프존카운티 드래곤": {
+  "url": "http://www.golfzoncounty.com/gcounty/info/main?cc_code=44",
+  "why": "HTTP 404"
+ },
+ "골프존카운티 무주": {
+  "url": "http://www.golfzoncounty.com/gcounty/info/main?cc_code=30",
+  "why": "HTTP 404"
+ },
+ "골프존카운티 진천": {
+  "url": "http://www.golfzoncounty.com/gcounty/info/main?cc_code=32",
+  "why": "HTTP 404"
+ },
+ "그린힐": {
+  "url": "https://www.shinangolf.com/",
+  "why": "큰 가로 사진 없음 (후보 21개)"
+ },
+ "김제스파힐스": {
+  "url": "https://www.spahillscc.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "남서울": {
+  "url": "http://www.nscc.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 1개)"
+ },
+ "남안동": {
+  "url": "https://www.namandongcc.com",
+  "why": "차단 응답 403"
+ },
+ "뉴서울": {
+  "url": "https://eugenegolf.co.kr",
+  "why": "fetch failed"
+ },
+ "뉴코리아": {
+  "url": "https://www.newkoreacc.co.kr/",
+  "why": "fetch failed"
+ },
+ "더플레이어스": {
+  "url": "http://www.playersgc.com",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "델피노": {
+  "url": "https://sonofelicecc.com",
+  "why": "fetch failed"
+ },
+ "동부산": {
+  "url": "http://www.dongpusancc.co.kr/",
+  "why": "fetch failed"
+ },
+ "동전주써미트": {
+  "url": "https://summitcc.co.kr",
+  "why": "차단 응답 403"
+ },
+ "레이크사이드": {
+  "url": "https://www.lakeside.kr",
+  "why": "차단 응답 403"
+ },
+ "마이다스레이크 이천": {
+  "url": "http://www.icmidas.com/",
+  "why": "HTTP 404"
+ },
+ "마이다스레이크이천": {
+  "url": "http://www.icmidas.com/",
+  "why": "HTTP 404"
+ },
+ "베르힐": {
+  "url": "https://www.verthillccyj.com/index.asp",
+  "why": "fetch failed"
+ },
+ "벨라45": {
+  "url": "https://www.bella45.com/",
+  "why": "큰 가로 사진 없음 (후보 1개)"
+ },
+ "보라": {
+  "url": "https://www.boracc.com",
+  "why": "fetch failed"
+ },
+ "사우스케이프": {
+  "url": "https://www.southcape.co.kr/golf.asp",
+  "why": "큰 가로 사진 없음 (후보 47개)"
+ },
+ "사우스케이프오너스": {
+  "url": "https://www.southcape.co.kr/golf.asp",
+  "why": "큰 가로 사진 없음 (후보 47개)"
+ },
+ "샤인빌": {
+  "url": "https://www.shinevilleparkcc.com/",
+  "why": "fetch failed"
+ },
+ "서서울": {
+  "url": "http://www.seoseoul.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 13개)"
+ },
+ "솔라시도": {
+  "url": "https://www.solaseadocc.com/main/main.asp",
+  "why": "fetch failed"
+ },
+ "수원": {
+  "url": "http://www.suwoncc.co.kr",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "스마트KU": {
+  "url": "http://kugolf.co.kr/",
+  "why": "fetch failed"
+ },
+ "시그너스": {
+  "url": "http://www.cygnuscc.com/",
+  "why": "차단 응답 403"
+ },
+ "안성": {
+  "url": "http://www.ansungcc.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 17개)"
+ },
+ "안성H": {
+  "url": [
+   "http://anseongh.golfzoncounty.com/",
+   "http://anseong-h.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "안성W": {
+  "url": [
+   "http://anseongw.golfzoncounty.com/",
+   "http://anseong-w.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "양주": {
+  "url": "http://www.yangjucc.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 59개)"
+ },
+ "어등산": {
+  "url": "http://www.eodeungsancc.com/",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "이포": {
+  "url": "https://ipocc.com/",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "중문": {
+  "url": "http://jungmungolf.visitkorea.or.kr/",
+  "why": "큰 가로 사진 없음 (후보 10개)"
+ },
+ "캐슬렉스제주": {
+  "url": "http://www.castlexseoul.com",
+  "why": "fetch failed"
+ },
+ "클럽72CC하늘": {
+  "url": "https://www.onetheclub.com/club72/main",
+  "why": "큰 가로 사진 없음 (후보 11개)"
+ },
+ "클럽72레이크": {
+  "url": "https://www.onetheclub.com/club72/main",
+  "why": "큰 가로 사진 없음 (후보 11개)"
+ },
+ "태인": {
+  "url": "http://www.taeincc.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 13개)"
+ },
+ "통영동원로얄": {
+  "url": "https://www.dongwonresort.co.kr",
+  "why": "fetch failed"
+ },
+ "파크밸리": {
+  "url": "http://www.parkvalley.co.kr/",
+  "why": "robots.txt 금지"
+ },
+ "팔공": {
+  "url": "http://palgong-cc.co.kr/",
+  "why": "차단 응답 403"
+ },
+ "포도": {
+  "url": "http://www.podocc.com",
+  "why": "큰 가로 사진 없음 (후보 4개)"
+ },
+ "포라이즌": {
+  "url": "https://www.sjcc.co.kr/",
+  "why": "fetch failed"
+ },
+ "포라이즌(구.승주)": {
+  "url": "https://www.sjcc.co.kr/",
+  "why": "fetch failed"
+ },
+ "한성": {
+  "url": "http://www.hansung-cc.co.kr/",
+  "why": "fetch failed"
+ },
+ "해내다": {
+  "url": "https://www.interburgocc.com/",
+  "why": "robots.txt 금지"
+ },
+ "해비치제주대중": {
+  "url": "https://www.haevichi.com/ccjeju/ko/location",
+  "why": "robots.txt 금지"
+ },
+ "힐데스하임": {
+  "url": "https://www.hildesheimcc.cc/index.asp",
+  "why": "차단 응답 403"
+ },
+ "힐데스하임-음성": {
+  "url": "https://www.hildesheimcc.cc/index.asp",
+  "why": "차단 응답 403"
+ },
+ "광릉": {
+  "url": "http://www.kwangneungcc.co.kr/",
+  "why": "차단 응답 403"
+ },
+ "뉴스프링빌": {
+  "url": "https://icheon.newspring.co.kr/Home/Index",
+  "why": "차단 응답 403"
+ },
+ "다산베아채": {
+  "url": "http://www.beachegolf.com/",
+  "why": "차단 응답 403"
+ },
+ "동서울레스피아": {
+  "url": "https://www.dongseoulcc.kr/",
+  "why": "차단 응답 403"
+ },
+ "베이사이드": {
+  "url": "http://www.bayside.co.kr/",
+  "why": "fetch failed"
+ },
+ "블루원_용인": {
+  "url": "http://yi.blueone.com/",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "석정힐": {
+  "url": "http://www.hillcc.com/",
+  "why": "큰 가로 사진 없음 (후보 18개)"
+ },
+ "세종에머슨": {
+  "url": "http://www.sejongemerson.co.kr/",
+  "why": "fetch failed"
+ },
+ "스프링베일": {
+  "url": "http://www.springvale.co.kr/",
+  "why": "fetch failed"
+ },
+ "여주 신라cc": {
+  "url": "https://www.onetheclub.com/shilla/",
+  "why": "큰 가로 사진 없음 (후보 8개)"
+ },
+ "영종오렌지듄스": {
+  "url": "https://www.orangedunesyj.com/",
+  "why": "큰 가로 사진 없음 (후보 0개)"
+ },
+ "장수": {
+  "url": "http://www.jangsugolf.com/",
+  "why": "차단 응답 403"
+ },
+ "장흥 JNJ": {
+  "url": "http://www.jnjgolfresort.co.kr/",
+  "why": "큰 가로 사진 없음 (후보 1개)"
+ },
+ "클럽디금강": {
+  "url": "https://www.fourseven.co.kr/",
+  "why": "fetch failed"
+ },
+ "해피니스": {
+  "url": "http://www.happinesscc.com/",
+  "why": "fetch failed"
+ },
+ "히든밸리": {
+  "url": "http://www.hiddenvalley.co.kr/",
+  "why": "차단 응답 403"
+ },
+ "힐마루": {
+  "url": "https://www.hillmaru.com/",
+  "why": "fetch failed"
+ },
+ "골프존 드래곤": {
+  "url": "https://www.golfzoncounty.com/golfclub/main?golfclubSeq=55",
+  "why": "큰 가로 사진 없음 (후보 15개)"
+ },
+ "골프존 감포": {
+  "url": [
+   "http://gampo.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 선운": {
+  "url": [
+   "http://seonun.golfzoncounty.com/",
+   "http://sunwoon.golfzoncounty.com/",
+   "http://seonwoon.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 순천": {
+  "url": [
+   "http://suncheon.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 안성H": {
+  "url": [
+   "http://anseongh.golfzoncounty.com/",
+   "http://anseong-h.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 안성W": {
+  "url": [
+   "http://anseongw.golfzoncounty.com/",
+   "http://anseong-w.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 화랑": {
+  "url": [
+   "http://hwarang.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "화랑cc": {
+  "url": [
+   "http://hwarang.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 무주": {
+  "url": [
+   "http://muju.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "골프존 영암45": {
+  "url": [
+   "http://yeongam.golfzoncounty.com/",
+   "http://yeongam45.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "더골프": {
+  "url": [
+   "http://thegolf.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ },
+ "레이크힐스경남": {
+  "url": [
+   "http://gyeongnam.golfzoncounty.com/",
+   "http://lakehills.golfzoncounty.com/"
+  ],
+  "why": "fetch failed"
+ }
+}

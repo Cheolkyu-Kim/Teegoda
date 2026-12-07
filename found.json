@@ -1,0 +1,728 @@
+{
+ "88": {
+  "image": "https://www.88countryclub.co.kr/main/img/main_img.jpg",
+  "page": "https://www.88countryclub.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "https://www.88countryclub.co.kr/main/img/eventAreaBg.png"
+  ]
+ },
+ "골프존카운티 더골프": {
+  "image": "https://www.thegolfclub.co.kr/image/main/main_01.png",
+  "page": "http://www.thegolfclub.co.kr",
+  "w": 2030,
+  "h": 1070,
+  "alt": [
+   "https://www.thegolfclub.co.kr/image/main/main_02.png",
+   "https://www.thegolfclub.co.kr/image/main/main_03.png",
+   "https://www.thegolfclub.co.kr/image/main/main_04.png"
+  ]
+ },
+ "광주": {
+  "image": "https://www.kjcc.co.kr/images/mainvideo_250812.jpg",
+  "page": "https://www.kjcc.co.kr/mobile/index.asp",
+  "w": 3840,
+  "h": 2108,
+  "alt": [
+   "https://www.kjcc.co.kr/images/mainvideo_250812.jpg?ver=11",
+   "https://www.kjcc.co.kr/images/bg_sub01.jpg",
+   "https://www.kjcc.co.kr/images/bg_sub02.jpg"
+  ]
+ },
+ "그랜드 청주": {
+  "image": "http://www.grandgolf.co.kr/images/main/search_area_bg.jpg",
+  "page": "http://www.grandgolf.co.kr/",
+  "w": 1920,
+  "h": 727,
+  "alt": [
+   "http://www.grandgolf.co.kr/images/main/search_area_bg2.jpg",
+   "http://www.grandgolf.co.kr/images/main/search_area_bg3.jpg",
+   "http://www.grandgolf.co.kr/images/main/search_area_bg4.jpg"
+  ]
+ },
+ "그랜드_청주": {
+  "image": "http://www.grandgolf.co.kr/images/main/search_area_bg.jpg",
+  "page": "http://www.grandgolf.co.kr/",
+  "w": 1920,
+  "h": 727,
+  "alt": [
+   "http://www.grandgolf.co.kr/images/main/search_area_bg2.jpg",
+   "http://www.grandgolf.co.kr/images/main/search_area_bg3.jpg",
+   "http://www.grandgolf.co.kr/images/main/search_area_bg4.jpg"
+  ]
+ },
+ "금강": {
+  "image": "https://www.kccgolf.co.kr/common/img/brand.png",
+  "page": "https://www.kccgolf.co.kr/",
+  "w": 2000,
+  "h": 1333,
+  "alt": [
+   "https://www.kccgolf.co.kr/common/img/course.png",
+   "https://www.kccgolf.co.kr/common/img/lob3.png",
+   "https://www.kccgolf.co.kr/common/img/tree7.png"
+  ]
+ },
+ "금강컨트리클럽": {
+  "image": "https://www.kccgolf.co.kr/common/img/brand.png",
+  "page": "https://www.kccgolf.co.kr/",
+  "w": 2000,
+  "h": 1333,
+  "alt": [
+   "https://www.kccgolf.co.kr/common/img/course.png",
+   "https://www.kccgolf.co.kr/common/img/lob3.png",
+   "https://www.kccgolf.co.kr/common/img/tree7.png"
+  ]
+ },
+ "김포씨사이드": {
+  "image": "https://www.gimpocc.co.kr/images/main-info04.jpg",
+  "page": "http://www.gimpocc.co.kr/",
+  "w": 4096,
+  "h": 2731,
+  "alt": [
+   "https://www.gimpocc.co.kr/images/main-info03.jpg",
+   "https://www.gimpocc.co.kr/images/main-info01.jpg?v=1.2",
+   "https://www.gimpocc.co.kr/images/main-course01.jpg?v=1.4"
+  ]
+ },
+ "남한강에스파크": {
+  "image": "https://nhg.s-parkcc.kr/images/main/main-box04.jpg",
+  "page": "https://nhg.s-parkcc.kr/",
+  "w": 4096,
+  "h": 2899,
+  "alt": []
+ },
+ "내장산": {
+  "image": "https://www.naejangsancc.com/images/section04_bg.jpg",
+  "page": "http://www.naejangsancc.com",
+  "w": 1920,
+  "h": 911,
+  "alt": [
+   "https://www.naejangsancc.com/images/clubIntro_img05.jpg",
+   "https://www.naejangsancc.com/images/clubIntro_img01.jpg",
+   "https://www.naejangsancc.com/images/main_img01.jpg"
+  ]
+ },
+ "드비치": {
+  "image": "https://www.debeach.co.kr/img/slider/visual.jpg",
+  "page": "http://www.debeach.co.kr/",
+  "w": 1744,
+  "h": 600,
+  "alt": [
+   "https://www.debeach.co.kr/img/slider/visual2.jpg",
+   "https://www.debeach.co.kr/img/slider/visual3.jpg",
+   "https://www.debeach.co.kr/img/slider/visual4.jpg"
+  ]
+ },
+ "디오션": {
+  "image": "https://www.theoceanresort.co.kr/intro/images/bg1.jpg",
+  "page": "http://theoceanresort.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "https://www.theoceanresort.co.kr/intro/images/bg2.jpg",
+   "https://www.theoceanresort.co.kr/intro/images/bg4.jpg",
+   "https://www.theoceanresort.co.kr/intro/images/bg5.jpg"
+  ]
+ },
+ "떼제베": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "떼제베(동북)": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "떼제베(서남)": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "로얄링스": {
+  "image": "https://www.royallinks.co.kr/images/bg_m1.jpg",
+  "page": "https://www.royallinks.co.kr/",
+  "w": 1920,
+  "h": 980,
+  "alt": [
+   "https://www.royallinks.co.kr/images/bg_m2.jpg",
+   "https://www.royallinks.co.kr/images/bg_m3.jpg",
+   "https://www.royallinks.co.kr/images/bg_m4.jpg"
+  ]
+ },
+ "모나크": {
+  "image": "https://monarchcc.co.kr/img/bg-reser.97444a86.jpg",
+  "page": "https://monarchcc.co.kr/",
+  "w": 1125,
+  "h": 630,
+  "alt": [
+   "https://monarchcc.co.kr/img/bg-notice.f16e0df2.jpg",
+   "https://monarchcc.co.kr/img/bg-mypage.64780142.jpg",
+   "https://monarchcc.co.kr/img/bg-terms.34ec61a4.jpg"
+  ]
+ },
+ "보문": {
+  "image": "http://golf.gtc.co.kr/upload-temp/main-slide-001.jpg",
+  "page": "http://golf.gtc.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "http://golf.gtc.co.kr/upload-temp/main-slide-002.jpg",
+   "https://golf.gtc.co.kr/upload-temp/main-slide-01.jpg",
+   "https://golf.gtc.co.kr/upload-temp/main-slide-02.jpg"
+  ]
+ },
+ "부곡": {
+  "image": "https://www.bkcc.co.kr/images/thema/main/fields/main_field_01.jpg",
+  "page": "https://www.bkcc.co.kr/",
+  "w": 1620,
+  "h": 1080,
+  "alt": [
+   "https://www.bkcc.co.kr/images/thema/main/fields/main_field_02.jpg",
+   "https://www.bkcc.co.kr/images/thema/main/fields/main_field_03.jpg",
+   "https://www.bkcc.co.kr/images/thema/main/fields/main_field_04.jpg"
+  ]
+ },
+ "사이프러스대중": {
+  "image": "https://www.cypress.co.kr/static/pc/images/main/main_sec-11.jpg",
+  "page": "https://www.cypress.co.kr/",
+  "w": 1560,
+  "h": 555,
+  "alt": [
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-12.jpg",
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-13.jpg?ver=1",
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-14.jpg"
+  ]
+ },
+ "사이프러스회원": {
+  "image": "https://www.cypress.co.kr/static/pc/images/main/main_sec-11.jpg",
+  "page": "https://www.cypress.co.kr/",
+  "w": 1560,
+  "h": 555,
+  "alt": [
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-12.jpg",
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-13.jpg?ver=1",
+   "https://www.cypress.co.kr/static/pc/images/main/main_sec-14.jpg"
+  ]
+ },
+ "서경타니": {
+  "image": "https://www.tanicc.co.kr/img/main/main_visual_01.jpg",
+  "page": "https://www.tanicc.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "설해원": {
+  "image": "https://www.seolhaeone.com/resource/universe/images/main/sec4_bg1.jpg",
+  "page": "https://www.seolhaeone.com",
+  "w": 1920,
+  "h": 1168,
+  "alt": [
+   "https://www.seolhaeone.com/resource/universe/images/gate/gate_sec1_bg.jpg",
+   "https://www.seolhaeone.com/resource/universe/images/gate/gate_sec2_bg.jpg",
+   "https://www.seolhaeone.com/resource/universe/images/main/main_visual_img_w.jpg"
+  ]
+ },
+ "세이지우드 여수경도": {
+  "image": "https://www.sagewood.co.kr/pc/images/branch/img_yeosu_room1.jpg",
+  "page": "https://www.sagewood.co.kr/yeosu/main",
+  "w": 6000,
+  "h": 3376,
+  "alt": [
+   "https://www.sagewood.co.kr/pc/images/branch/img_yeosu_room3.jpg",
+   "https://www.sagewood.co.kr/pc/images/branch/bg_main_gradient.png",
+   "https://www.sagewood.co.kr/pc/images/main/yeosu/facility_clubhouse.jpg?v=2"
+  ]
+ },
+ "센추리21p": {
+  "image": "https://www.century21cc.co.kr/views/res/imgs/main/main-img-01.jpg",
+  "page": "http://www.century21cc.co.kr/",
+  "w": 1920,
+  "h": 970,
+  "alt": [
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-02.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-03.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-04.jpg"
+  ]
+ },
+ "센추리21병행1": {
+  "image": "https://www.century21cc.co.kr/views/res/imgs/main/main-img-01.jpg",
+  "page": "http://www.century21cc.co.kr/",
+  "w": 1920,
+  "h": 970,
+  "alt": [
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-02.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-03.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-04.jpg"
+  ]
+ },
+ "센추리21병행2": {
+  "image": "https://www.century21cc.co.kr/views/res/imgs/main/main-img-01.jpg",
+  "page": "http://www.century21cc.co.kr/",
+  "w": 1920,
+  "h": 970,
+  "alt": [
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-02.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-03.jpg",
+   "https://www.century21cc.co.kr/views/res/imgs/main/main-img-04.jpg"
+  ]
+ },
+ "스톤게이트": {
+  "image": "https://www.stonegatecc.co.kr/img/main_01.png",
+  "page": "https://www.stonegatecc.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "https://www.stonegatecc.co.kr/img/main_02.png",
+   "https://www.stonegatecc.co.kr/img/main_04.png",
+   "https://www.stonegatecc.co.kr/img/main_05.png"
+  ]
+ },
+ "썬힐": {
+  "image": "https://www.sunhillgolf.co.kr/HomePage/upload/HERO/91ce109_c2b0542.png",
+  "page": "http://www.sunhillgolf.co.kr/",
+  "w": 1920,
+  "h": 721,
+  "alt": [
+   "https://www.sunhillgolf.co.kr/HomePage/upload/HERO/49ce621_7cb8e42.png",
+   "https://www.sunhillgolf.co.kr/HomePage/upload/HERO/bdfe0f7_4226142.png"
+  ]
+ },
+ "아난티남해": {
+  "image": "https://cdn.ananti.kr/adm/2025-10-13/ByhaW2ega6bL7GkbTVrTouPUdw3efRkF.jpg",
+  "page": "https://ananti.kr/ko/namhae",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "https://cdn.ananti.kr/adm/2024-04-03/FU0EYIKrTu7dnllMyTBMOCO0wApsaN9c.jpg",
+   "https://cdn.ananti.kr/adm/2024-06-25/4rQ3xFoWnmZ3e3YxpNyq2DbPgNlPeZGx.jpg",
+   "https://cdn.ananti.kr/adm/2026-02-24/UnhksZEAY4Qq15wjNw0ixYrE53kzvz4P.png"
+  ]
+ },
+ "아난티클럽제주(구 세인트포)": {
+  "image": "https://cdn.ananti.kr/adm/2026-03-06/qlwbM7Hcrtbu85MdCYEcXnvEicMPCnxk.jpg",
+  "page": "https://ananti.kr/ko/jeju",
+  "w": 1920,
+  "h": 900,
+  "alt": [
+   "https://cdn.ananti.kr/adm/2023-05-23/oCKR527a74LAvfMHBn8JQoITzIAM3TJO.jpg",
+   "https://cdn.ananti.kr/adm/2023-04-04/rht4TaSyQWUkbtViK7swwfGyHm1z0oBH.jpg",
+   "https://cdn.ananti.kr/adm/2023-01-19/UpCEYzgbazD2Ai9EaQiP7p429lyfdeUX.jpg"
+  ]
+ },
+ "알펜시아명문": {
+  "image": "https://www.alpensia.com/images/kv/ocean_main.jpg",
+  "page": "https://www.alpensia.com/golf/main.do",
+  "w": 1600,
+  "h": 651,
+  "alt": [
+   "https://www.alpensia.com/images/golf/golf_main_banner_img_01.jpg",
+   "https://www.alpensia.com/images/golf/golf_main_banner_img_02.jpg",
+   "https://www.alpensia.com/images/golf/golf_main_banner_img_03.jpg"
+  ]
+ },
+ "에딘버러": {
+  "image": "https://www.edinburgh.co.kr/Content/web/img/main_img01.png",
+  "page": "http://www.edinburgh.co.kr/",
+  "w": 1920,
+  "h": 937,
+  "alt": [
+   "https://www.edinburgh.co.kr/Content/web/img/main_img02.png",
+   "https://www.edinburgh.co.kr/Content/web/img/main_img03.png",
+   "https://www.edinburgh.co.kr/Content/web/img/main_img04.png"
+  ]
+ },
+ "여주썬밸리p": {
+  "image": "https://www.sunvalley.co.kr/static/pc/images/sub/bg01.jpg",
+  "page": "https://www.sunvalley.co.kr/yeoju/golf/intro",
+  "w": 1920,
+  "h": 1166,
+  "alt": [
+   "https://www.sunvalley.co.kr/static/pc/images/yeoju/club/yeoju_golf_slide-01.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/yeoju/club/yeoju_golf_slide-03.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/yeoju/club/yeoju_golf_slide-02.jpg"
+  ]
+ },
+ "웅포": {
+  "image": "https://www.bearportcc.co.kr/image/main/bg_wrap01.png",
+  "page": "https://www.bearportcc.co.kr/index.asp",
+  "w": 1560,
+  "h": 749,
+  "alt": [
+   "https://www.bearportcc.co.kr/image/main/bg_wrap02.png",
+   "https://www.bearportcc.co.kr/image/main/bg_wrap03.png",
+   "https://www.bearportcc.co.kr/image/main/bg_wrap04.png"
+  ]
+ },
+ "이천실크밸리": {
+  "image": "https://silkvalleygc.co.kr/popup/image/260226_main.jpg",
+  "page": "https://silkvalleygc.co.kr/",
+  "w": 1920,
+  "h": 540,
+  "alt": [
+   "https://silkvalleygc.co.kr/popup/image/260213_main.jpg",
+   "https://silkvalleygc.co.kr/popup/image/260227_main.jpg",
+   "https://silkvalleygc.co.kr/popup/image/260304_main.jpg"
+  ]
+ },
+ "익산": {
+  "image": "https://santehill.co.kr/image/main/bg_wrap01.png",
+  "page": "http://www.santehill.co.kr/",
+  "w": 1560,
+  "h": 749,
+  "alt": [
+   "https://santehill.co.kr/image/main/bg_wrap02.png",
+   "https://santehill.co.kr/image/main/bg_wrap03.png",
+   "https://santehill.co.kr/image/main/bg_wrap04.png"
+  ]
+ },
+ "일죽썬밸리": {
+  "image": "https://www.sunvalley.co.kr/static/pc/images/sub/bg01.jpg",
+  "page": "https://www.sunvalley.co.kr/iljuk/golf/intro",
+  "w": 1920,
+  "h": 1166,
+  "alt": [
+   "https://www.sunvalley.co.kr/static/pc/images/iljuk/club/iljuk_golf_slide-01.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/iljuk/club/iljuk_golf_slide-02.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/iljuk/club/club-01.jpg"
+  ]
+ },
+ "자유CC": {
+  "image": "https://www.jayucc.co.kr/img/main-info.110da0f7.jpg",
+  "page": "https://www.jayucc.co.kr/",
+  "w": 5760,
+  "h": 1920,
+  "alt": []
+ },
+ "전주샹그릴라": {
+  "image": "http://www.jeonjucc.co.kr/images/main/visual01.jpg",
+  "page": "http://www.jeonjucc.co.kr/",
+  "w": 1920,
+  "h": 600,
+  "alt": [
+   "http://www.jeonjucc.co.kr/images/main/visual02.jpg",
+   "http://www.jeonjucc.co.kr/images/main/visual03.jpg"
+  ]
+ },
+ "진해신항": {
+  "image": "https://www.jhnpcc.co.kr/images/main/mainbanner01.jpg",
+  "page": "https://www.jhnpcc.co.kr/",
+  "w": 1715,
+  "h": 1100,
+  "alt": [
+   "https://www.jhnpcc.co.kr/images/main/mainbanner02.jpg",
+   "https://www.jhnpcc.co.kr/images/main/mainbanner03.jpg",
+   "https://www.jhnpcc.co.kr/images/main/mainbanner04.jpg"
+  ]
+ },
+ "포웰(구,루나힐스)": {
+  "image": "https://www.4wellcc.com/images/bg_main01.jpg",
+  "page": "https://www.4wellcc.com/",
+  "w": 5220,
+  "h": 2160,
+  "alt": [
+   "https://www.4wellcc.com/images/bg_main02.jpg"
+  ]
+ },
+ "푸른솔장성": {
+  "image": "https://www.purunsolgc.co.kr/img/intro/bg_top1.jpg",
+  "page": "https://www.purunsolgc.co.kr/",
+  "w": 1920,
+  "h": 768,
+  "alt": [
+   "https://www.purunsolgc.co.kr/img/intro/bg_top2.jpg",
+   "https://www.purunsolgc.co.kr/img/intro/event_bg.jpg",
+   "https://www.purunsolgc.co.kr/_Data/_Board/event/261204psj_th.png"
+  ]
+ },
+ "푸른솔포천": {
+  "image": "https://www.purunsol.co.kr/img/intro/bg_top1.jpg",
+  "page": "https://www.purunsol.co.kr/",
+  "w": 1920,
+  "h": 768,
+  "alt": [
+   "https://www.purunsol.co.kr/img/intro/bg_top2.jpg",
+   "https://www.purunsol.co.kr/img/intro/event_bg.jpg",
+   "https://www.purunsolgc.co.kr/_Data/_Board/event/261204psj_th.png"
+  ]
+ },
+ "한원": {
+  "image": "https://www.hanwoncc.co.kr/images/main_visual.jpg",
+  "page": "https://www.hanwoncc.co.kr/",
+  "w": 1920,
+  "h": 717,
+  "alt": [
+   "https://www.hanwoncc.co.kr/images/main_visual2.jpg",
+   "https://www.hanwoncc.co.kr/images/main_visual3.jpg"
+  ]
+ },
+ "CLUBD보은": {
+  "image": "https://www.clubd.co.kr/images/junior/poster_m.jpg",
+  "page": "https://www.clubd.co.kr/boeun/index.do",
+  "w": 1000,
+  "h": 759,
+  "alt": [
+   "https://www.clubd.co.kr/images/boeun/ogimg2.jpg",
+   "https://www.clubd.co.kr/images/thepl/ogimg.jpg"
+  ]
+ },
+ "골프존 선산": {
+  "image": "https://sunsan.golfzoncounty.com/static/img/main/main_visual.jpg",
+  "page": "http://sunsan.golfzoncounty.com/",
+  "w": 1600,
+  "h": 716,
+  "alt": []
+ },
+ "선산": {
+  "image": "https://sunsan.golfzoncounty.com/static/img/main/main_visual.jpg",
+  "page": "http://sunsan.golfzoncounty.com/",
+  "w": 1600,
+  "h": 716,
+  "alt": []
+ },
+ "골프존카운티 오라": {
+  "image": "https://ora.golfzoncounty.com/static/img/main/main_visual.jpg",
+  "page": "https://ora.golfzoncounty.com/",
+  "w": 1600,
+  "h": 716,
+  "alt": []
+ },
+ "대호단양": {
+  "image": "https://www.daehocc.co.kr/image/main/bg_main01.png",
+  "page": "https://www.daehocc.co.kr/",
+  "w": 1904,
+  "h": 1060,
+  "alt": [
+   "https://www.daehocc.co.kr/image/main/bg_main02.png",
+   "https://www.daehocc.co.kr/image/main/bg_main03.png",
+   "https://www.daehocc.co.kr/image/main/bg_main04.png"
+  ]
+ },
+ "롯데_부여": {
+  "image": "https://www.lotteskyhill.com/static/upload/images/20250814/ba998f10-0c64-4046-a889-2f2deb015e8f.webp",
+  "page": "https://www.lotteskyhill.com/club/clubIntro/club-intro-buyeo",
+  "w": 1113,
+  "h": 810,
+  "alt": [
+   "https://www.lotteskyhill.com/static/upload/images/20250814/635a2cc9-6a08-4840-9a8c-83e953429f99.webp",
+   "https://www.lotteskyhill.com/static/upload/images/20250814/cf647789-2a75-419f-924a-9ece5a6d0b07.webp",
+   "https://www.lotteskyhill.com/static/upload/images/20250814/f554e198-2bae-47e8-81db-c559f1425123.webp"
+  ]
+ },
+ "롯데제주대중제": {
+  "image": "https://www.lotteskyhill.com/static/upload/images/20250814/cfef1941-75e6-4034-b0fc-fb40fe8139a0.webp",
+  "page": "https://www.lotteskyhill.com/club/clubIntro/club-intro-jeju",
+  "w": 1113,
+  "h": 810,
+  "alt": [
+   "https://www.lotteskyhill.com/static/upload/images/20250814/7bca3987-85f1-4f6b-8444-7ee855d72704.webp",
+   "https://www.lotteskyhill.com/static/upload/images/20250814/9a724c05-8cc7-4a77-b77f-603b591382a5.webp",
+   "https://www.lotteskyhill.com/static/upload/images/20250814/7f6fca8b-28d4-4046-aede-0c9c344795c3.webp"
+  ]
+ },
+ "루나엑스": {
+  "image": "https://www.hillskycc.com/nanum/site/builder/main/main/img/clubHouse.jpg",
+  "page": "https://hillskycc.com/",
+  "w": 1920,
+  "h": 1280,
+  "alt": [
+   "https://www.hillskycc.com/nanum/site/builder/main/main/img/drivingRange.jpg",
+   "https://www.hillskycc.com/nanum/site/builder/main/main/img/manual2.jpg",
+   "https://www.hillskycc.com/nanum/site/builder/main/main/img/manual1.png"
+  ]
+ },
+ "르오네뜨": {
+  "image": "https://www.lehonnetecc.com/images/main/main2026-1.png",
+  "page": "http://www.lehonnetecc.com/",
+  "w": 4912,
+  "h": 2576,
+  "alt": [
+   "https://www.lehonnetecc.com/images/main/pc-main5.png",
+   "https://www.lehonnetecc.com/images/main/pc-main1.png",
+   "https://www.lehonnetecc.com/images/main/pc-main2.png"
+  ]
+ },
+ "몽베르 남코스": {
+  "image": "http://www.montvertcc.com/static/pc/new/public/images/main/main_sec-01.jpg?ver=261105",
+  "page": "http://www.montvertcc.com/",
+  "w": 3000,
+  "h": 1676,
+  "alt": [
+   "http://www.montvertcc.com/static/pc/membership/images/main/main_sec-01.jpg?ver=261103",
+   "http://www.montvertcc.com/static/pc/membership/images/main/main_sec-02.jpg?ver=261103",
+   "http://www.montvertcc.com/static/pc/membership/images/main/main_sec-03.jpg?ver=261103"
+  ]
+ },
+ "무안클린밸리": {
+  "image": "https://www.muancc.co.kr/images/img_main_01.jpg",
+  "page": "http://www.muangc.co.kr/",
+  "w": 1920,
+  "h": 911,
+  "alt": [
+   "https://www.muancc.co.kr/images/img_main_02.jpg",
+   "https://www.muancc.co.kr/images/img_main_03.jpg"
+  ]
+ },
+ "상떼힐익산": {
+  "image": "https://santehill.co.kr/image/main/bg_wrap01.png",
+  "page": "http://www.santehill.com/",
+  "w": 1560,
+  "h": 749,
+  "alt": [
+   "https://santehill.co.kr/image/main/bg_wrap02.png",
+   "https://santehill.co.kr/image/main/bg_wrap03.png",
+   "https://santehill.co.kr/image/main/bg_wrap04.png"
+  ]
+ },
+ "선리치": {
+  "image": "https://www.sunrichgc.com/img/slider/visual.jpg",
+  "page": "https://www.sunrichgc.com/",
+  "w": 2000,
+  "h": 510,
+  "alt": [
+   "https://www.sunrichgc.com/img/slider/visual2.jpg",
+   "https://www.sunrichgc.com/img/slider/visual3.jpg",
+   "https://www.sunrichgc.com/img/slider/visual4.jpg"
+  ]
+ },
+ "설악프라자": {
+  "image": "https://www.plazacc.co.kr/plzcc/irsweb/golf2/images/main/main_visualBig_01.jpg",
+  "page": "https://www.plazacc.co.kr/",
+  "w": 1920,
+  "h": 626,
+  "alt": [
+   "https://www.plazacc.co.kr/plzcc/irsweb/golf2/images/main/main_visualBig_02.jpg",
+   "https://www.plazacc.co.kr/plzcc/irsweb/golf2/images/main/main_visualBig_03.jpg"
+  ]
+ },
+ "스카이72_하늘": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com/",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "썬밸리(일죽)": {
+  "image": "https://www.sunvalley.co.kr/static/pc/images/sub/bg01.jpg",
+  "page": "https://www.sunvalley.co.kr/",
+  "w": 1920,
+  "h": 1166,
+  "alt": [
+   "https://www.sunvalley.co.kr/static/pc/images/main/main_slide-01.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/main/main_slide-02.jpg",
+   "https://www.sunvalley.co.kr/static/pc/images/main/main_slide-03.jpg"
+  ]
+ },
+ "예미지": {
+  "image": "https://www.yemizicc.co.kr/images/bg_course_all.jpg",
+  "page": "http://www.yemizicc.co.kr/",
+  "w": 2560,
+  "h": 1440,
+  "alt": [
+   "https://www.yemizicc.co.kr/images/bg_ye.png",
+   "https://www.yemizicc.co.kr/images/bg_mi.png",
+   "https://www.yemizicc.co.kr/images/bg_ji.png"
+  ]
+ },
+ "울진마린": {
+  "image": "https://www.marinecc.co.kr/images/img_club_01.jpg",
+  "page": "http://www.marinecc.co.kr/",
+  "w": 1920,
+  "h": 1440,
+  "alt": [
+   "https://www.marinecc.co.kr/images/img_club_02.png",
+   "https://www.marinecc.co.kr/images/bg_reservation.jpg",
+   "https://www.marinecc.co.kr/images/bg_board.jpg"
+  ]
+ },
+ "인터불고원주": {
+  "image": "https://ibgolfclub.com/InterburgoWonjuGolf_common/images/homepage/index/index_visual_01.jpg",
+  "page": "https://ibgolfclub.com/",
+  "w": 1920,
+  "h": 880,
+  "alt": [
+   "https://ibgolfclub.com/InterburgoWonjuGolf_common/images/homepage/index/index_visual_09.jpg",
+   "https://ibgolfclub.com/InterburgoWonjuGolf_common/images/homepage/index/index_visual_03.jpg",
+   "https://ibgolfclub.com/InterburgoWonjuGolf_common/images/homepage/index/index_visual_10.jpg"
+  ]
+ },
+ "참밸리": {
+  "image": "https://www.coveswing.com/images/main_bg01.jpg?v=1",
+  "page": "https://www.coveswing.com/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "https://www.coveswing.com/images/main_bg02.jpg",
+   "https://www.coveswing.com/images/main_bg03.jpg",
+   "https://www.coveswing.com/images/bg_pop.jpg"
+  ]
+ },
+ "클럽72-오션": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com/",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "클럽72클래식": {
+  "image": "https://www.onetheclub.com/static/pc/images/main/2023/main_sec-03.jpg",
+  "page": "https://www.onetheclub.com/",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "타니": {
+  "image": "https://www.tanicc.co.kr/img/main/main_visual_01.jpg",
+  "page": "https://www.tanicc.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": []
+ },
+ "태광": {
+  "image": "https://taekwangcc.co.kr/images/backgrounds/bg_1920_about_default.png",
+  "page": "https://www.taekwangcc.co.kr/",
+  "w": 1018,
+  "h": 480,
+  "alt": []
+ },
+ "파나시아": {
+  "image": "https://panaceagc.com/images/main/splash_01.jpg",
+  "page": "http://www.panaceagc.com/",
+  "w": 1920,
+  "h": 680,
+  "alt": [
+   "https://panaceagc.com/images/main/splash_02.jpg",
+   "https://panaceagc.com/images/main/splash_03.jpg",
+   "https://panaceagc.com/images/main/splash_04.jpg"
+  ]
+ },
+ "현대솔라고": {
+  "image": "http://sollago.co.kr/image/main/2308/01.jpg",
+  "page": "http://sollago.co.kr/",
+  "w": 1920,
+  "h": 1080,
+  "alt": [
+   "http://sollago.co.kr/image/main/2308/02.jpg",
+   "http://sollago.co.kr/image/main/2308/03.jpg",
+   "http://sollago.co.kr/image/main/2308/04.jpg"
+  ]
+ },
+ "여수경도": {
+  "image": "https://www.sagewood.co.kr/pc/images/branch/img_yeosu_room1.jpg",
+  "page": "https://www.sagewood.co.kr/yeosu/",
+  "w": 6000,
+  "h": 3376,
+  "alt": [
+   "https://www.sagewood.co.kr/pc/images/branch/img_yeosu_room3.jpg",
+   "https://www.sagewood.co.kr/pc/images/branch/bg_main_gradient.png",
+   "https://www.sagewood.co.kr/pc/images/main/yeosu/facility_clubhouse.jpg?v=2"
+  ]
+ }
+}
