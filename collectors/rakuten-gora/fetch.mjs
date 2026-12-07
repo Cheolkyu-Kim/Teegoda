@@ -79,6 +79,9 @@ function toRow(course, plan, playDate, areaCode) {
     assu2sum: plan?.assu2sum === 1,
     addFee2b: plan?.addFee2bFlag ? plan.addFee2b ?? null : null,
     addFee3b: plan?.addFee3bFlag ? plan.addFee3b ?? null : null,
+    // 2B·3B組合せフラグ: 1이면 2명·3명 예약 때 다른 팀과 같은 조로 묶일 수 있음(조인). 0이면 묶지 않음.
+    assort2b: plan?.assortment2bFlag === 1,
+    assort3b: plan?.assortment3bFlag === 1,
     discount4sum: plan?.discount4sumFlag === 1,
     drink: Boolean(plan?.drink),
     stay: Boolean(plan?.stay),

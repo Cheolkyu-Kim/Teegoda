@@ -301,7 +301,7 @@ for (const f of files) {
       }, Object.fromEntries(Object.entries({
         site: '楽天GORA', time: r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
         caddie: r.caddie, lunch: r.lunch, url: tpl ? undefined : r.reserveUrl, pid: tpl ? r.planId : undefined,
-        pt: r.planType, lt: r.limitedTime || undefined, pmin: r.players?.[0], pmax: r.players?.[1], cart: r.cart, a2: r.assu2sum || undefined,
+        pt: r.planType, lt: r.limitedTime || undefined, pmin: r.players?.[0], pmax: r.players?.[1], cart: r.cart, a2: r.assu2sum || undefined, g2: r.assort2b || undefined, g3: r.assort3b || undefined,
         f2: r.addFee2b ?? undefined, f3: r.addFee3b ?? undefined, d4: r.discount4sum || undefined, drink: r.drink || undefined, stay: r.stay || undefined,
         ...(ageOf(r.planName) || {}), compe: r.compe || undefined, ss: r.stockStatus ?? undefined, sc: r.stockCount ?? undefined, round: r.round ?? undefined,
       }).filter(([, v]) => v !== undefined && v !== null)));
