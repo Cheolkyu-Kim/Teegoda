@@ -5,7 +5,7 @@
 import { readFile, writeFile, copyFile } from 'node:fs/promises';
 
 const [cur, sea] = process.argv.slice(2);
-const REFRESHED = ['sea-gd-', 'sea-bg-', 'sea-gr-', 'sea-gt-', 'sea-gk-'];
+const REFRESHED = ['sea-gd-', 'sea-bg-', 'sea-gr-', 'sea-gt-', 'sea-gk-', 'sea-gf-'];
 if (!cur || !sea) { console.error('사용법: node scripts/merge-sea.mjs <현재 site> <동남아 site>'); process.exit(1); }
 const idx = JSON.parse(await readFile(`${cur}/days/index.json`, 'utf8'));
 const seaIdx = JSON.parse(await readFile(`${sea}/days/index.json`, 'utf8'));
@@ -21,7 +21,7 @@ for (const day of idx.days) {
   if (n.fx) d.fx = { ...d.fx, ...(n.fx.thbKrw ? { thbKrw: n.fx.thbKrw } : {}), ...(n.fx.vndKrw ? { vndKrw: n.fx.vndKrw } : {}) };
   await writeFile(f, JSON.stringify(d));
   const s = seaIdx.days.find((x) => x.date === day.date);
-  if (s) day.sites = [...new Set([...day.sites.filter((x) => x !== '골프딕' && x !== '바이골프' && x !== '라쿠텐 GORA 해외' && x !== '골프T' && x !== '골프부킹'), ...s.sites])];
+  if (s) day.sites = [...new Set([...day.sites.filter((x) => x !== '골프딕' && x !== '바이골프' && x !== '라쿠텐 GORA 해외' && x !== '골프T' && x !== '골프부킹' && x !== '골페이스'), ...s.sites])];
   console.log(`${day.date}: 동남아 ${before}곳 → ${d.courses.filter((c) => REFRESHED.some((p) => c.id.startsWith(p))).length}곳`);
 }
 await writeFile(`${cur}/days/index.json`, JSON.stringify(idx));

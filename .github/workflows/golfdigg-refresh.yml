@@ -1,4 +1,4 @@
-name: 동남아(골프딕·바이골프·라쿠텐 해외·골프T)만 다시 받기
+name: 동남아·대만(골프딕·바이골프·라쿠텐 해외·골프T·골프부킹·Golface)만 다시 받기
 
 # 매일 자동 수집을 기다리지 않고 동남아(골프딕) 데이터만 새로 받아, 사이트에 이미 올라간 날짜들에 바꿔 끼웁니다.
 # 다른 나라 데이터는 건드리지 않고, data 브랜치에 커밋을 하나 더 올립니다(강제 푸시 없음).
@@ -54,6 +54,9 @@ jobs:
       - name: 골프부킹 수집 (베트남, 날짜별 티타임)
         continue-on-error: true
         run: node collectors/golfbooking-vn/fetch.mjs --dates "$DATES"
+      - name: Golface 수집 (대만, 날짜별 티켓)
+        continue-on-error: true
+        run: node collectors/golface/fetch.mjs --dates "$DATES"
       - name: 동남아 데이터 만들고 바꿔 끼우기
         run: |
           for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
