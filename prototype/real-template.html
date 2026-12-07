@@ -214,6 +214,7 @@ aside .grp p{font-size:12px;color:var(--sub);margin:-4px 0 6px}
 .chk small{color:var(--sub);font-size:12px}.chk.dim{opacity:.45}
 .linkbtn{border:0;background:none;color:var(--green);font-weight:700;cursor:pointer;padding:10px 0 0;font-size:14px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.pcr{position:absolute;left:6px;bottom:6px;z-index:2;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.4;font-weight:600;color:#fff;background:#0000008c;border-radius:4px;padding:1px 5px;text-decoration:none}a.pcr:hover{text-decoration:underline}
 .thumb .cc{position:absolute;right:8px;top:8px;background:#fff;color:#0f1a14;font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px}
 .dh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .opener{display:block;width:100%;margin-top:8px;border:0;background:var(--green);color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer;font-size:14px}
@@ -894,7 +895,7 @@ function drawQuick(){const pick=[],per={};
   if(!pick.length){$('quick').innerHTML='';return}
   const nm=x=>OV[x.c.country]||(x.c.country==='JP'?'일본':'대한민국');
   $('quick').innerHTML=`<h2>추천 골프장 <small>${dateLabel} · 정가보다 많이 할인된 티타임</small></h2><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,pc=Math.round(x.r*100),area=(c.area||c.region||'').split('>').pop().trim();
-    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<em>-${pc}%</em><span class="flag ${c.country.toLowerCase()}">${c.country}</span></span><span class="rb"><b>${esc(c.name)}</b><small>${esc(nm(x))}${area?' · '+esc(area):''}${o.time&&/^\d\d:/.test(o.time)?' · '+esc(o.time.split(',')[0]):''}</small><span class="rp"><s>${won(krw(o.list,o.cur))}</s><strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
+    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}<em>-${pc}%</em><span class="flag ${c.country.toLowerCase()}">${c.country}</span></span><span class="rb"><b>${esc(c.name)}</b><small>${esc(nm(x))}${area?' · '+esc(area):''}${o.time&&/^\d\d:/.test(o.time)?' · '+esc(o.time.split(',')[0]):''}</small><span class="rp"><s>${won(krw(o.list,o.cur))}</s><strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
@@ -909,7 +910,11 @@ const SORTS=[['rec','추천순'],['price','최저가순'],['rate','평점순'],[
 // 미리보기(Claude 아티팩트)는 외부 사진을 못 불러와서 img/ 의 줄인 사진 묶음을 씁니다. teegoda.com 에는 이 파일이 없어 원래 주소를 그대로 씁니다.
 const IMG={};const imgOf=u=>IMG[u]||u;
 fetch('img/index.json').then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.packs)return;for(const p of j.packs){try{Object.assign(IMG,await (await fetch('img/'+p)).json())}catch(e){}}render()}).catch(()=>{});
-const thumb=(c)=>scene(c)+(c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:'');
+// 사진 출처 표기: 사진은 원래 주소 그대로 띄우고, '사진: 출처'를 사진이 나온 페이지 링크로 붙입니다(사진을 못 불러오면 표기도 함께 지움).
+// 버튼 안(추천 골프장)처럼 링크를 넣을 수 없는 곳은 글자만 붙입니다.
+const pcr=(c,link=true)=>!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
+const pimg=(c,lazy=true,link=true,style='')=>c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt=""${lazy?' loading="lazy"':''} referrerpolicy="no-referrer" onerror="this.nextElementSibling?.classList.contains('pcr')&&this.nextElementSibling.remove();this.remove()"${style?` style="${style}"`:''}>${pcr(c,link)}`:'';
+const thumb=(c)=>scene(c)+pimg(c);
 // 일본 플랜은 티오프 시각이 여러 개('07:15,07:23,…')라 시각마다 나눠, 같은 시각은 한 번만(그 시각의 최저가로) 보여줘요.
 // 같은 가격·조건인 시각은 한 줄에 모아: 왼쪽 가격, 오른쪽 시각 버튼.
 const tOf=t=>{const v=(t||'').split(',').map(s=>s.trim().replace(/時台/g,'시대')).filter(Boolean);return v.length?v:['']};
@@ -1033,7 +1038,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
 
 let cur=null,detailSort='time';
 function openC(id){cur=C.find(x=>x.id===id);detailSort='time';
-  $('dhero').innerHTML=scene(cur,true)+(cur.image&&/^https:/.test(cur.image)?`<img src="${esc(imgOf(cur.image))}" alt="" referrerpolicy="no-referrer" onerror="this.remove()" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">`:'')+'<button class="x" id="dx" aria-label="닫기">×</button>';
+  $('dhero').innerHTML=scene(cur,true)+pimg(cur,false,true,'position:absolute;inset:0;width:100%;height:100%;object-fit:cover')+'<button class="x" id="dx" aria-label="닫기">×</button>';
   drawDetail();$('dlg').showModal()}
 const CART={1:'2인승 카트',2:'4·5인승 카트',3:'전동 카트',4:'수동 카트'};
 const PT={3:['lim','GORA 한정가'],2:['deal','특가 플랜']};

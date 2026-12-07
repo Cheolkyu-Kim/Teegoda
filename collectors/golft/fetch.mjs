@@ -34,7 +34,10 @@ function courseOf(html) {
   const o = a.find((x) => x && typeof x === 'object' && !Array.isArray(x) && 'name_kr' in x && 'min_price' in x);
   if (!o) return null;
   const v = (k) => (k in o ? a[o[k]] : null);
-  return { id: v('id'), nameKo: v('name_kr'), nameEn: v('name_en'), country: v('country_code'), city: v('city_code'), address: v('address'), bookable: v('booking_status') };
+  // 골프장 사진: 페이지 데이터에 들어 있는 그 골프장 사진 폴더(images/golf/<번호>/)의 첫 장.
+  const id = v('id');
+  const image = (raw.match(new RegExp(`https://[^"\\s]+/images/golf/${id}/[^"\\s]+\\.(?:jpe?g|png|webp)`, 'i')) || [])[0] || null;
+  return { id, image, nameKo: v('name_kr'), nameEn: v('name_en'), country: v('country_code'), city: v('city_code'), address: v('address'), bookable: v('booking_status') };
 }
 
 const rows = [];
@@ -63,7 +66,7 @@ try {
           source: 'golft', country: cc, countryName: c.country || null, courseId: id, courseName: c.nameKo, courseNameEn: c.nameEn || null, city: c.city || null, address: c.address || null,
           playDate: date, teeFrom: String(t.start_time).slice(0, 5), teeTo: String(t.end_time).slice(0, 5), price: Number(t.price), cur: cc === 'TH' ? 'THB' : null, // 태국 밖 골프장의 통화는 확인 전이라 비워 둡니다(화면에는 안 나감)
           caddyFee: Number(p.caddy_sale_fee) || 0, cartFee: Number(p.cart_sale_fee) || 0, minPlayers: Number(p.minimum_person) || null,
-          priceType: p.price_type || null, reserveUrl: `${B}/th/course/${id}`, fetchedAt: new Date().toISOString(),
+          priceType: p.price_type || null, reserveUrl: `${B}/th/course/${id}`, imageUrl: c.image, fetchedAt: new Date().toISOString(),
         });
       }
     }
