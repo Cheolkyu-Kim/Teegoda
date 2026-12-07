@@ -779,17 +779,30 @@ const PLACES=[
  ['하노이','VN',['하노이','하이퐁','하롱','hanoi','haiphong'],['하노이·하이퐁']],
  ['다낭','VN',['다낭','호이안','danang','da nang','hoian'],['다낭·호이안']],
  ['나트랑·달랏','VN',['나트랑','냐짱','달랏','캄란','nhatrang','nha trang','dalat'],['나트랑·달랏']],
- ['시엠립','KH',['시엠립','씨엠립','siemreap','siem reap','앙코르'],['시엠립']],
+ ['시엠립','KH',['시엠립','씨엠립','siemreap','siem reap','앙코르'],['시엠립','씨엠립']],
  ['프놈펜','KH',['프놈펜','phnompenh','phnom penh'],['프놈펜']],
  ['비엔티안','LA',['비엔티안','비엔티엔','vientiane','방비엥'],['비엔티안']],
  ['양곤','MM',['양곤','yangon','미얀마'],['양곤']],
  ['마닐라','PH',['마닐라','manila','클락','clark'],['마닐라','클락']],
  ['세부','PH',['세부','cebu','막탄'],['세부']],
- ['쿠알라룸푸르','MY',['쿠알라룸푸르','kualalumpur','kl'],['쿠알라룸푸르']],
- ['코타키나발루','MY',['코타키나발루','kotakinabalu','코타'],['코타키나발루']],
+ ['쿠알라룸푸르','MY',['쿠알라룸푸르','kualalumpur','kl'],['쿠알라룸푸르','슬랑오르']],
+ ['코타키나발루','MY',['코타키나발루','kotakinabalu','코타'],['코타키나발루','사바']],
+ ['페낭','MY',['페낭','penang'],['페낭']],
  ['발리','ID',['발리','bali'],['발리']],
- ['빈탄·바탐','ID',['빈탄','바탐','bintan','batam'],['빈탄','바탐']],
+ ['빈탄·바탐','ID',['빈탄','바탐','bintan','batam'],['빈탄','바탐','리아우']],
+ ['자카르타','ID',['자카르타','jakarta'],['DKI 자카르타','반텐','서자와']],
  ['하이난','CN',['하이난','海南','hainan','하이커우','싼야'],['하이난']],
+ ['광저우·선전','CN',['광저우','선전','심천','광동','광둥','guangzhou','shenzhen','广州','深圳'],['광둥']],
+ ['상하이','CN',['상하이','상해','shanghai','上海'],['상하이']],
+ ['베이징','CN',['베이징','북경','beijing','北京'],['베이징']],
+ ['칭다오','CN',['칭다오','청도','웨이하이','위해','옌타이','연태','qingdao','weihai','青岛'],['산둥']],
+ ['쿤밍','CN',['쿤밍','곤명','kunming','昆明'],['윈난']],
+ ['시드니','AU',['시드니','sydney'],['뉴사우스웨일스']],
+ ['멜버른','AU',['멜버른','멜번','melbourne'],['빅토리아']],
+ ['골드코스트·브리즈번','AU',['골드코스트','브리즈번','goldcoast','gold coast','brisbane'],['퀸즐랜드']],
+ ['퍼스','AU',['퍼스','perth'],['웨스턴오스트레일리아']],
+ ['애들레이드','AU',['애들레이드','adelaide'],['사우스오스트레일리아']],
+ ['로토루아·타우랑가','NZ',['로토루아','타우랑가','rotorua','tauranga'],['베이오브플렌티']],
  ['호치민·푸꾸옥','VN',['호치민','사이공','푸꾸옥','붕따우','hochiminh','ho chi minh','saigon','phuquoc'],['호치민·푸꾸옥']],
 ];
 const pn=t=>String(t||'').toLowerCase().replace(/[\s·()>.,-]/g,'');
@@ -819,7 +832,14 @@ async function acPick(it){acShow(false);
   const m=regsOf(st.country);const regs=it.regs.filter(r=>m.has(r));
   st.region=regs.join('|');st.rlabel=regs.length>1?it.label:'';st.shown=30;syncPlace();render()}
 function syncPlace(){const kr=st.country==='KR';$('q-region').hidden=!kr;$('q-place').hidden=kr;$('lb-region').htmlFor=kr?'q-region':'q-place';
-  $('q-place').value=st.region?(st.rlabel||st.region):'';$('q-place').placeholder=st.country==='JP'?'도시 이름 (예: 도쿄, 오사카)':st.country==='VN'?'도시 이름 (예: 다낭, 하노이)':'도시 이름 (예: 방콕, 파타야)'}
+  $('q-place').value=st.region?(st.rlabel||st.region):'';$('q-place').placeholder=placeHint(st.country)}
+// 지역 칸 예시(모바일에서 잘리지 않게 '예: 도시, 도시'만): 고른 나라의 인기 도시(골프장 많고 잘 알려진 곳)를 보여 줍니다. 실제 데이터에 있고 입력하면 찾아지는 도시만 써요.
+const PHINT={JP:['도쿄','오사카'],CN:['상하이','하이난'],TH:['방콕','파타야'],VN:['호치민','다낭'],MY:['쿠알라룸푸르','조호르'],ID:['발리','자카르타'],AU:['시드니','멜버른'],NZ:['오클랜드','로토루아'],LA:['비엔티안','루앙프라방'],KH:['프놈펜','시엠립'],PH:['마닐라','세부']};
+function placeHint(k){const m=regsOf(k);
+  const ok=city=>{const q=pn(city);return [...m.keys()].some(r=>pn(r).startsWith(q))||PLACES.some(([lab,kk,al,pre])=>kk===k&&al.some(a=>pn(a)===q)&&[...m.keys()].some(r=>pre.some(p=>r.startsWith(p))))};
+  let ex=(PHINT[k]||[]).filter(ok);
+  if(ex.length<2)ex=[...new Set([...ex,...[...m].filter(([r])=>r!=='기타 지역').sort((a,b)=>b[1]-a[1]).map(([r])=>r.split(/\s*\(/)[0])])].slice(0,2);
+  return ex.length?`예: ${ex.join(', ')}`:'도시 이름'}
 function placeInit(){const inp=$('q-place');
   // 지역이 이미 골라져 있으면, 칸을 누를 때 그 나라 지역 목록 전체를 바로 보여 줍니다(다시 눌러도 같아요).
   inp.addEventListener('focus',()=>{inp.select();acRender(!!st.region)});
