@@ -28,8 +28,9 @@ for (; page <= Math.min(last, maxPages); page++) {
   if (!html) { stopped = `${page}쪽 실패`; break; }
   const b = html.replace(/\s+/g, ' ');
   if (page === 1) { const m = b.match(/pn=(\d+)">最後/); if (m) last = Number(m[1]); console.log(`검색 결과 ${(b.match(/fs18">([0-9,]+)件/) || [])[1] || '?'}곳, ${last}쪽`); }
-  const blocks = b.split('search-result_outer jsCalendar').slice(1);
-  if (!blocks.length) break;
+  // 달력이 없는(예약 가능한 플랜이 없는) 골프장도 같은 틀로 나와요. 골프장 이름이 하나도 없을 때만 끝으로 봅니다.
+  const blocks = b.split('class="search-result_outer').slice(1);
+  if (!blocks.length) { console.log(`${page}쪽: 골프장 없음, 끝`); break; }
   for (const blk of blocks) {
     const gc = (blk.match(/data-golfcd="(gc\d+)"/) || [])[1];
     if (!gc) continue;
