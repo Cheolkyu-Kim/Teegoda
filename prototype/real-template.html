@@ -659,7 +659,7 @@ const rv=x=>isOV(st.country)&&x.tot!=null?x.tot+(x.ko||0):x.price;
 const rk=x=>krw(rv(x),x.cur);
 // 큰 가격 위 한 줄 설명: 그 금액에 무엇이 들어 있는지 한 번만 적습니다.
 function incHead(b){if(b.tot==null)return '1인 그린피 · 캐디·카트 별도';const hasC=b.ci||b.xc,hasK=b.ki||b.xk||b.ko;
-  return hasC&&hasK?'캐디·카트 포함 1인':hasK?(b.cx?'카트 포함 1인 · 캐디피 별도':b.co?'카트 포함 1인 · 캐디 선택':'카트 포함 1인 · 캐디 없음'):hasC?'캐디 포함 1인 · 카트 없음':'1인 최종 금액'}
+  return hasC&&hasK?'캐디·카트 포함 1인':hasK?(b.cx?'카트 포함 1인 · 캐디피 별도':b.co?'카트 포함 1인 · 캐디 선택':'카트 포함 1인 · 캐디 없음'):hasC?'캐디 포함 1인 · 카트 없음':b.kop||b.co||b.cx?`1인 그린피 · ${b.kop?'카트 선택(별도)':'카트 없음'} · ${b.co?'캐디 선택':b.cx?'캐디피 별도':'캐디 없음'}`:'1인 최종 금액'}
 function totLine(o,cur){const b=totOf(o);if(!b)return'';const ride=b.tot+(b.ko||0);
   const cad=b.ci?'캐디 포함':b.xc?`캐디피 ${money(b.xc,cur)}`:b.co?'캐디 선택(별도)':'캐디 없음';
   const cart=b.ki?'카트 포함':b.kop?'카트 선택(별도)':b.xk?`카트 ${money(b.xk,cur)}(1인 1대)`:b.kx?'카트비 현장 별도':b.ko?`카트 ${money(b.ko,cur)}(1인 1대, 선택)`:'카트 없음';

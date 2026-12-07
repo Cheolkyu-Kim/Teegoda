@@ -60,6 +60,362 @@
    "src": "https://www.suteraharbour.com/hotels/marina-country-club/golf/rates-reservations/",
    "checked": "2026-12-07",
    "note": "공식: Buggy Green Fee(버기 포함 그린피). 캐디 필수(KKday 상품 안내 'Caddy is compulsory'), 캐디피 금액은 공개된 곳 없음"
+  },
+  "sea-bg-8919": {
+   "cur": "THB",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://golfasian.com/golf-courses/thailand-golf-courses/koh-samui/royal-samui-golf-and-country-club",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "Golfasian: no caddies at the course; golf cart rental THB 800 (unit per cart/person not stated, so fee left out). 1golf.eu reviews 2019-20: you drive yourself, cart usually in price paid."
+  },
+  "sea-bg-83578": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.darwingolfclub.com.au/cms/golf/social-play/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "\"18 HOLE SOCIAL W/DAY $45.00 / W/END $50.00\"; \"18 HOLE CART HIRE SOCIAL $50.00\" (correct as of 04/02/2026; per cart vs per person not stated). BaiGolf 105 ≈ green fee + cart, may include cart. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-23938": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt",
+    "fee": 30
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://vines.com.au/golf/social-golf",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Championship 18 holes $85 weekday / $109 weekend, Buggy $30pp; \"Motorised buggy are compulsory on weekends and public holidays for tee-times prior to 11am.\""
+  },
+  "sea-bg-68098": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.ckb.wa.gov.au/Profiles/ckb/Assets/ClientData/Documents/Publications/CKB_Schedule_Fees_and_Charges_2026-27_FINAL.pdf",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "City of Kalgoorlie-Boulder 2026-27: \"18 Holes (Mon-Sun) $80.00\"; motorised cart \"18 Holes (Per cart) $50.00\" -> $25pp if 2 share. BaiGolf 120 > fee+cart. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-69724": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://maroochyrivergolfclub.com.au/green-fees/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "\"Visitor Green Fees – 18 Holes: $115.00\"; Equipment Hire \"Motorised Carts: $50.00 (18 Holes)\" (per cart vs pp not stated; eff. 1 Sep 2025). Course is in QLD (Sunshine Coast), not WA. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-69832": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.albanygolfclub.com.au/green-fees",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "\"18 holes: $70\"; electric cart hire \"18 holes: $45.00\" (per cart vs pp not stated). BaiGolf 120 > fee+cart. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-96528": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://mtmarthapublicgc.com.au",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "\"CART HIRE: 9 Hole $32.00 | 18 Hole $48.00\" (unit not stated, possibly per cart). Green fee 18H adult $48.50 wkday/$62 wkend; BaiGolf $100 may bundle cart. No caddies. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-96576": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://yarrambatparkgolfcourse.pre-prod.belgravialeisure.com.au/play/equipment-hire",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Golf cart hire 18 holes \"Standard: $46.00\" (per cart/person not stated). Operator (Belgravia) pre-prod site; green fees not on page. No caddies. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-96646": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://meltonvalleygolf.com.au/green-fees/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "From 1 Nov 2025: 18H Mon-Fri $40, Sat-Sun $49; \"Motorised Carts (Visitors)\" $50 (unit not stated). BaiGolf $80 > green fee, may bundle cart; unclear. No caddies. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-96674": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.warburtongolf.com.au/cms/?p=1408",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Adult 18H $45 wkday/$55 wkend; \"Guest cart hire\" $50 (unit not stated). BaiGolf $95 = $45 + $50, likely green fee + cart bundle. No caddies. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-97030": {
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.mvgc.com.au/cms/golf/golf-information/",
+   "confidence": "official",
+   "note": "Public 18 hole $85 (wkday)/$95 (wkend). 'Cart Hire (electric cart with GPS) Public 18 hole $60' - per cart not stated; assumed cart for 2 → $30pp. BaiGolf 135 > green fee, may bundle cart. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시).",
+   "cur": "AUD",
+   "checked": "2026-12-07"
+  },
+  "sea-bg-97076": {
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.palmbeachgolf.com.au/green-fees",
+   "confidence": "official",
+   "note": "Visitors 18 Holes $47 wkday/$52 wkend. 'Cart hire 18 holes $45' (per cart assumed, /2 = $22.5pp). No effective date shown. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시).",
+   "cur": "AUD",
+   "checked": "2026-12-07"
+  },
+  "sea-bg-97104": {
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://the-springs.com.au/play-golf",
+   "confidence": "official",
+   "note": "18 holes social $60 Mon-Thu/$70 Fri-Sun. 'Golf cart $50'; 'Carts, hire buggies, club hire and lessons are extra.' Per cart not stated; assumed cart for 2 → $25pp. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시).",
+   "cur": "AUD",
+   "checked": "2026-12-07"
+  },
+  "sea-bg-97128": {
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://golfer.com.au/directory/golf-courses/kooindah-waters-golf-club/green-fees/46189/2/000454",
+   "confidence": "official",
+   "note": "Guest 18 holes $60; 'Cart hire Standard 18 holes $40' listed separately (per cart assumed, /2). BaiGolf 135 notably higher than listed rate. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시).",
+   "cur": "AUD",
+   "checked": "2026-12-07"
+  },
+  "sea-bg-97152": {
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.woollahragolfclub.com/cms/golf/golf-booking-and-registration/",
+   "confidence": "official",
+   "note": "9-hole course. Weekday adults $39 (+$12 second 9). 'Cart hire $25.00 for 9 holes; $15.00 second 9' → $40/cart for 18, /2 = $20pp assumed. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시).",
+   "cur": "AUD",
+   "checked": "2026-12-07"
+  },
+  "sea-bg-9742": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "opt",
+    "fee": 100
+   },
+   "src": "https://bangigolfresort.com/golf-rate/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Rates eff. 1 Jan 2026 (RM135-205): 'inclusive tax... F&B vchr RM40/person and shared buggy cart for 18-hole'; 'Caddie (Optional) RM100 (per caddie)' listed for weekend/PH. BaiGolf 115/166 ≈ package."
+  },
+  "sea-bg-9744": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://www.misslobang.my/article/golf-courses-green-fees-kl-klang-valley-2026",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "2026 article: visitor RM338 wkday/RM538 wkend, twin-sharing buggy included; caddie compulsory for all flights, 'Full RM138, half RM69' (basis unclear, fee omitted). Official not read."
+  },
+  "sea-bg-9764": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://www.misslobang.my/article/golf-courses-green-fees-kl-klang-valley-2026",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "2026 article: RM178.20-253.80, 'Sharing buggy included'; caddie 'Compulsory at RM91.80'. BaiGolf 334 > these rates, may include caddie - unclear. Official site not read. | 예약처 가격에 캐디피가 이미 들어 있을 수 있어 더하지 않음(캐디피 별도로 표시)."
+  },
+  "sea-bg-62484": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "opt",
+    "fee": 60
+   },
+   "src": "https://danaugolf.ukm.my/rates/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "\"All rates are inclusive 18 hole Green Fee, Buggy (Twin Sharing) & Golf Insurance.\" Visitor RM115 wkday/RM175 wkend nett. Visitor caddy RM60 (RM70 booking rate); not stated compulsory."
+  },
+  "sea-bg-9734": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://swissgarden.com/damai-laut-golf/wp-content/uploads/sites/12/2024/09/DLGCC_StayPlay-Sept-2024.pdf",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Sept 2024 Stay&Play: \"Price includes Green Fee, Twin Sharing Buggy, Insurance and SST.\" \"Caddy is COMPULSORY (Subject to Availability).\" Caddy fee not stated. where2golf says caddies if pre-booked."
+  },
+  "sea-bg-23020": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt",
+    "fee": 50
+   },
+   "caddie": {
+    "mode": "opt",
+    "fee": 185
+   },
+   "src": "https://www.robertsonlodges.com/the-lodges/cape-kidnappers",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "High season 1 Oct 26-30 Apr 27: International $975 (BaiGolf 988 ≈ this). Extras: 'Golf cart, 18 holes (per person) $50', 'Single caddie (1 bag) $185', double $100/bag, forecaddie $75/bag."
+  },
+  "sea-bg-46792": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://arikikapakapagolfrotorua.co.nz/fees/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "'18 Holes $110 International'; cart hire '18 Holes $50' (per cart/person not stated). BaiGolf 160 = 110+50 exactly, so BaiGolf price may already include a cart. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-95336": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.hawkesbaygolfclub.co.nz/hireage-fees?ComeFromCat=2867",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "'Non Affiliated 18H $55.00' (from 1 Oct 2025, green-fees page); '18H Cart Hire for non members $45.00', bookings essential. BaiGolf 115 > 55+45; inclusions unclear. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-95388": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://maraenui.cw.golf.co.nz/green-fees---hire",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "'Non-Affiliate Adult 18 Holes Standard $90', Affiliate $60; 18-hole cart hire Visitors $40 (per cart/person not stated). BaiGolf 150 > 90+40. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-95416": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.napiergolf.co.nz/green-fees/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "Official (from 1 Oct 2026): 18 holes Non-Affiliate $110, Affiliate $90; no cart price on official page. where2golf: 'Golf carts available for hire.' Cart fee unknown."
+  },
+  "sea-bg-23560": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.where2golf.com/new-zealand/mount-maunganui-golf-club.asp",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf: 'Contact club for green fee details.' 'Golf carts available for hire.' Official mountgolf.co.nz/golf/green-fees not read (fetch budget ran out)."
+  },
+  "sea-bg-23570": {
+   "cur": "NZD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.hamurana.co.nz/discover-hamurana-springs/golf-course-and-club",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "'Non-Members Green Fees $25 Golf Cart Hire $50 (9 holes) $60 (18 holes) - bookings are essential.' 9-hole course; not stated if cart price is per cart or per person. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
   }
  }
 }

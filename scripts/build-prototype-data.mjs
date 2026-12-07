@@ -447,14 +447,17 @@ for (const c of courses.values()) {
       if (o.tot != null || !(o.price > 0)) continue;
       if (f.cur && f.cur !== o.cur) continue; // 요금표 통화와 가격 통화가 다르면 더하지 않아요.
       const cart = f.cart || {}, cad = f.caddie || {};
-      const xc = cad.mode === 'req' ? cad.fee || 0 : 0, xk = cart.mode === 'req' ? cart.fee || 0 : 0;
+      // 확인 못 한 곳(unverified)이나 카트·캐디 중 하나라도 규칙을 모르는 곳은 포함가를 만들지 않아요(추측 금지).
+      if (f.confidence === 'unverified' || !cart.mode || !cad.mode || (cart.mode === 'req' && !cart.fee)) continue;
+      // 예약처가 이미 포함이라고 밝힌 항목(o.ci·o.ki)은 요금표 값을 덧붙이지 않아요.
+      const xc = !o.ci && cad.mode === 'req' ? cad.fee || 0 : 0, xk = !o.ki && cart.mode === 'req' ? cart.fee || 0 : 0;
       // 캐디가 필수인데 금액을 공개한 곳이 없으면 cx(캐디피 별도)로 표시하고 포함가에는 더하지 않아요.
       Object.assign(o, { tot: o.price + xc + xk, xc, fs: 1 },
-        cad.mode === 'incl' ? { ci: 1 } : cad.mode === 'opt' ? { co: 1 } : cad.mode === 'req' && !cad.fee ? { cx: 1 } : {},
-        cart.mode === 'incl' ? { ki: 1 } : cart.mode === 'req' ? { xk } : cart.mode === 'opt' ? (cart.fee ? { ko: cart.fee } : { kop: 1 }) : {});
+        o.ci ? {} : cad.mode === 'incl' ? { ci: 1 } : cad.mode === 'opt' ? { co: 1 } : cad.mode === 'req' && !cad.fee ? { cx: 1 } : {},
+        o.ki ? {} : cart.mode === 'incl' ? { ki: 1 } : cart.mode === 'req' ? { xk } : cart.mode === 'opt' ? (cart.fee ? { ko: cart.fee } : { kop: 1 }) : {});
       n++;
     }
-    if (f.src) c.feeSrc = f.src;
+    if (f.src && c.offers.some((o) => o.fs)) c.feeSrc = f.src;
   }
   if (n) console.log(`캐디·카트 요금표 적용: 티타임 ${n}개`);
 }
