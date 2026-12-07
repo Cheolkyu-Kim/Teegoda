@@ -35,12 +35,12 @@ async function courseList() {
   for (let p = 1; p <= 50; p++) {
     const html = await get(p === 1 ? `${B}/danh-sach-san-golf` : `${B}/danh-sach-san-golf/page-${p}`);
     let added = 0;
-    for (const m of html.matchAll(/href="(https:\/\/golfbooking\.com\.vn\/[a-z0-9-]*-sf(\d+))(?:\?[^"]*)?"/g)) {
+    for (const m of html.matchAll(/href=["'](?:https:\/\/golfbooking\.com\.vn)?(\/[a-z0-9-]*-sf(\d+))(?:\?[^"']*)?["']/g)) {
       const id = m[2];
       if (!found.has(id)) {
         // 이 링크 뒤쪽 카드 글자(이름·주소)를 조금 떼어 둡니다.
         const card = text(html.slice(m.index, m.index + 1500)).slice(0, 220);
-        found.set(id, { id, url: m[1], card });
+        found.set(id, { id, url: B + m[1], card });
         added++;
       }
     }
