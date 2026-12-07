@@ -36,6 +36,8 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
       if (!m.has(key)) m.set(key, []);
       m.get(key).push(median(prices));
       m.get(key).n = (m.get(key).n || 0) + prices.length;
+      // 그 날짜의 가장 싼 값도 남겨, '평소 최저가'(날짜별 최저가의 평균)를 만듭니다.
+      (m.get(key).lo ??= []).push(Math.min(...prices));
     }
   }
 }
@@ -51,6 +53,13 @@ for (const [id, m] of per) {
     const rows = (hist.h[id][key] ?? []).filter(([d]) => d !== today);
     rows.push([today, v]);
     hist.h[id][key] = rows.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP);
+    // 평소 최저가: 날짜가 3개 이상일 때만(한두 날짜의 특가가 '평소'가 되지 않게)
+    if ((meds.lo || []).length >= 3) {
+      hist.l ??= {}; hist.l[id] ??= {};
+      const lv = median(meds.lo); // 하루 이틀 튀는 값에 끌려가지 않게 중간값
+      const lr = (hist.l[id][key] ?? []).filter(([d]) => d !== today); lr.push([today, lv]);
+      hist.l[id][key] = lr.sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(-KEEP);
+    }
   }
 }
 // 오래된 기록 정리(최근 30일 안에 한 번도 안 보인 골프장은 지움)
@@ -63,6 +72,13 @@ for (const [id, keys] of Object.entries(hist.h)) {
   base[id] = {};
   for (const [k, rows] of Object.entries(keys)) base[id][k] = Math.round(rows.reduce((a, [, v]) => a + v, 0) / rows.length);
 }
+const low = {};
+for (const [id, keys] of Object.entries(hist.l || {})) {
+  for (const k of Object.keys(keys)) if (!keys[k].some(([d]) => d >= cut)) delete keys[k];
+  if (!Object.keys(keys).length) { delete hist.l[id]; continue; }
+  low[id] = {};
+  for (const [k, rows] of Object.entries(keys)) low[id][k] = Math.round(rows.reduce((a, [, v]) => a + v, 0) / rows.length);
+}
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
-await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, b: base }));
+await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, b: base, l: low }));
 console.log(`기준 가격: 골프장 ${Object.keys(base).length}곳 (${today}, 최근 ${KEEP}번 수집 평균)`);
