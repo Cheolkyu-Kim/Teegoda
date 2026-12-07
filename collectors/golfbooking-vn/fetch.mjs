@@ -39,7 +39,8 @@ async function courseList() {
       const id = m[2];
       if (!found.has(id)) {
         // 이 링크 뒤쪽 카드 글자(이름·주소)를 조금 떼어 둡니다.
-        const card = text(html.slice(m.index, m.index + 1500)).slice(0, 220);
+        const from = html.indexOf('>', m.index) + 1;
+        const card = text(html.slice(from, from + 1500)).replace(/^(Hot deal|Khuyến mãi|Có đánh đèn|\s)+/g, '').slice(0, 200);
         found.set(id, { id, url: B + m[1], card });
         added++;
       }

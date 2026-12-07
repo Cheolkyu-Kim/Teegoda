@@ -558,7 +558,7 @@ const TOMORROW=new Date(Date.now()+33*3600e3).toISOString().slice(0,10);
 const START=Math.max(0,DAYS.findIndex(d=>d.date>=TOMORROW));
 // 날짜별로 어느 나라 데이터가 있는지(예약처 이름으로 판단). 정보가 없으면 있다고 봅니다.
 const isJPsite=s=>/楽天/.test(s);
-const isSEAsite=s=>/골프딕|바이골프|GORA 해외|골프세이버스|골프T/.test(s);
+const isSEAsite=s=>/골프딕|바이골프|GORA 해외|골프세이버스|골프T|골프부킹/.test(s);
 // 동남아는 나라별로 따로 봅니다(태국·베트남·말레이시아…). 골프장 country 가 나라 코드입니다.
 const OV={TH:'태국',VN:'베트남',MY:'말레이시아',PH:'필리핀',KH:'캄보디아',ID:'인도네시아',LA:'라오스',MM:'미얀마',CN:'중국',SG:'싱가포르',TW:'대만',HK:'홍콩',MO:'마카오',GU:'괌',MP:'사이판',US:'미국',AU:'호주',NZ:'뉴질랜드',GB:'영국',FR:'프랑스',ES:'스페인',PT:'포르투갈',IT:'이탈리아',DE:'독일',AT:'오스트리아',CZ:'체코',HU:'헝가리',SK:'슬로바키아',IE:'아일랜드',TR:'튀르키예',AE:'아랍에미리트',ZA:'남아프리카공화국',MA:'모로코',MN:'몽골'};
 // 한국·일본 밖은 모두 해외 국가로 봅니다(목록에 없는 새 나라 코드가 와도 빠지지 않게).

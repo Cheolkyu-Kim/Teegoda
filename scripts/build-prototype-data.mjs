@@ -72,6 +72,15 @@ function vnArea(loc = '') {
   for (const [re, n] of L) if (re.test(loc)) return `베트남 > ${n}`;
   return '베트남 > 기타 지역';
 }
+// 골프부킹 주소(성조 뗀 베트남어) → 우리 베트남 지역. 영어 지명 규칙(vnArea)에 없는 북부 성들을 먼저 봅니다.
+function gkArea(loc = '') {
+  if (/phu tho|yen bai|bac giang|ha nam|hai duong|lao cai|thanh hoa|son tay|luong son|chuong my|dong trieu|binh xuyen|tam dao|soc son|ba vi|me linh|long bien|uong bi|nam dinh/i.test(loc)) return '베트남 > 하노이·하이퐁';
+  if (/nghe an|ha tinh|quang tri|quang ngai|cua lo/i.test(loc)) return '베트남 > 다낭·호이안';
+  if (/ho tram|xuyen moc|cu chi|thu duc|nhon trach|long thanh|binh chanh/i.test(loc)) return '베트남 > 호치민·푸꾸옥';
+  return vnArea(loc);
+}
+// 골프부킹 포함 항목(영어) → 짧은 우리말
+const gkInc = (s = '') => s.replace(/Green Fee/gi, '그린피').replace(/Caddie Fee/gi, '캐디피').replace(/1\/2 Buggy/gi, '카트(2인 1대)').replace(/Buggy/gi, '카트').replace(/\s*&\s*/g, '·');
 const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
@@ -217,6 +226,14 @@ for (const f of files) {
         site: '골프T', time: r.teeFrom, price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
+      });
+    } else if (r.source === 'golfbooking-vn') {
+      // 골프부킹(golfbooking.com.vn, 베트남): 날짜별 티타임 1인 외국인 요금(동). 포함 항목에 캐디·카트가 있으면 그 금액이 캐디·카트 포함 1인 금액이에요.
+      const both = r.caddie && r.cart;
+      add(`sea-gk-${r.courseId}`, { country: 'VN', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area: gkArea(r.addressAscii || '') }, {
+        site: '골프부킹', time: r.teeTime, price: r.price, cur: 'VND', url: r.reserveUrl, ...(r.listPrice ? { list: r.listPrice } : {}),
+        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        note: [gkInc(r.includes), r.meal ? '식사 포함' : null, '외국인 요금'].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
