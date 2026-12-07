@@ -657,6 +657,8 @@ const totOf=o=>{const t=o.filter(x=>x.tot!=null);return t.length?t.reduce((a,b)=
 // 해외는 캐디·카트를 더한 1인 금액(있을 때)으로 비교·표시합니다. 없는 예약처는 그린피 그대로.
 const rv=x=>isOV(st.country)&&x.tot!=null?x.tot+(x.ko||0):x.price;
 const rk=x=>krw(rv(x),x.cur);
+// 상세 화면용: 그 골프장 나라 기준으로 카드와 같은 1인 포함가를 씁니다.
+const rvc=(x,k)=>isOV(k)&&x.tot!=null?x.tot+(x.ko||0):x.price;
 // 큰 가격 위 한 줄 설명: 그 금액에 무엇이 들어 있는지 한 번만 적습니다.
 function incHead(b){if(b.tot==null)return '1인 그린피 · 캐디·카트 별도';const hasC=b.ci||b.xc,hasK=b.ki||b.xk||b.ko;
   return hasC&&hasK?'캐디·카트 포함 1인':hasK?(b.cx?'카트 포함 1인 · 캐디피 별도':b.co?'카트 포함 1인 · 캐디 선택':'카트 포함 1인 · 캐디 없음'):hasC?'캐디 포함 1인 · 카트 없음':b.kop||b.co||b.cx?`1인 그린피 · ${b.kop?'카트 선택(별도)':'카트 없음'} · ${b.co?'캐디 선택':b.cx?'캐디피 별도':'캐디 없음'}`:'1인 최종 금액'}
@@ -1134,28 +1136,28 @@ function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;con
 // 그린 읽기: 예약처(동반자)별 최저가를 공으로, 홀컵을 최저가로. 컵에서 멀수록 비쌉니다.
 const BALL=['#ffd23f','#ff8a3d','#5aa0ff','#c46bd9','#2bb39a','#e0566e'];
 function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!o.length)return '';
-  const bs=sites.map(s=>{const v=o.filter(x=>brandOf(x.site)===s);const m=v.reduce((a,x)=>x.price<a.price?x:a);return{s,m}}).sort((a,b)=>a.m.price-b.m.price);
-  const lo=bs[0].m.price,hi=bs[bs.length-1].m.price,cur=bs[0].m.cur,k=c.country;
+  const k=c.country,P=x=>rvc(x,k);const bs=sites.map(s=>{const v=o.filter(x=>brandOf(x.site)===s);const m=v.reduce((a,x)=>P(x)<P(a)?x:a);return{s,m,p:P(m)}}).sort((a,b)=>a.p-b.p);
+  const lo=bs[0].p,hi=bs[bs.length-1].p,cur=bs[0].m.cur,ov=isOV(k)&&bs.some(b=>b.m.tot!=null);
   const tm=bs[0].m.time&&/^\d\d:/.test(bs[0].m.time)?` ${esc(bs[0].m.time)}`:'';
-  const say=bs.length>1?`최저가 라인은 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>${tm?tm+' 티타임':''} ${money(lo,cur)}. 예약처 ${bs.length}곳 중 가장 싸고, 가장 비싼 곳보다 ${money(hi-lo,cur)} 아껴요.`:`이 코스는 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>에서 ${k==='JP'?'플랜':'티타임'} ${o.length}개를 읽었어요. 최저가는${tm?tm+' 티타임':''} ${money(lo,cur)}.`;
+  const say=bs.length>1?`${ov?'캐디·카트 포함 1인 기준, ':''}최저가 라인은 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>${tm?tm+' 티타임':''} ${money(lo,cur)}. 예약처 ${bs.length}곳 중 가장 싸고, 가장 비싼 곳보다 ${money(hi-lo,cur)} 아껴요.`:`이 코스는 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>에서 ${k==='JP'?'플랜':'티타임'} ${o.length}개를 읽었어요. 최저가는${tm?tm+' 티타임':''} ${money(lo,cur)}.`;
   let g='';if(bs.length>1){const cx=120,cy=78;g=`<svg viewBox="0 0 240 150" aria-hidden="true"><ellipse cx="120" cy="80" rx="116" ry="66" fill="#4fb879"/>${[1,2,3].map(i=>`<ellipse cx="${120+i*3}" cy="${80-i*2}" rx="${116-i*28}" ry="${66-i*16}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>`).join('')}<ellipse cx="${cx}" cy="${cy}" rx="7" ry="5" fill="#123d27"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-46}" stroke="#fff" stroke-width="2"/><path d="M${cx} ${cy-46} l18 6 l-18 6Z" fill="#ffd23f"/>`;
-    bs.forEach((b,i)=>{const d=i===0?14:26+(hi>lo?(b.m.price-lo)/(hi-lo):0)*54;const a=[-.4,.5,2.6,3.6,1.6,4.6][i%6];const x=cx+Math.cos(a)*d*1.2,y=cy+Math.sin(a)*d*.65;
+    bs.forEach((b,i)=>{const d=i===0?14:26+(hi>lo?(b.p-lo)/(hi-lo):0)*54;const a=[-.4,.5,2.6,3.6,1.6,4.6][i%6];const x=cx+Math.cos(a)*d*1.2,y=cy+Math.sin(a)*d*.65;
       if(i===0)g+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${((x+cx)/2+4).toFixed(1)} ${(y-10).toFixed(1)} ${cx+4} ${cy}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 4"/>`;
       g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#fff" stroke="${BALL[i%6]}" stroke-width="3"/>`});
-    const med=bs[bs.length>>1].m.price;
-    g+='</svg><ul>'+bs.map((b,i)=>`<li><span><i style="background:${BALL[i%6]}"></i>${esc(b.s)}${i&&bs.length>2&&b.m.price>=med*1.1?'<span class="sc bogey" title="예약처 중간 가격보다 10% 이상 비싸요">보기</span>':''}</span><span>${i?'+'+money(b.m.price-lo,cur):'홀컵'}</span></li>`).join('')+'</ul>'}
+    const med=bs[bs.length>>1].p;
+    g+='</svg><ul>'+bs.map((b,i)=>`<li><span><i style="background:${BALL[i%6]}"></i>${esc(b.s)}${i&&bs.length>2&&b.p>=med*1.1?'<span class="sc bogey" title="예약처 중간 가격보다 10% 이상 비싸요">보기</span>':''}</span><span>${i?'+'+money(b.p-lo,cur):'홀컵'}</span></li>`).join('')+'</ul>'}
   return `<div class="read" ${bs.length>1?'':'style="grid-template-columns:minmax(0,1fr)"'}><div class="who">${TG.svg(k)}<p>${say}<small>동반자 ${TG.NAME[k]||''}의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요</small></p></div>${g?`<div class="gr">${g}</div>`:''}</div>`}
 // 상세 화면의 이글·버디 설명
 let curScore=null;
 function scx(){if(!curScore)return '';const [k,n,t]=curScore;
   return `<div class="scx"><span class="sc ${k}">${n}</span><div><b>${n} 티타임이 있어요.</b> ${esc(t)}이에요.<br><small>티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.</small></div></div>`}
-function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo=isJP?o.filter(x=>partyOK(x,st.party)):o;curScore=oo.length?scoreOf(oo,Math.min(...oo.map(x=>x.price)),c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];
+function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo=isJP?o.filter(x=>partyOK(x,st.party)):o;curScore=oo.length?scoreOf(oo,Math.min(...oo.map(x=>x.price)),c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];const P=x=>rvc(x,c.country),ovD=isOV(c.country);
   const sites=[...new Set(o.map(x=>brandOf(x.site)))];
   // 행: 국내는 티타임(같은 시간을 예약처별 칸에 나란히), 일본은 플랜
   let rows;
   if(isJP){rows=o.map(x=>({key:x.plan,time:x.time,label:x.plan,by:{[x.site]:x}}))}
-  else{const m=new Map();for(const x of o){if(!m.has(x.time))m.set(x.time,{key:x.time,time:x.time,label:x.time,by:{}});const r=m.get(x.time);const b=brandOf(x.site);if(!r.by[b]||x.price<r.by[b].price)r.by[b]=x}rows=[...m.values()]}
-  rows.forEach(r=>{r.min=Math.min(...Object.values(r.by).map(x=>x.price))});
+  else{const m=new Map();for(const x of o){if(!m.has(x.time))m.set(x.time,{key:x.time,time:x.time,label:x.time,by:{}});const r=m.get(x.time);const b=brandOf(x.site);if(!r.by[b]||P(x)<P(r.by[b]))r.by[b]=x}rows=[...m.values()]}
+  rows.forEach(r=>{r.min=Math.min(...Object.values(r.by).map(P))});
   const tkey=t=>{if(!t)return 99;const mm=t.match(/^(\d\d):(\d\d)/);if(mm)return +mm[1]+ +mm[2]/60;const h=t.match(/(\d{1,2})時/);return h?+h[1]:99};
   rows.sort(detailSort==='price'?(a,b)=>a.min-b.min||tkey(a.time)-tkey(b.time):(a,b)=>tkey(a.time)-tkey(b.time)||a.min-b.min);
   const best=Math.min(...rows.map(r=>r.min));
@@ -1169,8 +1171,8 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
   $('dbody').innerHTML=`<h2>${esc(c.name)}</h2>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta"><span class="loc">${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}</span>${c.rating?` · 평점 ${c.rating}`:''} · ${dateLabel} · ${isJP?'플랜':'티타임'} ${rows.length}개${sites.length>1?` · 예약처 ${sites.length}곳 비교`:''}</div>
   ${greenRead(c,o)}${scx()}<div class="bar" style="margin:14px 0 8px"><div class="seg">${btn('time',isJP?'시간대순':'티타임 시간순')}${btn('price','가격 낮은 순')}</div></div>
   <div class="scroll"><table class="dtab" style="min-width:${(isJP?150+64:60)+sites.length*72}px"><colgroup><col style="width:${isJP?'150px':'60px'}">${isJP?'<col style="width:64px">':''}${sites.map(()=>'<col>').join('')}</colgroup><thead><tr><th>${isJP?'플랜':'티타임'}</th>${isJP?'<th>시간대</th>':''}${sites.map(s=>`<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map(r=>`<tr><td>${esc(r.label)}</td>${isJP?`<td>${esc(r.time?r.time.split(',')[0]+(r.time.includes(',')?' 외':''):'-')}</td>`:''}${sites.map(s=>{const x=r.by[s];if(!x)return '<td class="na">-</td>';const dz=offOf(c,x);return `<td class="${x.price===best?'b':''}"><a href="${esc(urlOf(x)||'#')}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${money(x.price,x.cur)}</a>${x.price===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}${c.country!=='KR'?'':kdChip(bkOf(x))}${dz?` <small style="color:#15803d;font-weight:700">2주 평균 -${Math.round(dz.r*100)}%</small>`:''}${x.cur!=='KRW'?`<br><small class="w">약 ${won(krw(x.price,x.cur))}</small>`:''}${!isJP&&(x.layout||x.sub)?`<br><small class="na">${esc([x.layout,x.sub].filter(Boolean).join(' · '))}</small>`:''}${x.note?`<br><small style="color:#b45309">${esc(x.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}
-  </tbody></table></div><p class="note">노란 칸이 이 골프장의 최저가(홀컵)입니다. 가격을 누르면 해당 예약처 화면으로 이동합니다. 가격은 ${new Date(DATA.builtAt).toLocaleString('ko-KR')} 기준으로 각 예약처 공개 화면에서 모은 값이라 실제와 다를 수 있습니다.${isJP?` 원화는 1엔=${JPY_KRW}원 참고 환율입니다.`:''}</p>`}
+  ${rows.map(r=>`<tr><td>${esc(r.label)}</td>${isJP?`<td>${esc(r.time?r.time.split(',')[0]+(r.time.includes(',')?' 외':''):'-')}</td>`:''}${sites.map(s=>{const x=r.by[s];if(!x)return '<td class="na">-</td>';const dz=offOf(c,x);return `<td class="${P(x)===best?'b':''}"><a href="${esc(urlOf(x)||'#')}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${money(P(x),x.cur)}</a>${P(x)===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}${c.country!=='KR'?'':kdChip(bkOf(x))}${dz?` <small style="color:#15803d;font-weight:700">2주 평균 -${Math.round(dz.r*100)}%</small>`:''}${x.cur!=='KRW'?`<br><small class="w">약 ${won(krw(P(x),x.cur))}</small>`:''}${ovD?`<br><small class="na">${x.tot!=null?`그린피 ${money(x.price,x.cur)} · `:''}${esc(incS(x))}</small>`:''}${!isJP&&(x.layout||x.sub)?`<br><small class="na">${esc([x.layout,x.sub].filter(Boolean).join(' · '))}</small>`:''}${(()=>{const nt=ovD&&x.tot!=null&&x.note?x.note.split(' · ').filter(t=>!/^(캐디피|카트비|캐디·카트)/.test(t)).join(' · '):x.note;return nt?`<br><small style="color:#b45309">${esc(nt)}</small>`:''})()}</td>`}).join('')}</tr>`).join('')}
+  </tbody></table></div><p class="note">노란 칸이 이 골프장의 최저가(홀컵)입니다.${ovD?' 해외 골프장은 카드와 같이 캐디·카트를 더한 1인 금액으로 비교합니다.':''} 가격을 누르면 해당 예약처 화면으로 이동합니다. 가격은 ${new Date(DATA.builtAt).toLocaleString('ko-KR')} 기준으로 각 예약처 공개 화면에서 모은 값이라 실제와 다를 수 있습니다.${isJP?` 원화는 1엔=${JPY_KRW}원 참고 환율입니다.`:''}</p>`}
 
 document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');if(sh){openSheet(sh.dataset.sheet);return}
   // 위치 줄(지역·가까운 도시)을 누르면 사이트 안 지도 창(addons/map). 애드온이 없으면 원래대로 카드 클릭.
