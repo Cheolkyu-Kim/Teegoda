@@ -949,7 +949,9 @@ const IMG={};const imgOf=u=>IMG[u]||u;
 fetch('img/index.json').then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.packs)return;for(const p of j.packs){try{Object.assign(IMG,await (await fetch('img/'+p)).json())}catch(e){}}render()}).catch(()=>{});
 // 사진 출처 표기: 사진은 원래 주소 그대로 띄우고, '사진: 출처'를 사진이 나온 페이지 링크로 붙입니다(사진을 못 불러오면 표기도 함께 지움).
 // 버튼 안(추천 골프장)처럼 링크를 넣을 수 없는 곳은 글자만 붙입니다.
-const pcr=(c,link=true)=>!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
+// 사진 위 '사진: 출처' 표시. 사용자 요청(2026-12-07)으로 잠시 숨김 — true 로 바꾸면 다시 나옵니다(출처 정보는 데이터에 그대로 있음).
+const SHOW_PHOTO_CREDIT=false;
+const pcr=(c,link=true)=>!SHOW_PHOTO_CREDIT||!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
 const pimg=(c,lazy=true,link=true,style='')=>c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt=""${lazy?' loading="lazy"':''} referrerpolicy="no-referrer" onerror="this.nextElementSibling?.classList.contains('pcr')&&this.nextElementSibling.remove();this.remove()"${style?` style="${style}"`:''}>${pcr(c,link)}`:'';
 const thumb=(c)=>scene(c)+pimg(c);
 // 일본 플랜은 티오프 시각이 여러 개('07:15,07:23,…')라 시각마다 나눠, 같은 시각은 한 번만(그 시각의 최저가로) 보여줘요.
