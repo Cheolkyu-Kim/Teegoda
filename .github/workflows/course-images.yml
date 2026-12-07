@@ -3,9 +3,6 @@ name: 골프장 공식 홈페이지 사진 찾기
 # 사진은 내려받지 않습니다. 확인 후 scripts/course-images.json 에 옮겨 적으면 사이트에 출처와 함께 나옵니다.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-w9m4hm]
-    paths: ['collectors/course-images/**', '.github/workflows/course-images.yml']
 
 permissions:
   contents: write

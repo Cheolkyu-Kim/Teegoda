@@ -140,6 +140,8 @@ const OFFICIAL_RAW = JSON.parse(await readFile('scripts/course-images.json', 'ut
 const enKey = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
 const imgKeys = (c) => [`${c.country}|${norm(cleanName(c.name || ''))}`, ...(c.country === 'KR' ? [`KR|${loose(strip9(c.name || ''))}`] : []), ...(c.nameEn && enKey(c.nameEn).length >= 4 ? [`${c.country}|en:${enKey(c.nameEn)}`] : [])];
 const OFFICIAL = {};
+// { "same": "다른 이름" } 은 같은 골프장의 다른 표기라는 뜻: 그 이름으로 찾은 사진(예약처·공식)을 같이 씁니다.
+const SAME = Object.entries(OFFICIAL_RAW).filter(([, v]) => v && v.same);
 for (const [k, v] of Object.entries(OFFICIAL_RAW)) { if (!v || !v.image) continue; const m = k.match(/^([A-Z]{2}):(.*)$/); for (const key of imgKeys({ country: m ? m[1] : 'KR', name: m ? m[2] : k })) OFFICIAL[key] ||= v; }
 const officialOf = (c) => { for (const k of imgKeys(c)) if (OFFICIAL[k]) return OFFICIAL[k]; return null; };
 const okImg = (c) => c.image && /^https:/.test(c.image) && !blockedImg.has(c.image) && !blockedName.has(norm(c.name || ''));
@@ -152,6 +154,11 @@ for (const file of argv) raw.push(JSON.parse(await readFile(file, 'utf8')));
 // 다른 날짜까지 포함해 골프장(원래 번호·이름)별로 찾은 예약처 사진을 모아 둡니다.
 const seen = new Map();
 for (const d of raw) for (const c of d.courses) { tagImage(c); if (c.image) for (const k of [c.id, ...imgKeys(c)]) if (!seen.has(k)) seen.set(k, { image: c.image, imgBy: c.imgBy, imgLink: c.imgLink }); }
+for (const [k, v] of SAME) {
+  const m = k.match(/^([A-Z]{2}):(.*)$/), cc = m ? m[1] : 'KR', name = m ? m[2] : k;
+  const src = imgKeys({ country: cc, name: v.same }).map((x) => seen.get(x) || (OFFICIAL[x] && { image: OFFICIAL[x].image, imgBy: OFFICIAL[x].by || '공식 홈페이지', imgLink: OFFICIAL[x].page || null })).find(Boolean);
+  if (src) for (const key of imgKeys({ country: cc, name })) if (!seen.has(key)) seen.set(key, src);
+}
 const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
 const days = [];
 for (const data of raw) {
