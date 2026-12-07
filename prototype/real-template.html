@@ -228,7 +228,7 @@ aside .grp p{font-size:12px;color:var(--sub);margin:-4px 0 6px}
 .prows{display:flex;flex-direction:column;gap:6px}
 .prow{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px}
 .prow.best{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
-.prow .pp{flex:none;width:82px;font-size:12px;line-height:1.35}.prow .pp span{display:block;color:var(--green);font-weight:800;font-size:15px}
+.prow .pp{flex:none;width:82px;font-size:12px;line-height:1.35}.prow .pp .sb{display:inline-block;font-size:11px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:6px;margin-bottom:2px;color:#334155;background:#e2e8f0}.prow .pp .sb.gora{color:#b00020;background:#fde8ea}.prow .pp .sb.acc{color:#0b4ea2;background:#e1ecfb}.prow .pp span{display:block;color:var(--green);font-weight:800;font-size:15px}
 .prow .pp small{display:block;color:var(--sub);font-size:11px}.prow .pp em{display:block;font-style:normal;font-size:11px;font-weight:700}.prow .pp em.lim{color:#d7263d}.prow .pp em.lun{color:#9a5b00}
 .prow .pp .sc{font-style:normal;margin:2px 0 1px;font-size:11px;padding:0 7px}
 .prow .tt .any{width:auto;padding:5px 10px;font-weight:500;color:var(--sub)}
@@ -932,11 +932,13 @@ const thumb=(c)=>scene(c)+pimg(c);
 // 같은 가격·조건인 시각은 한 줄에 모아: 왼쪽 가격, 오른쪽 시각 버튼.
 const tOf=t=>{const v=(t||'').split(',').map(s=>s.trim().replace(/時台/g,'시대')).filter(Boolean);return v.length?v:['']};
 function jpRows(c,v,min,sc,any){
-  const byT=new Map();for(const x of v){const e=byT.get(x.t);if(!e||x.price<e.price||x.price===e.price&&x.lunch&&!e.lunch)byT.set(x.t,x)}
-  const rows=new Map();for(const [t,x] of byT){const k=x.price+'|'+!!x.lunch+'|'+(x.pt===3);if(!rows.has(k))rows.set(k,{x,ts:[]});rows.get(k).ts.push(t)}
+  // 예약처(아코디아·라쿠텐)가 다르면 다른 줄로 나눠, 줄마다 어느 예약처 가격인지 배지로 보여 줍니다.
+  const siteNm=s=>/GORA|楽天|라쿠텐/.test(s)?['gora','라쿠텐']:/아코디아|アコーディア/i.test(s)?['acc','아코디아']:['',brandOf(s)];
+  const byS=new Map();for(const x of v){const k=x.t+'|'+x.site;const e=byS.get(k);if(!e||x.price<e.price||x.price===e.price&&x.lunch&&!e.lunch)byS.set(k,x)}
+  const rows=new Map();for(const x of byS.values()){const t=x.t;const k=x.site+'|'+x.price+'|'+!!x.lunch+'|'+(x.pt===3);if(!rows.has(k))rows.set(k,{x,ts:[]});rows.get(k).ts.push(t)}
   const MAX=16;
-  return [...rows.values()].sort((a,b)=>a.x.price-b.x.price).map(({x,ts})=>{const n=new Set(v.filter(y=>ts.includes(y.t)).map(y=>y.o)).size;const best=x.price===min;
-    return `<div class="prow${best?' best':''}"><div class="pp"><span>${fmt(x.price,x.cur)}</span>${best&&sc?`<i class="sc ${sc[0]}">${sc[1]}</i>`:''}<small>플랜 ${n}개</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심</em>':''}</div>`
+  return [...rows.values()].sort((a,b)=>a.x.price-b.x.price).map(({x,ts})=>{const n=new Set(v.filter(y=>y.site===x.site&&ts.includes(y.t)).map(y=>y.o)).size;const [sk,sn]=siteNm(x.site);const best=x.price===min;
+    return `<div class="prow${best?' best':''}"><div class="pp"><b class="sb ${sk}">${esc(sn)}</b><span>${fmt(x.price,x.cur)}</span>${best&&sc?`<i class="sc ${sc[0]}">${sc[1]}</i>`:''}<small>플랜 ${n}개</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심</em>':''}</div>`
      +`<div class="tt">${any?`<button type="button" class="any" data-oid="${esc(c.id)}">예약 페이지에서 시각 선택</button>`:ts.slice(0,MAX).map(t=>`<button type="button" data-oid="${esc(c.id)}">${esc(t)}</button>`).join('')}${ts.length>MAX?`<button type="button" class="more" data-oid="${esc(c.id)}">+${ts.length-MAX}</button>`:''}</div></div>`}).join('')}
 function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
   const jp=c.country==='JP';
