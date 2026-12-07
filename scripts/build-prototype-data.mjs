@@ -448,8 +448,9 @@ for (const c of courses.values()) {
       if (f.cur && f.cur !== o.cur) continue; // 요금표 통화와 가격 통화가 다르면 더하지 않아요.
       const cart = f.cart || {}, cad = f.caddie || {};
       const xc = cad.mode === 'req' ? cad.fee || 0 : 0, xk = cart.mode === 'req' ? cart.fee || 0 : 0;
+      // 캐디가 필수인데 금액을 공개한 곳이 없으면 cx(캐디피 별도)로 표시하고 포함가에는 더하지 않아요.
       Object.assign(o, { tot: o.price + xc + xk, xc, fs: 1 },
-        cad.mode === 'incl' ? { ci: 1 } : cad.mode === 'opt' ? { co: 1 } : {},
+        cad.mode === 'incl' ? { ci: 1 } : cad.mode === 'opt' ? { co: 1 } : cad.mode === 'req' && !cad.fee ? { cx: 1 } : {},
         cart.mode === 'incl' ? { ki: 1 } : cart.mode === 'req' ? { xk } : cart.mode === 'opt' ? (cart.fee ? { ko: cart.fee } : { kop: 1 }) : {});
       n++;
     }

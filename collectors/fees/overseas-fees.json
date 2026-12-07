@@ -36,6 +36,30 @@
    "src": "https://hhgcc.com.my/rates/",
    "checked": "2026-12-07",
    "note": "Twin Sharing Buggy and Caddie are compulsory. Packages are inclusive of green fee, buggy (twin sharing), caddy (twin sharing) and golfer's insurance. 바이골프 가격(RM332~)이 방문객 그린피 단독(RM400)보다 낮아 패키지가로 판단"
+  },
+  "sea-bg-9800": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.shangri-la.com/kotakinabalu/rasariaresort/golf/rates",
+   "checked": "2026-12-07",
+   "note": "Includes Green Fee, Twin Sharing Buggy & Daily Golf Insurance (캐디 언급 없음)"
+  },
+  "sea-bg-9798": {
+   "cur": "MYR",
+   "cart": {
+    "mode": "incl"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://www.suteraharbour.com/hotels/marina-country-club/golf/rates-reservations/",
+   "checked": "2026-12-07",
+   "note": "공식: Buggy Green Fee(버기 포함 그린피). 캐디 필수(KKday 상품 안내 'Caddy is compulsory'), 캐디피 금액은 공개된 곳 없음"
   }
  }
 }
