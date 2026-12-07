@@ -229,7 +229,7 @@ aside .grp p{font-size:12px;color:var(--sub);margin:-4px 0 6px}
 .prow{display:flex;align-items:flex-start;gap:10px;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 10px}
 .prow.best{border-color:var(--green);box-shadow:inset 0 0 0 1px var(--green)}
 .prow .pp{flex:none;width:82px;font-size:12px;line-height:1.35}.prow .pp .sb{display:inline-block;font-size:11px;font-weight:800;line-height:1.5;padding:0 6px;border-radius:6px;margin-bottom:2px;color:#334155;background:#e2e8f0}.prow .pp .sb.gora{color:#b00020;background:#fde8ea}.prow .pp .sb.acc{color:#0b4ea2;background:#e1ecfb}.prow .pp span{display:block;color:var(--green);font-weight:800;font-size:15px}
-.prow .pp small{display:block;color:var(--sub);font-size:11px}.prow .pp em{display:block;font-style:normal;font-size:11px;font-weight:700}.prow .pp em.lim{color:#d7263d}.prow .pp em.lun{color:#9a5b00}
+.prow .pp small{display:block;color:var(--sub);font-size:11px}.prow .pp em{display:block;font-style:normal;font-size:11px;font-weight:700}.prow .pp em.lim{color:#d7263d}.prow .pp em.jn.solo,.pills .jn.solo{color:#0f6b3e}.prow .pp em.jn.join,.pills .jn.join{color:#b45309}.pills .jn{font-weight:800}.prow .pp em.lun{color:#9a5b00}
 .prow .pp .sc{font-style:normal;margin:2px 0 1px;font-size:11px;padding:0 7px}
 .prow .tt .any{width:auto;padding:5px 10px;font-weight:500;color:var(--sub)}
 .prow .tt{flex:1;min-width:0;display:flex;flex-wrap:wrap;gap:4px}
@@ -669,6 +669,16 @@ const KRP=[['all','전체','예약·양도·조인'],[1,'1인','조인'],[2,'2�
 const joinNeed=o=>{const m=/(\d)\s*명\s*모집/.exec(o.note||'');return m?+m[1]:0};
 // 티스캐너는 티타임마다 받아주는 인원(pk: [2,3,4…])을 알려줘서 2·3인 예약도 고를 수 있어요. 인원 정보가 없는 예약·양도는 4인 1팀으로 봅니다.
 function krOK(o,n){if(o.cur==='JPY'||n==='all')return true;if(o.join)return n<4&&joinNeed(o)>=n;if(o.pk)return o.pk.includes(n)||(n===4&&o.pk.some(x=>x>4));return n===4}
+// 일본 1~3인 예약이 '단독'(우리 일행끼리)인지 '조인'(다른 팀과 같은 조)인지. 출처가 분명히 알려 줄 때만 표시하고, 모르면 비워 둡니다.
+//  · 2인: 라쿠텐 assu2sum(2サム保証)·아코디아 2B 아이콘·플랜명 '2B保証/2サム保証' → 단독, 라쿠텐 assortment2bFlag(2B組合せ 있음) → 조인
+//  · 3인: 라쿠텐 assortment3bFlag(3B組合せ 있음) → 조인
+//  · 1인: 플랜명에 '組合せ無し·一人でラウンド·1人で回れる·SOLO·1枠1名様のみ' → 단독, 라쿠텐 '1人予約'(다른 1인 예약자와 묶는 방식)·'組合せ有' → 조인
+function joinOf(o,n){if(!o||o.cur!=='JPY')return null;const t=o.planJa||'';
+  if(n===1){if(/組み?合せ無|組み?合わせ無|一人でラウンド|1人で回れる|1人で回る|SOLO|1枠1名様のみ/i.test(t))return '단독';if(/1人予約|組み?合わ?せ(有|あり)/.test(t))return '조인';return null}
+  if(n===2){if(o.a2||/2B保証|2サム保証/.test(t))return '단독';if(o.g2)return '조인';return null}
+  if(n===3){if(o.g3)return '조인';return null}
+  return null}
+const joinTag=o=>{const j=joinOf(o,st.party);return j?`${st.party}인 ${j}`:''};
 function partyOK(o,n){if(o.cur!=='JPY')return true;if(n==='g')return !!o.compe;const lo=o.pmin||1,hi=o.pmax||4;return n>=lo&&n<=hi}
 function partyExtra(o,n){return n===2?(o.f2||0):n===3?(o.f3||0):0}
 const instantOK=(c,o)=>o.rt===1||c.rsv===1&&o.site==='楽天GORA'&&(o.ss==null||o.ss<=4);
@@ -936,10 +946,10 @@ function jpRows(c,v,min,sc,any){
   // 예약처(아코디아·라쿠텐)가 다르면 다른 줄로 나눠, 줄마다 어느 예약처 가격인지 배지로 보여 줍니다.
   const siteNm=s=>/GORA|楽天|라쿠텐/.test(s)?['gora','라쿠텐']:/아코디아|アコーディア/i.test(s)?['acc','아코디아']:['',brandOf(s)];
   const byS=new Map();for(const x of v){const k=x.t+'|'+x.site;const e=byS.get(k);if(!e||x.price<e.price||x.price===e.price&&x.lunch&&!e.lunch)byS.set(k,x)}
-  const rows=new Map();for(const x of byS.values()){const t=x.t;const k=x.site+'|'+x.price+'|'+!!x.lunch+'|'+(x.pt===3);if(!rows.has(k))rows.set(k,{x,ts:[]});rows.get(k).ts.push(t)}
+  const rows=new Map();for(const x of byS.values()){const t=x.t;const k=x.site+'|'+x.price+'|'+!!x.lunch+'|'+(x.pt===3)+'|'+joinOf(x,st.party);if(!rows.has(k))rows.set(k,{x,ts:[]});rows.get(k).ts.push(t)}
   const MAX=16;
   return [...rows.values()].sort((a,b)=>a.x.price-b.x.price).map(({x,ts})=>{const n=new Set(v.filter(y=>y.site===x.site&&ts.includes(y.t)).map(y=>y.o)).size;const [sk,sn]=siteNm(x.site);const best=x.price===min;
-    return `<div class="prow${best?' best':''}"><div class="pp"><b class="sb ${sk}">${esc(sn)}</b><span>${fmt(x.price,x.cur)}</span>${best&&sc?`<i class="sc ${sc[0]}">${sc[1]}</i>`:''}<small>플랜 ${n}개</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심</em>':''}</div>`
+    return `<div class="prow${best?' best':''}"><div class="pp"><b class="sb ${sk}">${esc(sn)}</b><span>${fmt(x.price,x.cur)}</span>${best&&sc?`<i class="sc ${sc[0]}">${sc[1]}</i>`:''}<small>플랜 ${n}개</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심</em>':''}${joinOf(x,st.party)?`<em class="jn ${joinOf(x,st.party)==='단독'?'solo':'join'}">${joinOf(x,st.party)}</em>`:''}</div>`
      +`<div class="tt">${any?`<button type="button" class="any" data-oid="${esc(c.id)}">예약 페이지에서 시각 선택</button>`:ts.slice(0,MAX).map(t=>`<button type="button" data-oid="${esc(c.id)}">${esc(t)}</button>`).join('')}${ts.length>MAX?`<button type="button" class="more" data-oid="${esc(c.id)}">+${ts.length-MAX}</button>`:''}</div></div>`}).join('')}
 function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
   const jp=c.country==='JP';
@@ -997,7 +1007,7 @@ function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.
   const note=open?`<p class="rn">${jp?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. 칸을 누르면 그 날짜·플랜의 예약 페이지로 가요. 정확한 티오프 시각은 예약 페이지에서 고릅니다.`:isOV(r.c.country)?`캐디·카트를 더한 1인 금액이에요(캐디 팁 별도). 예약처가 캐디·카트 값을 알려주지 않은 칸은 '그린피만'으로 표시했어요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`:`1인 기준이에요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`}</p>`:'';
   return {html:`<div class="rtab"><table><thead>${head}</thead><tbody>${minrow}${body}</tbody></table>${note}</div>`,n:R.length}}
 function rangeCard(r,RD){const {c,best}=r;const jp=c.country==='JP';const open=st.open.has(c.id);const t=rangeTable(r,RD,open);const N=RD.length;
-  const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이':''].filter(Boolean);
+  const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):''].filter(Boolean);
   return `<article class="card${c.country==='KR'?' kr':''}" data-id="${esc(c.id)}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.rating||c.ratingCount?`<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}</div>`:''}<div class="meta"><span class="nw">${esc(c.area)}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
@@ -1052,7 +1062,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     const bySite=jp||isOV(c.country)?sites.map(s=>{const v=o.filter(x=>x.site===s).map(x=>x.price);return[s,Math.min(...v),v.length,'']}).sort((a,b)=>a[1]-b[1])
       :[...o.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].map(e=>[e[0],e[1],e[2],KINDS.filter(k=>e[3].has(k))]).sort((a,b)=>a[1]-b[1]);
     const kinds=c.country!=='KR'?[]:KINDS.filter(k=>o.some(x=>bkOf(x)===k));
-    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이':'',o.some(x=>offOf(c,x))?'평소보다 싼 티타임 있음':'',jp?'':kinds.join(' · ')].filter(Boolean);
+    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):'',o.some(x=>offOf(c,x))?'평소보다 싼 티타임 있음':'',jp?'':kinds.join(' · ')].filter(Boolean);
     const open=st.open.has(c.id);
     return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.rating||c.ratingCount?`<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}</div>`:''}<div class="meta"><span class="nw">${esc(c.area)}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
@@ -1078,8 +1088,8 @@ function jpUrl(c,o){return o.pid&&c.urlTpl?c.urlTpl.split('{p}').join(o.pid):(o.
 function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;const t=PT[o.pt];
   const ok=instantOK(c,o);const stock=o.ss===5?'리퀘스트 예약':o.ss===6?'취소 대기':o.sc!=null&&o.sc<=5?`남은 예약 ${o.sc}팀`:'';
   const pills1=[t?`<span class="${t[0]}">${t[1]}</span>`:'<span>통상 요금</span>',o.ag?`<span class="age">${esc(ageLabel(o))}</span>`:'',o.lt?'<span class="warn">기간 한정</span>':'',o.time?`<span>${esc((t=>{const a=t.split(',');return a.length>2?a[0]+' ~ '+a[a.length-1]:a.join(', ')})(o.time.replace(/時台/g,'시대')))}</span>`:'',o.round?`<span>${esc(o.round.replace('R','라운드'))}</span>`:''].join('');
-  const pills2=[o.caddie==='caddie'?'<span class="info">캐디 포함</span>':'<span class="info">셀프 플레이</span>',o.cart?`<span class="ok">✓ ${CART[o.cart]||'카트'}</span>`:'',o.lunch?'<span class="ok">✓ 점심 포함</span>':'<span>점심 별도</span>',o.drink?'<span class="ok">✓ 음료 포함</span>':'',o.stay?'<span class="ok">✓ 숙박 포함</span>':'',o.compe?'<span class="info">컴페(단체) 플랜</span>':'',stock?`<span class="warn">${stock}</span>`:''].join('');
-  const pills3=[`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
+  const pills2=[o.caddie==='caddie'?'<span class="info">캐디 포함</span>':'<span class="info">셀프 플레이 (노캐디)</span>',o.cart?`<span class="ok">✓ ${CART[o.cart]||'카트'}</span>`:'',o.lunch?'<span class="ok">✓ 점심 포함</span>':'<span>점심 별도</span>',o.drink?'<span class="ok">✓ 음료 포함</span>':'',o.stay?'<span class="ok">✓ 숙박 포함</span>':'',o.compe?'<span class="info">컴페(단체) 플랜</span>':'',stock?`<span class="warn">${stock}</span>`:''].join('');
+  const pills3=[joinOf(o,st.party)?`<span class="jn ${joinOf(o,st.party)==='단독'?'solo':'join'}">${joinTag(o)}</span>`:'',`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
   const base=o.base??p,ex=p-base;
   const feeT=`<details class="fee"><summary>요금 구성 보기</summary><table><tr><td>플랜 기본 요금 (1인)</td><td>¥${base.toLocaleString()}</td></tr>${ex?`<tr><td>${n}인 플레이 할증 (1인)</td><td>+¥${ex.toLocaleString()}</td></tr>`:''}<tr><td><b>1인 총액</b></td><td><b>¥${p.toLocaleString()}</b> (약 ${won(krw(p,'JPY'))})</td></tr><tr><td>${ppl}인 합계</td><td>¥${(p*ppl).toLocaleString()} (약 ${won(krw(p*ppl,'JPY'))})</td></tr></table>골프장 이용세 등 현장에서 따로 내는 요금이 있을 수 있어요.</details>`;
   return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)}${ok?'<span class="lo">실시간</span>':''}${p===best?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
