@@ -81,6 +81,17 @@ function gkArea(loc = '') {
 }
 // 골프부킹 포함 항목(영어) → 짧은 우리말
 const gkInc = (s = '') => s.replace(/Green Fee/gi, '그린피').replace(/Caddie Fee/gi, '캐디피').replace(/1\/2 Buggy/gi, '카트(2인 1대)').replace(/Buggy/gi, '카트').replace(/\s*&\s*/g, '·');
+// Golface 골프장(중국어 이름) → 같은 골프장의 바이골프 id·우리말 이름. 없는 곳은 중국어 이름 그대로 따로 둡니다.
+const GF_MAP = {
+  '北投國華高爾夫球場': { id: 'sea-bg-10110', ko: '타이베이 페이토우 콰화 골프 컨트리 클럽' },
+  '南峰高爾夫球場': { id: 'sea-bg-10078', ko: '난터우 난펑 남봉 골프클럽' },
+  '台南高爾夫球場': { id: 'sea-bg-10086', ko: '타이난 골프 클럽 (신화)' },
+  '棕梠湖高爾夫球場': { id: 'sea-bg-10082', ko: '자이현 팜 레이크 골프 클럽' },
+  '斑芝花高爾夫球場': { id: 'sea-gf-banzhihua', ko: '반즈화 골프장' },
+};
+const gfSeen = new Set();
+// Golface 플랜 이름(중국어)에서 홀 수·시간대만 짧은 우리말로
+const gfPlan = (s = '') => [/9洞/.test(s) ? '9홀' : /18洞/.test(s) ? '18홀' : null, /假日/.test(s) ? '주말' : /平日/.test(s) ? '평일' : null, /上午|早/.test(s) ? '오전' : /下午/.test(s) ? '오후' : null].filter(Boolean).join(' ');
 const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
@@ -234,6 +245,19 @@ for (const f of files) {
         site: '골프부킹', time: r.teeTime, price: r.price, cur: 'VND', url: r.reserveUrl, ...(r.listPrice ? { list: r.listPrice } : {}),
         ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
         note: [gkInc(r.includes), r.meal ? '식사 포함' : null, '외국인 요금'].filter(Boolean).join(' · '),
+      });
+    } else if (r.source === 'golface') {
+      // Golface(대만): 날짜·시각이 정해진 티켓을 1인 금액(대만 달러)으로 팝니다. 같은 골프장이 바이골프에도 있으면 그 골프장에 붙여요.
+      const gf = GF_MAP[r.courseName];
+      const k = `${r.courseName}|${r.teeTime}|${r.price}|${r.planName}`;
+      if (gfSeen.has(`${r.playDate}|${k}`)) continue; // 같은 조건의 티켓이 여러 장이면 한 줄만
+      gfSeen.add(`${r.playDate}|${k}`);
+      const both = r.caddie && r.cart;
+      add(gf?.id || `sea-gf-${[...r.courseName].map((ch) => ch.codePointAt(0).toString(36)).join('').slice(0, 24)}`, { country: 'TW', name: gf?.ko || r.courseName, area: '대만 > 대만' }, {
+        site: '골페이스', time: r.teeTime, price: r.price, cur: 'TWD', url: r.reserveUrl, ...(r.listPrice > r.price ? { list: r.listPrice } : {}),
+        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
+        note: [gfPlan(r.planName), r.caddie ? '캐디 포함' : '노캐디', r.smartCart ? '스마트 카트' : r.cart ? '카트 포함' : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.

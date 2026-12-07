@@ -171,6 +171,10 @@ jobs:
         continue-on-error: true
         timeout-minutes: 150
         run: node collectors/golft/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
+      - name: Golface (대만, 모든 티켓 한 번에)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node collectors/golface/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
       - uses: actions/upload-artifact@v4
         with:
           name: raw-directory
