@@ -121,6 +121,7 @@ const add = (key, base, offer) => {
 };
 
 const accordia = [];
+const jalan = [];
 const grNoName = new Set(); // 한국어·영어 이름이 아직 없는 라쿠텐 해외 골프장(로그로 알려 줘요)
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
@@ -286,6 +287,8 @@ for (const f of files) {
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),
       });
+    } else if (r.source === 'jalan') {
+      jalan.push(r); // 아래에서 라쿠텐 GORA 같은 골프장에 붙입니다.
     } else if (r.source === 'accordia') {
       accordia.push(r); // 아래에서 라쿠텐 GORA 같은 골프장에 붙입니다.
     } else if (r.source === 'rakuten-gora') {
@@ -328,6 +331,30 @@ for (const f of files) {
     }).filter(([, v]) => v !== undefined && v !== null)));
   }
   if (accordia.length) console.log(`아코디아 골프 ${seen.size}곳 (라쿠텐 GORA 골프장에 붙임 ${hit}곳)`);
+}
+// じゃらんゴルフ(자란골프): 플랜 금액은 1인 총액(税込·利用税 포함)이에요. 같은 골프장이 라쿠텐 GORA 에 있으면 그 골프장에 붙이고,
+// 없으면 자란 번호로 따로 만듭니다. 현지 주민·회원 등만 쓸 수 있는 한정 플랜은 뺍니다.
+{
+  const key = (s = '') => s.normalize('NFKC').replace(/【.*?】|[(（].*?[)）]/g, '').replace(/[\s・·]/g, '');
+  const gora = new Map();
+  for (const [id, c] of courses) if (id.startsWith('jp-gora-')) gora.set(key(c.nameJa || c.name), id);
+  let hit = 0;
+  const seen = new Set();
+  for (const r of jalan) {
+    if (/県民|市民|町民|村民|在住|会員限定|メンバー限定|組合員/.test(r.planName || '')) continue;
+    const gid = gora.get(key(r.courseName));
+    const id = gid || `jp-jl-${r.courseId}`;
+    if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
+    add(id, {
+      country: 'JP', ...localizeJP({ id: null, name: r.courseName, area: r.pref }), image: r.imageUrl ? r.imageUrl.replace(/\?w=\d+&h=\d+$/, '') : undefined,
+      ...(r.rating ? { rating: r.rating } : {}), urls: { '자란골프': `https://golf-jalan.net/${r.courseId}/` },
+    }, Object.fromEntries(Object.entries({
+      site: '자란골프', time: null, price: r.price, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
+      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, url: r.reserveUrl,
+      ...(ageOf(r.planName) || {}), compe: /コンペ/.test(r.planName || '') || undefined,
+    }).filter(([, v]) => v !== undefined && v !== null)));
+  }
+  if (jalan.length) console.log(`자란골프 ${seen.size}곳 (라쿠텐 GORA 골프장에 붙임 ${hit}곳)`);
 }
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, usdKrw: 1400, source: '참고 환율', date: null };
