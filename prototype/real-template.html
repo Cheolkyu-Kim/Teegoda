@@ -526,7 +526,7 @@ return {svg,shot,NAME,tee,RM};
     <div class="grp"><h3>조건</h3>
     <label class="chk" id="instwrap" hidden><input type="checkbox" id="c-inst">즉시 확정만</label>
     <label class="chk"><input type="checkbox" id="c-nocaddy">노캐디·셀프 가능</label>
-    <label class="chk"><input type="checkbox" id="c-disc">할인 중인 티타임만</label>
+    <label class="chk"><input type="checkbox" id="c-disc">평소보다 싼 티타임만</label>
     <label class="chk" id="p3wrap" hidden><input type="checkbox" id="c-p3">파3 골프장만 보기</label>
     <button type="button" class="linkbtn" id="reset2">필터 초기화</button></div>
     <p class="note" id="srcnote"></p>
@@ -689,7 +689,7 @@ function offersOf(c){return c.offers.filter(o=>{
   if(st.slots.size&&!slotHit(o,st.slots))return false;
   if(st.sites.size&&!st.sites.has(brandOf(o.site)))return false;
   if(st.nocaddy&&!(o.caddie&&/no|self|セルフ|なし/i.test(o.caddie)||/セルフ|셀프/.test(o.plan||'')))return false;
-  if(st.disc&&!(o.list&&o.list>o.price))return false;
+  if(st.disc&&!offOf(c,o))return false;
   return o.price>0}).map(o=>o.cur==='JPY'&&st.party!=='g'&&partyExtra(o,st.party)?{...o,price:o.price+partyExtra(o,st.party),base:o.price}:o)}
 // 스코어 배지: 이 골프장의 최근 같은 시간대(평일/주말 × 시간대) 평균 가격보다 최저가가 얼마나 싼지(25% 이상 이글, 10% 이상 버디).
 // 평균 가격은 매일 수집 때 scripts/baseline.mjs 가 최근 14번 수집으로 만든 days/baseline.json 에서 읽습니다.
@@ -697,18 +697,17 @@ function offersOf(c){return c.offers.filter(o=>{
 const kindOf=x=>(/9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test((x.layout||'')+' '+(x.plan||'')+' '+(x.round||''))?'9':'18')+'|'+x.cur;
 let BASE=null;fetch('days/baseline.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BASE=j;try{render()}catch(e){}}}).catch(()=>{});
 const dayKind=()=>{const w=new Date((DATA&&DATA.date||'')+'T00:00:00Z').getUTCDay();return w===0||w===6?'we':'wd'};
-// 이 골프장 최근 같은 요일·시간대 평균가 대비 몇 % 싼지(0.2 = 20% 쌈). 기록이 없으면 null.
-function usualOff(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;
-  const sl=slot4(String(b.time||'').split(',')[0])||'f';const base=(BASE.b[c.id]||{})[`${dayKind()}:${sl}`+(kindOf(b).startsWith('9|')?':9':'')];return base?1-(b.base??b.price)/base:null}
 // 티타임 하나가 이 골프장의 '평소 최저 판매가'(같은 요일·시간대, 날짜별 가장 싼 값의 평균)보다 몇 % 싼지.
 // 모든 플랜의 중간값과 비교하면 숙박·식사 플랜 때문에 할인율이 부풀어서, 평소에도 살 수 있던 가장 싼 값과 비교합니다.
 // 여러 예약처를 합친 골프장(id 'a+b')은 날마다 묶이는 예약처가 달라질 수 있어, 조각 id 들의 기준값 중 가장 낮은 값을 씁니다.
 function usualOf(c,x){if(!BASE||!BASE.l||!c||!x)return null;const sl=slot4(String(x.time||'').split(',')[0])||'f';const key=`${dayKind()}:${sl}`+(kindOf(x).startsWith('9|')?':9':'');const vs=[c.id,...c.id.split('+')].map(i=>(BASE.l[i]||{})[key]).filter(v=>v>0);const base=vs.length?Math.min(...vs):0;return base?{base,r:1-(x.base??x.price)/base}:null}
-function scoreOf(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;
-  const sl=slot4(String(b.time||'').split(',')[0])||'f';const key=`${dayKind()}:${sl}`+(kindOf(b).startsWith('9|')?':9':'');const base=(BASE.b[c.id]||{})[key];if(!base)return null;
-  const r=1-(b.base??b.price)/base;const nm=sl==='f'?'':(SLOTS().find(x=>x[0]===sl)||[])[1]||'';
-  const t=`최근 ${dayKind()==='we'?'주말':'평일'}${nm?' '+nm:''} 평균가 ${fmt(base,b.cur)}보다 ${Math.round(r*100)}% 싼 티타임`;
-  return r>=.25?['eagle','이글',t]:r>=.10?['birdie','버디',t]:null}
+function scoreOf(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;const u=offOf(c,b);if(!u)return null;
+  const sl=slot4(String(b.time||'').split(',')[0])||'f';const nm=sl==='f'?'':(SLOTS().find(x=>x[0]===sl)||[])[1]||'';
+  const t=`최근 2주 ${dayKind()==='we'?'주말':'평일'}${nm?' '+nm:''} 평균가 ${fmt(u.base,b.cur)}보다 ${Math.round(u.r*100)}% 싼 티타임`;
+  return u.r>=.25?['eagle','이글',t]:['birdie','버디',t]}
+// 할인 판단은 예약처가 붙인 '정가'·할인 표시를 쓰지 않습니다(부풀리기 쉬워서). 우리가 매일 모은 이 골프장의 최근 2주(14번 수집)
+// 같은 요일·시간대 평균가와 비교해 10% 이상 싸야 할인으로 봅니다. 70% 넘게 싸면 9홀·다른 상품이 섞였거나 데이터 오류일 수 있어 빼요.
+function offOf(c,x){const u=usualOf(c,x);return u&&u.r>=.1&&u.r<=.7?u:null}
 function maxCap(){const vals=C.filter(c=>c.country===st.country).map(c=>c.minPrice).filter(Boolean).sort((a,b)=>a-b);return vals.length?vals[Math.floor(vals.length*.98)]:0}
 function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:(u=>Math.round(cap*st.maxp/100/u)*u)(isOV(st.country)?100:1000)}
 
@@ -875,7 +874,7 @@ function chips(){const B=baseCourses();const all=B.flatMap(c=>c.offers.filter(o=
   $('sitebox').innerHTML=sites.map(([s,k])=>`<label class="chk"><input type="checkbox" data-site="${esc(s)}" ${st.sites.has(s)?'checked':''}>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)} <small>${k.toLocaleString()}곳</small></label>`).join('')||'<p class="note">예약처 없음</p>';
   const jp=st.country==='JP';$('tgtwrap').hidden=!jp;
   if(jp)$('tgt').innerHTML=TGT.map(([v,n])=>{const k=cnt(o=>o.ag&&(v==='w'?o.aw:o.ag===v));return `<label class="chk${k?'':' dim'}"><input type="checkbox" data-tgt="${v}" ${st.tgt.has(v)?'checked':''}>${n} <small>(${k})</small></label>`}).join('');
-  $('mchips').innerHTML=SLOTS().map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">할인 중</button>`+(hasP3()?`<button class="chip" data-tg="p3" aria-pressed="${st.p3}">파3 골프장</button>`:'')}
+  $('mchips').innerHTML=SLOTS().map(([v,n])=>`<button class="chip" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')+`<button class="chip" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button class="chip" data-tg="disc" aria-pressed="${st.disc}">평소보다 쌈</button>`+(hasP3()?`<button class="chip" data-tg="p3" aria-pressed="${st.p3}">파3 골프장</button>`:'')}
 
 // 모바일: 정렬과 옵션을 한 줄의 두 버튼으로 모으고, 누르면 아래에서 선택창이 올라옵니다.
 const hasP3=()=>C.some(c=>c.p3&&c.country===st.country);
@@ -888,7 +887,7 @@ function sheetDraw(){const sb=$('msh-b');
   if(sheetKind==='sort'){$('msh-t').textContent='정렬 기준';sb.innerHTML=`<div class="rad">${SORTS.map(([v,n])=>`<button type="button" data-sort="${v}" aria-pressed="${st.sort===v}">${n}</button>`).join('')}</div>`;return}
   $('msh-t').textContent='옵션';
   sb.innerHTML=`<h4>티오프 시간</h4><div class="opts">${SLOTS().map(([v,n])=>`<button type="button" data-slotm="${v}" aria-pressed="${st.slots.has(v)}">${n}</button>`).join('')}</div>`+
-    `<h4>조건</h4><div class="opts"><button type="button" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button type="button" data-tg="disc" aria-pressed="${st.disc}">할인 중</button></div>`+
+    `<h4>조건</h4><div class="opts"><button type="button" data-tg="nocaddy" aria-pressed="${st.nocaddy}">노캐디·셀프</button><button type="button" data-tg="disc" aria-pressed="${st.disc}">평소보다 쌈</button></div>`+
     (hasP3()?`<h4>골프장 종류</h4><div class="opts"><button type="button" data-tg="p3" aria-pressed="${st.p3}">파3 골프장만 보기</button></div><p class="note" style="margin:6px 0 0">파3·쇼트 코스만 있는 골프장은 기본 목록에서 빼 두었어요.</p>`:'')+
     (optCount()?`<div class="opts" style="margin-top:14px"><button type="button" data-optclear>옵션 모두 해제</button></div>`:'')}
 function openSheet(k){sheetKind=k;sheetDraw();const d=$('msheet');if(!d.open)d.showModal()}
@@ -898,7 +897,7 @@ function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$
     $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small><span class="pd">${d} · </span>${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
-// 첫 화면: 추천 골프장. 고른 날짜의 실제 수집 데이터에서 정가 대비 할인 중인 티타임이 있는 골프장을 할인율 큰 순으로 고릅니다(지금은 정가가 함께 수집되는 한국 골프장만 해당).
+// 첫 화면: 추천 골프장. 고른 날짜에 최근 2주 평균가보다 싸게 나온 티타임이 있는 골프장을 할인율 큰 순으로 고릅니다.
 const RECN=8;
 function drawQuick(){const pick=[],per={};
   // 예약처가 적은 '정가'는 부풀려진 경우가 있어, 우리가 매일 모은 이 골프장의 평소 판매가보다 싸게 나온 티타임을 고릅니다(10%~70%).
@@ -953,7 +952,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
     if(jp&&k==='f')return `<h6><b>시간 자유</b> · 현지 시간</h6><div class="prows">${jpRows(c,v,min,sc,true)}</div>`;
     if(jp)return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="prows">${jpRows(c,v,min,sc)}</div>`;
     return `<h6><b>${NAMES[k].split(' ')[0]}</b> ${NAMES[k].split(' ').slice(1).join(' ')} · 현지 시간</h6><div class="row">${items.map(([t,x])=>`<button type="button" class="slot${x.price===min?' best':''}" data-oid="${esc(c.id)}"><b>${esc(t)}${x.price===min&&sc?`<span class="sc ${sc[0]}">${sc[1]}</span>`:''}</b><span>${fmt(x.price,x.cur)}</span><small>${c.country==='JP'?`플랜 ${x.n||1}개`:esc(brandOf(x.site))+(x.n>1?` 외 ${x.n-1}개`:'')+(c.country==='KR'?kdChip(bkOf(x)):'')}</small>${x.pt===3?'<em class="lim">GORA 한정가</em>':''}${x.lunch?'<em class="lun">🍱 점심 포함</em>':''}${/중 배정/.test(x.note||'')?`<em class="lun">${esc(x.note.split(' · ')[0])}</em>`:''}</button>`).join('')}${byT.size>12?`<button type="button" class="slot" data-oid="${esc(c.id)}"><b>+${byT.size-12}</b><small>전체 보기</small></button>`:''}</div>`}).join('')
-   +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
+   +(sc?`<div class="scx"><span class="sc ${sc[0]}">${sc[1]}</span><div><b>${sc[1]} 표시는 ${esc(sc[2])}이에요.</b><br><small>티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요.</small></div></div>`:'')
    +`<p class="note">${c.country==='JP'?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증 포함)이에요. `:''}시간을 누르면 예약처별 가격을 모두 비교할 수 있어요.</p>`}
 // ── 기간 검색(최대 7일) ──
 // 저장된 날짜 파일을 날짜마다 불러와(이미 받은 날짜는 바로) 골프장별로 묶고, 플랜(일본) 또는 예약처(그 밖)마다 날짜별 최저가를 표로 보여줍니다.
@@ -980,7 +979,7 @@ function rangeRes(RD,cap){const part=new Map(),G=new Map();
     if(!g.per[j]||rk(best)<rk(g.per[j].best))g.per[j]={c,o,best}}});
   return [...G.values()].map(g=>{let bj=-1;g.per.forEach((p,j)=>{if(p&&(bj<0||rk(p.best)<rk(g.per[bj].best)))bj=j});if(bj<0)return null;
     const best=g.per[bj].best,o=g.per.filter(Boolean).flatMap(p=>p.o);
-    return{...g,c:{...g.c,id:g.id},o,min:rv(best),minK:rk(best),lo:Math.max(0,...o.filter(x=>x.list>x.price).map(x=>1-x.price/x.list)),usual:null,best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
+    return{...g,c:{...g.c,id:g.id},o,min:rv(best),minK:rk(best),usual:null,best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
 const rUrl=(c,x)=>c.country==='JP'||x.pid?jpUrl(c,x):x.url||(c.urls||{})[x.site]||'#';
 function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.plan||x.planJa||'플랜'):brandOf(x.site);
   const rows=new Map();
@@ -1017,11 +1016,10 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   let res=RD?rangeRes(RD,cap):baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;
       // 한 나라 안에 통화가 섞일 수 있어(예: 뉴질랜드 NZD 와 CNY) 최저가는 원화로 환산해 고릅니다.
-      const best=o.reduce((a,x)=>krw(x.price,x.cur)<krw(a.price,a.cur)?x:a);const min=best.price,minK=krw(min,best.cur);const disc=Math.max(0,...o.map(x=>krw((x.list||0)-x.price,x.cur)));const lo=Math.max(0,...o.filter(x=>x.list>x.price).map(x=>1-x.price/x.list));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,minK,best,disc,lo,sites,early,score:scoreOf(o,min,c),usual:usualOff(o,min,c)}}).filter(x=>x&&(cap===Infinity||x.minK<=krw(cap,curc)));
+      const best=o.reduce((a,x)=>krw(x.price,x.cur)<krw(a.price,a.cur)?x:a);const min=best.price,minK=krw(min,best.cur);const disc=Math.max(0,...o.map(x=>(offOf(c,x)||{}).r||0));const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,minK,best,disc,sites,early,score:scoreOf(o,min,c),usual:(usualOf(c,best)||{}).r??null}}).filter(x=>x&&(cap===Infinity||x.minK<=krw(cap,curc)));
   const med=(()=>{const v=res.map(r=>r.minK).sort((a,b)=>a-b);return v[v.length>>1]||1})();
   // 추천 점수(클수록 위): "평소보다 얼마나 싼가"가 중심이에요.
-  //  · 이 골프장 최근 같은 요일·시간대 평균가 대비 할인율(연속값, -30%~+60%로 자름) ×0.9
-  //  · 예약처 정가 대비 할인율 ×0.5
+  //  · 이 골프장 최근 2주 같은 요일·시간대 평균가 대비 할인율 (예약처 '정가'는 쓰지 않아요)(연속값, -30%~+60%로 자름) ×0.9
   //  · 지역 중간가 대비 가격(로그, ±1로 자름) ×0.35 만큼 감점 — 싼 곳이 조금 유리하지만 혼자 순위를 정하지 않게
   //  · 골프장 퀄리티: 평점을 리뷰 수로 보정한 값(베이즈 평균)이 이 결과의 평균보다 0.5점 높으면 +0.35 (할인율 약 40%와 같은 무게)
   //    리뷰가 적으면 평균 쪽으로 당기고, 평점이 없는 곳은 평균(0점)으로 둬서 유리하지도 불리하지도 않게 합니다.
@@ -1030,7 +1028,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   const rated=res.filter(r=>r.c.rating>0),M=20;
   const mu=rated.length?rated.reduce((a,r)=>a+r.c.rating*Math.min(r.c.ratingCount||10,200),0)/rated.reduce((a,r)=>a+Math.min(r.c.ratingCount||10,200),0):0;
   const bayes=r=>{if(!(r.c.rating>0))return mu;const n=r.c.ratingCount||10;return (n*r.c.rating+M*mu)/(n+M)};
-  const recS=r=>.9*cl(r.usual??0,-.3,.6)+.5*cl(r.lo||0,0,.7)-.35*cl(Math.log(r.minK/med),-1,1)+(rated.length?.7*cl(bayes(r)-mu,-1,1):0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
+  const recS=r=>.9*cl(r.usual??0,-.3,.6)-.35*cl(Math.log(r.minK/med),-1,1)+(rated.length?.7*cl(bayes(r)-mu,-1,1):0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
   res.forEach(r=>r.rs=recS(r));
   const K={rec:(a,b)=>b.rs-a.rs||a.minK-b.minK,price:(a,b)=>a.minK-b.minK,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.minK-b.minK,early:(a,b)=>a.early-b.early||a.minK-b.minK};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
@@ -1054,12 +1052,12 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     const bySite=jp||isOV(c.country)?sites.map(s=>{const v=o.filter(x=>x.site===s).map(x=>x.price);return[s,Math.min(...v),v.length,'']}).sort((a,b)=>a[1]-b[1])
       :[...o.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].map(e=>[e[0],e[1],e[2],KINDS.filter(k=>e[3].has(k))]).sort((a,b)=>a[1]-b[1]);
     const kinds=c.country!=='KR'?[]:KINDS.filter(k=>o.some(x=>bkOf(x)===k));
-    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이':'',o.some(x=>x.list>x.price)?'할인 티타임 있음':'',jp?'':kinds.join(' · ')].filter(Boolean);
+    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이':'',o.some(x=>offOf(c,x))?'평소보다 싼 티타임 있음':'',jp?'':kinds.join(' · ')].filter(Boolean);
     const open=st.open.has(c.id);
     return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.rating||c.ratingCount?`<div class="meta">${c.rating?`<span class="score"><b>★ ${c.rating}</b></span>`:''}${c.ratingCount?` 리뷰 ${c.ratingCount.toLocaleString()}`:''}</div>`:''}<div class="meta"><span class="nw">${esc(c.area)}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</div>${c.ic?`<div class="meta">📍 ${esc(c.ic)} IC${c.icDist?` ${esc(c.icDist)}`:''}</div>`:''}
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices"><div class="low"><div><small>${isOV(c.country)?(totOf(o)?'<span class="nw">1인 그린피 기준</span>':'<span class="nw">1인 그린피 기준</span> · <span class="nw">캐디·카트는 예약처에서 확인</span>'):`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">최대 ${fmt(disc,best.cur)} 할인</span>`:''}</div></div>${isOV(c.country)&&totLine(o,best.cur)?`<div class="totrow">${totLine(o,best.cur)}</div>`:''}
+    <div class="prices"><div class="low"><div><small>${isOV(c.country)?(totOf(o)?'<span class="nw">1인 그린피 기준</span>':'<span class="nw">1인 그린피 기준</span> · <span class="nw">캐디·카트는 예약처에서 확인</span>'):`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">2주 평균보다 최대 ${Math.round(disc*100)}% 저렴</span>`:''}</div></div>${isOV(c.country)&&totLine(o,best.cur)?`<div class="totrow">${totLine(o,best.cur)}</div>`:''}
     ${c.country==='KR'?krCols(o,min):bySite.length>1||isOV(c.country)?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
     ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):RD&&RD.some(d=>d.st==='load')&&!RD.some(d=>d.st==='ok')?`<div class="empty"><span class="rload" aria-hidden="true"></span>기간의 날짜별 가격을 불러오는 중이에요</div>`:`<div class="empty"><div class="cad">${TG.svg(st.country)}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
@@ -1107,7 +1105,7 @@ function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!
 // 상세 화면의 이글·버디 설명
 let curScore=null;
 function scx(){if(!curScore)return '';const [k,n,t]=curScore;
-  return `<div class="scx"><span class="sc ${k}">${n}</span><div><b>${n} 티타임이 있어요.</b> ${esc(t)}이에요.<br><small>티고다는 이 골프장의 최근 같은 시간대 평균가보다 최저가가 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.</small></div></div>`}
+  return `<div class="scx"><span class="sc ${k}">${n}</span><div><b>${n} 티타임이 있어요.</b> ${esc(t)}이에요.<br><small>티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.</small></div></div>`}
 function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo=isJP?o.filter(x=>partyOK(x,st.party)):o;curScore=oo.length?scoreOf(oo,Math.min(...oo.map(x=>x.price)),c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];
   const sites=[...new Set(o.map(x=>brandOf(x.site)))];
   // 행: 국내는 티타임(같은 시간을 예약처별 칸에 나란히), 일본은 플랜
@@ -1128,7 +1126,7 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
   $('dbody').innerHTML=`<h2>${esc(c.name)}</h2>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta">${esc(c.area)}${c.near?` · ${esc(c.near)}`:''}${c.rating?` · 평점 ${c.rating}`:''} · ${dateLabel} · ${isJP?'플랜':'티타임'} ${rows.length}개${sites.length>1?` · 예약처 ${sites.length}곳 비교`:''}</div>
   ${greenRead(c,o)}${scx()}<div class="bar" style="margin:14px 0 8px"><div class="seg">${btn('time',isJP?'시간대순':'티타임 시간순')}${btn('price','가격 낮은 순')}</div></div>
   <div class="scroll"><table><thead><tr><th>${isJP?'플랜':'티타임'}</th>${isJP?'<th>시간대</th>':''}${sites.map(s=>`<th>${esc(s)}</th>`).join('')}</tr></thead><tbody>
-  ${rows.map(r=>`<tr><td style="white-space:normal;min-width:${isJP?'220px':'0'}">${esc(r.label)}</td>${isJP?`<td>${esc(r.time?r.time.split(',')[0]+(r.time.includes(',')?' 외':''):'-')}</td>`:''}${sites.map(s=>{const x=r.by[s];if(!x)return '<td class="na">-</td>';const disc=x.list&&x.list>x.price;return `<td class="${x.price===best?'b':''}"><a href="${esc(urlOf(x)||'#')}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${money(x.price,x.cur)}</a>${x.price===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}${c.country!=='KR'?'':kdChip(bkOf(x))}${disc?` <s class="na" style="font-weight:400">${money(x.list,x.cur)}</s>`:''}${x.cur!=='KRW'?`<br><small>약 ${won(krw(x.price,x.cur))}</small>`:''}${!isJP&&(x.layout||x.sub)?`<br><small class="na">${esc([x.layout,x.sub].filter(Boolean).join(' · '))}</small>`:''}${x.note?`<br><small style="color:#b45309">${esc(x.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}
+  ${rows.map(r=>`<tr><td style="white-space:normal;min-width:${isJP?'220px':'0'}">${esc(r.label)}</td>${isJP?`<td>${esc(r.time?r.time.split(',')[0]+(r.time.includes(',')?' 외':''):'-')}</td>`:''}${sites.map(s=>{const x=r.by[s];if(!x)return '<td class="na">-</td>';const dz=offOf(c,x);return `<td class="${x.price===best?'b':''}"><a href="${esc(urlOf(x)||'#')}" target="_blank" rel="noopener" style="color:inherit;font-weight:700">${money(x.price,x.cur)}</a>${x.price===best&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}${c.country!=='KR'?'':kdChip(bkOf(x))}${dz?` <small style="color:#15803d;font-weight:700">2주 평균 -${Math.round(dz.r*100)}%</small>`:''}${x.cur!=='KRW'?`<br><small>약 ${won(krw(x.price,x.cur))}</small>`:''}${!isJP&&(x.layout||x.sub)?`<br><small class="na">${esc([x.layout,x.sub].filter(Boolean).join(' · '))}</small>`:''}${x.note?`<br><small style="color:#b45309">${esc(x.note)}</small>`:''}</td>`}).join('')}</tr>`).join('')}
   </tbody></table></div><p class="note">노란 칸이 이 골프장의 최저가(홀컵)입니다. 가격을 누르면 해당 예약처 화면으로 이동합니다. 가격은 ${new Date(DATA.builtAt).toLocaleString('ko-KR')} 기준으로 각 예약처 공개 화면에서 모은 값이라 실제와 다를 수 있습니다.${isJP?` 원화는 1엔=${JPY_KRW}원 참고 환율입니다.`:''}</p>`}
 
 document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');if(sh){openSheet(sh.dataset.sheet);return}
