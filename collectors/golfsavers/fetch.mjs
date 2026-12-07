@@ -6,6 +6,7 @@
 // 가격은 1인 미국 달러(USD)이고, 상품 이름에 캐디·카트 포함 여부가 들어 있습니다(예: 18 Holes + Caddie + Shared Cart).
 // 차단 응답(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/golfsavers/fetch.mjs --date 2026-12-10 [--country KH,LA,MM] [--delay 1500] [--max-courses 10]
+//        나눠 받기: --shard 0/4 (골프장 목록을 4묶음으로 나눠 그중 0번만), --budget 160 (분, 넘기 전에 받은 만큼 저장하고 끝냄)
 //        여러 날짜: --dates "2026-12-10 2026-12-11" (골프장 페이지는 한 번만 읽고, 첫 날짜에 가격이 없는 곳은 다음 날짜를 건너뜁니다)
 import { writeFile, mkdir } from 'node:fs/promises';
 
@@ -15,6 +16,10 @@ if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { conso
 const delay = Math.max(1000, Number(args.delay ?? 1500));
 const maxCourses = Number(args['max-courses'] ?? Infinity);
 const players = Number(args.players ?? 2);
+const [shardI, shardN] = String(args.shard || '0/1').split('/').map(Number);
+const deadline = Date.now() + Number(args.budget ?? Infinity) * 60000;
+const tag = shardN > 1 ? `-s${shardI}` : '';
+const unesc = (u) => u.replace(/&amp;/g, '&').replace(/&#39;/g, "'").replace(/&quot;/g, '"');
 // 사이트 주소의 나라 이름 → 나라 코드. 기본값은 사이트에 있는 모든 나라예요(--country 로 좁힐 수만 있어요).
 const SLUG = { korea: 'KR', 'south-korea': 'KR', taiwan: 'TW', 'hong-kong': 'HK', macau: 'MO', guam: 'GU', saipan: 'MP', cambodia: 'KH', laos: 'LA', myanmar: 'MM', philippines: 'PH', china: 'CN', malaysia: 'MY', indonesia: 'ID', singapore: 'SG', thailand: 'TH', vietnam: 'VN', japan: 'JP' };
 const want = args.country ? new Set(String(args.country).split(',')) : null;
@@ -35,20 +40,32 @@ async function get(url, init = {}) {
 }
 
 const rows = [];
+// 중간중간 받은 만큼 파일로 써 둡니다. 작업 시간이 끝나 강제로 멈춰도 그때까지 받은 가격은 남아요.
+async function save(last = false) {
+  await mkdir('data', { recursive: true });
+  for (const date of dates) {
+    const r = rows.filter((x) => x.playDate === date);
+    await writeFile(`data/golfsavers${tag}-${date}.json`, JSON.stringify(r, null, 1));
+    if (last) console.log(`${date}: 골프장 ${new Set(r.map((x) => x.courseId)).size}곳, 상품 ${r.length}건 → data/golfsavers${tag}-${date}.json${stopped ? ' (' + stopped + ')' : ''}`);
+  }
+}
 let stopped = null;
 const dead = new Set();
 const empty = new Set();
 try {
   const sm = await (await get(`${B}/sitemap.xml`)).text();
-  const pages = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => m[1]).filter((u) => {
+  const pages = [...sm.matchAll(/<loc>([^<]+)<\/loc>/g)].map((m) => unesc(m[1])).filter((u) => {
     const p = new URL(u).pathname.split('/').filter(Boolean);
     return p.length === 3 && /-golf-courses$/.test(p[1]) && (!want || want.has(SLUG[p[0]] ?? p[0]));
   });
-  const uniq = [...new Set(pages)].slice(0, maxCourses);
-  console.log(`골프장 페이지 ${uniq.length}곳 (${want ? [...want].join(',') : '모든 나라'})`);
+  const uniq = [...new Set(pages)].filter((_, i) => i % shardN === shardI).slice(0, maxCourses);
+  console.log(`골프장 페이지 ${uniq.length}곳 (묶음 ${shardI}/${shardN}, ${want ? [...want].join(',') : '모든 나라'})`);
   const unknown = [...new Set(uniq.map((u) => new URL(u).pathname.split('/').filter(Boolean)[0]).filter((x) => !SLUG[x]))];
   if (unknown.length) console.log(`나라 코드를 모르는 주소(이름 그대로 저장): ${unknown.join(', ')}`);
+  let done = 0;
   for (const url of uniq) {
+    if (Date.now() > deadline) { stopped = `시간 한도(${args.budget}분)에 닿아 ${done}/${uniq.length}곳까지 받고 멈춤`; console.log(stopped); break; }
+    if (++done % 20 === 0) { await save(); console.log(`${done}/${uniq.length}곳 진행, 중간 저장`); }
     const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
     let id;
     try {
@@ -90,10 +107,4 @@ try {
   console.log(`골프세이버스 수집 중단: ${stopped}`);
 }
 
-await mkdir('data', { recursive: true });
-for (const date of dates) {
-  const r = rows.filter((x) => x.playDate === date);
-  await writeFile(`data/golfsavers-${date}.json`, JSON.stringify(r, null, 1));
-  const n = new Set(r.map((x) => x.courseId)).size;
-  console.log(`${date}: 골프장 ${n}곳, 상품 ${r.length}건 → data/golfsavers-${date}.json${stopped ? ' (중단됨)' : ''}`);
-}
+await save(true);
