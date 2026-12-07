@@ -43,6 +43,7 @@ jobs:
           gh run download "$RID" -R "$R" -p 'raw-*' -D /tmp/raw
           mkdir -p data && find /tmp/raw -type f -name '*.json' -exec cp {} data/ \;
           ls data | wc -l
+          scripts/keep-previous.sh data
       - name: 날짜별로 합치고 화면 만들기
         run: |
           TODAY=$(TZ=Asia/Seoul date +%F)

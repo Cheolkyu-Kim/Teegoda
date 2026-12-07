@@ -214,6 +214,8 @@ jobs:
           pattern: raw-*
           path: data
           merge-multiple: true
+      - name: 아직 못 받은 날짜는 지난 수집분 유지
+        run: scripts/keep-previous.sh data
       - name: 날짜별로 합치고 화면 만들기
         run: |
           ls -la data
@@ -258,6 +260,8 @@ jobs:
           pattern: raw-*
           path: data
           merge-multiple: true
+      - name: 아직 못 받은 날짜는 지난 수집분 유지
+        run: scripts/keep-previous.sh data
       - name: 날짜별로 합치고 화면 만들기
         run: |
           ls -la data
