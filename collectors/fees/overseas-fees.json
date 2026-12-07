@@ -416,6 +416,123 @@
    "checked": "2026-12-07",
    "confidence": "official",
    "note": "'Non-Members Green Fees $25 Golf Cart Hire $50 (9 holes) $60 (18 holes) - bookings are essential.' 9-hole course; not stated if cart price is per cart or per person. | 카트비는 1인/1대 기준이 불분명하거나 예약처 가격에 이미 들어 있을 수 있어 더하지 않음(카트 선택으로만 표시)."
+  },
+  "sea-bg-62804": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://golfer.com.au/directory/golf-courses/rossdale-golf-club/green-fees/23571/2/000934",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "Official green-fees page has no prices. golfer.com.au deal: \"18 Holes For Two With a Cart\" $139 (cart hire exists, separate). playdivot: Motorised cart hire available, no fee. AU: no caddies."
+  },
+  "sea-bg-67088": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.where2golf.com/australia/thirteenth-beach-golf-links-creek-course/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf: \"Golf carts available for hire.\" No fee. ausgolfhub (2026-09): 18 holes $110 std/$130 wkend, cart \"Contact venue\". Official rate card not found. AU: no caddies."
+  },
+  "sea-bg-68388": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.where2golf.com/australia/thirteenth-beach-golf-links-creek-course/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf Creek: \"Golf carts available for hire.\" No fee. ausgolfhub (2026-09): 18 holes $110 std/$130 wkend, cart \"Contact venue\". Official rate card not found. AU: no caddies."
+  },
+  "sea-bg-63152": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "none"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://www.where2golf.com/australia/royal-melbourne-golf-club-west-course/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf (2023): \"International visitor fee A$850\"; \"Caddie-fee A$170 (caddies compulsory for o/seas visitors)\"; \"Golf carts can be booked in advance (medical certificate required)\". BaiGolf 1320 > 850+170. | 예약처 가격에 캐디피가 이미 들어 있을 수 있어 더하지 않음(캐디피 별도로 표시)."
+  },
+  "sea-bg-63322": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "none"
+   },
+   "caddie": {
+    "mode": "req"
+   },
+   "src": "https://www.where2golf.com/australia/royal-melbourne-golf-club-west-course/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf West page (2023), same club rules: \"Caddie-fee A$170 (caddies compulsory for o/seas visitors)\"; carts only with medical certificate. ukgolfguy 2023 confirms caddy MUST $170. | 예약처 가격에 캐디피가 이미 들어 있을 수 있어 더하지 않음(캐디피 별도로 표시)."
+  },
+  "sea-bg-66712": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://standrewsbeachgolf.com.au/green-fees/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Official: 18 holes $139; \"Motorised Cart – 18 Holes $54\" (not stated if per cart or per person, fee omitted). No caddies mentioned."
+  },
+  "sea-bg-66756": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://thedunes.com.au/golf/prices-and-information/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Official: from 1 Oct 2026 Adult $135 Fri-Sun/$110 midweek; \"Cart Hire\" 18 holes $50 (per cart/person not stated, fee omitted). No caddies."
+  },
+  "sea-bg-66624": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.where2golf.com/australia/barwon-heads-golf-club/",
+   "checked": "2026-12-07",
+   "confidence": "secondary",
+   "note": "where2golf (2024): \"Walking permitted at all times. Golf carts available for hire.\" No cart fee; caddies not mentioned. Official rate card not found."
+  },
+  "sea-bg-67200": {
+   "cur": "AUD",
+   "cart": {
+    "mode": "opt"
+   },
+   "caddie": {
+    "mode": "none"
+   },
+   "src": "https://www.lonsdalelinks.com.au/cms/golf/green-fees/",
+   "checked": "2026-12-07",
+   "confidence": "official",
+   "note": "Official: Standard 18h Weekday $150 / Weekend $170 (peak $190); online 18h $70/$80. \"Public Cart Hire $60\" (per cart/person not stated, fee omitted). No caddies."
   }
  }
 }
