@@ -1,12 +1,11 @@
-// 자란골프 검색 화면 구조 확인(읽기만, 임시) 2: 가격 위치.
+// 자란골프 probe 3: 검색 조건 이름, 달력 범위, 지역별 건수.
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ja' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(u) { await sleep(1500); const r = await fetch(u, { headers: H }); return { s: r.status, u: r.url, b: await r.text() }; }
-const j = await get('https://golf-jalan.net/search/?date=20261219&area=13');
-const b = j.b.replace(/\s+/g, ' ');
-console.log(j.s, b.length, (b.match(/[0-9,]+件/) || [])[0]);
-const i = b.indexOf('jscCalendarCells');
-const row = b.slice(i, b.indexOf('jscCalendarCells', i + 20));
-console.log('ROW1 len', row.length, '\n', row.replace(/<svg[\s\S]*?<\/svg>/g, '[svg]').slice(0, 7000));
-const yen = [...b.matchAll(/.{200}円.{80}/g)].slice(0, 8).map((m) => m[0]); console.log('YEN:\n' + yen.join('\n---\n'));
-const club = b.indexOf('search-result_outer'); console.log('CLUB BLOCK:\n' + b.slice(club, club + 3000).replace(/<svg[\s\S]*?<\/svg>/g, ''));
+async function get(u) { await sleep(1500); const r = await fetch(u, { headers: H }); return { s: r.status, u: r.url, b: (await r.text()).replace(/\s+/g, ' ') }; }
+const j = await get('https://golf-jalan.net/search/?date=20261219');
+console.log('inputs:', [...new Set([...j.b.matchAll(/name="([a-zA-Z_]+)"/g)].map((m) => m[1]))].join(' '));
+console.log('selects/area hints:', [...new Set([...j.b.matchAll(/(pref|area|region)[A-Za-z]*=([0-9A-Za-z_,]+)/g)].map((m) => m[0]))].slice(0, 40).join(' '));
+const th = j.b.indexOf('jscCalendarHeads'); console.log('HEAD:', j.b.slice(th, th + 2500).replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '));
+const top = await get('https://golf-jalan.net/');
+console.log('top area links:', [...new Set([...top.b.matchAll(/href="([^"]*(?:search|area|pref)[^"]*)"/g)].map((m) => m[1]))].slice(0, 60).join(' | '));
+for (const q of ['prefecture=13', 'pref=13', 'prefectureCd=13', 'areaCd=13']) { const r = await get(`https://golf-jalan.net/search/?date=20261219&${q}`); const c = r.b.match(/fs18">([0-9,]+件)/); const n = r.b.match(/class="course_name[^>]*>([^<]+)/); console.log(q, c && c[1], n && n[1]); }
