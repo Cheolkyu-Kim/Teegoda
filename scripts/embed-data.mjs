@@ -77,7 +77,6 @@ function mergeCourses(all) {
     seaEn.set(k, seaEn.has(k) ? null : `${c.country}|${c.id}`);
   }
   const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r; return 6371 * Math.hypot(x, y); };
-  const hasXY = (c) => c.lat > 1 && c.lng > 1;
   const baseSea = courses.filter((c) => ovc(c.country) && !extra(c) && hasXY(c));
   const grSea = courses.filter((c) => c.id.startsWith('sea-gr-') && hasXY(c));
   const nearest = (c, pool) => pool.reduce((best, o) => { const d = km(c, o); return d < best[1] ? [o, d] : best; }, [null, Infinity]);
@@ -123,6 +122,7 @@ function mergeCourses(all) {
       ...(() => { const p = [base, ...byPriority].find((c) => c.image); return p ? { image: p.image, imgBy: p.imgBy, imgLink: p.imgLink } : {}; })(),
       ...((g.find((c) => c.rating != null) || {}).ratingCount ? { ratingCount: g.find((c) => c.rating != null).ratingCount } : {}),
       offers,
+      ...(() => { const p = byPriority.find(hasXY); return p ? { lat: p.lat, lng: p.lng } : {}; })(),
       ...(g.some((c) => c.p3) ? { p3: 1 } : {}),
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),
       sources: [...new Set(offers.map((o) => o.site))],
@@ -133,6 +133,7 @@ function mergeCourses(all) {
 // 순서: 예약처(CP) 사진 → 같은 골프장이 다른 날짜에 가진 예약처 사진 → 공식 홈페이지 사진(scripts/course-images.json).
 // 사진은 내려받지 않고 원래 주소로 띄우며, 화면에 '사진: 출처'와 사진이 나온 페이지 링크를 붙입니다.
 // 삭제 요청이 오면 scripts/course-images-blocked.json 에 사진 주소나 골프장 이름을 넣으면 다음 빌드부터 빠집니다.
+const hasXY = (c) => c.lat > 1 && c.lng > 1;
 const siteLabel = (s = '') => s.replace(/\s*(양도|조인)$/, '').replace(/\(.*?확인\)$/, '');
 const BLOCK = JSON.parse(await readFile('scripts/course-images-blocked.json', 'utf8').catch(() => '{}'));
 const blockedImg = new Set(BLOCK.images || []), blockedName = new Set((BLOCK.courses || []).map((x) => norm(x)));
@@ -194,6 +195,8 @@ for (const data of raw) {
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
     c.minPrice = c.offers[0]?.price ?? null;
+    // 위치 지도(addons/map)용 좌표: 소수 4자리(약 10m)만 남깁니다.
+    if (hasXY(c)) c.ll = [+(+c.lat).toFixed(4), +(+c.lng).toFixed(4)];
     delete c.lat; delete c.lng;
   }
   data.courses = data.courses.filter((c) => c.offers.length);
@@ -211,6 +214,9 @@ tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
+// 골프장 위치 지도 애드온: 위치 줄을 누르면 사이트 안에서 구글 지도 창을 띄웁니다. 떼려면 prototype/addons/map 폴더를 지우면 됩니다.
+const mapAddon = await readFile('prototype/addons/map/map.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:map-->', () => (mapAddon ? `<script>${mapAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720', gettransfer: 'campaign_id=147&marker=816023&p=4439&trs=610720', welcomepickups: 'campaign_id=627&marker=816023&p=8919&trs=610720', intui: 'campaign_id=22&marker=816023&p=657&trs=610720', qeeq: 'campaign_id=172&marker=816023&p=4845&trs=610720', getrentacar: 'campaign_id=222&marker=816023&p=5996&trs=610720', economybookings: 'campaign_id=10&marker=816023&p=2018&trs=610720', yesim: 'campaign_id=224&marker=816023&p=5998&trs=610720', saily: 'campaign_id=629&marker=816023&p=8979&trs=610720' } })</script>` : ''));
 if (split) {
   // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.

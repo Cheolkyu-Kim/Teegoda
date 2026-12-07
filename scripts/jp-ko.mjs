@@ -85,6 +85,7 @@ export function localizeJP({ id, name = '', area = '', lat, lng }) {
     nameEn: NAMES_EN[base] ? (tags.length ? `${NAMES_EN[base]} (${tags.map((t) => ({ '레슨': 'Lesson', '파27': 'Par 27', '미나미아소 코스': 'Minami-Aso Course' })[t] ?? t).join(' · ')})` : NAMES_EN[base]) : undefined,
     area: p ? `${p[0]} (${p[1]})` : area,
     near: nearest(lat, lng),
+    ...(lat > 0 && lng > 0 ? { lat, lng } : {}),
   };
 }
 

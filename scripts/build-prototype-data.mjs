@@ -295,7 +295,7 @@ for (const f of files) {
       // 예약 링크는 플랜마다 plan_id 만 달라서, 골프장 단위 틀(urlTpl)과 플랜 번호(pid)로 나눠 저장합니다.
       const tpl = r.planUrl && r.planId ? r.planUrl.split(String(r.planId)).join('{p}') : null;
       add(`jp-gora-${r.courseId}`, {
-        country: 'JP', ...localizeJP({ id: r.courseId, name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, ratingCount: r.ratingCount, lat: r.lat, lng: r.lng, image: r.imageUrl,
+        country: 'JP', ...localizeJP({ id: r.courseId, name: r.courseName, area: r.area, lat: r.lat, lng: r.lng }), rating: r.rating, ratingCount: r.ratingCount, ...(r.lat > 0 ? { lat: r.lat, lng: r.lng } : {}), image: r.imageUrl,
         ic: r.ic ?? null, icDist: IC_DIST(r.icDistance), rsv: r.rsvType ?? null, urlTpl: tpl,
         cancel: summarizeCancel(r.cancelFeeFlag, r.cancelFee), cancelJa: r.cancelFee ? r.cancelFee.normalize('NFKC').slice(0, 300) : null,
       }, Object.fromEntries(Object.entries({
