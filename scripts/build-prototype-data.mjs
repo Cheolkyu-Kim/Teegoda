@@ -5,6 +5,11 @@ import path from 'node:path';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
+// 라쿠텐 GORA 해외 골프장 한국어 이름(태국·베트남 밖, 이름이 가타카나로만 오는 하와이·괌 등). 영어 원명은 GR_EN.
+const GR_KO = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names-ko.json', import.meta.url), 'utf8').catch(() => '{}'));
+// 라쿠텐 GORA 해외 지역 이름(일본어) → 한국어.
+const GR_AREA = { オアフ: '오아후', ハワイ島: '하와이섬', マウイ: '마우이', カウアイ: '카우아이', グアム: '괌', サイパン: '사이판', テニアン: '티니안', ロタ: '로타', ラスベガス: '라스베이거스', ロサンゼルス: '로스앤젤레스', サンディエゴ: '샌디에이고', パームスプリングス: '팜스프링스' };
+const grArea = (ja, country) => GR_AREA[ja] || (country === 'GU' ? '괌' : country === 'MP' ? '사이판' : ja);
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 
 const args = Object.fromEntries(
@@ -96,6 +101,7 @@ const add = (key, base, offer) => {
 };
 
 const accordia = [];
+const grNoName = new Set(); // 한국어·영어 이름이 아직 없는 라쿠텐 해외 골프장(로그로 알려 줘요)
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
@@ -193,9 +199,10 @@ for (const f of files) {
     } else if (r.source === 'rakuten-gora-overseas') {
       if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
       // 라쿠텐 GORA 해외 예약(태국·베트남): 날짜별 플랜(엔화, 1인). 시각은 예약 화면에서 고르므로 비워 둡니다.
-      const en = GR_EN[r.courseId];
-      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa || '기타 지역'}`);
-      add(`sea-gr-${r.courseId}`, { country: r.country, name: en || r.courseName, ...(en ? { nameEn: en } : {}), nameJa: r.courseName, area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
+      const en = GR_EN[r.courseId], ko = GR_KO[r.courseId];
+      if (!en && !ko && !['TH', 'VN'].includes(r.country)) grNoName.add(`${r.courseId} ${r.courseName}`);
+      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa ? grArea(r.areaJa, r.country) : '기타 지역'}`);
+      add(`sea-gr-${r.courseId}`, { country: r.country, name: ko || en || r.courseName, ...(en ? { nameEn: en } : {}), ...(ko ? {} : { nameJa: r.courseName }), area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
         note: [r.planJa ? translatePlan(r.planJa) : r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
@@ -309,6 +316,14 @@ for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
 if (bgSkip.length) console.log(`바이골프 국내 가격 중 원화가 아닌 ${bgSkip.length}건은 넣지 않았어요: ${[...new Set(bgSkip)].slice(0, 10).join(', ')}`);
 // 파3(쇼트 코스)만 있는 골프장: 이름에 파3·쇼트 코스·파54 같은 표시가 있는 곳. 화면에서는 기본 목록에서 빼고 옵션으로만 보여 줍니다.
 const P3 = /파\s?3(?!\d)|파쓰리|\bpar\s?-?3(?!\d)|par\s?three|パー\s?3(?!\d)|パースリー|ショートコース|쇼트\s?코스|숏\s?코스|short\s?course|executive\s?course|\bpar\s?(2[7-9]|30|5[4-9]|60)\b|파\s?(2[7-9]|30|5[4-9]|60)(?!\d)/i;
+if (grNoName.size) console.log(`라쿠텐 해외 골프장 중 한국어·영어 이름이 없는 ${grNoName.size}곳(overseas-names*.json 에 추가 필요): ${[...grNoName].slice(0, 20).join(', ')}`);
+// 홍콩·마카오는 따로 나라로 두지 않고 중국의 지역으로 넣어요(사용자 요청 2026-12-07). 가격 통화(HKD·MOP)는 그대로 둡니다.
+const TO_CN = { HK: '홍콩', MO: '마카오' };
+for (const c of courses.values()) if (TO_CN[c.country]) {
+  const sub = String(c.area || '').split(' > ').slice(1).filter((x) => x && x !== TO_CN[c.country]);
+  c.area = ['중국', TO_CN[c.country], ...sub].join(' > ');
+  c.country = 'CN';
+}
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
   if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
