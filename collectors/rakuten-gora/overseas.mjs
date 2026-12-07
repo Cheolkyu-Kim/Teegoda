@@ -101,7 +101,7 @@ for (const [i, date] of dates.entries()) {
         rating: Number(pick(course, 'evaluation', 'golfCourseRating')) || null, ratingCount: Number(pick(course, 'ratingNum')) || null,
         imageUrl: pick(course, 'golfCourseImageUrl') ?? pick(c, 'golfCourseImageUrl'),
         playDate: date, planId: p.planId ?? null, planName: planKo(p.planName), planJa: p.planName ? p.planName.normalize('NFKC') : null,
-        priceJpy: Number(p.price), players: [p.playerNumMin ?? null, p.playerNumMax ?? null], round: p.round ?? null, caddie: p.caddie ?? null,
+        priceJpy: Number(p.price), players: [p.playerNumMin ?? null, p.playerNumMax ?? null], round: p.round ?? null, caddie: p.caddie ?? null, cart: p.cart ?? null, // cart: 0 없음, 1 2인승, 2 4·5인승, 3 전동, 4 수동(플랜 요금에 포함)
         stockStatus: p.callInfo?.stockStatus ?? null, // 1~4 예약 가능, 5 리퀘스트만
         reserveUrl: p.callInfo?.reservePageUrlPC ?? pick(course, 'reserveCalUrlPC', 'reserveCalUrl') ?? null,
       });
