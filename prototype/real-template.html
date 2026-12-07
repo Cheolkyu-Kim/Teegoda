@@ -1270,7 +1270,7 @@ if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(
 fillRegions();$('q-region').value=st.region;syncPlace();render();TG.tee(false);
 // 다른 사이트로 나갈 때: 어느 예약처로 가는지와 유의사항을 먼저 보여 주고, '이동하기'를 눌러야 새 창으로 엽니다.
 // 링크 주소(제휴 추적 포함)는 그대로 씁니다. '오늘 하루 보지 않기'를 고르면 24시간 동안 바로 이동해요.
-{const LV_KEY='tg-leave-skip',NOASK=/(^|\.)(webservice\.rakuten\.co\.jp|exchangerate-api\.com)$/;
+{const LV_KEY='tg-leave-skip',NOASK=/(^|\.)(webservice\.rakuten\.co\.jp|exchangerate-api\.com|www\.google\.com)$/;
  const HOST=[[/rakuten/,'라쿠텐 GORA'],[/accordiagolf/,'아코디아 골프'],[/jalan/,'자란골프'],[/baigolf/,'바이골프'],[/golft\.co/,'골프T'],[/golfdigg/,'골프딕'],[/golfpang/,'골팡'],[/itsgolf/,'이츠골프'],[/golfland/,'골프랜드'],[/teeup/,'티업'],[/greenlight/,'그린라이트'],[/golfsavers/,'골프세이버스'],[/kakao/,'카카오골프예약'],[/teescanner/,'티스캐너']];
  let pend=null;
  const siteOf=(href,a)=>{const card=a.closest('[data-id]');const cs=card?C.filter(c=>c.id===card.dataset.id):(typeof cur!=='undefined'&&cur?[cur]:[]);
