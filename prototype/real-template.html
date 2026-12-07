@@ -712,7 +712,10 @@ function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.regio
   if(isOV(st.country))return [...new Set([...SEAO.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)]);
   const order=st.country==='KR'?['경기남부','경기북부','강원서부','강원동부','충청북부','충청남부','전라북부','전라남부','경상북부','경상남부','제주']:[...m.keys()].sort((a,b)=>m.get(b)-m.get(a)||jr(a)-jr(b)); // 일본: 골프장 많은 순
   return [...new Set([...order.filter(r=>m.has(r)),...m.keys()])].map(r=>[r,m.get(r)])}
-function fillRegions(){$('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
+function fillRegions(){
+  // 싱가포르·괌처럼 지역이 하나뿐인 나라는 지역을 따로 고르지 않아도 되게 그 지역으로 바로 맞춥니다.
+  {const R=regions();if(isOV(st.country)&&R.length===1&&!st.region){st.region=R[0][0];st.rlabel=''}}
+  $('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
 // 해외 지역 입력: 흔히 아는 도시 이름(도쿄, 오사카, 하코네, 다낭…)을 치면 그 도시가 속한 지역을 추천합니다.
 // [표시 이름, 나라, 찾을 말(한글·영문·현지어), 지역 이름 앞부분]
 const PLACES=[

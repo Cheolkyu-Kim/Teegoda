@@ -338,6 +338,15 @@ CN_LABEL.set('홍콩', '홍콩 Hong Kong'); CN_LABEL.set('hong kong', '홍콩 Ho
 for (const c of courses.values()) if (c.country === 'CN' && c.area) {
   c.area = c.area.split(' > ').map((x, i) => (i ? CN_LABEL.get(x.trim()) || CN_LABEL.get(x.trim().toLowerCase()) || x : x)).join(' > ');
 }
+// 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.
+// 싱가포르처럼 도시 하나뿐인 나라는 '싱가포르 > 싱가포르' 한 지역으로 둡니다(화면에서 자동으로 골라져요).
+const AREA_ALIAS = { '싱가폴': '싱가포르', 'Singapore': '싱가포르', '퀸즐랜드 주': '퀸즐랜드주' };
+const CITY_STATE = { SG: '싱가포르' };
+for (const c of courses.values()) if (c.area) {
+  const a = c.area.split('>').map((x) => x.trim()).filter(Boolean).map((x, i) => (i ? AREA_ALIAS[x] || x : x));
+  if (CITY_STATE[c.country]) { c.area = `${CITY_STATE[c.country]} > ${CITY_STATE[c.country]}`; continue; }
+  c.area = a.join(' > ');
+}
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
   if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
