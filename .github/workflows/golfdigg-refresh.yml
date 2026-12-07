@@ -51,6 +51,9 @@ jobs:
       - name: 골프T 수집 (모든 나라, 날짜별 시간대 그린피)
         continue-on-error: true
         run: node collectors/golft/fetch.mjs --dates "$DATES"
+      - name: 골프부킹 수집 (베트남, 날짜별 티타임)
+        continue-on-error: true
+        run: node collectors/golfbooking-vn/fetch.mjs --dates "$DATES"
       - name: 동남아 데이터 만들고 바꿔 끼우기
         run: |
           for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done

@@ -103,6 +103,10 @@ jobs:
       - name: 바이골프 (모든 나라)
         continue-on-error: true
         run: node collectors/baigolf/fetch.mjs --date ${{ matrix.date }}
+      - name: 골프부킹 (베트남, 모든 골프장)
+        continue-on-error: true
+        timeout-minutes: 20
+        run: node collectors/golfbooking-vn/fetch.mjs --date ${{ matrix.date }}
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.date }}

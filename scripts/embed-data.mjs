@@ -70,7 +70,7 @@ function mergeCourses(all) {
   // 동남아: 바이골프 골프장은 영어 이름이 같은 골프딕 골프장과 묶습니다(딱 한 곳일 때만).
   const en = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
   // 라쿠텐 GORA 해외(sea-gr-)도 같은 방식으로 묶고, 이름이 안 맞으면 좌표로 묶습니다(서로 가장 가까운 골프장이고 1km 안일 때만).
-  const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-');
+  const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-') || c.id.startsWith('sea-gk-');
   const seaEn = new Map();
   for (const c of courses) if (ovc(c.country) && !extra(c)) {
     const k = `${c.country}|${en(c.nameEn || c.name)}`;
