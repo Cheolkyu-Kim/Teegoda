@@ -1001,9 +1001,14 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   //  · 이 골프장 최근 같은 요일·시간대 평균가 대비 할인율(연속값, -30%~+60%로 자름) ×0.9
   //  · 예약처 정가 대비 할인율 ×0.5
   //  · 지역 중간가 대비 가격(로그, ±1로 자름) ×0.35 만큼 감점 — 싼 곳이 조금 유리하지만 혼자 순위를 정하지 않게
-  //  · 평점이 있는 곳만 (평점-3.5)×0.15, 고를 수 있는 폭(예약처 수·티타임 수) 최대 +0.15
+  //  · 골프장 퀄리티: 평점을 리뷰 수로 보정한 값(베이즈 평균)이 이 결과의 평균보다 0.5점 높으면 +0.35 (할인율 약 40%와 같은 무게)
+  //    리뷰가 적으면 평균 쪽으로 당기고, 평점이 없는 곳은 평균(0점)으로 둬서 유리하지도 불리하지도 않게 합니다.
+  //  · 고를 수 있는 폭(예약처 수·티타임 수) 최대 +0.15
   const cl=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const recS=r=>.9*cl(r.usual??0,-.3,.6)+.5*cl(r.lo||0,0,.7)-.35*cl(Math.log(r.minK/med),-1,1)+(r.c.rating?(r.c.rating-3.5)*.15:0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
+  const rated=res.filter(r=>r.c.rating>0),M=20;
+  const mu=rated.length?rated.reduce((a,r)=>a+r.c.rating*Math.min(r.c.ratingCount||10,200),0)/rated.reduce((a,r)=>a+Math.min(r.c.ratingCount||10,200),0):0;
+  const bayes=r=>{if(!(r.c.rating>0))return mu;const n=r.c.ratingCount||10;return (n*r.c.rating+M*mu)/(n+M)};
+  const recS=r=>.9*cl(r.usual??0,-.3,.6)+.5*cl(r.lo||0,0,.7)-.35*cl(Math.log(r.minK/med),-1,1)+(rated.length?.7*cl(bayes(r)-mu,-1,1):0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
   res.forEach(r=>r.rs=recS(r));
   const K={rec:(a,b)=>b.rs-a.rs||a.minK-b.minK,price:(a,b)=>a.minK-b.minK,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.minK-b.minK,early:(a,b)=>a.early-b.early||a.minK-b.minK};res.sort(K[st.sort]||K.rec);
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
