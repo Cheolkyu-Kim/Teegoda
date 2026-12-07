@@ -24,13 +24,19 @@ const out = new Map(dates.map((d) => [d, []]));
 const clubs = new Set();
 let last = maxPages, page = 1, stopped = '';
 for (; page <= Math.min(last, maxPages); page++) {
-  const html = await get(`https://golf-jalan.net/search/?pn=${page}`);
-  if (!html) { stopped = `${page}쪽 실패`; break; }
-  const b = html.replace(/\s+/g, ' ');
+  // 가끔 골프장 목록 없이 짧게 오는 쪽이 있어요. 잠시 쉬었다가 두 번까지 다시 받습니다.
+  let b = '';
+  for (let t = 0; t < 3; t++) {
+    const html = await get(`https://golf-jalan.net/search/?pn=${page}`);
+    b = (html || '').replace(/\s+/g, ' ');
+    if (b.includes('class="search-result_outer')) break;
+    console.log(`${page}쪽: 목록 없음(${b.length}B, ${(b.match(/<title>([^<]*)/) || [])[1] || ''}) ${t < 2 ? '다시 받기' : '건너뜀'}`);
+    await sleep(15000);
+  }
   if (page === 1) { const m = b.match(/pn=(\d+)">最後/); if (m) last = Number(m[1]); console.log(`검색 결과 ${(b.match(/fs18">([0-9,]+)件/) || [])[1] || '?'}곳, ${last}쪽`); }
   // 달력이 없는(예약 가능한 플랜이 없는) 골프장도 같은 틀로 나와요. 골프장 이름이 하나도 없을 때만 끝으로 봅니다.
   const blocks = b.split('class="search-result_outer').slice(1);
-  if (!blocks.length) { console.log(`${page}쪽: 골프장 없음, 끝`); break; }
+  if (!blocks.length) { stopped = stopped ? stopped + `, ${page}` : `못 받은 쪽 ${page}`; continue; }
   for (const blk of blocks) {
     const gc = (blk.match(/data-golfcd="(gc\d+)"/) || [])[1];
     if (!gc) continue;
