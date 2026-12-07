@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+# 이번 수집에서 아직(또는 실패로) 받지 못한 원본 파일을, 지난번 data 브랜치에 올라간 같은 파일로 채웁니다.
+# 예: 일본은 날짜마다 약 25분씩 차례로 받아서, 먼저 올리는 사이트(publish)에는 뒤쪽 날짜가 아직 없습니다.
+#     그때 이 스크립트가 어제 받은 일본 가격을 그대로 두어, 새 가격이 올 때까지 화면이 비지 않게 합니다.
+# 오늘 이전 날짜 파일은 채우지 않고, 이번에 새로 받은 파일은 절대 덮어쓰지 않습니다.
+# 이번 수집에서 한 날짜라도 받은 출처만 채웁니다. 수집을 멈춘 출처(예: 제휴 전까지 뺀 곳)는 다시 살아나지 않습니다.
+# 사용법: scripts/keep-previous.sh <원본 폴더(data)>
+set -u
+DIR="${1:-data}"
+mkdir -p "$DIR"
+TODAY=$(TZ=Asia/Seoul date +%F)
+git fetch -q origin +data:refs/remotes/origin/data 2>/dev/null || { echo "지난 data 브랜치가 없어 채우지 않아요"; exit 0; }
+key() { echo "$1" | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}/D/'; }
+ACTIVE=$(for x in "$DIR"/*.json; do [ -e "$x" ] && key "$(basename "$x")"; done | sort -u)
+n=0
+for f in $(git ls-tree -r --name-only origin/data -- data/ 2>/dev/null); do
+  b=$(basename "$f")
+  d=$(echo "$b" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
+  [ -n "$d" ] || continue
+  [[ "$d" < "$TODAY" ]] && continue
+  [ -e "$DIR/$b" ] && continue
+  echo "$ACTIVE" | grep -qxF "$(key "$b")" || continue
+  git show "origin/data:$f" > "$DIR/$b" && n=$((n+1)) && echo "지난 수집분 유지: $b"
+done
+echo "지난 수집분으로 채운 파일 ${n}개"

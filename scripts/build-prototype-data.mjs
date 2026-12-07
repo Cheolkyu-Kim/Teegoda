@@ -5,6 +5,11 @@ import path from 'node:path';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
+// 라쿠텐 GORA 해외 골프장 한국어 이름(태국·베트남 밖, 이름이 가타카나로만 오는 하와이·괌 등). 영어 원명은 GR_EN.
+const GR_KO = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names-ko.json', import.meta.url), 'utf8').catch(() => '{}'));
+// 라쿠텐 GORA 해외 지역 이름(일본어) → 한국어.
+const GR_AREA = { オアフ: '오아후', ハワイ島: '하와이섬', マウイ: '마우이', カウアイ: '카우아이', グアム: '괌', サイパン: '사이판', テニアン: '티니안', ロタ: '로타', ラスベガス: '라스베이거스', ロサンゼルス: '로스앤젤레스', サンディエゴ: '샌디에이고', パームスプリングス: '팜스프링스' };
+const grArea = (ja, country) => GR_AREA[ja] || (country === 'GU' ? '괌' : country === 'MP' ? '사이판' : ja);
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 
 const args = Object.fromEntries(
@@ -67,6 +72,26 @@ function vnArea(loc = '') {
   for (const [re, n] of L) if (re.test(loc)) return `베트남 > ${n}`;
   return '베트남 > 기타 지역';
 }
+// 골프부킹 주소(성조 뗀 베트남어) → 우리 베트남 지역. 영어 지명 규칙(vnArea)에 없는 북부 성들을 먼저 봅니다.
+function gkArea(loc = '') {
+  if (/phu tho|yen bai|bac giang|ha nam|hai duong|lao cai|thanh hoa|son tay|luong son|chuong my|dong trieu|binh xuyen|tam dao|soc son|ba vi|me linh|long bien|uong bi|nam dinh/i.test(loc)) return '베트남 > 하노이·하이퐁';
+  if (/nghe an|ha tinh|quang tri|quang ngai|cua lo/i.test(loc)) return '베트남 > 다낭·호이안';
+  if (/ho tram|xuyen moc|cu chi|thu duc|nhon trach|long thanh|binh chanh/i.test(loc)) return '베트남 > 호치민·푸꾸옥';
+  return vnArea(loc);
+}
+// 골프부킹 포함 항목(영어) → 짧은 우리말
+const gkInc = (s = '') => s.replace(/Green Fee/gi, '그린피').replace(/Caddie Fee/gi, '캐디피').replace(/1\/2 Buggy/gi, '카트(2인 1대)').replace(/Buggy/gi, '카트').replace(/\s*&\s*/g, '·');
+// Golface 골프장(중국어 이름) → 같은 골프장의 바이골프 id·우리말 이름. 없는 곳은 중국어 이름 그대로 따로 둡니다.
+const GF_MAP = {
+  '北投國華高爾夫球場': { id: 'sea-bg-10110', ko: '타이베이 페이토우 콰화 골프 컨트리 클럽' },
+  '南峰高爾夫球場': { id: 'sea-bg-10078', ko: '난터우 난펑 남봉 골프클럽' },
+  '台南高爾夫球場': { id: 'sea-bg-10086', ko: '타이난 골프 클럽 (신화)' },
+  '棕梠湖高爾夫球場': { id: 'sea-bg-10082', ko: '자이현 팜 레이크 골프 클럽' },
+  '斑芝花高爾夫球場': { id: 'sea-gf-banzhihua', ko: '반즈화 골프장' },
+};
+const gfSeen = new Set();
+// Golface 플랜 이름(중국어)에서 홀 수·시간대만 짧은 우리말로
+const gfPlan = (s = '') => [/9洞/.test(s) ? '9홀' : /18洞/.test(s) ? '18홀' : null, /假日/.test(s) ? '주말' : /平日/.test(s) ? '평일' : null, /上午|早/.test(s) ? '오전' : /下午/.test(s) ? '오후' : null].filter(Boolean).join(' ');
 const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
@@ -96,6 +121,7 @@ const add = (key, base, offer) => {
 };
 
 const accordia = [];
+const grNoName = new Set(); // 한국어·영어 이름이 아직 없는 라쿠텐 해외 골프장(로그로 알려 줘요)
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
   if (!Array.isArray(rows) || /doubleeagle-courses/.test(f)) continue;
@@ -193,9 +219,10 @@ for (const f of files) {
     } else if (r.source === 'rakuten-gora-overseas') {
       if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
       // 라쿠텐 GORA 해외 예약(태국·베트남): 날짜별 플랜(엔화, 1인). 시각은 예약 화면에서 고르므로 비워 둡니다.
-      const en = GR_EN[r.courseId];
-      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa || '기타 지역'}`);
-      add(`sea-gr-${r.courseId}`, { country: r.country, name: en || r.courseName, ...(en ? { nameEn: en } : {}), nameJa: r.courseName, area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
+      const en = GR_EN[r.courseId], ko = GR_KO[r.courseId];
+      if (!en && !ko && !['TH', 'VN'].includes(r.country)) grNoName.add(`${r.courseId} ${r.courseName}`);
+      const area = r.area || (r.country === 'VN' ? vnArea(r.address || '') : r.country === 'TH' ? seaArea({ location: r.address, courseName: en || '' }) : `${CNAME[r.country] || r.country} > ${r.areaJa ? grArea(r.areaJa, r.country) : '기타 지역'}`);
+      add(`sea-gr-${r.courseId}`, { country: r.country, name: ko || en || r.courseName, ...(en ? { nameEn: en } : {}), ...(ko ? {} : { nameJa: r.courseName }), area, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating } : {}) }, {
         site: '라쿠텐 GORA 해외', time: null, price: r.priceJpy, cur: 'JPY', url: r.reserveUrl,
         ...(r.players?.[0] ? { pmin: r.players[0] } : {}), ...(r.players?.[1] ? { pmax: r.players[1] } : {}),
         note: [r.planJa ? translatePlan(r.planJa) : r.planName, r.stockStatus === 5 ? '리퀘스트 예약' : ''].filter(Boolean).join(' · '), ...(r.planJa && r.planJa !== r.planName ? { planJa: r.planJa } : {}),
@@ -210,6 +237,27 @@ for (const f of files) {
         site: '골프T', time: r.teeFrom, price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
+      });
+    } else if (r.source === 'golfbooking-vn') {
+      // 골프부킹(golfbooking.com.vn, 베트남): 날짜별 티타임 1인 외국인 요금(동). 포함 항목에 캐디·카트가 있으면 그 금액이 캐디·카트 포함 1인 금액이에요.
+      const both = r.caddie && r.cart;
+      add(`sea-gk-${r.courseId}`, { country: 'VN', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area: gkArea(r.addressAscii || '') }, {
+        site: '골프부킹', time: r.teeTime, price: r.price, cur: 'VND', url: r.reserveUrl, ...(r.listPrice ? { list: r.listPrice } : {}),
+        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        note: [gkInc(r.includes), r.meal ? '식사 포함' : null, '외국인 요금'].filter(Boolean).join(' · '),
+      });
+    } else if (r.source === 'golface') {
+      // Golface(대만): 날짜·시각이 정해진 티켓을 1인 금액(대만 달러)으로 팝니다. 같은 골프장이 바이골프에도 있으면 그 골프장에 붙여요.
+      const gf = GF_MAP[r.courseName];
+      const k = `${r.courseName}|${r.teeTime}|${r.price}|${r.planName}`;
+      if (gfSeen.has(`${r.playDate}|${k}`)) continue; // 같은 조건의 티켓이 여러 장이면 한 줄만
+      gfSeen.add(`${r.playDate}|${k}`);
+      const both = r.caddie && r.cart;
+      add(gf?.id || `sea-gf-${[...r.courseName].map((ch) => ch.codePointAt(0).toString(36)).join('').slice(0, 24)}`, { country: 'TW', name: gf?.ko || r.courseName, area: '대만 > 대만' }, {
+        site: '골페이스', time: r.teeTime, price: r.price, cur: 'TWD', url: r.reserveUrl, ...(r.listPrice > r.price ? { list: r.listPrice } : {}),
+        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
+        note: [gfPlan(r.planName), r.caddie ? '캐디 포함' : '노캐디', r.smartCart ? '스마트 카트' : r.cart ? '카트 포함' : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
@@ -309,6 +357,37 @@ for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
 if (bgSkip.length) console.log(`바이골프 국내 가격 중 원화가 아닌 ${bgSkip.length}건은 넣지 않았어요: ${[...new Set(bgSkip)].slice(0, 10).join(', ')}`);
 // 파3(쇼트 코스)만 있는 골프장: 이름에 파3·쇼트 코스·파54 같은 표시가 있는 곳. 화면에서는 기본 목록에서 빼고 옵션으로만 보여 줍니다.
 const P3 = /파\s?3(?!\d)|파쓰리|\bpar\s?-?3(?!\d)|par\s?three|パー\s?3(?!\d)|パースリー|ショートコース|쇼트\s?코스|숏\s?코스|short\s?course|executive\s?course|\bpar\s?(2[7-9]|30|5[4-9]|60)\b|파\s?(2[7-9]|30|5[4-9]|60)(?!\d)/i;
+if (grNoName.size) console.log(`라쿠텐 해외 골프장 중 한국어·영어 이름이 없는 ${grNoName.size}곳(overseas-names*.json 에 추가 필요): ${[...grNoName].slice(0, 20).join(', ')}`);
+// 홍콩·마카오는 따로 나라로 두지 않고 중국의 지역으로 넣어요(사용자 요청 2026-12-07). 가격 통화(HKD·MOP)는 그대로 둡니다.
+const TO_CN = { HK: '홍콩', MO: '마카오' };
+for (const c of courses.values()) if (TO_CN[c.country]) {
+  const sub = String(c.area || '').split(' > ').slice(1).filter((x) => x && x !== TO_CN[c.country]);
+  c.area = ['중국', TO_CN[c.country], ...sub].join(' > ');
+  c.country = 'CN';
+}
+// 중국 지명은 한자음(상해) 대신 현지 발음 한국어 표기 + (한자음) + 영문으로 보여 줘요. 예: 상하이(상해) Shanghai (사용자 요청 2026-12-07)
+const CN_PLACE = [['북경', '베이징', 'Beijing'], ['상해', '상하이', 'Shanghai'], ['천진', '톈진', 'Tianjin'], ['중경', '충칭', 'Chongqing'], ['광동', '광둥', 'Guangdong'], ['광서', '광시', 'Guangxi'],
+  ['강소', '장쑤', 'Jiangsu'], ['강서', '장시', 'Jiangxi'], ['절강', '저장', 'Zhejiang'], ['복건', '푸젠', 'Fujian'], ['안휘', '안후이', 'Anhui'], ['산동', '산둥', 'Shandong'], ['산서', '산시', 'Shanxi'],
+  ['섬서', '산시', 'Shaanxi'], ['하남', '허난', 'Henan'], ['하북', '허베이', 'Hebei'], ['호남', '후난', 'Hunan'], ['호북', '후베이', 'Hubei'], ['해남', '하이난', 'Hainan'], ['사천', '쓰촨', 'Sichuan'],
+  ['귀주', '구이저우', 'Guizhou'], ['운남', '윈난', 'Yunnan'], ['요녕', '랴오닝', 'Liaoning'], ['길림', '지린', 'Jilin'], ['흑룡강', '헤이룽장', 'Heilongjiang'], ['내몽고', '네이멍구', 'Inner Mongolia'],
+  ['청해', '칭하이', 'Qinghai'], ['감숙', '간쑤', 'Gansu'], ['영하', '닝샤', 'Ningxia'], ['신강', '신장', 'Xinjiang'], ['서장', '시짱', 'Tibet'], ['심천', '선전', 'Shenzhen'], ['광주', '광저우', 'Guangzhou'],
+  ['소주', '쑤저우', 'Suzhou'], ['항주', '항저우', 'Hangzhou'], ['남경', '난징', 'Nanjing'], ['청도', '칭다오', 'Qingdao'], ['대련', '다롄', 'Dalian'], ['하문', '샤먼', 'Xiamen'], ['곤명', '쿤밍', 'Kunming'],
+  ['해구', '하이커우', 'Haikou'], ['삼아', '싼야', 'Sanya'], ['위해', '웨이하이', 'Weihai'], ['연태', '옌타이', 'Yantai'], ['동관', '둥관', 'Dongguan'], ['주해', '주하이', 'Zhuhai'], ['계림', '구이린', 'Guilin']];
+const CN_LABEL = new Map();
+for (const [hj, ko, en] of CN_PLACE) { const l = `${ko}(${hj}) ${en}`; CN_LABEL.set(hj, l); CN_LABEL.set(ko, l); CN_LABEL.set(en.toLowerCase(), l); }
+CN_LABEL.set('홍콩', '홍콩 Hong Kong'); CN_LABEL.set('hong kong', '홍콩 Hong Kong'); CN_LABEL.set('마카오', '마카오 Macau'); CN_LABEL.set('macau', '마카오 Macau');
+for (const c of courses.values()) if (c.country === 'CN' && c.area) {
+  c.area = c.area.split(' > ').map((x, i) => (i ? CN_LABEL.get(x.trim()) || CN_LABEL.get(x.trim().toLowerCase()) || x : x)).join(' > ');
+}
+// 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.
+// 싱가포르처럼 도시 하나뿐인 나라는 '싱가포르 > 싱가포르' 한 지역으로 둡니다(화면에서 자동으로 골라져요).
+const AREA_ALIAS = { '싱가폴': '싱가포르', 'Singapore': '싱가포르', '퀸즐랜드 주': '퀸즐랜드주' };
+const CITY_STATE = { SG: '싱가포르' };
+for (const c of courses.values()) if (c.area) {
+  const a = c.area.split('>').map((x) => x.trim()).filter(Boolean).map((x, i) => (i ? AREA_ALIAS[x] || x : x));
+  if (CITY_STATE[c.country]) { c.area = `${CITY_STATE[c.country]} > ${CITY_STATE[c.country]}`; continue; }
+  c.area = a.join(' > ');
+}
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
   if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;

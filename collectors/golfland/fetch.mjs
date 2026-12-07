@@ -3,6 +3,8 @@
 // robots.txt 없음(404), 이용약관에 자동 수집·정보 복제 금지 조항 없음(2026-12-04 확인).
 // 목록 화면(bookingMain.php)만 읽고, 글쓴이 닉네임·연락처·조회수는 저장하지 않습니다. 상세 글·로그인·예약은 하지 않습니다.
 // 요청 간격 2초, 403/429 면 우회하지 않고 멈춥니다.
+// 접속 실패(fetch failed·시간 초과)나 5xx 는 일시적인 경우가 많아 15초·45초·90초 쉬고 다시 시도합니다(403/429 는 재시도 안 함).
+// 그래도 실패해 한 건도 못 받으면 빈 파일을 쓰지 않아서, 사이트에는 지난 수집분이 그대로 남습니다(scripts/keep-previous.sh).
 // 사용법: node collectors/golfland/fetch.mjs --date 2026-12-08 [--max-pages 60] [--delay 2000]
 import { writeFile, mkdir } from 'node:fs/promises';
 
@@ -15,6 +17,25 @@ const B = 'https://www.golfland.co.kr';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const text = (s = '') => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const RETRY = [15000, 45000, 90000];
+async function get(url) {
+  for (let i = 0; ; i++) {
+    let why;
+    try {
+      const r = await fetch(url, { headers: H, signal: AbortSignal.timeout(30000) });
+      if (r.status === 403 || r.status === 429) throw Object.assign(new Error(`HTTP ${r.status}`), { final: true });
+      if (r.ok) return r;
+      if (r.status < 500) throw Object.assign(new Error(`HTTP ${r.status}`), { final: true });
+      why = `HTTP ${r.status}`;
+    } catch (e) {
+      if (e.final) throw e;
+      why = `${e.message}${e.cause ? ` (${e.cause.code || e.cause.message})` : ''}`;
+    }
+    if (i >= RETRY.length) throw new Error(`${why}, ${RETRY.length}번 다시 시도해도 실패`);
+    console.log(`골프랜드 접속 실패: ${why} → ${RETRY[i] / 1000}초 뒤 다시 시도 (${i + 1}/${RETRY.length})`);
+    await sleep(RETRY[i] + Math.floor(Math.random() * 5000));
+  }
+}
 const listUrl = (p) => `${B}/web/booking/bookingMain.php?${new URLSearchParams({ bookingType: '0', tourType: '0', locationCode: '', locationCD: '', searchDate: date, orderType: '', order: '', golfNumber: '', rowPerPage: '100', isMine: '', cpage: String(p) })}`;
 
 const rows = [];
@@ -25,9 +46,7 @@ const [, mm, dd] = date.split('-');
 try {
   for (let p = 1; p <= maxPages; p++) {
     await sleep(delay);
-    const r = await fetch(listUrl(p), { headers: H });
-    if (r.status === 403 || r.status === 429) throw new Error(`HTTP ${r.status}`);
-    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const r = await get(listUrl(p));
     const html = await r.text();
     let fresh = 0;
     for (const tr of html.split(/<tr[\s>]/).slice(1)) {
@@ -60,5 +79,9 @@ try {
   console.log(`골프랜드 수집 중단: ${stopped}`);
 }
 await mkdir('data', { recursive: true });
+if (stopped && !rows.length) {
+  console.log(`${date}: 골프랜드를 받지 못해 파일을 쓰지 않아요 (사이트는 지난 수집분 유지)`);
+  process.exit(0);
+}
 await writeFile(`data/golfland-${date}.json`, JSON.stringify(rows, null, 1));
 console.log(`${date}: 골프랜드 양도·조인 ${rows.length}건, 골프장 ${new Set(rows.map((r) => r.courseName)).size}곳${stopped ? ' (중단됨)' : ''}`);
