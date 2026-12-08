@@ -50,7 +50,8 @@ jobs:
           done
           mkdir -p data && find /tmp/raw -type f -name '*.json' -exec cp {} data/ \;
           ls data | wc -l
-          if [ "$RST" = "in_progress" ]; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
+          # 수집 중이거나, 한 출처만 다시 받은 실행(날짜별 raw-YYYY-MM-DD 원본이 없음)이면 나머지 출처는 data 브랜치의 지난 수집분으로 채웁니다.
+          if [ "$RST" = "in_progress" ] || ! ls /tmp/raw | grep -qE '^raw-[0-9]{4}-'; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
       - name: 날짜별로 합치고 화면 만들기
         run: |
           TODAY=$(TZ=Asia/Seoul date +%F)

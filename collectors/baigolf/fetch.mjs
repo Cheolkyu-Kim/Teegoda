@@ -21,12 +21,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class Blocked extends Error {}
 const text = (s = '') => s.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 
+// 서버가 잠깐 버거울 때(504 등 5xx·연결 끊김)는 20초·60초·120초 쉬고 다시 묻습니다. 403/429(차단)는 다시 묻지 않고 멈춥니다.
 async function get(url) {
-  await sleep(delay);
-  const r = await fetch(url, { headers: H });
-  if (r.status === 403 || r.status === 429) throw new Blocked(`HTTP ${r.status}`);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  return r.text();
+  let last = '';
+  for (const wait of [0, 20000, 60000, 120000]) {
+    if (wait) { console.log(`  잠시 쉬고 다시 시도 (${wait / 1000}초, ${last})`); await sleep(wait); }
+    await sleep(delay);
+    let r;
+    try { r = await fetch(url, { headers: H, signal: AbortSignal.timeout(90000) }); } catch (e) { last = e.message; continue; }
+    if (r.status === 403 || r.status === 429) throw new Blocked(`HTTP ${r.status}`);
+    if (r.status >= 500) { last = `HTTP ${r.status}`; continue; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    try { return await r.text(); } catch (e) { last = e.message; }
+  }
+  throw new Error(last);
 }
 const listUrl = (sid, n) => `${B}/list_c.php?${new URLSearchParams({ page: String(n), keyword: '', s_type: 'provinces', s_id: String(sid), date, time: '', price: '', pay: '', oby: '0', ser: '', pref: '0', lan: 'ko_kr' })}`;
 
@@ -113,21 +121,42 @@ try {
   for (const [id, name] of extra) if (!known.has(id)) regions.push({ area: '기타', id, name });
   console.log(`지역 목록 밖에서 더 훑을 번호 ${[...extra.keys()].filter((id) => !known.has(id)).length}개`);
   console.log(`지역 ${regions.length}곳 (${areas.map((a) => `${a.area_name} ${(a.area_list || []).length}`).join(', ')})`);
-  for (const rg of regions) {
-    if (Date.now() > until) { stopped = '시간 한도'; break; }
+  // 한 지역이 계속 실패해도 전체를 멈추지 않고 다음 지역으로 넘어간 뒤, 끝에 실패한 지역만 한 번 더 받습니다.
+  const doRegion = async (rg) => {
     let last = 1, got = 0;
     const rc = {};
+    const rows = [];
+    const mine = new Set(seen); // 지역이 중간에 실패하면 이 지역에서 본 골프장은 '본 것'으로 치지 않아요(다시 받을 때 빠지지 않게)
     for (let n = 1; n <= last; n++) {
-      const p = parse(await get(listUrl(rg.id, n)), rg.area, rg.name, seen);
+      const p = parse(await get(listUrl(rg.id, n)), rg.area, rg.name, mine);
       last = Math.min(p.last, 200);
-      const rows = only ? p.rows.filter((r) => only.has(r.country)) : p.rows;
-      all.push(...rows);
-      for (const r of rows) { stat[r.country || '?'] = (stat[r.country || '?'] || 0) + 1; rc[`${r.country || '?'} ${r.currency}`] = (rc[`${r.country || '?'} ${r.currency}`] || 0) + 1; }
+      rows.push(...(only ? p.rows.filter((r) => only.has(r.country)) : p.rows));
       got += p.blocks;
       if (!p.blocks) break;
     }
+    for (const id of mine) seen.add(id);
+    all.push(...rows);
+    for (const r of rows) { stat[r.country || '?'] = (stat[r.country || '?'] || 0) + 1; rc[`${r.country || '?'} ${r.currency}`] = (rc[`${r.country || '?'} ${r.currency}`] || 0) + 1; }
     console.log(`  ${rg.area} > ${rg.name}: 골프장 ${got}곳, 가격 ${Object.entries(rc).map(([k, v]) => `${k} ${v}`).join(', ') || '없음'} (${last}쪽)`);
+  };
+  let failed = [];
+  let streak = 0;
+  for (const rg of regions) {
+    if (Date.now() > until) { stopped = '시간 한도'; break; }
+    try { await doRegion(rg); streak = 0; } catch (e) {
+      if (e instanceof Blocked) throw e;
+      failed.push(rg); streak++;
+      console.log(`  ${rg.area} > ${rg.name}: 실패 (${e.message}) → 끝에 다시 받기`);
+      if (streak >= 5) { console.log('  연속 5개 지역 실패: 서버가 버거워 보여 3분 쉽니다'); await sleep(180000); streak = 0; }
+    }
   }
+  if (failed.length && !stopped) {
+    console.log(`실패한 지역 ${failed.length}곳 다시 받기 (1분 뒤)`);
+    await sleep(60000);
+    const again = failed; failed = [];
+    for (const rg of again) { try { await doRegion(rg); } catch (e) { if (e instanceof Blocked) throw e; failed.push(rg); } }
+  }
+  if (failed.length) stopped = `빠진 지역 ${failed.length}곳: ${failed.map((r) => `${r.area} > ${r.name}`).join(', ')}`;
 } catch (e) {
   stopped = e.message;
   console.log(e instanceof Blocked ? `차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${stopped}` : `오류로 멈추고 받은 것만 저장합니다: ${stopped}`);
