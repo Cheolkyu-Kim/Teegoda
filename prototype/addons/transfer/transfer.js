@@ -159,7 +159,8 @@
 .tgx-btn:hover{background:color-mix(in srgb,var(--green,#0f6b3e) 8%,transparent)}
 .tgx-btn{padding:4px 14px 4px 6px}
 .tgx-btn svg{width:90px;height:46px;flex:none}
-.tgx-btn .tgx-crew{width:auto;height:52px;flex:none;margin:-6px 0}
+.tgx-nw{white-space:nowrap}
+.tgx-btn .tgx-crew{width:auto;height:36px;flex:none;margin:2px 0}
 .tgx-crewst{position:absolute;bottom:6px;right:calc(42% - 150px);height:70px;width:auto;animation:tgx-hop 1.4s ease-in-out infinite}
 @keyframes tgx-hop{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 .tgx-scrim{position:fixed;inset:0;z-index:1000;background:#0008;display:flex;align-items:flex-end;justify-content:center}
@@ -457,11 +458,11 @@ ${sceneHtml(o.country, pick, played)}
       // 버튼 가격은 골프장 왕복 상품 최저가를 우선, 없으면 공항 픽업을 뺀 상품 최저가
       const priced = pts.filter(p => p.krw).sort((a, b) => a.krw - b.krw);
       const lo = priced.find(p => /왕복/.test(p.type)) || priced.find(p => !/공항/.test(p.type));
-      return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${crewImg(opts.country, 'tgx-crew')}골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · ' + esc(fromOf(lo)) : ''}</button>`;
+      return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${crewImg(opts.country, 'tgx-crew')}<span>골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · <span class="tgx-nw">' + esc(fromOf(lo)) + '</span>' : ''}</span></button>`;
     }
     if (!RATES[opts && opts.country] || !zoneOf(RATES[opts.country], opts.distanceKm)) return '';
     const q = quote(Object.assign({ players: 2, bags: 2, holes: 18, trip: 'round' }, opts));
-    return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${crewImg(opts.country, 'tgx-crew')}골프장 왕복 차량 추가 · ${won(q.best.total)}부터</button>`;
+    return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${crewImg(opts.country, 'tgx-crew')}<span>골프장 왕복 차량 추가 · <span class="tgx-nw">${won(q.best.total)}부터</span></span></button>`;
   }
   document.addEventListener('click', e => {
     const b = e.target.closest && e.target.closest('.tgx-btn[data-tgx]');
