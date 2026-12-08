@@ -168,14 +168,24 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .teecard svg{display:block;width:100%;height:auto}
 .teest{display:flex;justify-content:space-between;gap:12px;color:#fff;padding:12px 16px;font-size:15px}
 .teest b{color:var(--best);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tgscene{position:relative;aspect-ratio:12/5;background:#9fd88a url(crew/bg.webp) center/cover;overflow:hidden}
-.tgscene .tgimg{display:block;width:100%;height:auto}
-.tglook{position:absolute!important;left:5%;bottom:6%;width:24%!important;animation:tgbob 1.6s ease-in-out infinite}
-.tgc{position:absolute;bottom:7%;width:13.5%;opacity:0;animation:tgin 3.2s cubic-bezier(.3,1.4,.5,1) infinite both}
-.tgc img{animation:tghop .55s ease-in-out infinite alternate}
-@keyframes tgbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4%) rotate(2deg)}}
-@keyframes tghop{from{transform:translateY(0) scaleY(.94)}to{transform:translateY(-14%) scaleY(1.03)}}
-@keyframes tgin{0%{opacity:0;transform:translateX(120%)}14%{opacity:1;transform:translateX(0)}82%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(0)}}
+.tgscene{position:relative;aspect-ratio:12/5;background:linear-gradient(#ffffff,#eef8f1);overflow:hidden}
+.tgscene .tgimg{display:block;width:100%;height:auto;position:relative}
+.teecard .tgfly{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.tgsh{position:absolute;left:12%;right:12%;bottom:-4%;height:9%;border-radius:50%;background:#0f3d2420}
+.tgsw{position:absolute;left:7%;bottom:9%;width:17%}
+.tgsw .tgimg{z-index:1;animation:tgturn 1.8s ease-in-out infinite;transform-origin:50% 90%}
+.teecard .tgclub{position:absolute;left:45.8%;top:76%;width:8.4%;height:40%;z-index:2;transform-origin:50% 0;animation:tgswing 1.8s cubic-bezier(.45,0,.3,1) infinite}
+.tgc{position:absolute;bottom:9%;width:12%}
+.tgc .tgimg{animation:tghop .62s cubic-bezier(.3,0,.4,1) infinite;animation-delay:var(--d);transform-origin:50% 100%}
+.tgc .tgsh{animation:tgshad .62s cubic-bezier(.3,0,.4,1) infinite;animation-delay:var(--d)}
+.tg-ball{offset-path:path("M200 470 Q640 -60 1150 330");offset-rotate:0deg;animation:tgfly 1.8s infinite}
+.tg-trail{stroke-dashoffset:0;animation:tgtrail 1.8s infinite}
+@keyframes tgswing{0%,8%{transform:rotate(0)}40%{transform:rotate(105deg)}50%{transform:rotate(-8deg)}64%,88%{transform:rotate(-105deg)}100%{transform:rotate(0)}}
+@keyframes tgturn{0%,8%{transform:rotate(0)}40%{transform:rotate(-7deg)}50%{transform:rotate(2deg)}64%,88%{transform:rotate(8deg)}100%{transform:rotate(0)}}
+@keyframes tgfly{0%,49%{offset-distance:0%;opacity:0}50%{opacity:1}88%{offset-distance:100%;opacity:1}92%,100%{offset-distance:100%;opacity:0}}
+@keyframes tgtrail{0%,49%{opacity:0}55%,88%{opacity:1}100%{opacity:0}}
+@keyframes tghop{0%,100%{transform:translateY(0) scale(1.06,.9)}15%{transform:translateY(0) scale(.95,1.06)}50%{transform:translateY(-38%) scale(1,1)}85%{transform:translateY(0) scale(.98,1.02)}}
+@keyframes tgshad{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.6);opacity:.5}}
 .sc{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle;letter-spacing:0}
 .scx{display:flex;gap:10px;align-items:flex-start;background:#fff8d6;border:1px solid #f1dc7a;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.5}.scx .sc{margin:2px 0 0;flex:none}.scx small{color:var(--sub)}
 .big .sc{font-size:12px}
@@ -192,7 +202,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .read ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
 .read li{display:flex;justify-content:space-between;gap:8px}.read li i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;font-style:normal}
 @media(max-width:600px){.cad svg,.cad img{width:64px;height:77px}.bub{display:none}.read{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.tglook,.tgc,.tgc img{animation:none}.tgc{opacity:1}}
+@media(prefers-reduced-motion:reduce){.tgscene *{animation:none!important}.tg-ball,.tg-trail{opacity:0}}
 /* 스크린샷 UX: 첫 화면 특징 카드·바로 검색, 결과 머리글·인원 타일·정렬 탭·체크 필터·티타임 펼침 */
 .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:-6px 0 22px}
 .feat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 6px 18px #0000000d}
@@ -446,8 +456,8 @@ const NAME={};
 const src=k=>`crew/${k}.webp`;
 const img=(k,cls='')=>`<img class="tgimg ${cls}" src="${src(k)}" alt="" aria-hidden="true" decoding="async">`;
 const svg=cc=>img(KEY[cc]||'etc');
-// 로딩 장면: 쌍안경 친구가 티타임을 찾고, 티를 든 친구들이 차례로 통통 뛰어 들어옵니다
-const shot=()=>`<div class="tgscene" aria-hidden="true">${img('look','tglook')}${['t1','t2','t3','t4'].map((k,i)=>`<span class="tgc" style="left:${40+i*14.5}%;animation-delay:${i*.35}s">${img(k)}</span>`).join('')}</div>`;
+// 로딩 장면(배경 없음): 한 친구가 오른손잡이 스윙으로 공을 날리고, 티를 든 친구들이 깡총깡총 뜁니다
+const shot=()=>`<div class="tgscene" aria-hidden="true"><svg class="tgfly" viewBox="0 0 1200 500" preserveAspectRatio="none"><path class="tg-trail" d="M200 470 Q640 -60 1150 330" fill="none" stroke="#9fd3b4" stroke-width="4" stroke-dasharray="2 14" stroke-linecap="round"/><circle class="tg-ball" r="11" fill="#fff" stroke="#c9d3cc" stroke-width="2"/></svg><span class="tgsw"><span class="tgsh"></span>${img('swing')}<svg class="tgclub" viewBox="0 0 20 100"><line x1="10" y1="0" x2="10" y2="90" stroke="#7b8594" stroke-width="3.4" stroke-linecap="round"/><path d="M10 86 h-9 a3.5 3.5 0 0 0 0 9 h12z" fill="#374151"/><rect x="7" y="0" width="6" height="18" rx="3" fill="#1f2937"/></svg></span>${['t1','t2','t3','t4'].map((k,i)=>`<span class="tgc" style="left:${38+i*14.5}%;--d:${i*.16}s"><span class="tgsh"></span>${img(k)}</span>`).join('')}</div>`;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 function tee(show,cc,text){const el=document.getElementById('tee');if(!el)return;if(show){const a=document.getElementById('teeart');if(!a.firstChild)a.innerHTML=shot();if(text)document.getElementById('teetx').textContent=text;el.hidden=false}else el.hidden=true}
 return {svg,img,shot,NAME,tee,RM};
