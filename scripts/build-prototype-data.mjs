@@ -500,10 +500,10 @@ const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KR
   });
   if (Object.keys(bad).length) console.log(`이상한 가격이라 뺀 티타임(예약처별): ${JSON.stringify(bad)}`);
 }
-// 골프 레슨 상품(라쿠텐 GORA 【レッスン】: 프로 레슨·아카데미)은 골프장 티타임이 아니라 비교 대상에서 뺍니다.
+// 골프 레슨 상품(라쿠텐 GORA 【レッスン】: 프로 레슨·아카데미)과 연습장(바이골프 '라비돌 골프 연습장')은 골프장 티타임이 아니라 비교 대상에서 뺍니다.
 {
   let n = 0;
-  for (const [id, c] of courses) if (c.country === 'JP' && (/\(레슨\)$/.test(c.name || '') || /レッスン/.test(c.nameJa || ''))) { courses.delete(id); n++; }
+  for (const [id, c] of courses) if ((c.country === 'JP' && (/\(레슨\)$/.test(c.name || '') || /レッスン/.test(c.nameJa || ''))) || /연습장$/.test(c.name || '')) { courses.delete(id); n++; }
   if (n) console.log(`레슨 상품이라 뺀 골프장: ${n}곳`);
 }
 const list = [...courses.entries()].map(([id, c]) => {

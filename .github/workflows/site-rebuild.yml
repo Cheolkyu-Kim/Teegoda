@@ -72,6 +72,8 @@ jobs:
           exit $rc
       - name: 자동 점검 (화면)
         id: qa_render
+        # 점검이 오래 걸려 시간이 넘거나 도구가 실패해도 배포는 계속합니다(막는 건 아래 '치명' 판정뿐).
+        continue-on-error: true
         timeout-minutes: 12
         run: |
           # 점검 도구 설치·실행이 실패한 것만으로는 배포를 막지 않아요. 화면이 깨지는 '치명' 문제가 나왔을 때만 막습니다.
