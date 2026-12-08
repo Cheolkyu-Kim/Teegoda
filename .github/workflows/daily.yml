@@ -15,9 +15,10 @@ permissions:
   contents: write
 
 
-# 카카오 다시 받기와 같은 그룹: data 브랜치를 동시에 덮어쓰지 않도록 차례로 실행합니다.
+# 매일 수집끼리만 차례로 돌게 합니다. 수집하는 몇 시간 동안 '사이트 다시 만들기'(매시간·머지 직후)가 줄 서서 기다리다
+# 취소되지 않도록, data 브랜치에 올리는 publish 작업만 data-branch 그룹에 넣습니다.
 concurrency:
-  group: data-branch
+  group: daily-collect
   cancel-in-progress: false
 
 jobs:
@@ -48,7 +49,7 @@ jobs:
           out=[t+dt.timedelta(days=i) for i in range(1,15) if (t+dt.timedelta(days=i)).weekday() in (5,6)]
           print(' '.join(d.isoformat() for d in out[:4]))")
           fi
-          # 일본(라쿠텐 API)은 앱 ID당 초당 1회 제한이 있어 국내와 같은 날짜를 한 번에 하나씩 받습니다(30일이면 약 7~8시간).
+          # 일본(라쿠텐 API)은 앱 ID당 초당 1회 제한이 있어 한 작업에서 모든 날짜를 이어 받습니다(japan 작업).
           JP="$DATES"
           echo "dates=$(python3 -c "import json,sys;print(json.dumps(sys.argv[1:]))" $DATES)" >> "$GITHUB_OUTPUT"
           echo "jpdates=$(python3 -c "import json,sys;print(json.dumps(sys.argv[1:]))" $JP)" >> "$GITHUB_OUTPUT"
@@ -113,44 +114,72 @@ jobs:
           path: data/
 
   japan:
+    # 라쿠텐 GORA(국내+해외): 앱 ID당 초당 1회 한도는 그대로 지키되, 응답이 느린 동안(요청당 수 초) 다음 요청을 미리 보내고
+    # 모든 날짜를 한 작업에서 이어 받습니다. 전에는 날짜마다 따로(약 25분씩 차례로) 받아 30일에 12시간 넘게 걸렸어요.
+    # 국내가 끝나면 먼저 올려(raw-jp-gora), 해외를 받는 동안에도 사이트 다시 만들기가 새 일본 가격을 쓸 수 있게 합니다.
     needs: plan
     if: needs.plan.outputs.jpdates != '[]'
     runs-on: ubuntu-latest
-    timeout-minutes: 150
-    strategy:
-      fail-fast: false
-      max-parallel: 1
-      matrix:
-        date: ${{ fromJson(needs.plan.outputs.jpdates) }}
+    timeout-minutes: 330
+    env:
+      RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
+      RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+      RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
+      RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 라쿠텐 GORA
+      - name: 라쿠텐 GORA (일본 전국, 모든 날짜)
         continue-on-error: true
-        env:
-          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
-          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
-          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
-          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
-        run: node collectors/rakuten-gora/fetch.mjs --date ${{ matrix.date }} --area all --pages all
-      - name: 아코디아 골프 (모든 날짜)
-        continue-on-error: true
-        timeout-minutes: 60
-        run: node collectors/accordia/fetch.mjs --date ${{ matrix.date }}
-      - name: 라쿠텐 GORA 해외 (전체)
-        continue-on-error: true
-        env:
-          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
-          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
-          RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
-          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
-        run: node collectors/rakuten-gora/overseas.mjs --dates ${{ matrix.date }}
+        timeout-minutes: 180
+        run: node collectors/rakuten-gora/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.jpdates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")" --area all --pages all
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
-          name: raw-jp-${{ matrix.date }}
-          path: data/
+          name: raw-jp-gora
+          path: data/rakuten-gora-*-japan.json
+          if-no-files-found: ignore
+      - name: 라쿠텐 GORA 해외 (전체, 모든 날짜)
+        continue-on-error: true
+        timeout-minutes: 140
+        run: node collectors/rakuten-gora/overseas.mjs --dates "$(echo '${{ needs.plan.outputs.jpdates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-jp-gora-overseas
+          path: data/rakuten-gora-overseas-*.json
+          if-no-files-found: ignore
+
+  accordia:
+    # 아코디아 골프는 라쿠텐과 다른 사이트라 따로, 동시에 받습니다. 날짜를 2묶음으로 나눠(골프장 목록은 묶음마다 한 번만)
+    # 각 묶음은 요청 사이 1.5초 간격 그대로라 아코디아 서버에는 많아야 초당 1회 남짓입니다.
+    needs: plan
+    if: needs.plan.outputs.jpdates != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 아코디아 골프 (모든 골프장, 날짜 묶음 ${{ matrix.part }}/2)
+        continue-on-error: true
+        timeout-minutes: 190
+        run: |
+          D=$(echo '${{ needs.plan.outputs.jpdates }}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(' '.join(d[${{ matrix.part }}::2]))")
+          [ -n "$D" ] && node collectors/accordia/fetch.mjs --dates "$D" || echo "받을 날짜 없음"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-jp-accordia-${{ matrix.part }}
+          path: data/accordia-*.json
+          if-no-files-found: ignore
 
   directory:
     needs: plan
@@ -213,6 +242,11 @@ jobs:
   publish:
     needs: [plan, collect, directory]
     if: always()
+    # data 브랜치에 올리는 동안만 다른 올리기(사이트 다시 만들기 등)와 겹치지 않게 합니다.
+    # 사이트 다시 만들기도 이 수집의 최신 원본을 쓰므로, 어느 쪽이 나중에 올려도 같은 데이터가 됩니다.
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -257,8 +291,13 @@ jobs:
 
   publish-final:
     # 일본 수집은 오래 걸려서, 국내가 끝나면 먼저 한 번 올리고(publish) 일본까지 끝나면 다시 올립니다.
-    needs: [plan, collect, japan, directory, golfsavers]
+    needs: [plan, collect, japan, accordia, directory, golfsavers]
     if: always()
+    # data 브랜치에 올리는 동안만 다른 올리기(사이트 다시 만들기 등)와 겹치지 않게 합니다.
+    # 사이트 다시 만들기도 이 수집의 최신 원본을 쓰므로, 어느 쪽이 나중에 올려도 같은 데이터가 됩니다.
+    concurrency:
+      group: data-branch
+      cancel-in-progress: false
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
