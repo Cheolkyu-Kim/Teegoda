@@ -55,7 +55,8 @@ const krCityOf = (a = '') => {
 };
 // 골프장 좌표로 확인한 시·군(collectors/geo/kr-course-city.json)과 시·군 → 시·도 표.
 const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
-const KR_NAMES = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8')).names;
+const KR_NAMEFILE = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8'));
+const KR_NAMES = KR_NAMEFILE.names, KR_DISPLAY = KR_NAMEFILE.display || {};
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
 // 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
@@ -238,11 +239,22 @@ for (const data of raw) {
       const cand = [nm.slice(0, 2), nm.slice(0, 3), nm.slice(-2), nm.slice(-3), ...nm.split(/\s+/).slice(1)].filter(ok);
       if (cand.length) c.city = cand[0];
     }
-    // 같은 이름 카드가 18홀과 9홀로 나뉘어 있으면 9홀 쪽에 '(9홀)'을 붙여 구분합니다(정규 18홀은 이름만).
-    const sameName = new Map();
-    for (const c of data.courses) if (c.country === 'KR' && !/비공개|가명/.test(c.name)) sameName.set(c.name, (sameName.get(c.name) || 0) + 1);
-    for (const c of data.courses) if (c.country === 'KR' && sameName.get(c.name) > 1
-      && (new RegExp(NINE.source, 'i').test(c.id) || (c.offers.length && c.offers.every((o) => /9\s*홀/.test(o.layout || ''))))) c.name += ' (9홀)';
+    // 정식 이름: 'CC'·'GC' 같은 말이 빠진 이름(예: '아리지')은 예약처가 함께 준 정식 표기('아리지 CC')에서 찾아 붙입니다.
+    const GOLFW = /CC|GC|C\.C|G\.C|골프|컨트리|클럽|리조트|링크스|파빌리온|퍼블릭/i;
+    for (const c of data.courses) if (c.country === 'KR' && !GOLFW.test(c.name) && !/비공개|가명/.test(c.name)) {
+      const raw = c.id.split('+').map((x) => x.replace(/^kr-[a-z]+-/, '').trim());
+      const base = c.name.replace(/\s+/g, '');
+      for (const r of raw) {
+        const m = r.replace(/\s+/g, '').match(/^(.+?)(컨트리클럽|CC|C\.C|골프클럽|GC|G\.C|골프장)$/i);
+        if (!m || m[1] !== base) continue;
+        c.name = c.name + (/골프클럽|GC|G\.C/i.test(m[2]) ? 'GC' : 'CC');
+        break;
+      }
+    }
+    // 확인한 정식 이름(예: '몽베르' → '몽베르CC').
+    for (const c of data.courses) if (c.country === 'KR' && KR_DISPLAY[c.name]) c.name = KR_DISPLAY[c.name];
+    // 9홀 골프장(이름에 퍼9·P9 표기가 있는 곳)은 '(9홀)'을 붙입니다. 정규 18홀은 이름만.
+    for (const c of data.courses) if (c.country === 'KR' && !/9홀/.test(c.name) && c.id.split('+').every((x) => new RegExp(NINE.source, 'i').test(x))) c.name += ' (9홀)';
     // 시·군을 아는 골프장은 권역도 시·군 기준으로 맞춥니다(예약처 권역이 비었거나 '경상'처럼 넓거나 틀린 경우).
     for (const c of data.courses) if (c.country === 'KR' && c.city) {
       let sido = c.sido || KR_SIDO[c.city] || '';
