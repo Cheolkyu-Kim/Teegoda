@@ -1184,7 +1184,9 @@ function drawDetail(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c
 
 document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');if(sh){openSheet(sh.dataset.sheet);return}
   // 위치 줄(지역·가까운 도시)을 누르면 사이트 안 지도 창(addons/map). 애드온이 없으면 원래대로 카드 클릭.
-  const lc=e.target.closest('.loc');if(lc&&window.TeegodaMap){const cd=lc.closest('.card'),c=cd?C.find(x=>x.id===cd.dataset.id):cur;if(c){TeegodaMap.open(c);return}}
+  const lc=e.target.closest('.loc');if(lc&&window.TeegodaMap){const cd=lc.closest('.card'),id=cd&&cd.dataset.id;
+    // 기간 검색 카드는 고른 첫날에 없는 골프장일 수 있어(그날 가격 없음) 불러온 다른 날짜에서도 찾습니다.
+    const c=cd?(C.find(x=>x.id===id)||DAYS.map(d=>d.courses&&d.courses.find(x=>x.id===id)).find(Boolean)):cur;if(c){TeegodaMap.open(c);return}}
   if(e.target.closest('[data-sheetclose]')||e.target===$('msheet')){$('msheet').close();return}
   if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=st.p3=false;['c-nocaddy','c-disc','c-p3'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
   const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
