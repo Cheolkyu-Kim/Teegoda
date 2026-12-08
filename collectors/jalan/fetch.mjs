@@ -7,7 +7,7 @@ import { mkdir, writeFile } from 'node:fs/promises';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
 const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
 if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { console.error('--dates YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
-const delay = Number(args.delay || 1500), maxPages = Number(args['max-pages'] || 80);
+const delay = Number(args.delay || 1500), maxPages = Number(args['max-pages'] || 500);
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ja' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 async function get(u) {
