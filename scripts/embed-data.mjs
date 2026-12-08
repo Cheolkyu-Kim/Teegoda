@@ -1,7 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
 const argv = process.argv.slice(2);
@@ -344,6 +344,8 @@ if (split) {
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   await writeFile(`${split}/index.html`, tpl);
+  // 티고다 크루 마스코트 그림(로딩·빈 결과·그린 읽기)
+  await cp('prototype/crew', `${split}/crew`, { recursive: true }).catch(() => {});
   console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
 } else {
   const json = JSON.stringify({ days }).replace(/</g, '\\u003c');
