@@ -6,7 +6,7 @@ on:
     - cron: '20 * * * *'
   push:
     branches: [main]
-    paths: ['prototype/**', 'scripts/**', '.github/workflows/site-rebuild.yml']
+    paths: ['prototype/**', 'scripts/**', 'collectors/geo/**', '.github/workflows/site-rebuild.yml']
   workflow_dispatch:
 
 permissions:
