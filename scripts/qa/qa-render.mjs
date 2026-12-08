@@ -31,6 +31,7 @@ let date = opt('--date');
   await ctx.close();
 }
 
+const date2 = date ? new Date(Date.parse(date + 'T00:00:00Z') + 6 * 864e5).toISOString().slice(0, 10) : null;
 const noise = t => /ERR_TUNNEL|ERR_NAME|ERR_CONNECTION|ERR_BLOCKED|ERR_CERT|404|net::|favicon|googletagmanager|fonts\.g/.test(t);
 
 async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
@@ -94,6 +95,16 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
     return { overlaps: [...new Set(overlaps)].slice(0, 6), W, sw: document.documentElement.scrollWidth, over: over.slice(0, 6), cards, nCards: document.querySelectorAll('#list .card').length, empty: !!document.querySelector('#list .empty'), bad, kana, hangul, empties, tables, head: document.querySelector('#ssum')?.innerText?.replace(/\s+/g, ' ') || '' };
   }, { lang });
   if (shot) await p.screenshot({ path: shot });
+  // 지도 버튼: 카드의 위치 줄(지역 · 지도)을 눌러 지도 창이 열리는지 (기간 검색에서 첫날에 없는 골프장이 안 열리던 문제)
+  if (hash.startsWith('#results') && lang === 'ko' && !open) {
+    const ids = await p.$$eval('#list .card', cs => cs.slice(0, 30).map(c => [c.dataset.id, (c.querySelector('h4')?.innerText || '').split('\n')[0]]));
+    const dead = [];
+    for (const [id, nm] of ids) {
+      const ok = await p.evaluate(id => { const el = document.querySelector(`#list .card[data-id="${CSS.escape(id)}"] .loc`); if (!el) return null; el.click(); const d = document.querySelector('dialog.tgm[open]'); if (d) d.close(); return !!d; }, id);
+      if (ok === false) dead.push(nm);
+    }
+    if (dead.length) add('중요', where, `지도 버튼을 눌러도 지도가 안 열려요 ${dead.length}곳: ${dead.slice(0, 5).join(', ')}`, shot);
+  }
   // ── 판정 ──
   for (const e of errs.slice(0, 3)) add('치명', where, `스크립트 오류: ${e.slice(0, 160)}`, shot);
   if (r.sw > r.W + 2) add('중요', where, `가로로 넘쳐 옆으로 밀려요 (화면 ${r.W}px, 내용 ${r.sw}px)`, shot);
@@ -122,7 +133,7 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
     const dup = names.filter((n, i) => n && names.indexOf(n) !== i);
     if (dup.length) add('중요', where, `같은 이름 카드가 목록에 두 번: ${[...new Set(dup)].join(', ')}`, shot);
   }
-  for (const t of r.tables) if (t.sw > t.cw + 4 && ctx._vw <= 400) add('확인', where, `상세 표가 화면보다 넓어 옆으로 밀어야 봐요 (${t.sw}/${t.cw}px)`, shot);
+  for (const t of r.tables) if (!hash.includes('d2=') && t.sw > t.cw + 4 && ctx._vw <= 400) add('확인', where, `상세 표가 화면보다 넓어 옆으로 밀어야 봐요 (${t.sw}/${t.cw}px)`, shot);
   await p.close();
   return r;
 }
@@ -144,6 +155,8 @@ for (const run of runs) {
   for (const k of list) {
     await check(ctx, run.tag, CTRY[k], `#results?c=${k}&d=${date}&p=4`, { lang: run.lang });
     if (run.tag === '모바일' && ['KR', 'JP', 'TH', 'VN', 'PH', 'CN'].includes(k)) await check(ctx, run.tag, CTRY[k] + '-상세', `#results?c=${k}&d=${date}&p=4`, { open: true, lang: run.lang });
+    // 기간 검색(최대 7일) 화면
+    if (run.tag === '모바일' && ['KR', 'JP', 'TH', 'VN'].includes(k) && date2) await check(ctx, run.tag, CTRY[k] + '-기간', `#results?c=${k}&d=${date}&d2=${date2}&p=4`, { lang: run.lang });
   }
   await ctx.close();
 }
