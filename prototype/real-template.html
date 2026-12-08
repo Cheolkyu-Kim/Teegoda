@@ -620,6 +620,8 @@ function krRegions(L){const byName=new Map(),byCity=new Map();
     if(!r)r=krProvince(old)||KR_FALL[old];
     if(!r)for(const [city,rg] of byCity)if(c.name.includes(city)){r=rg;break}
     c.region=r||'';c.area=c.region}
+  // 대한민국은 모두 '권역 > 시·군'(예: 경기남부 > 여주)으로 보여 줍니다. 시·군을 모르면 권역만.
+  for(const c of L)if(c.country==='KR'&&c.region)c.area=c.region+(c.city?' > '+c.city:'');
   return L}
 const topArea=(c)=>c.country==='KR'?(c.area||'').split(' > ')[0]:isOV(c.country)?(c.area||'').split(' > ').pop():c.area;
 let C=[];

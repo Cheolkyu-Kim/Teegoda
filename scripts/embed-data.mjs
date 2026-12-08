@@ -34,7 +34,40 @@ const n9 = (c) => norm(strip9(c.name));
 const ovc = (k) => !!k && k !== 'KR' && k !== 'JP';
 const HIDDEN = /비공개|가명/;
 const fam = (c) => c.id.split('-').slice(0, 2).join('-');
+// 대한민국 골프장의 시·군(예: 여주). 예약처가 준 주소·지역에서만 뽑고, 없으면 이름 앞에 붙은 지명(예: '여주(비공개)', '부산 컨트리클럽')을 씁니다.
+const KR_METRO = /^(서울|부산|대구|인천|광주|대전|울산|세종)/;
+const KR_BROAD = /^(한강이남|강북\/경춘|원주\/영동|충청|영남|호남|주소|경기|강원|충북|충남|전북|전남|경북|경남|전라|경상|제주)$|^(경기|강원|충청|전라|경상)(남부|북부|서부|동부|도)$|권역$|(남부|북부|서부|동부)권?$|^(충청|대전|인천)권$|특별자치/;
+// 시·군 이름(이름 앞 지명을 쓸 때 이 목록에 있는 것만 씁니다).
+const KR_SIGUN = new Set('서울 부산 대구 인천 광주 대전 울산 세종 수원 성남 의정부 안양 부천 광명 평택 동두천 안산 고양 과천 구리 남양주 오산 시흥 군포 의왕 하남 용인 파주 이천 안성 김포 화성 양주 포천 여주 연천 가평 양평 곤지암 청평 춘천 원주 강릉 동해 태백 속초 삼척 홍천 횡성 영월 평창 정선 철원 화천 양구 인제 고성 양양 청주 충주 제천 보은 옥천 영동 증평 진천 괴산 음성 단양 천안 공주 보령 아산 서산 논산 계룡 당진 금산 부여 서천 청양 홍성 예산 태안 전주 군산 익산 정읍 남원 김제 완주 진안 무주 장수 임실 순창 고창 부안 목포 여수 순천 나주 광양 담양 곡성 구례 고흥 보성 화순 장흥 강진 해남 영암 무안 함평 영광 장성 완도 진도 신안 포항 경주 김천 안동 구미 영주 영천 상주 문경 경산 군위 의성 청송 영양 영덕 청도 고령 성주 칠곡 예천 봉화 울진 울릉 창원 진주 통영 사천 김해 밀양 거제 양산 의령 함안 창녕 남해 하동 산청 함양 거창 합천 기장 강화 제주 서귀포 강촌 남이천 영종 송도'.split(' '));
+const krCityOf = (a = '') => {
+  a = String(a).trim();
+  if (!a) return '';
+  if (a.includes(' > ')) {
+    const t = a.split(' > ')[1].trim();
+    return /^[가-힣]{1,}$/.test(t) && !/^(중|동|서|남|북)$/.test(t) && !/(읍|면|동|리)$/.test(t) ? t.replace(/(시|군)$/, '') : '';
+  }
+  const w = a.split(/\s+/);
+  if (w.length >= 2) { const m = w[0].match(KR_METRO); if (m) return m[1]; return /[가-힣]+(시|군)$/.test(w[1]) ? w[1].replace(/(시|군)$/, '') : ''; }
+  // '충주권'·'대전권'처럼 '권'은 그 도시 근처라는 뜻이라 시·군으로 쓰지 않습니다(천룡은 '충주권'이지만 진천에 있어요).
+  if (KR_BROAD.test(a) || /권$/.test(a)) return '';
+  const m = a.match(/^([가-힣]{2,}?)(시|군)?$/);
+  return m && !/(남부|북부|서부|동부)$/.test(m[1]) ? m[1] : '';
+};
+// 골프장 좌표로 확인한 시·군(collectors/geo/kr-course-city.json)과 시·군 → 시·도 표.
+const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
+const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
+Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
+// 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
+const KR_NORTH = new Set('가평 남양주 양주 연천 포천 파주 고양 의정부 동두천 구리 청평'.split(' '));
+const KR_EAST = new Set('강릉 동해 속초 삼척 태백 고성 양양'.split(' '));
+const krRegionOf = (city, sido) => ({ 경기: KR_NORTH.has(city) ? '경기북부' : '경기남부', 서울: '경기남부', 인천: '경기남부',
+  강원: KR_EAST.has(city) ? '강원동부' : '강원서부', 충북: '충청북부', 세종: '충청북부', 충남: '충청남부', 대전: '충청남부',
+  전북: '전라북부', 전남: '전라남부', 광주: '전라남부', 경북: '경상북부', 대구: '경상북부', 경남: '경상남부', 부산: '경상남부', 울산: '경상남부', 제주: '제주' })[sido] || '';
+const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기' : /강원|원주/.test(a) ? '강원' : /충청|충북|충남|대전|세종/.test(a) ? '충청' : /전라|전북|전남|호남/.test(a) ? '전라' : /경상|경북|경남|영남|부산|대구|울산/.test(a) ? '경상' : /제주/.test(a) ? '제주' : '';
+const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
 function mergeCourses(all) {
+  for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)]; if (g) { c.city = g[0]; c.sido = g[1]; } }
+  for (const c of all) if (c.country === 'KR' && !c.city) { const k = krCityOf(c.area); if (k && KR_SIGUN.has(k)) c.city = k; }
   const courses = all.filter((c) => !c.loose);
   const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
   const groups = new Map();
@@ -144,6 +177,7 @@ function mergeCourses(all) {
       offers,
       ...(() => { const p = byPriority.find(hasXY); return p ? { lat: p.lat, lng: p.lng } : {}; })(),
       ...(g.some((c) => c.p3) ? { p3: 1 } : {}),
+      ...((h) => (h ? { city: h.city, ...(h.sido ? { sido: h.sido } : {}) } : {}))(g.find((c) => c.sido) || g.find((c) => c.city)),
       offerCount: g.reduce((s, c) => s + c.offerCount, 0),
       sources: [...new Set(offers.map((o) => o.site))],
     };
@@ -185,6 +219,32 @@ const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
 const days = [];
 for (const data of raw) {
   data.courses = mergeCourses(data.courses);
+  {
+    // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
+    for (const c of data.courses) if (c.country === 'KR' && !c.city) {
+      const geo = KR_GEO[cleanName(c.name)];
+      if (geo) { c.city = geo[0]; c.sido = geo[1]; continue; }
+      // 지명 뒤에 띄어쓰기·괄호·'비공개'가 올 때만 지명으로 봅니다('수원CC'는 용인, '남서울CC'는 성남이라 붙여 쓴 이름은 쓰지 않아요).
+      const m = cleanName(c.name).match(/^([가-힣]{2,4})(?=\s|\(|비공개|인근)/);
+      const k = m && KR_SIGUN.has(m[1]) && !/^(서울|수원|남서울|동서울|뉴서울)$/.test(m[1]) ? m[1] : '';
+      if (k) { c.city = k; continue; }
+      // 이름 앞뒤에 붙여 쓴 시·군(예: '밀양노벨', '인터불고경산', '원더클럽 파주CC', '골프존카운티 구미').
+      // 골프장 위치와 다른 경우가 있는 서울·수원·제주·광주는 쓰지 않습니다.
+      const nm = cleanName(c.name).replace(/^(골프존(카운티)?|CLUBD|클럽디|클럽72)\s*/i, '').replace(/\s*(CC|GC|cc|gc|컨트리\s*클럽|골프\s*클럽)$/, '');
+      const ok = (t) => KR_SIGUN.has(t) && !/^(서울|수원|제주|광주|송도|강촌|영종|곤지암|청평|남이천|강화)$/.test(t) && !/(남서울|동서울|뉴서울)/.test(c.name);
+      const cand = [nm.slice(0, 2), nm.slice(0, 3), nm.slice(-2), nm.slice(-3), ...nm.split(/\s+/).slice(1)].filter(ok);
+      if (cand.length) c.city = cand[0];
+    }
+    // 시·군을 아는 골프장은 권역도 시·군 기준으로 맞춥니다(예약처 권역이 비었거나 '경상'처럼 넓거나 틀린 경우).
+    for (const c of data.courses) if (c.country === 'KR' && c.city) {
+      let sido = c.sido || KR_SIDO[c.city] || '';
+      // 고성(강원·경남)·광주(경기·광주광역시)처럼 겹치는 이름은 예약처 지역으로 고릅니다.
+      if (sido.includes('|')) sido = /^광주(광역시)?\s+\S+구/.test(c.area || '') ? '광주' : sido.split('|').find((s) => FAM_OF[s] === krFam(c.area)) || '';
+      const r = krRegionOf(c.city, sido);
+      if (r) c.area = r + ' > ' + c.city;
+      delete c.sido;
+    }
+  }
   for (const c of data.courses) {
     if (!okImg(c)) delete c.image;
     if (c.image) { imgStat.cp++; continue; }
