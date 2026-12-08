@@ -10,7 +10,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (
 const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
 if (!dates.length || !dates.every((d) => /^\d{4}-\d{2}-\d{2}$/.test(d))) { console.error('--date YYYY-MM-DD 가 필요합니다.'); process.exit(1); }
 const delay = Math.max(1000, Number(args.delay ?? 1500));
-const maxPages = Number(args['max-pages'] ?? 60);
+const maxPages = Number(args['max-pages'] ?? 500);
 const B = 'https://tickets.golface.com.tw';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'zh-TW,en;q=0.6' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
