@@ -159,7 +159,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .hero .head .t{flex:1}
 .hero .head p{margin:0}
 .cad{flex:none;display:flex;align-items:flex-end;gap:8px}
-.cad svg{width:92px;height:110px}
+.cad svg,.cad img{width:92px;height:110px;object-fit:contain}
 .bub{background:#fff;color:#0f1a14;border-radius:14px 14px 14px 4px;padding:10px 14px;font-size:14px;max-width:250px;margin-bottom:56px;box-shadow:0 4px 14px #0002}
 .bub b{color:var(--green)}
 .tee{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 88%,transparent);padding:16px}
@@ -168,29 +168,31 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .teecard svg{display:block;width:100%;height:auto}
 .teest{display:flex;justify-content:space-between;gap:12px;color:#fff;padding:12px 16px;font-size:15px}
 .teest b{color:var(--best);white-space:nowrap;font-variant-numeric:tabular-nums}
-.tee .arm{animation:tgswing 1.6s cubic-bezier(.5,0,.3,1) infinite}
-.tg-ball{offset-path:path("M178 226 Q400 -10 660 172");offset-rotate:0deg;animation:tgfly 1.6s infinite}
-.tg-trail{stroke-dasharray:620;stroke-dashoffset:620;animation:tgtrail 1.6s infinite}
-@keyframes tgswing{0%,6%{transform:rotate(0)}38%{transform:rotate(-140deg)}50%{transform:rotate(10deg)}64%,90%{transform:rotate(130deg)}100%{transform:rotate(0)}}
-@keyframes tgfly{0%,49%{offset-distance:0%;opacity:1;transform:scale(1)}86%{offset-distance:100%;opacity:1;transform:scale(.55)}87%,100%{offset-distance:100%;opacity:0}}
-@keyframes tgtrail{0%,49%{stroke-dashoffset:620;opacity:.9}86%{stroke-dashoffset:0;opacity:.9}100%{stroke-dashoffset:0;opacity:0}}
+.tgscene{position:relative;aspect-ratio:12/5;background:#9fd88a url(crew/bg.webp) center/cover;overflow:hidden}
+.tgscene .tgimg{display:block;width:100%;height:auto}
+.tglook{position:absolute!important;left:5%;bottom:6%;width:24%!important;animation:tgbob 1.6s ease-in-out infinite}
+.tgc{position:absolute;bottom:7%;width:13.5%;opacity:0;animation:tgin 3.2s cubic-bezier(.3,1.4,.5,1) infinite both}
+.tgc img{animation:tghop .55s ease-in-out infinite alternate}
+@keyframes tgbob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-4%) rotate(2deg)}}
+@keyframes tghop{from{transform:translateY(0) scaleY(.94)}to{transform:translateY(-14%) scaleY(1.03)}}
+@keyframes tgin{0%{opacity:0;transform:translateX(120%)}14%{opacity:1;transform:translateX(0)}82%{opacity:1;transform:translateX(0)}100%{opacity:0;transform:translateX(0)}}
 .sc{display:inline-block;font-size:12px;font-weight:900;border-radius:999px;padding:1px 9px;margin-left:6px;vertical-align:middle;letter-spacing:0}
 .scx{display:flex;gap:10px;align-items:flex-start;background:#fff8d6;border:1px solid #f1dc7a;border-radius:12px;padding:10px 12px;margin:10px 0;font-size:14px;line-height:1.5}.scx .sc{margin:2px 0 0;flex:none}.scx small{color:var(--sub)}
 .big .sc{font-size:12px}
 .sc.eagle{background:#ffd23f;color:#3a2d00}.sc.bogey{background:#f6d5cf;color:#7a2216;font-size:11px;padding:0 7px}.sc.birdie{background:var(--green);color:#fff}
-.empty .cad{justify-content:center;margin-bottom:6px}.empty .cad svg{width:96px;height:115px}
+.empty .cad{justify-content:center;margin-bottom:6px}.empty .cad svg,.empty .cad img{width:120px;height:120px;object-fit:contain}
 .empty h3{color:var(--ink);font-size:19px;margin:4px 0}
 .empty button{margin-top:12px}
 .read{display:grid;grid-template-columns:minmax(0,1fr) 240px;gap:16px;align-items:center;background:var(--soft);border-radius:14px;padding:12px 14px;margin:12px 0 4px}
 .read .who{display:flex;gap:10px;align-items:center}
-.read .who svg{flex:none;width:58px;height:70px}
+.read .who svg,.read .who img{flex:none;width:64px;height:64px;object-fit:contain}
 .read .who p{margin:0;font-size:15px}
 .read .who small{display:block;color:var(--sub);font-size:13px}
 .read .gr svg{display:block;width:100%;height:auto}
 .read ul{list-style:none;margin:6px 0 0;padding:0;font-size:13px}
 .read li{display:flex;justify-content:space-between;gap:8px}.read li i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;font-style:normal}
-@media(max-width:600px){.cad svg{width:64px;height:77px}.bub{display:none}.read{grid-template-columns:minmax(0,1fr)}}
-@media(prefers-reduced-motion:reduce){.tee .arm,.tg-ball,.tg-trail{animation:none}.tg-trail{stroke-dashoffset:0}}
+@media(max-width:600px){.cad svg,.cad img{width:64px;height:77px}.bub{display:none}.read{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.tglook,.tgc,.tgc img{animation:none}.tgc{opacity:1}}
 /* 스크린샷 UX: 첫 화면 특징 카드·바로 검색, 결과 머리글·인원 타일·정렬 탭·체크 필터·티타임 펼침 */
 .feat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:-6px 0 22px}
 .feat div{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;box-shadow:0 6px 18px #0000000d}
@@ -432,66 +434,23 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 </script>
 </head>
 <body>
-<div id="tee" class="tee" role="status" aria-live="polite"><div class="teecard"><div id="teeart"></div><div class="teest"><span id="teetx">부킹 업체별 티타임 모으는 중</span><b id="teeyd">0 yd</b></div></div></div>
+<div id="tee" class="tee" role="status" aria-live="polite"><div class="teecard"><div id="teeart"></div><div class="teest"><span id="teetx">부킹 업체별 티타임 모으는 중</span></div></div></div>
 <!--ADDON:i18n-->
 <!--ADDON:transfer-->
 <!--ADDON:map-->
 <script>
-// 티고다 캐디 마스코트(나라별): 한국 범이(호랑이), 일본 마루(시바견), 태국 창창(코끼리), 베트남 꾸이(금거북)
+// 티고다 크루 마스코트: 얼굴만 있는 말랑한 캐릭터들이 예약처에서 티를 물어옵니다. 그림은 crew/ 폴더(빌드 때 site/crew 로 복사).
 window.TG=(()=>{
-const C={kr:{col:'#f08a24',acc:'#1d4fa0'},jp:{col:'#e3963f',acc:'#d7263d'},th:{col:'#a7b3cc',acc:'#d4a017'},vn3:{col:'#86c46c',acc:'#e0b23c'}};
-const ink='#2a1d12';
-function face(e){return `<circle cx="80" cy="112" r="7" fill="${ink}"/><circle cx="120" cy="112" r="7" fill="${ink}"/><circle cx="82.5" cy="109.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="109.5" r="2.4" fill="#fff"/><ellipse cx="66" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/><ellipse cx="134" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/>${e||''}`}
-function club(){return `<g class="arm" style="transform-origin:100px 156px"><path d="M84 160 Q92 178 100 186 M116 160 Q108 178 100 186" stroke="ARM" stroke-width="13" stroke-linecap="round" fill="none"/><line x1="100" y1="186" x2="88" y2="226" stroke="#59616b" stroke-width="3.5" stroke-linecap="round"/><path d="M80 223 h14 a4 4 0 0 1 0 8 h-16 z" fill="#3a3f46"/><circle cx="100" cy="186" r="8" fill="ARMH"/></g>`}
-function body(k){
- const c=C[k];let s='';
- if(k==='jp'){
-  s+=`<path d="M136 196 q30 -10 20 -34 q-10 -16 -24 -4 q12 4 6 16 q-6 10 -16 8z" fill="${c.col}"/><path d="M146 168 q-4 -6 -10 -3" stroke="#fff4e2" stroke-width="5" fill="none" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="192" rx="38" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="27" fill="#fff4e2"/><ellipse cx="82" cy="229" rx="14" ry="7" fill="#fff4e2"/><ellipse cx="118" cy="229" rx="14" ry="7" fill="#fff4e2"/>`;
-  s+=`<path d="M52 92 L62 42 L94 70Z" fill="${c.col}"/><path d="M148 92 L138 42 L106 70Z" fill="${c.col}"/><path d="M62 82 L66 56 L84 72Z" fill="#fff4e2"/><path d="M138 82 L134 56 L116 72Z" fill="#fff4e2"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="58" ry="48" fill="${c.col}"/><path d="M50 122 Q100 168 150 122 Q140 160 100 160 Q60 160 50 122Z" fill="#fff4e2"/><ellipse cx="100" cy="134" rx="26" ry="18" fill="#fff4e2"/><ellipse cx="80" cy="98" rx="6" ry="3.4" fill="#fff4e2"/><ellipse cx="120" cy="98" rx="6" ry="3.4" fill="#fff4e2"/>`;
-  s+=face(`<ellipse cx="100" cy="128" rx="7.5" ry="5.5" fill="${ink}"/><path d="M93 138 q7 6 14 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M50 84 Q100 58 150 84 L148 92 Q100 72 52 92Z" fill="#fff"/><path d="M52 90 Q100 70 148 90 Q170 96 176 104 Q150 92 100 86 Q60 86 52 90Z" fill="${c.acc}"/><circle cx="100" cy="78" r="6" fill="${c.acc}"/>`;
-  s+=club().replace(/ARMH/g,'#fff4e2').replace(/ARM/g,c.col);
- }
- if(k==='th'){
-  s+=`<ellipse cx="100" cy="192" rx="40" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="26" fill="#c3cce0"/><ellipse cx="82" cy="229" rx="15" ry="7" fill="#8f9bb6"/><ellipse cx="118" cy="229" rx="15" ry="7" fill="#8f9bb6"/>`;
-  s+=`<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/>`;
-  s+=`<ellipse cx="100" cy="110" rx="50" ry="46" fill="${c.col}"/>`;
-  s+=face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${c.col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${c.acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${c.acc}"/><circle cx="100" cy="36" r="4" fill="${c.acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`;
-  s+=club().replace(/ARMH/g,'#c3cce0').replace(/ARM/g,c.col);
- }
- if(k==='kr'){
-  s+=`<path d="M136 210 q36 4 34 -30" stroke="${c.col}" stroke-width="10" fill="none" stroke-linecap="round"/><path d="M162 196 l8 4 M166 186 l8 2" stroke="${ink}" stroke-width="4" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="192" rx="39" ry="38" fill="${c.col}"/><ellipse cx="100" cy="200" rx="24" ry="27" fill="#fff7ea"/><path d="M64 180 l12 4 M62 196 l12 2 M136 180 l-12 4 M138 196 l-12 2" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><ellipse cx="82" cy="229" rx="14" ry="7" fill="#fff7ea"/><ellipse cx="118" cy="229" rx="14" ry="7" fill="#fff7ea"/>`;
-  s+=`<circle cx="58" cy="74" r="16" fill="${c.col}"/><circle cx="142" cy="74" r="16" fill="${c.col}"/><circle cx="58" cy="76" r="8" fill="${ink}"/><circle cx="142" cy="76" r="8" fill="${ink}"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="56" ry="47" fill="${c.col}"/><path d="M48 104 l14 3 M47 118 l14 0 M152 104 l-14 3 M153 118 l-14 0" stroke="${ink}" stroke-width="4" stroke-linecap="round"/><ellipse cx="100" cy="136" rx="30" ry="20" fill="#fff7ea"/>`;
-  s+=face(`<path d="M94 124 h12 l-6 7z" fill="#e0566e"/><path d="M100 131 v4 M100 135 q-6 5 -11 1 M100 135 q6 5 11 1" stroke="${ink}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M56 86 Q58 50 100 48 Q142 50 144 86 Q100 74 56 86Z" fill="${c.acc}"/><path d="M54 86 Q100 72 146 86 L146 94 Q100 82 54 94Z" fill="#2e66c4"/><path d="M70 60 v20 M85 53 v24 M100 51 v24 M115 53 v24 M130 60 v20" stroke="#2e66c4" stroke-width="3"/><circle cx="100" cy="44" r="10" fill="#d7263d"/>`;
-  s+=club().replace(/ARMH/g,'#fff7ea').replace(/ARM/g,c.col);
- }
- if(k==='vn3'){
-  s+=`<ellipse cx="100" cy="176" rx="60" ry="56" fill="${c.acc}"/><ellipse cx="100" cy="176" rx="60" ry="56" fill="none" stroke="#b88a22" stroke-width="5"/><path d="M52 150 l20 -6 M148 150 l-20 -6 M44 182 h20 M156 182 h-20 M54 214 l18 -8 M146 214 l-18 -8" stroke="#b88a22" stroke-width="4" stroke-linecap="round"/>`;
-  s+=`<ellipse cx="100" cy="196" rx="36" ry="36" fill="${c.col}"/><path d="M78 176 Q100 168 122 176 L120 216 Q100 226 80 216Z" fill="#f4e2a6"/><path d="M80 190 h40 M81 204 h38 M100 172 v50" stroke="#d9c07a" stroke-width="2"/><ellipse cx="82" cy="229" rx="15" ry="7" fill="#6aa755"/><ellipse cx="118" cy="229" rx="15" ry="7" fill="#6aa755"/>`;
-  s+=`<ellipse cx="100" cy="112" rx="50" ry="44" fill="${c.col}"/><ellipse cx="100" cy="134" rx="28" ry="16" fill="#a6d891"/><path d="M78 76 q22 -10 44 0" stroke="#6aa755" stroke-width="4" fill="none" stroke-linecap="round"/>`;
-  s+=face(`<ellipse cx="93" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><ellipse cx="107" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><path d="M88 140 q12 9 24 0" stroke="${ink}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`);
-  s+=`<path d="M64 84 Q100 60 136 84 L134 90 Q100 76 66 90Z" fill="#d7263d"/><circle cx="100" cy="72" r="5" fill="#ffd23f"/>`;
-  s+=club().replace(/ARMH/g,'#a6d891').replace(/ARM/g,c.col);
- }
- return s;
-}
-
-const KEY={KR:'kr',JP:'jp',TH:'th',VN:'vn3'};
-const NAME={KR:'범이',JP:'마루',TH:'창창',VN:'꾸이'};
-const svg=(cc,extra='',vb='0 0 200 240')=>`<svg viewBox="${vb}" aria-hidden="true">${extra}${body(KEY[cc]||'kr')}</svg>`;
-// 티샷 장면: 캐디가 스윙하고 공이 그린으로 날아갑니다
-const shot=cc=>`<svg viewBox="0 0 720 300" aria-hidden="true"><defs><linearGradient id="tgsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfe6f5"/><stop offset="1" stop-color="#eef9ff"/></linearGradient></defs><rect width="720" height="300" fill="url(#tgsky)"/><circle cx="620" cy="60" r="26" fill="#fff3b0"/><path d="M0 200 Q200 160 420 186 T720 170 V300 H0Z" fill="#8fd0a5"/><path d="M0 236 Q240 206 470 224 T720 214 V300 H0Z" fill="#46b072"/><ellipse cx="660" cy="176" rx="56" ry="10" fill="#6cc08b"/><line x1="664" y1="124" x2="664" y2="174" stroke="#fff" stroke-width="2.5"/><path d="M664 124 l-22 7 l22 7Z" fill="#ffd23f"/><path class="tg-trail" d="M178 226 Q400 -10 660 172" fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="6 8" stroke-linecap="round"/><g transform="translate(96 20)">${body(KEY[cc]||'kr')}</g><circle class="tg-ball" r="6" fill="#fff" stroke="#c9d3cc" stroke-width="1.2"/></svg>`;
-let raf=0,t0=0,on=false;
+const KEY={KR:'kr',JP:'jp',TH:'th',VN:'vn'};
+const NAME={};
+const src=k=>`crew/${k}.webp`;
+const img=(k,cls='')=>`<img class="tgimg ${cls}" src="${src(k)}" alt="" aria-hidden="true" decoding="async">`;
+const svg=cc=>img(KEY[cc]||'etc');
+// 로딩 장면: 쌍안경 친구가 티타임을 찾고, 티를 든 친구들이 차례로 통통 뛰어 들어옵니다
+const shot=()=>`<div class="tgscene" aria-hidden="true">${img('look','tglook')}${['t1','t2','t3','t4'].map((k,i)=>`<span class="tgc" style="left:${40+i*14.5}%;animation-delay:${i*.35}s">${img(k)}</span>`).join('')}</div>`;
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-function tick(now){if(!on)return;const p=((now-t0)%1600)/1600,f=p<.49?0:Math.min(1,(p-.49)/.37);document.getElementById('teeyd').textContent=Math.round(f*(230+((now/1600|0)%4)*9))+' yd';raf=requestAnimationFrame(tick)}
-function tee(show,cc,text){const el=document.getElementById('tee');if(!el)return;if(show){document.getElementById('teeart').innerHTML=shot(cc||'KR');if(text)document.getElementById('teetx').textContent=text;el.hidden=false;if(!on&&!RM){on=true;t0=performance.now();raf=requestAnimationFrame(tick)}}else{el.hidden=true;on=false;cancelAnimationFrame(raf)}}
-return {svg,shot,NAME,tee,RM};
+function tee(show,cc,text){const el=document.getElementById('tee');if(!el)return;if(show){const a=document.getElementById('teeart');if(!a.firstChild)a.innerHTML=shot();if(text)document.getElementById('teetx').textContent=text;el.hidden=false}else el.hidden=true}
+return {svg,img,shot,NAME,tee,RM};
 })();
 </script>
 <script>TG.tee(true,'KR','부킹 업체별 티타임 모으는 중')</script>
@@ -1112,7 +1071,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     <div class="prices"><div class="low"><div><small>${isOV(c.country)?`<span class="nw">${incHead(best)}</span>`:`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">${avgLabel(r.discN)}보다 최대 ${Math.round(disc*100)}% 저렴</span>`:''}</div></div>
     ${c.country==='KR'?(new Set(o.map(x=>brandOf(x.site))).size>1?krCols(o,min):''):bySite.length>1?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n,k])=>`<div class="pr ${v===min?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}</small></span><span>${fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
-    ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):RD&&RD.some(d=>d.st==='load')&&!RD.some(d=>d.st==='ok')?`<div class="empty"><span class="rload" aria-hidden="true"></span>기간의 날짜별 가격을 불러오는 중이에요</div>`:`<div class="empty"><div class="cad">${TG.svg(st.country)}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
+    ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):RD&&RD.some(d=>d.st==='load')&&!RD.some(d=>d.st==='ok')?`<div class="empty"><span class="rload" aria-hidden="true"></span>기간의 날짜별 가격을 불러오는 중이에요</div>`:`<div class="empty"><div class="cad">${TG.img('oops')}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
   $('more').hidden=res.length<=st.shown;
   const all=C.filter(c=>c.country===st.country);
   {const kr=new Set(C.filter(c=>c.country==='KR').map(c=>c.region)).size,jp=new Set(C.filter(c=>c.country==='JP').map(c=>c.region)).size,sea=C.filter(c=>isOV(c.country)).length,nOv=new Set(C.filter(c=>isOV(c.country)).map(c=>c.country)).size;
@@ -1153,7 +1112,7 @@ function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!
       g+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="5.5" fill="#fff" stroke="${BALL[i%6]}" stroke-width="3"/>`});
     const med=bs[bs.length>>1].p;
     g+='</svg><ul>'+bs.map((b,i)=>`<li><span><i style="background:${BALL[i%6]}"></i>${esc(b.s)}${i&&bs.length>2&&b.p>=med*1.1?'<span class="sc bogey" title="예약처 중간 가격보다 10% 이상 비싸요">보기</span>':''}</span><span>${i?'+'+money(b.p-lo,cur):'홀컵'}</span></li>`).join('')+'</ul>'}
-  return `<div class="read" ${bs.length>1?'':'style="grid-template-columns:minmax(0,1fr)"'}><div class="who">${TG.svg(k)}<p>${say}<small>동반자 ${TG.NAME[k]||''}의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요</small></p></div>${g?`<div class="gr">${g}</div>`:''}</div>`}
+  return `<div class="read" ${bs.length>1?'':'style="grid-template-columns:minmax(0,1fr)"'}><div class="who">${TG.img('read')}<p>${say}<small>티고다 크루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요</small></p></div>${g?`<div class="gr">${g}</div>`:''}</div>`}
 // 상세 화면의 이글·버디 설명
 let curScore=null;
 function scx(){if(!curScore)return '';const [k,n,t]=curScore;

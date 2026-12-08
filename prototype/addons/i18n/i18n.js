@@ -100,6 +100,7 @@
     ['최저가 라인은', '最安ラインは', '最低价路线是', 'The lowest-price line is'], ['이 코스는', 'このコースは', '这个球场在', 'For this course, we read'],
     ['# 티타임 ₩# 예약처 #곳 중 가장 싸고, 가장 비싼 곳보다 ₩# 아껴요.', '#のティータイム ₩#。#サイト中で最安、最高値より₩#お得です。', '#开球 ₩#，是#个网站中最便宜的，比最贵的省₩#。', '# tee time at ₩#: cheapest of # sites, ₩# less than the priciest.'],
     ['에서 플랜 #개를 읽었어요. 최저가는 ¥#', 'でプラン#件を取得しました。最安値は¥#', '读取了#个套餐。最低价¥#', ': # plans read. Lowest ¥#'], ['에서 티타임 #개를 읽었어요. 최저가는 # 티타임 ฿#', 'でティータイム#件を取得しました。最安値は#の฿#', '读取了#个开球时间。最低价为#的฿#', ': # tee times read. Lowest: # at ฿#'],
+    ['티고다 크루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ティーゴダクルーのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', 'Teegoda小队读果岭・球离洞越远，网站越贵', 'Teegoda crew’s green read: the farther from the cup, the pricier the site'],
     ['동반자 범이의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ボミのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友虎虎读果岭・球离洞越远，网站越贵', 'Caddie Beomi’s green read: the farther from the cup, the pricier the site'],
     ['동반자 마루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'マルのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友丸丸读果岭・球离洞越远，网站越贵', 'Caddie Maru’s green read: the farther from the cup, the pricier the site'],
     ['동반자 창창의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'チャンチャンのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友象象读果岭・球离洞越远，网站越贵', 'Caddie Changchang’s green read: the farther from the cup, the pricier the site'],
