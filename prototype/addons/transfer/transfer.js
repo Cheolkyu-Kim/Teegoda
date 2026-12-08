@@ -255,6 +255,8 @@
   SHAPES.premium = SHAPES.alphard;
   SHAPES.limo = Object.assign({}, SHAPES.alphard, { col: '#45484e' });
   const ARM = { TH: '#a7b3cc', JP: '#e3963f', VN: '#86c46c' }; // 창틀에 걸친 손 색
+  // 운전석 창으로 보이는 티고다 크루 캐릭터(사이트 crew/ 폴더 그림). 나라별로 골프백을 멘 친구가 운전해요.
+  const CREW = { TH: 'th', JP: 'jp', VN: 'vn', KR: 'kr' };
   let uid = 0;
   // 마스코트가 운전석 창으로 보이는 차
   function rideSvg(cc, type, cls) {
@@ -271,8 +273,7 @@
  <path d="${S.win}" fill="none" stroke="${light ? '#7b828b' : '#1d1f23'}" stroke-width="2"/>
  ${S.pil.map(x => `<rect x="${x - 2}" y="10" width="4" height="60" fill="${S.col}" clip-path="url(#${id})"/>`).join('')}
  <clipPath id="${id}h"><rect x="0" y="-40" width="240" height="${S.wb + 40}"/></clipPath>
- <g clip-path="url(#${id}h)"><g transform="translate(${ex - 100 * k} ${ey - 112 * k}) scale(${k})">${head(cc)}</g></g>
- <ellipse cx="${ex + 20}" cy="${S.wb - 1}" rx="9" ry="6" fill="${armc}" stroke="#00000022" stroke-width="1"/>
+ <g clip-path="url(#${id}h)"><image href="crew/${CREW[cc] || 'etc'}.webp" x="${ex - 40}" y="${S.wb - 66}" width="80" height="80" preserveAspectRatio="xMidYMax meet"/></g>
  <path d="M24 76 H222" stroke="${light ? '#9aa0a8' : '#00000055'}" stroke-width="1.2"/>
  <rect x="221" y="70" width="7" height="6" rx="2" fill="#f3f0e2"/>
  <rect x="11" y="70" width="5" height="7" rx="2" fill="#9a4a42"/>
