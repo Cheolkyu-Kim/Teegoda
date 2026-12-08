@@ -116,7 +116,8 @@ for (const f of files) {
       // ── 위치·사진 ──
       const area = c.area || '';
       if (!area) add('중요', '위치', 'noarea' + c.id, '지역이 비어 있어요', { c, date });
-      if (/[A-Za-z]{3,}/.test(area)) add('중요', '위치', 'areaEn' + area, `지역 이름에 영어가 섞여 있어요: "${area}"`, { c, date });
+      // 중국은 '상하이(상해) Shanghai'처럼 영문 병기가 사용자 요청(2026-12-07)이라 빼요.
+      if (/[A-Za-z]{3,}/.test(area.replace(/[가-힣]+(\([가-힣]+\))? [A-Z][A-Za-z ]+/g, ''))) add('중요', '위치', 'areaEn' + area, `지역 이름에 영어가 섞여 있어요: "${area}"`, { c, date });
       const parts = area.split('>').map(s => s.trim());
       if (parts.length === 2 && parts[0] === parts[1]) add('확인', '위치', 'areaDup' + area, `지역이 같은 말 반복: "${area}"`, { c, date });
       if (k === 'KR' && !area.includes('>')) add('중요', '위치', 'krcity' + c.id, `대한민국 '권역 > 시·군' 아님: "${area}"`, { c, date });

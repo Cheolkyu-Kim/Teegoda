@@ -112,7 +112,7 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
       // 해외 카드는 1인 총액(캐디·카트 포함, 캐디 없는 나라는 카트 포함)이어야 합니다. '그린피만'·애매한 표기는 비교 기준이 달라요.
       const L = c.lbl.replace(/\s+/g, ' ');
       if (ov && L && (/그린피/.test(L) || !/포함 1인/.test(L))) add('중요', where, `"${c.name}": 해외인데 1인 총액이 아닌/애매한 가격 표기 (${L.slice(0, 40)}) ${c.big}`, shot);
-      if (/[A-Za-z]{4,}/.test(c.loc)) add('중요', where, `"${c.name}": 지역에 영어 (${c.loc})`, shot);
+      if (/[A-Za-z]{4,}/.test(c.loc.replace(/[가-힣]+(\([가-힣]+\))? [A-Z][A-Za-z ]+/g, ''))) add('중요', where, `"${c.name}": 지역에 영어 (${c.loc})`, shot);
       const won = +((c.big.match(/₩\s?([\d,]+)/) || [])[1] || '').replace(/,/g, '');
       if (won && (won < 10000 || won > 3000000)) add('중요', where, `"${c.name}": 카드 가격이 비정상적으로 ${won < 10000 ? '싸요' : '비싸요'} (${c.big.replace(/\s+/g, ' ')}) — 통화·인원·상품 확인`, shot);
       if (/₩\s?0\b|₩NaN|^\s*$/.test(c.big) && c.big !== '') add('치명', where, `"${c.name}": 가격 표시 이상 (${c.big})`, shot);
@@ -126,7 +126,8 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
   return r;
 }
 
-const COUNTRIES = Object.keys(CTRY);
+const ONLY = opt('--countries'); // 예: --countries AU,NZ (고친 곳만 빨리 다시 볼 때)
+const COUNTRIES = ONLY ? ONLY.split(',') : Object.keys(CTRY);
 const runs = [
   { tag: '모바일', vw: 375, vh: 812, lang: 'ko' },
   { tag: 'PC', vw: 1280, vh: 900, lang: 'ko' },
@@ -138,7 +139,7 @@ for (const run of runs) {
   ctx._vw = run.vw;
   await ctx.addInitScript(l => { try { localStorage.setItem('tg-lang', l); localStorage.setItem('tg-leave-skip', String(Date.now())); } catch (e) {} }, run.lang);
   await check(ctx, run.tag, '홈', '', { lang: run.lang });
-  const list = run.tag === '모바일' ? COUNTRIES : ['KR', 'JP', 'TH', 'VN'];
+  const list = run.tag === '모바일' ? COUNTRIES : ['KR', 'JP', 'TH', 'VN'].filter(k => COUNTRIES.includes(k));
   for (const k of list) {
     await check(ctx, run.tag, CTRY[k], `#results?c=${k}&d=${date}&p=4`, { lang: run.lang });
     if (run.tag === '모바일' && ['KR', 'JP', 'TH', 'VN', 'PH', 'CN'].includes(k)) await check(ctx, run.tag, CTRY[k] + '-상세', `#results?c=${k}&d=${date}&p=4`, { open: true, lang: run.lang });
