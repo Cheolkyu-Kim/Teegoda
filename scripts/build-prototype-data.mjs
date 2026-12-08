@@ -488,16 +488,23 @@ for (const c of courses.values()) {
 }
 // 한 골프장에 통화가 다른 예약처가 섞일 수 있어요(골프세이버스 달러 + 골프부킹 동). 정렬·검사는 원화로 바꾼 값으로 합니다.
 const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KRW' ? fx.krw[o.cur] ?? NaN : 1));
-// 말이 안 되는 가격(1인 3천 원 미만, 통화를 모르는 값)은 화면에 내보내지 않고 로그로 알립니다.
+// 말이 안 되는 가격(1인 3천 원 미만이거나 200만 원 초과, 통화를 모르는 값)은 화면에 내보내지 않고 로그로 알립니다.
 {
   const bad = {};
   for (const c of courses.values()) c.offers = c.offers.filter((o) => {
     const k = krwOf(o);
-    if (o.price == null || (Number.isFinite(k) && k >= 3000)) return true;
+    // 200만 원 초과: 세계에서 가장 비싼 퍼블릭 코스도 1인 ₩150만 안팎이라, 그 위는 단체가·통화 오류로 봐요 (예: 타라 이티 CN¥16,800 = ₩330만).
+    if (o.price == null || (Number.isFinite(k) && k >= 3000 && k <= 2000000)) return true;
     bad[o.site] = (bad[o.site] || 0) + 1;
     return false;
   });
   if (Object.keys(bad).length) console.log(`이상한 가격이라 뺀 티타임(예약처별): ${JSON.stringify(bad)}`);
+}
+// 골프 레슨 상품(라쿠텐 GORA 【レッスン】: 프로 레슨·아카데미)은 골프장 티타임이 아니라 비교 대상에서 뺍니다.
+{
+  let n = 0;
+  for (const [id, c] of courses) if (c.country === 'JP' && (/\(레슨\)$/.test(c.name || '') || /レッスン/.test(c.nameJa || ''))) { courses.delete(id); n++; }
+  if (n) console.log(`레슨 상품이라 뺀 골프장: ${n}곳`);
 }
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (krwOf(a) ?? 1e15) - (krwOf(b) ?? 1e15));
