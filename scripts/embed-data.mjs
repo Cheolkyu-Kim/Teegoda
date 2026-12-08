@@ -14,6 +14,7 @@ const norm = (s = '') => s
   .replace(/\|.*/, '')
   .replace(/\((구|舊)[^)]*\)/g, '')
   .replace(/\((P\d*|대중제|회원제|퍼블릭|정규)\)/g, '')
+  .replace(/골프존\s*카운티/g, '골프존') // '골프존카운티 안성H' = '골프존 안성H'
   .replace(/CC|GC|C\.C|G\.C|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|골프|클럽/gi, '')
   .replace(/[\s()\-·&.]/g, '')
   .toLowerCase();
@@ -31,6 +32,8 @@ const tail9 = (k) => k.endsWith('|9');
 const n9 = (c) => norm(strip9(c.name));
 // 해외(한국·일본 밖) 나라: 바이골프·라쿠텐 해외·골프T 골프장을 같은 나라의 다른 출처 골프장과 이름·좌표로 묶습니다.
 const ovc = (k) => !!k && k !== 'KR' && k !== 'JP';
+const HIDDEN = /비공개|가명/;
+const fam = (c) => c.id.split('-').slice(0, 2).join('-');
 function mergeCourses(all) {
   const courses = all.filter((c) => !c.loose);
   const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
@@ -41,7 +44,7 @@ function mergeCourses(all) {
       if (!key.startsWith('KR|')) continue;
       // 9홀만 있는 골프장(나눌 18홀 본 코스가 없는 곳)은 9홀 표기가 없는 이름으로도 찾을 수 있게 둡니다.
       const plain9 = tail9(key) && !split.has(key.split('|')[1]);
-      for (const b of new Set(g.map((c) => loose(strip9(c.name))))) {
+      for (const b of new Set(g.filter((c) => !HIDDEN.test(c.name)).map((c) => loose(strip9(c.name))))) {
         for (const n of tail9(key) ? (plain9 ? [b + '|9', b] : [b + '|9']) : [b]) {
           if (!byName.has(n)) byName.set(n, new Set());
           byName.get(n).add(key);
@@ -55,9 +58,19 @@ function mergeCourses(all) {
         const hits = [...byName.entries()].filter(([k]) => k.length >= 2 && tail9(k) === tail9(n) && (k.startsWith(n) || n.startsWith(k)));
         if (hits.length) keys = new Set(hits.flatMap(([, v]) => [...v]));
       }
+      // 운영사 이름 없이 올라온 곳('안성H')은 '골프존 안성H'로도 찾아봅니다.
+      // 이때 같은 예약처에 이름이 다른 골프장이 이미 있으면(예: 바이골프 '구미 컨트리클럽'과 '골프존카운티 구미') 다른 곳이라 묶지 않습니다.
+      if (!keys && !n.startsWith('존')) {
+        const k2 = byName.get('존' + n);
+        if (k2 && k2.size === 1 && !groups.get([...k2][0]).some((x) => fam(x) === fam(c) && x.name !== c.name)) keys = k2;
+      }
+      // 이름을 감춘 곳('진천(비공개)')은 어느 골프장인지 몰라 묶지 않습니다.
+      if (HIDDEN.test(c.name)) keys = null;
       if (keys && keys.size === 1) groups.get([...keys][0]).push(c);
       else {
-        const key = `KRL|${n}`;
+        // 이름만으로 묶는 곳끼리도 운영사 이름(골프존) 유무는 무시합니다. 같은 예약처에 이름이 다른 곳이 이미 있으면 따로 둡니다.
+        let key = `KRL|${n.replace(/^존/, '')}`;
+        if (HIDDEN.test(c.name) || (groups.get(key) || []).some((x) => fam(x) === fam(c) && x.name !== c.name && /골프존/.test(x.name) !== /골프존/.test(c.name))) key = `KRL|${n}|${HIDDEN.test(c.name) ? c.name : ''}`;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(c);
       }
