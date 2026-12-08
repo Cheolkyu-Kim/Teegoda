@@ -2,6 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { localizeOverseas } from './overseas-names.mjs';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
@@ -36,6 +37,11 @@ const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '�
 // 골프세이버스 1인 최종 금액: 포함된 캐디·카트는 0, 없는 서비스(available false)는 0, 필수인데 별도면 그 요금을 더합니다.
 // 선택(필수 아님) 서비스는 더하지 않고 표시만 합니다. 별도 필수인데 요금을 모르면 합계를 만들지 않아요.
 function gsTotal(r) {
+  // 상품 이름(예: '18 Holes + Caddie + Shared Cart')이 포함 항목의 기준이에요. 구조화된 값이 false 로 와도 이름에 있으면 포함으로 봅니다
+  // (2026-12-08 사용자 확인: 바탐 아일랜드 CC·임피안 GCC 가 이름엔 캐디·카트가 있는데 '기준 다름'으로 빠졌던 문제).
+  const pn = String(r.productName || '');
+  if (!/no\s+caddie|without\s+caddie|excl/i.test(pn) && /\+\s*(shared\s+|own\s+)?caddie/i.test(pn)) r = { ...r, caddie: true };
+  if (!/no\s+(golf\s+)?(cart|buggy)|without\s+(golf\s+)?(cart|buggy)|excl/i.test(pn) && /\+\s*(shared\s+|single\s+|private\s+|own\s+)?(golf\s+)?(cart|buggy)/i.test(pn)) r = { ...r, cart: true };
   const part = (inc, avail, req, fee) => (inc ? { v: 0, inc: 1 } : avail === false ? { v: 0, none: 1 } : req ? (fee > 0 ? { v: fee } : null) : avail ? { v: 0, opt: 1 } : null);
   const c = part(r.caddie, r.caddieAvail, r.caddieReq, r.caddieFee), k = part(r.cart, r.cartAvail, r.cartReq, r.cartFee);
   const flags = { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) };
@@ -233,7 +239,14 @@ for (const f of files) {
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
         ...(r.caddie && r.cart ? { tot: r.price, xc: 0, ci: 1, ki: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1 } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
-        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가' : ''].filter(Boolean).join(' · '),
+        // 9홀 상품(예: 티아라 말라카 9H MYR 106)은 18홀과 비교하면 안 돼요. layout 에 '9홀'을 적어 화면이 따로 묶게 합니다.
+        ...(r.holes && r.holes !== 18 ? { layout: `${r.holes}홀` } : {}),
+        // 아이콘이 하나도 없는 행만 표시해 둡니다(아래 포함 항목 보정은 이 행에만). '18홀' 아이콘만 있는 그린피 전용 행은 보정하지 않아요.
+        ...(Array.isArray(r.services) && r.services.length === 0 ? { _ni: 1 } : {}),
+        // 아이콘이 있는 행은 포함 항목이 확정이에요(없는 아이콘 = 그 가격에 포함 안 됨). 아래 '바이골프 아이콘 기준' 보정에 씁니다.
+        ...(Array.isArray(r.services) && r.services.length ? { _sv: 1 } : {}),
+        // 바이골프 특가는 같은 포함 항목의 정가 상품과 나란히 나오는 하루 한정 수량 상품이고, 예약은 결제 후 골프장 확인을 거쳐 확정돼요(바이골프 이용 안내).
+        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가(한정 수량)' : ''].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'rakuten-gora-overseas') {
       if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
@@ -286,9 +299,10 @@ for (const f of files) {
       const ko = CNAME[cc] || cc;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
-        site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
+        // 골프세이버스는 정확한 티오프 대신 시간 범위(예: 11:30~14:45)를 줘요. 시간순 정렬에서 첫 시간에 맞춰 들어가도록 범위를 시간으로 씁니다.
+        site: '골프세이버스', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...gsTotal(r),
-        note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
+        note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? '이 시간 범위 안에서 티오프' : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
@@ -428,6 +442,11 @@ CN_LABEL.set('홍콩', '홍콩 Hong Kong'); CN_LABEL.set('hong kong', '홍콩 Ho
 for (const c of courses.values()) if (c.country === 'CN' && c.area) {
   c.area = c.area.split(' > ').map((x, i) => (i ? CN_LABEL.get(x.trim()) || CN_LABEL.get(x.trim().toLowerCase()) || x : x)).join(' > ');
 }
+// 해외 골프장 이름: 정식 영어 이름 기준 한국어 음차로 통일하고, 영어 표기가 다른 같은 골프장을 같은 이름으로 맞춥니다(묶기는 embed-data).
+{
+  const miss = localizeOverseas(courses);
+  if (miss.length) console.log(`해외 골프장 중 이름표(collectors/geo/overseas-names.json)에 없는 ${miss.length}곳: ${miss.slice(0, 30).join(', ')}`);
+}
 // 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.
 // 싱가포르처럼 도시 하나뿐인 나라는 '싱가포르 > 싱가포르' 한 지역으로 둡니다(화면에서 자동으로 골라져요).
 const AREA_ALIAS = { '싱가폴': '싱가포르', 'Singapore': '싱가포르', '퀸즐랜드 주': '퀸즐랜드주', '씨엠립': '시엠립', '멜라카': '말라카', 'DKI 자카르타 특별주': '자카르타', '발리주': '발리' };
@@ -440,13 +459,16 @@ for (const c of courses.values()) if (c.area) {
   if (c.country === 'JP') c.area = jpAreaWithCity(c.area);
 }
 // 바이골프는 같은 골프장 같은 날짜의 티타임마다 같은 상품을 팔지만, 가격표의 캐디·카트 아이콘이 일부 행에만 붙어 나오는 일이 있어요.
-// 한 행이라도 아이콘이 있으면 그 골프장의 아이콘 없는 바이골프 행에도 같은 포함 항목을 적용합니다.
+// 한 행이라도 아이콘이 있으면 그 골프장의 '아이콘이 아예 없는' 바이골프 행에만 같은 포함 항목을 적용합니다.
+// '18홀'·'9홀' 아이콘만 있는 행은 그린피 전용 상품이라 건드리지 않아요(2026-12-08 코타 퍼마이 'Sun PM' 18홀 전용 MYR 473,
+// 티아라 말라카 9홀 MYR 106 이 캐디·카트 포함으로 잘못 표시됐던 문제). 9홀 행에는 옮기지 않아요.
 for (const c of courses.values()) {
   const bg = c.offers.filter((o) => o.site === '바이골프');
   const ci = bg.some((o) => o.ci), ki = bg.some((o) => o.ki);
-  if (!ci && !ki) continue;
   for (const o of bg) {
-    if (o.tot != null) continue;
+    const ni = o._ni; delete o._ni;
+    if (!ci && !ki) continue;
+    if (o.tot != null || !ni || o.layout) continue;
     if (ci && ki) Object.assign(o, { tot: o.price, xc: 0, ci: 1, ki: 1 });
     else Object.assign(o, ci ? { ci: 1 } : { ki: 1 });
   }
@@ -480,8 +502,48 @@ for (const c of courses.values()) {
   }
   if (n) console.log(`캐디·카트 요금표 적용: 티타임 ${n}개`);
 }
+// 바이골프 아이콘 기준(사용자 요청 2026-12-08): 가격표에 서비스 아이콘이 있으면 그 행의 포함 항목은 확정이에요.
+// 요금표로도 포함가를 못 만든 행에, 아이콘에 없는 캐디·카트를 '별도'로 적고 그 가격을 1인 금액으로 씁니다.
+//  - 캐디 제도가 없는 나라(호주·뉴질랜드·싱가포르·미국 등): 캐디 없음 = 노캐디 셀프라운드, 카트가 없으면 걸어서(카트 선택) → 비교에 넣어요.
+//  - 캐디가 있는 나라(태국·말레이시아·베트남 등): 빠진 캐디·카트는 cx·kx(별도)로 적어요. 가격 기준 통일(price-basis.mjs)이
+//    조사한 요금을 더하거나, 모르면 최저가 비교에서 빼요(nb).
+{
+  const CADDIE_LAND = new Set(['TH', 'VN', 'MY', 'ID', 'KH', 'LA', 'PH', 'CN', 'TW', 'MM', 'LK', 'IN', 'KR', 'JP']);
+  let n = 0;
+  for (const c of courses.values()) for (const o of c.offers) {
+    const sv = o._sv; delete o._sv;
+    if (!sv || o.tot != null || o.site !== '바이골프' || !(o.price > 0)) continue;
+    const cl = CADDIE_LAND.has(c.country);
+    Object.assign(o, { tot: o.price, xc: 0 },
+      o.ci ? {} : cl ? { cx: 1 } : {},
+      o.ki ? {} : cl ? { kx: 1 } : { kop: 1 },
+      {});
+    n++;
+  }
+  if (n) console.log(`바이골프 아이콘 기준 포함 항목 확정: 티타임 ${n}개`);
+}
+// 한 골프장에 통화가 다른 예약처가 섞일 수 있어요(골프세이버스 달러 + 골프부킹 동). 정렬·검사는 원화로 바꾼 값으로 합니다.
+const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KRW' ? fx.krw[o.cur] ?? NaN : 1));
+// 말이 안 되는 가격(1인 3천 원 미만이거나 200만 원 초과, 통화를 모르는 값)은 화면에 내보내지 않고 로그로 알립니다.
+{
+  const bad = {};
+  for (const c of courses.values()) c.offers = c.offers.filter((o) => {
+    const k = krwOf(o);
+    // 200만 원 초과: 세계에서 가장 비싼 퍼블릭 코스도 1인 ₩150만 안팎이라, 그 위는 단체가·통화 오류로 봐요 (예: 타라 이티 CN¥16,800 = ₩330만).
+    if (o.price == null || (Number.isFinite(k) && k >= 3000 && k <= 2000000)) return true;
+    bad[o.site] = (bad[o.site] || 0) + 1;
+    return false;
+  });
+  if (Object.keys(bad).length) console.log(`이상한 가격이라 뺀 티타임(예약처별): ${JSON.stringify(bad)}`);
+}
+// 골프 레슨 상품(라쿠텐 GORA 【レッスン】: 프로 레슨·아카데미)과 연습장(바이골프 '라비돌 골프 연습장')은 골프장 티타임이 아니라 비교 대상에서 뺍니다.
+{
+  let n = 0;
+  for (const [id, c] of courses) if ((c.country === 'JP' && (/\(레슨\)$/.test(c.name || '') || /レッスン/.test(c.nameJa || ''))) || /연습장$/.test(c.name || '')) { courses.delete(id); n++; }
+  if (n) console.log(`레슨 상품이라 뺀 골프장: ${n}곳`);
+}
 const list = [...courses.entries()].map(([id, c]) => {
-  c.offers.sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+  c.offers.sort((a, b) => (krwOf(a) ?? 1e15) - (krwOf(b) ?? 1e15));
   if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
   return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
 });

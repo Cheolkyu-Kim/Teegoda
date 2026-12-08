@@ -1720,5 +1720,588 @@
  },
  "롯데스카이힐": {
   "same": "롯데스카이힐부여"
+ },
+ "VN:하모니 골프 파크": {
+  "image": "https://harmoniegolfpark.com/wp-content/uploads/2018/12/banner_hgp_4.jpg",
+  "page": "https://harmoniegolfpark.com/",
+  "by": "공식 홈페이지"
+ },
+ "VN:탄란 밸리 골프 앤 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/Thanh-Lanh-Valley-Golf-and-Resort-aerial.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/thanh-lanh-valley-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:스카이 레이크 골프 리조트 스카이 코스": {
+  "image": "https://www.golfsavers.com/assets/image/5-green-Sky_DSC2584.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/sky-lake-golf-resort-sky-course",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 킹스 아일랜드 골프 리조트 마운틴 뷰 코스": {
+  "image": "https://www.golfsavers.com/assets/image/kings-island-golf-resort-in-hanoi-city.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/brg-kings-island-country-club-mountain-view",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 킹스 아일랜드 골프 리조트 킹스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/brg-kings-island-kings-course-green.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/brg-kings-island-country-club-kings-course",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 다낭 골프 리조트 노먼 코스": {
+  "image": "https://www.golfsavers.com/assets/image/danang_golf_club5.jpg",
+  "page": "https://www.golfsavers.com/vietnam/danang-golf-courses/danang-golf-club",
+  "by": "골프세이버스"
+ },
+ "VN:헤론 레이크 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/1182_51a9a2388de.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/heron-lake-golf-course",
+  "by": "골프세이버스"
+ },
+ "VN:롱비엔 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/IMG_7864_HDR.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/long-bien-golf-course",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 킹스 아일랜드 골프 리조트 레이크사이드 코스": {
+  "image": "https://www.golfsavers.com/assets/image/KI-Lakes-new.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/brg-kings-island-country-club-lakeside-course",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 레전드 밸리 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/legend-valley-country-club-fairway.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/legend-valley-country-club",
+  "by": "골프세이버스"
+ },
+ "VN:BRG 레전드 힐 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/legend-hill-hanoi-2.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/legend-hill-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:힐톱 밸리 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/hilltop-valley-hanoi-aerial.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/hilltop-valley-golf-club",
+  "by": "골프세이버스"
+ },
+ "VN:앰버 힐스 골프 앤 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/yen-dung-golf-resort-fairway.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/amber-hills-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:FLC 샘손 골프 링크스": {
+  "image": "https://www.golfsavers.com/assets/image/flc-sampson-golf-links-tee-box.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/flc-samson-golf-links",
+  "by": "골프세이버스"
+ },
+ "VN:찌린 스타 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/chi-linh-star-golf-country-club_043441_full.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/chi-linh-star-golf-club",
+  "by": "골프세이버스"
+ },
+ "VN:스톤 밸리 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/stone-valley-golf-resort-overview.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/stone-valley-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:다이라이 스타 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/dai-lai-star-golf-country-club_043443_full.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/dai-lai-star-golf-club",
+  "by": "골프세이버스"
+ },
+ "VN:로열 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/ninh_binh_5580411.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/royal-golf-club",
+  "by": "골프세이버스"
+ },
+ "VN:땀다오 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/P1010840.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/tam-dao-golf-resort",
+  "by": "골프세이버스"
+ },
+ "KH:로열 캄보디아 프놈펜 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/royal-cambodia-phnom-penh-golf-club_043568_full.jpg",
+  "page": "https://www.golfsavers.com/cambodia/phnom-penh-golf-courses/royal-cambodia-phnom-penh-golf-club",
+  "by": "골프세이버스"
+ },
+ "LA:라오 아시아 골프 클럽 방비엥": {
+  "image": "https://www.golfsavers.com/assets/image/Lao-Asia-Golf-Club-fairway.jpg",
+  "page": "https://www.golfsavers.com/laos/vientiane-golf-courses/lao-asia-golf-club-vang-vieng",
+  "by": "골프세이버스"
+ },
+ "PH:셔우드 힐스 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/the-tenth-hole-at-sherwood-hills-golf-club.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/sherwood-hills-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:더 비스타 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/the_vista_country_club_view.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/the-vista-country-club",
+  "by": "골프세이버스"
+ },
+ "AE:야스 에이커스 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/yas-acres-golf-club-green.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/abu-dhabi-golf-courses/yas-acres-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "MU:아나히타 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/anahita-golf-club-aerial.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/anahita-golf-club",
+  "by": "골프세이버스"
+ },
+ "KH:춘온 골프 리조트 레이크스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Chhun-On-Golf-Resort-green.jpg",
+  "page": "https://www.golfsavers.com/cambodia/phnom-penh-golf-courses/chhun-on-golf-resort-lakes-course",
+  "by": "골프세이버스"
+ },
+ "MU:아발론 골프 에스테이트": {
+  "image": "https://www.golfsavers.com/assets/image/Avalon-Golf-Estate-green-2.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/avalon-golf-estate",
+  "by": "골프세이버스"
+ },
+ "LK:누와라엘리야 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/nuwara-eliya-golf-club-green.jpg",
+  "page": "https://www.golfsavers.com/sri-lanka/nuwara-eliya-golf-courses/nuwara-eliya-golf-club",
+  "by": "골프세이버스"
+ },
+ "OM:라스 알 함라 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/ras-al-hamrah-golf-club-aerial.jpg",
+  "page": "https://www.golfsavers.com/oman/muscat-golf-courses/ras-al-hamra-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:에미레이츠 골프 클럽 마즐리스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Dubai-Golf-Majlis.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/emirates-golf-club-majlis-course",
+  "by": "골프세이버스"
+ },
+ "TH:타이 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/14.golfcourse8.jpg",
+  "page": "https://www.golfsavers.com/thailand/bangkok-golf-courses/thai-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:페어웨이스 블루워터 리조트 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Fairways-and-Bluewater-Hole-3.jpg",
+  "page": "https://www.golfsavers.com/philippines/boracay-golf-courses/fairways-bluewater-resort-golf-club",
+  "by": "골프세이버스"
+ },
+ "MY:팜 리조트 골프 앤 컨트리클럽 츰파카 코스": {
+  "image": "https://www.golfsavers.com/assets/image/palm-resort-golf-cempaka-aerial.jpg",
+  "page": "https://www.golfsavers.com/malaysia/johor-bahru-golf-courses/palm-resort-golf-country-club-cempaka-course",
+  "by": "골프세이버스"
+ },
+ "AE:사디야트 아일랜드 비치 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/630448.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/abu-dhabi-golf-courses/saadiyat-island-beach-golf-club",
+  "by": "골프세이버스"
+ },
+ "SG:타나 메라 컨트리클럽 가든 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Tanah-Merah-CC-Garden-Course-green-3.jpg",
+  "page": "https://www.golfsavers.com/singapore/singapore-golf-courses/tanah-merah-country-club-garden-course",
+  "by": "골프세이버스"
+ },
+ "KH:바타낙 골프 리조트 웨스트 코스": {
+  "image": "https://www.golfsavers.com/assets/image/vattanac-golf-resort-west-course-island-green.jpg",
+  "page": "https://www.golfsavers.com/cambodia/phnom-penh-golf-courses/vattanac-golf-resort-west-course",
+  "by": "골프세이버스"
+ },
+ "AE:에미레이츠 골프 클럽 팔도 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Faldo-18th-4.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/emirates-golf-club-faldo-course",
+  "by": "골프세이버스"
+ },
+ "ID:빈탄 라군 리조트 이언 베이커핀치 코스": {
+  "image": "https://www.golfsavers.com/assets/image/BF-1.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bintan-golf-courses/bintan-lagoon-resort-ian-baker-finch-course",
+  "by": "골프세이버스"
+ },
+ "PH:디 하이츠 컨트리클럽 (구 클라크 선 밸리)": {
+  "image": "https://www.golfsavers.com/assets/image/Sun-Valley-2.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/clark-sun-valley-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "KH:앙코르 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/hole9bis_1.jpg",
+  "page": "https://www.golfsavers.com/cambodia/siem-reap-golf-courses/angkor-golf-resort",
+  "by": "골프세이버스"
+ },
+ "MY:글렌마리 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/01.jpg",
+  "page": "https://www.golfsavers.com/malaysia/kuala-lumpur-golf-courses/glenmarie-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "KH:춘온 골프 리조트 팜 코스": {
+  "image": "https://www.golfsavers.com/assets/image/chhun_on_golf_resort_palm_course_green.jpg",
+  "page": "https://www.golfsavers.com/cambodia/phnom-penh-golf-courses/chhun-on-golf-resort-palm-course",
+  "by": "골프세이버스"
+ },
+ "ID:리버사이드 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Riverside-1.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bogor-golf-courses/riverside-golf-club",
+  "by": "골프세이버스"
+ },
+ "MU:타마리나 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Tamarina-Golf-Club-green.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/tamarina-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:서밋 포인트 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/summit-point-gre-2-4-16.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/summit-point-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "MU:라 레제르브 골프 링크스": {
+  "image": "https://www.golfsavers.com/assets/image/la-reserve-golf-links-green.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/la-reserve-golf-links",
+  "by": "골프세이버스"
+ },
+ "PH:스플렌디도 따알 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/splendido-taal-manila-fairway.jpg",
+  "page": "https://www.golfsavers.com/philippines/tagaytay-golf-courses/splendido-taal-golf-club",
+  "by": "골프세이버스"
+ },
+ "MY:팜 리조트 골프 앤 컨트리클럽 믈라티 코스": {
+  "image": "https://www.golfsavers.com/assets/image/palm-resort-golf-melati-green.jpg",
+  "page": "https://www.golfsavers.com/malaysia/johor-bahru-golf-courses/palm-resort-golf-country-club-melati-course",
+  "by": "골프세이버스"
+ },
+ "ID:시라 비치 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Lombok-golf-kosaido-country-club-tee-box.jpg",
+  "page": "https://www.golfsavers.com/indonesia/lombok-golf-courses/sira-beach-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:자티낭오르 내셔널 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/BDO-Giri-Gahana-Golf-Resort-aerial.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bandung-golf-courses/jatinangor-national-golf-resort",
+  "by": "골프세이버스"
+ },
+ "ID:다고 헤리티지 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Dago-Heritage-Golf-Club-Approach.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bandung-golf-courses/dago-heritage-golf-club",
+  "by": "골프세이버스"
+ },
+ "TH:부라파 골프 앤 리조트 C·D 코스": {
+  "image": "https://www.golfsavers.com/assets/image/100_0011.jpg",
+  "page": "https://www.golfsavers.com/thailand/pattaya-golf-courses/burapha-golf-club-2",
+  "by": "골프세이버스"
+ },
+ "AE:제벨 알리 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/JAGRS-Hole-1large_0.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/jebel-ali-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:미모사 플러스 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Mimosa-3.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/mimosa-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "OM:갈라 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/ghala-golf-club-green-2.jpg",
+  "page": "https://www.golfsavers.com/oman/muscat-golf-courses/ghala-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:비야모르 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/villamor_golf_club_green.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/villamor-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:디 엘스 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/els-9th-fairway.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/the-els-club",
+  "by": "골프세이버스"
+ },
+ "AE:알 조라 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Al-Zorah-GC-2955.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/al-zorah-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:프라데라 베르데 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/pradera_verde_golf_club_fairway.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/pradera-verde-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:아부다비 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/The-12th-hole-at-the-Abu-Dhabi-Golf-Club.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/abu-dhabi-golf-courses/abu-dhabi-golf-club",
+  "by": "골프세이버스"
+ },
+ "MY:팜 리조트 골프 앤 컨트리클럽 알라만다 코스": {
+  "image": "https://www.golfsavers.com/assets/image/palm-resort-golf-allamanda-green.jpg",
+  "page": "https://www.golfsavers.com/malaysia/johor-bahru-golf-courses/palm-resort-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:GEC 린자니 골프 앤 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/gec-rinjani-golf-resort-view.jpg",
+  "page": "https://www.golfsavers.com/indonesia/lombok-golf-courses/gec-rinjani-golf-resort",
+  "by": "골프세이버스"
+ },
+ "OM:알 무즈 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/al-mouj-golf-club-fairway.jpg",
+  "page": "https://www.golfsavers.com/oman/muscat-golf-courses/al-mouj-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:리비에라 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Riviera-Golf-Club-Langer-Course.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/riviera-golf-club",
+  "by": "골프세이버스"
+ },
+ "MU:르 샤토 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Le-Chateau-Golf-Course-aerial.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/le-chateau-golf-course",
+  "by": "골프세이버스"
+ },
+ "ID:자바베카 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/jababeka-golf-CC-aerial.jpg",
+  "page": "https://www.golfsavers.com/indonesia/jakarta-golf-courses/jababeka-golf-and-country-club",
+  "by": "골프세이버스"
+ },
+ "VN:반찌 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/0415.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/van-tri-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:두바이 힐스 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/dubai-hills-golf-club-green.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/dubai-hills",
+  "by": "골프세이버스"
+ },
+ "AE:알 함라 골프 클럽 (라스알카이마)": {
+  "image": "https://www.golfsavers.com/assets/image/p17rivc8keffqqdqju1k3e8603.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/al-hamra-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:로열 센트럴 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/royal_central_golf_club_tee_box.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/royal-central-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:야스 링크스 아부다비": {
+  "image": "https://www.golfsavers.com/assets/image/Lushgrass.FerrariWorld.Seaside.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/abu-dhabi-golf-courses/yas-island-links",
+  "by": "골프세이버스"
+ },
+ "ID:빈탄 라군 리조트 잭 니클라우스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/JN-1.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bintan-golf-courses/bintan-lagoon-resort-jack-nicklaus-course",
+  "by": "골프세이버스"
+ },
+ "AE:아라비안 랜치스 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/arabian-ranches-golf-club_045671_full.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/arabian-ranches-golf-course",
+  "by": "골프세이버스"
+ },
+ "AE:트럼프 인터내셔널 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/trump-international-golf-club-dubai-green.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/trump-international-golf-club",
+  "by": "골프세이버스"
+ },
+ "SG:타나 메라 컨트리클럽 탬피니스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Tanah-Merah-CC-Tampines-Course-green.jpg",
+  "page": "https://www.golfsavers.com/singapore/singapore-golf-courses/tanah-merah-tampines-course",
+  "by": "골프세이버스"
+ },
+ "PH:할로 리지 필리피나스 골프": {
+  "image": "https://www.golfsavers.com/assets/image/Hallow-Ridge-Filipinas-Golf-fairways-2.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/hallow-ridge-filipinas-golf",
+  "by": "골프세이버스"
+ },
+ "AE:주메이라 골프 에스테이츠 파이어 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Jumeirah-2nd-fire-1168.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/jumeirah-golf-estates-fire-course",
+  "by": "골프세이버스"
+ },
+ "ID:구눙 글리스 컨트리클럽 이스트 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Gunung-Geulis-Country-Club--East-Course-green.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bogor-golf-courses/the-gunung-geulis-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:가딩 라야 파당 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/gading-raya-green.jpg",
+  "page": "https://www.golfsavers.com/indonesia/jakarta-golf-courses/gading-raya-padang-golf-club",
+  "by": "골프세이버스"
+ },
+ "ID:임페리얼 클럽 골프": {
+  "image": "https://www.golfsavers.com/assets/image/imperial-club-golf-green.jpg",
+  "page": "https://www.golfsavers.com/indonesia/jakarta-golf-courses/imperial-klub-golf",
+  "by": "골프세이버스"
+ },
+ "AE:몽고메리 골프 클럽 두바이": {
+  "image": "https://www.golfsavers.com/assets/image/14Golf-Course-Hole-18-Green-2004.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/the-address-montgomerie-dubai",
+  "by": "골프세이버스"
+ },
+ "MU:일 오 세르 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Ile-aux-Cerfs-golf-club-aerial.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/ile-aux-cerfs-golf-club",
+  "by": "골프세이버스"
+ },
+ "KH:바타낙 골프 리조트 이스트 코스": {
+  "image": "https://www.golfsavers.com/assets/image/vattanac-golf-resort-east-course-aerial.jpg",
+  "page": "https://www.golfsavers.com/cambodia/phnom-penh-golf-courses/vattanac-golf-resort",
+  "by": "골프세이버스"
+ },
+ "PH:이글 리지 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Eagle-Ridge-1.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/eagle-ridge-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:선 밸리 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Sun-valley-country-club-fairway.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/sun-valley-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:팜 스프링스 골프 앤 컨트리클럽 카라왕": {
+  "image": "https://www.golfsavers.com/assets/image/palm_springs_golf_and_country_club_18th_hole.jpg",
+  "page": "https://www.golfsavers.com/indonesia/jakarta-golf-courses/palm-springs-golf-and-country-club",
+  "by": "골프세이버스"
+ },
+ "OM:라 비 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/La-vie-golf-club-muscat-fairway.jpg",
+  "page": "https://www.golfsavers.com/oman/muscat-golf-courses/la-vie-golf-club",
+  "by": "골프세이버스"
+ },
+ "AE:주메이라 골프 에스테이츠 어스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Jumeirah-17th-earth-2-0875-large.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/jumeirah-golf-estates-earth-course",
+  "by": "골프세이버스"
+ },
+ "TH:툽라무 네이비 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Tublamu-Navy-Course-6.jpg",
+  "page": "https://www.golfsavers.com/thailand/phang-nga-golf-courses/tublamu-navy-golf-course",
+  "by": "골프세이버스"
+ },
+ "ID:로터스레이크스 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/lotuslakee-par-3.jpg",
+  "page": "https://www.golfsavers.com/indonesia/jakarta-golf-courses/lotuslakes-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:로열 노스우즈 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/northwoods.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/royal-northwoods-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:루이시타 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/luisita-golf-and-cc-green.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/luisita-golf-and-country-club",
+  "by": "골프세이버스"
+ },
+ "MU:몽 슈아지 르 골프": {
+  "image": "https://www.golfsavers.com/assets/image/Mont-Choisy-Le-Golf-green.jpg",
+  "page": "https://www.golfsavers.com/mauritius/mauritius-golf-courses/mont-choisy-le-golf",
+  "by": "골프세이버스"
+ },
+ "MY:디 엘스 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Els_Club_H12.jpg",
+  "page": "https://www.golfsavers.com/malaysia/langkawi-golf-courses/the-els-club",
+  "by": "골프세이버스"
+ },
+ "VN:피닉스 골프 리조트": {
+  "image": "https://www.golfsavers.com/assets/image/DJI_0644.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/phoenix-golf-resort",
+  "by": "골프세이버스"
+ },
+ "ID:페르마타 센툴 골프": {
+  "image": "https://www.golfsavers.com/assets/image/Permata_sentul-1.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bogor-golf-courses/permata-sentul-golf",
+  "by": "골프세이버스"
+ },
+ "AE:두바이 크리크 골프 클럽": {
+  "image": "https://www.golfsavers.com/assets/image/9387cda1c7f1eb1addf0a7dd4443a5fb.jpg",
+  "page": "https://www.golfsavers.com/united-arab-emirates/dubai-golf-courses/dubai-creek-golf-club",
+  "by": "골프세이버스"
+ },
+ "PH:마운트 말라라얏 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Mount--Malarayat-2.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/mt-malarayat-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:센툴 하이랜즈 골프": {
+  "image": "https://www.golfsavers.com/assets/image/sentul-1.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bogor-golf-courses/sentul-highlands-golf",
+  "by": "골프세이버스"
+ },
+ "LA:롱탄 비엔티안 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/Long-Thanh-Vientiane-Golf-Course-1.jpg",
+  "page": "https://www.golfsavers.com/laos/vientiane-golf-courses/long-thanh-vientiane-golf-course",
+  "by": "골프세이버스"
+ },
+ "PH:코리아 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/FA-Korea-Golf-Country-Club-2.jpg",
+  "page": "https://www.golfsavers.com/philippines/clark-angeles-golf-courses/fa-korea-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "KH:시엠립 부영 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/Booyoung-1a.jpg",
+  "page": "https://www.golfsavers.com/cambodia/siem-reap-golf-courses/siem-reap-booyoung-country-club",
+  "by": "골프세이버스"
+ },
+ "ID:구눙 글리스 컨트리클럽 웨스트 코스": {
+  "image": "https://www.golfsavers.com/assets/image/gunung-geulis-country-club-aerial.jpg",
+  "page": "https://www.golfsavers.com/indonesia/bogor-golf-courses/gunung-geulis-country-club-west-course",
+  "by": "골프세이버스"
+ },
+ "SG:셀레타 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/seletar-country-club-7th-green.jpg",
+  "page": "https://www.golfsavers.com/singapore/singapore-golf-courses/seletar-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:칸루방 골프 앤 컨트리클럽": {
+  "image": "https://www.golfsavers.com/assets/image/canlubang-golf-club-manila-green.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/canlubang-golf-country-club",
+  "by": "골프세이버스"
+ },
+ "PH:아얄라 그린필드 골프 코스": {
+  "image": "https://www.golfsavers.com/assets/image/ayala-greenfield-golf-course-view.jpg",
+  "page": "https://www.golfsavers.com/philippines/manila-golf-courses/ayala-greenfield-golf-course",
+  "by": "골프세이버스"
+ },
+ "VN:피닉스 골프 리조트 피닉스 코스": {
+  "image": "https://www.golfsavers.com/assets/image/DJI_0644.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/phoenix-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:피닉스 골프 리조트 드래곤 코스": {
+  "image": "https://www.golfsavers.com/assets/image/DJI_0644.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/phoenix-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:피닉스 골프 리조트 챔피언 코스": {
+  "image": "https://www.golfsavers.com/assets/image/DJI_0644.jpg",
+  "page": "https://www.golfsavers.com/vietnam/hanoi-golf-courses/phoenix-golf-resort",
+  "by": "골프세이버스"
+ },
+ "VN:하노이 골프 클럽": {
+  "image": "https://golfbooking.com.vn/images/courses/2019/10/17/original/san-golf-minh-tri.jpg",
+  "page": "https://golfbooking.com.vn/bang-gia-golf-ha-noi-minh-tri-soc-son-sf4",
+  "by": "골프부킹"
+ },
+ "VN:FLC 퀴논 골프 링크스": {
+  "image": "https://golfbooking.com.vn/images/courses/2025/11/01/original/flc-quy-nhon-golf-links-7_1762015868.jpg",
+  "page": "https://golfbooking.com.vn/bang-gia-golf-flc-quy-nhon-sf43",
+  "by": "골프부킹"
+ },
+ "VN:반랑 엠파이어 T&T 골프 클럽": {
+  "image": "https://golfbooking.com.vn/images/courses/2025/10/07/original/van-lang-emprize-golf_1759826282.jpg",
+  "page": "https://golfbooking.com.vn/bang-gia-van-lang-empire-phu-tho-sf82",
+  "by": "골프부킹"
+ },
+ "VN:BRG 다낭 골프 리조트 니클라우스 코스": {
+  "image": "https://golfbooking.com.vn/images/courses/2026/07/10/original/san-golf-legend-da-nang-nicklaus_1783673017.jpg",
+  "page": "https://golfbooking.com.vn/bang-gia-san-golf-brg-da-nang-nicklaus-sf107",
+  "by": "골프부킹"
+ },
+ "양평티TPC": {
+  "same": "양평TPC"
+ },
+ "핀크스": {
+  "same": "핀크스 제주"
+ },
+ "오라 회원제": {
+  "same": "오라 (회원제)"
+ },
+ "서귀포팬덤(구 우리들)": {
+  "same": "팬텀 제주(구. 우리들)"
+ },
+ "호텔인터불고 원주": {
+  "same": "인터불고원주"
+ },
+ "파주타이거": {
+  "same": "타이거"
  }
 }

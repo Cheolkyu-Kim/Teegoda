@@ -15,6 +15,8 @@
   const D = [
     // 머리말·첫 화면
     ['티고다', 'ティゴダ', 'Teegoda', 'Teegoda'],
+    ['당신이 찾는 골프장을', '探しているゴルフ場を、', '心仪的球场', 'The golf course you want,'],
+    ['더 좋은 가격에', 'もっとお得に', '用更好的价格预订', 'for less'],
     ['당신이 찾는 골프장을 더 좋은 가격에', '探しているゴルフ場を、もっとお得に', '用更好的价格预订心仪球场', 'The golf course you want, for less'],
     ['여러 사이트의 모든 플랜을 한눈에 비교하세요.', '複数サイトのプランをひと目で比較。', '一眼比较多个网站的所有套餐。', 'Compare every plan across sites at a glance.'],
     ['국내', '韓国', '韩国', 'Korea'], ['한국', '韓国', '韩国', 'Korea'], ['대한민국', '韓国', '韩国', 'Korea'], ['일본', '日本', '日本', 'Japan'], ['태국', 'タイ', '泰国', 'Thailand'], ['베트남', 'ベトナム', '越南', 'Vietnam'],
@@ -100,6 +102,7 @@
     ['최저가 라인은', '最安ラインは', '最低价路线是', 'The lowest-price line is'], ['이 코스는', 'このコースは', '这个球场在', 'For this course, we read'],
     ['# 티타임 ₩# 예약처 #곳 중 가장 싸고, 가장 비싼 곳보다 ₩# 아껴요.', '#のティータイム ₩#。#サイト中で最安、最高値より₩#お得です。', '#开球 ₩#，是#个网站中最便宜的，比最贵的省₩#。', '# tee time at ₩#: cheapest of # sites, ₩# less than the priciest.'],
     ['에서 플랜 #개를 읽었어요. 최저가는 ¥#', 'でプラン#件を取得しました。最安値は¥#', '读取了#个套餐。最低价¥#', ': # plans read. Lowest ¥#'], ['에서 티타임 #개를 읽었어요. 최저가는 # 티타임 ฿#', 'でティータイム#件を取得しました。最安値は#の฿#', '读取了#个开球时间。最低价为#的฿#', ': # tee times read. Lowest: # at ฿#'],
+    ['티고다 크루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ティーゴダクルーのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', 'Teegoda小队读果岭・球离洞越远，网站越贵', 'Teegoda crew’s green read: the farther from the cup, the pricier the site'],
     ['동반자 범이의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ボミのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友虎虎读果岭・球离洞越远，网站越贵', 'Caddie Beomi’s green read: the farther from the cup, the pricier the site'],
     ['동반자 마루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'マルのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友丸丸读果岭・球离洞越远，网站越贵', 'Caddie Maru’s green read: the farther from the cup, the pricier the site'],
     ['동반자 창창의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'チャンチャンのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友象象读果岭・球离洞越远，网站越贵', 'Caddie Changchang’s green read: the farther from the cup, the pricier the site'],
@@ -128,17 +131,21 @@
     ['티고다 - 당신이 찾는 골프장을 더 좋은 가격에', 'ティゴダ - 探しているゴルフ場を、もっとお得に', 'Teegoda - 用更好的价格预订心仪球场', 'Teegoda - The golf course you want, for less'],
     ['티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 #% 이상 싸면 이글, #% 이상 싸면 버디로 표시해요.', 'このゴルフ場の最近の同じ時間帯の平均より#%以上安ければイーグル、#%以上安ければバーディーと表示します。', '比该球场近期同时段均价便宜#%以上标记为老鹰，便宜#%以上标记为小鸟。', 'Eagle: #%+ below this course’s recent average for the same time slot. Birdie: #%+ below.'],
     ['티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 #% 이상 싸면 이글, #% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.', '最安値がこのゴルフ場の最近の同じ時間帯の平均より#%以上安ければイーグル、#%以上安ければバーディーと表示します。下の同じバッジの価格がそのティータイムです。', '最低价比该球场近期同时段均价便宜#%以上标记为老鹰，便宜#%以上标记为小鸟。下方带相同标记的价格就是该时段。', 'Eagle: lowest price #%+ below this course’s recent average for the same time slot. Birdie: #%+ below. Prices below with the same badge are those tee times.'],
+    // 확인필요·노캐디 셀프라운드 표기
+    ['#인 그린피 · 캐디·카트 확인필요', '1人グリーンフィー・キャディ・カート要確認', '每人果岭费・球童球车待确认', 'Green fee per player · caddie & cart unconfirmed'], ['#인 그린피', '1人グリーンフィー', '每人果岭费', 'Green fee per player'], ['캐디·카트 확인필요', 'キャディ・カート要確認', '球童球车待确认', 'caddie & cart unconfirmed'], ['캐디·카트 확인필요(최저가 비교 제외)', 'キャディ・カート要確認（最安比較から除外）', '球童球车待确认（不参与最低价比较）', 'caddie & cart unconfirmed (not in lowest-price compare)'], ['그린피만', 'グリーンフィーのみ', '仅果岭费', 'Green fee only'], ['노캐디 셀프라운드', 'ノーキャディ・セルフプレー', '无球童自助打球', 'No caddie (self-play)'], ['노캐디 셀프라운드 #인', '1人・ノーキャディ セルフプレー', '每人・无球童自助打球', 'Per player · no caddie (self-play)'], ['노캐디 셀프라운드 #인 최종 금액', '1人・ノーキャディ セルフプレー', '每人・无球童自助打球', 'Per player · no caddie (self-play)'], ['캐디 선택', 'キャディ任意', '球童可选', 'Caddie optional'], ['캐디피 별도', 'キャディ代別', '球童费另计', 'Caddie fee extra'], ['캐디·카트 모두 포함 #인', '1人・キャディ・カート込み', '每人・含球童球车', 'Per player · caddie & cart incl.'], ['캐디·카트 모두 포함', 'キャディ・カート込み', '含球童球车', 'Caddie & cart incl.'], ['기준 다름(최저가 비교 제외)', '基準が異なる（最安比較から除外）', '标准不同（不参与最低价比较）', 'different basis (not in lowest-price compare)'], ['이 예약처 가격은 그린피만이고 캐디·카트 포함 여부는 확인필요예요. 예약 페이지에서 꼭 확인해 주세요. 그래서 최저가 비교에서 뺐어요.', 'この予約サイトの価格はグリーンフィーのみで、キャディ・カートの有無は要確認です。予約ページで必ずご確認ください。そのため最安比較から除外しています。', '该预订网站的价格仅为果岭费，是否含球童球车待确认。请务必在预订页面确认。因此未参与最低价比较。', 'This site\'s price is the green fee only; whether caddie & cart are included is unconfirmed. Please check on the booking page. It is left out of the lowest-price comparison.'], ['캐디·카트를 더한 #인 금액이에요(캐디 팁 별도). 예약처가 캐디·카트 포함 여부를 알려주지 않은 칸은 \'그린피만 · 확인필요\'로 표시했어요. 칸을 누르면 그 날짜 예약처 페이지로 가요.', 'キャディ・カート代を含む1人料金です（キャディチップ別）。予約サイトがキャディ・カートの有無を示していない枠は「グリーンフィーのみ・要確認」と表示しています。枠を押すとその日の予約ページへ移動します。', '为含球童球车的每人金额（球童小费另计）。预订网站未说明是否含球童球车的格子标为“仅果岭费・待确认”。点击格子前往当日的预订页面。', 'Per-player price with caddie & cart added (caddie tip extra). Cells where the site doesn\'t say whether caddie & cart are included show \'Green fee only · unconfirmed\'. Tap a cell to open that date\'s booking page.'],
     // 동남아 캐디·카트
     ['그린피 ฿#', 'グリーンフィー ฿#', '果岭费 ฿#', 'Green fee ฿#'], ['그린피 ₫#', 'グリーンフィー ₫#', '果岭费 ₫#', 'Green fee ₫#'], ['캐디피 ฿#', 'キャディ代 ฿#', '球童费 ฿#', 'Caddie ฿#'], ['캐디피 ₫#', 'キャディ代 ₫#', '球童费 ₫#', 'Caddie ₫#'],
     ['카트 ฿#(#인 #대)', 'カート ฿#（1人1台）', '球车 ฿#（每人1辆）', 'Cart ฿# (1 per player)'], ['카트 ฿#(#인 #대, 선택)', 'カート ฿#（1人1台・任意）', '球车 ฿#（每人1辆，可选）', 'Cart ฿# (1 per player, optional)'],
     ['카트 ₫#(#인 #대)', 'カート ₫#（1人1台）', '球车 ₫#（每人1辆）', 'Cart ₫# (1 per player)'], ['카트 ₫#(#인 #대, 선택)', 'カート ₫#（1人1台・任意）', '球车 ₫#（每人1辆，可选）', 'Cart ₫# (1 per player, optional)'],
     ['걸어서 치면 ₩#', '徒歩なら ₩#', '步行打球 ₩#', 'Walking ₩#'], ['걸어서 치면 ฿#', '徒歩なら ฿#', '步行打球 ฿#', 'Walking ฿#'], ['걸어서 치면 ₫#', '徒歩なら ₫#', '步行打球 ₫#', 'Walking ₫#'],
-    ['1인 최종 금액', '1人お支払い額', '每人最终金额', 'Final price per player'], ['캐디 포함', 'キャディ込み', '含球童', 'Caddie included'], ['카트 포함', 'カート込み', '含球车', 'Cart included'], ['캐디 선택(별도)', 'キャディ任意(別料金)', '球童可选(另计)', 'Caddie optional (extra)'], ['카트 선택(별도)', 'カート任意(別料金)', '球车可选(另计)', 'Cart optional (extra)'], ['카트비 현장 별도', 'カート代は現地払い', '球车费现场另付', 'Cart paid on site'], ['캐디 없음', 'キャディなし', '无球童', 'No caddie'], ['카트 없음', 'カートなし', '无球车', 'No cart'],
+    ['1인 최종 금액', '1人お支払い額', '每人最终金额', 'Final price per player'], ['캐디 포함', 'キャディ込み', '含球童', 'Caddie included'], ['카트 포함', 'カート込み', '含球车', 'Cart included'], ['캐디 선택(별도)', 'キャディ任意(別料金)', '球童可选(另计)', 'Caddie optional (extra)'], ['카트 선택(별도)', 'カート任意(別料金)', '球车可选(另计)', 'Cart optional (extra)'], ['카트비 현장 별도', 'カート代は現地払い', '球车费现场另付', 'Cart paid on site'],  ['카트 현장 별도', 'カート代は現地払い', '球车费现场另付', 'Cart paid on site'], ['캐디 없음', 'キャディなし', '无球童', 'No caddie'], ['카트 없음', 'カートなし', '无球车', 'No cart'],
     ['#개 지역', '#エリア', '#个地区', '# areas'], ['#곳', '#件', '#家', '#'], ['#개', '#件', '#个', '#'],
     ['§주말', '週末', '周末', 'weekend'], ['§평일', '平日', '工作日', 'weekday'], ['야간', '夜間', '夜场', 'Night'], ['트와일라잇', 'トワイライト', '黄昏', 'Twilight'], ['실제 수집 데이터', '実際の取得データ', '实际采集数据', 'Collected data'], ['수집 §T 기준', '§T 時点', '§T 采集', 'as of §T'],
     ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['¥#부터', '¥#から', '¥#起', 'from ¥#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
     ['티스캐너', 'TeeScanner', 'TeeScanner', 'TeeScanner'], ['골팡', 'Golfpang', 'Golfpang', 'Golfpang'], ['그린라이트', 'Greenlight', 'Greenlight', 'Greenlight'], ['이츠골프', 'ItsGolf', 'ItsGolf', 'ItsGolf'], ['티업', 'Teeup', 'Teeup', 'Teeup'], ['골프락', 'Golfrock', 'Golfrock', 'Golfrock'],
     ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'], ['골프랜드', 'Golfland', 'Golfland', 'Golfland'], ['골프랜드 양도', 'Golfland 譲渡', 'Golfland 转让', 'Golfland transfer'], ['골프랜드 조인', 'Golfland ジョイン', 'Golfland 拼组', 'Golfland join'],
+    ['골팡 조인', 'Golfpang ジョイン', 'Golfpang 拼组', 'Golfpang join'], ['이츠골프 조인', 'ItsGolf ジョイン', 'ItsGolf 拼组', 'ItsGolf join'], ['골페이스', 'Golface', 'Golface', 'Golface'], ['골프부킹', 'Golfbooking', 'Golfbooking', 'Golfbooking'], ['자란골프', 'じゃらんゴルフ', 'Jalan Golf', 'Jalan Golf'],
+    ['하루', '1日', '单日', 'One day'], ['기간', '期間', '期间', 'Range'], ['점심 포함 플랜', '昼食付きプラン', '含午餐套餐', 'Lunch included plan'], ['🍱 점심 포함 플랜', '🍱 昼食付きプラン', '🍱 含午餐套餐', '🍱 Lunch included plan'],
     // 지역 이름
     ['경기남부', '京畿南部', '京畿南部', 'Southern Gyeonggi'], ['경기북부', '京畿北部', '京畿北部', 'Northern Gyeonggi'], ['강원서부', '江原西部', '江原西部', 'Western Gangwon'], ['강원동부', '江原東部', '江原东部', 'Eastern Gangwon'],
     ['충청북부', '忠清北部', '忠清北部', 'Northern Chungcheong'], ['충청남부', '忠清南部', '忠清南部', 'Southern Chungcheong'], ['전라북부', '全羅北部', '全罗北部', 'Northern Jeolla'], ['전라남부', '全羅南部', '全罗南部', 'Southern Jeolla'],
@@ -203,7 +210,37 @@
     if ((m = key.match(/^(.+) 주변$/))) { const a = lookup(m[1]); if (a != null) return L === 'en' ? `Around ${a}` : `${a}周辺`.replace('周辺', L === 'zh' ? '周边' : '周辺'); }
     if ((m = key.match(/^#홀 코스$/))) return L === 'en' ? '# holes' : L === 'ja' ? '#ホール' : '#洞';
     if ((m = key.match(/^(.+) 코스$/)) && !HAN.test(m[1])) return L === 'en' ? `${m[1]} course` : `${m[1]}コース`;
+    // 대한민국 코스 이름(여름 코스·하늘 코스·OUT(하우스) 코스)은 고유 이름이라 소리대로 옮깁니다(뜻 번역 안 함).
+    if ((m = key.match(/^(.+) 코스$/)) && L !== 'zh') return L === 'en' ? `${romKo(m[1])} course` : `${romKo(m[1])}コース`;
     return null;
+  }
+  // 대한민국 시·군 이름('권역 > 충주')은 사전에 다 넣기 어려워, 영어는 국어의 로마자 표기법, 일본어는 가타카나로 소리대로 바꿉니다.
+  const RI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+  const RV = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+  const RF = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+  const KI = ['カ', 'ッカ', 'ナ', 'タ', 'ッタ', 'ラ', 'マ', 'パ', 'ッパ', 'サ', 'ッサ', 'ア', 'チャ', 'ッチャ', 'チャ', 'カ', 'タ', 'パ', 'ハ'];
+  const KV = { a: 'ア', ae: 'エ', ya: 'ヤ', yae: 'イェ', eo: 'オ', e: 'エ', yeo: 'ヨ', ye: 'イェ', o: 'オ', wa: 'ワ', wae: 'ウェ', oe: 'ウェ', yo: 'ヨ', u: 'ウ', wo: 'ウォ', we: 'ウェ', wi: 'ウィ', yu: 'ユ', eu: 'ウ', ui: 'ウィ', i: 'イ' };
+  const KF = { '': '', k: 'ク', n: 'ン', t: 'ッ', l: 'ル', m: 'ム', p: 'プ', ng: 'ン' };
+  const ROW = { カ: 'カキクケコ', ナ: 'ナニヌネノ', タ: 'タチツテト', ラ: 'ラリルレロ', マ: 'マミムメモ', パ: 'パピプペポ', サ: 'サシスセソ', ア: 'アイウエオ', ハ: 'ハヒフヘホ', チャ: ['チャ', 'チ', 'チュ', 'チェ', 'チョ'] };
+  const VI = { a: 0, i: 1, u: 2, eu: 2, e: 3, ae: 3, o: 4, eo: 4 };
+  function cityRom(w) {
+    if (L === 'zh') return null;
+    const sy = [...w].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return [Math.floor(c / 588), Math.floor((c % 588) / 28), c % 28]; });
+    if (L === 'en') { const r = sy.map(([i, v, f], k) => (k === 0 ? RI[i].replace(/^r/, 'r') : RI[i]) + RV[v] + RF[f]).join(''); return r.charAt(0).toUpperCase() + r.slice(1); }
+    // 가타카나: 첫소리 행 + 모음 단. 낱말 가운데 예사소리(ㄱㄷㅂㅈ)는 탁음(충주 → チュンジュ).
+    const VOICE = { 0: 'ガ', 3: 'ダ', 7: 'バ', 12: 'ジャ' };
+    const R5 = { カ: 'カキクケコ', ガ: 'ガギグゲゴ', ナ: 'ナニヌネノ', タ: 'タチツテト', ダ: 'ダヂヅデド', ラ: 'ラリルレロ', マ: 'マミムメモ', パ: 'パピプペポ', バ: 'バビブベボ', サ: 'サシスセソ', ア: 'アイウエオ', ハ: 'ハヒフヘホ',
+      チャ: ['チャ', 'チ', 'チュ', 'チェ', 'チョ'], ジャ: ['ジャ', 'ジ', 'ジュ', 'ジェ', 'ジョ'] };
+    const SMALL = { ya: 'ャ', yae: 'ェ', yeo: 'ョ', ye: 'ェ', yo: 'ョ', yu: 'ュ' };
+    return sy.map(([i, v, f], k) => {
+      const head = (k > 0 && VOICE[i]) || KI[i].replace(/^ッ/, ''), vv = RV[v], row = R5[head] || R5.ア;
+      const col = (x) => row[VI[x]];
+      let kk;
+      if (VI[vv] != null) kk = col(vv);
+      else if (/^y/.test(vv)) kk = head === 'ア' ? KV[vv] : (head === 'チャ' || head === 'ジャ' ? row[{ ya: 0, yae: 3, yeo: 4, ye: 3, yo: 4, yu: 2 }[vv]] : row[1] + SMALL[vv]);
+      else kk = head === 'ア' ? KV[vv] : (head === 'ハ' ? 'フ' : row[2]) + ({ wa: 'ァ', wo: 'ォ', we: 'ェ', wae: 'ェ', oe: 'ェ', wi: 'ィ', ui: 'ィ' }[vv] || '');
+      return kk + KF[RF[f]];
+    }).join('');
   }
   function tr(text) {
     if (!HAN.test(text)) return text;
@@ -235,19 +272,41 @@
     const parts = key.split(/( · | > |: |, |\. )/);
     if (parts.length === 1) return text;
     let ni = 0, di = 0, ti = 0;
-    out = parts.map((p) => {
+    out = parts.map((p, pi) => {
       const n = (p.match(/#/g) || []).length, nd = (p.match(/§D/g) || []).length, nt = (p.match(/§T/g) || []).length;
       const N = nums.slice(ni, ni + n), Ds = dates.slice(di, di + nd), Ts = times.slice(ti, ti + nt); ni += n; di += nd; ti += nt;
       if (!p || /^( · | > |: |, |\. )$/.test(p)) return p;
-      const t = lookup(p) ?? lookup(p.replace(/\.$/, '')) ?? p;
+      const prev = parts[pi - 1];
+      const t = lookup(p) ?? lookup(p.replace(/\.$/, '')) ?? (prev === ' > ' && /^[가-힣]{1,4}$/.test(p) ? cityRom(p) : null) ?? p;
       return fill(t, p, N, Ds, Ts);
     }).join('');
     return lead + pre + out + post + tail;
   }
   const ATTR = ['placeholder', 'title', 'aria-label'];
   const SKIP = 'SCRIPT,STYLE,TEXTAREA,INPUT,H4,H2.notr';
+  // 한글 낱말만 소리대로 바꿉니다(영어: Shaindeil CC, 일본어: シャインデイルCC). 중국어 화면은 그대로.
+  const KO_WORD = [['컨트리클럽', 'Country Club', 'カントリークラブ'], ['골프클럽', 'Golf Club', 'ゴルフクラブ'], ['골프앤리조트', 'Golf & Resort', 'ゴルフ&リゾート'], ['골프장', 'Golf Club', 'ゴルフ場'], ['골프', 'Golf', 'ゴルフ'], ['리조트', 'Resort', 'リゾート'], ['클럽', 'Club', 'クラブ'], ['컨트리', 'Country', 'カントリー'], ['레이크', 'Lake', 'レイク'], ['힐스', 'Hills', 'ヒルズ'], ['밸리', 'Valley', 'バレー'], ['파크', 'Park', 'パーク'], ['대중제', 'Public', 'パブリック'], ['회원제', 'Members', 'メンバーシップ'], ['퍼블릭', 'Public', 'パブリック']];
+  function romKo(t) {
+    if (L === 'zh') return t;
+    const i = L === 'en' ? 1 : 2;
+    let o = t;
+    for (const w of KO_WORD) o = o.split(w[0]).join(' ' + w[i] + ' ');
+    o = o.replace(/[가-힣]+/g, (w) => cityRom(w) || w);
+    // 'IbeundeilCC' → 'Ibeundeil CC', 겹친 빈칸 정리
+    o = o.replace(/([^\s(])(CC|GC|C\.C)\b/g, '$1 $2').replace(/\s+([&)])/g, (m, c) => (c === '&' ? ' &' : c)).replace(/\(\s+/g, '(').replace(/\s{2,}/g, ' ').replace(/^\s+|\s+$/g, '');
+    return (t.match(/^\s*/)[0]) + o + (t.match(/\s*$/)[0]);
+  }
+  // 대한민국 골프장 이름(카드 제목): 영어는 예약처가 준 영문 이름이 있으면 그걸 쓰고 아래 중복 줄은 숨기며, 없으면 소리대로.
+  function krTitle(node) {
+    const card = node.parentElement && node.parentElement.closest('#list .card.kr h4') && node.parentElement.closest('.card');
+    if (!card || L === 'zh') return false;
+    const sub = card.querySelector('.ja');
+    const en = sub && /^[\x20-\x7e]+$/.test(sub.textContent.trim()) ? sub.textContent.trim() : '';
+    if (L === 'en' && en) { node.nodeValue = en; sub.style.display = 'none'; } else node.nodeValue = romKo(node.nodeValue);
+    return true;
+  }
   function walk(root) {
-    if (root.nodeType === 3) { const v = root.nodeValue; if (HAN.test(v)) { const n = tr(v); if (n !== v) root.nodeValue = n; } return; }
+    if (root.nodeType === 3) { const v = root.nodeValue; if (HAN.test(v) && !krTitle(root)) { const n = tr(v); if (n !== v) root.nodeValue = n; } return; }
     if (root.nodeType !== 1) return;
     if (root.matches && (root.matches('script,style,textarea') || root.closest('[translate="no"],.ja,.orig'))) return;
     for (const a of ATTR) { const v = root.getAttribute(a); if (v && HAN.test(v)) { const n = tr(v); if (n !== v) root.setAttribute(a, n); } }

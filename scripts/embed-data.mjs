@@ -1,7 +1,10 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { unifyBasis, checkBasis } from './price-basis.mjs';
+import { buildSeoPages } from './seo-pages.mjs';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
@@ -12,11 +15,13 @@ if (si >= 0) { split = argv[si + 1]; argv.splice(si, 2); }
 // 같은 골프장을 출처끼리 하나로 묶습니다: 이름을 정규화(CC/GC/(P)/회원제 표기 등 제거)하고 같은 상위 지역이면 같은 골프장으로 봅니다.
 const norm = (s = '') => s
   .replace(/\|.*/, '')
+  // '샤인데일 컨트리 클럽'처럼 띄어 쓴 표기도 '컨트리클럽'으로 떼어지게 낱말 사이 공백을 먼저 붙입니다.
+  .replace(/(컨트리|골프|골프앤)\s+(클럽|리조트|코스)/g, '$1$2')
   .replace(/\((구|舊)[^)]*\)/g, '')
   .replace(/\((P\d*|대중제|회원제|퍼블릭|정규)\)/g, '')
   .replace(/골프존\s*카운티/g, '골프존') // '골프존카운티 안성H' = '골프존 안성H'
   .replace(/CC|GC|C\.C|G\.C|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|골프|클럽/gi, '')
-  .replace(/[\s()\-·&.]/g, '')
+  .replace(/[\s()\-·&._]/g, '')
   .toLowerCase();
 const topArea = (a = '') => a.split(' > ')[0];
 const cleanName = (s) => s.replace(/\s*\|.*/, '').replace(/\s*\((P\d*)\)/g, '').trim();
@@ -55,6 +60,8 @@ const krCityOf = (a = '') => {
 };
 // 골프장 좌표로 확인한 시·군(collectors/geo/kr-course-city.json)과 시·군 → 시·도 표.
 const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
+const KR_NAMEFILE = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8'));
+const KR_NAMES = KR_NAMEFILE.names, KR_DISPLAY = KR_NAMEFILE.display || {};
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
 // 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
@@ -66,7 +73,12 @@ const krRegionOf = (city, sido) => ({ 경기: KR_NORTH.has(city) ? '경기북부
 const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기' : /강원|원주/.test(a) ? '강원' : /충청|충북|충남|대전|세종/.test(a) ? '충청' : /전라|전북|전남|호남/.test(a) ? '전라' : /경상|경북|경남|영남|부산|대구|울산/.test(a) ? '경상' : /제주/.test(a) ? '제주' : '';
 const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
 function mergeCourses(all) {
-  for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)]; if (g) { c.city = g[0]; c.sido = g[1]; } }
+  // 좌표로 확인한 시·군 표: 정확한 이름이 없으면 CC·GC·띄어쓰기를 무시한 이름(loose)으로 한 번 더 찾습니다('루트52 컨트리클럽' = '루트52CC').
+  const geoLoose = new Map();
+  for (const [k, v] of Object.entries(KR_GEO)) { const lk = loose(strip9(k)); if (lk.length >= 2) geoLoose.set(lk, geoLoose.has(lk) && geoLoose.get(lk)[0] !== v[0] ? null : v); }
+  for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)] || (HIDDEN.test(c.name) ? null : geoLoose.get(loose(strip9(c.name)))); if (g) { c.city = g[0]; c.sido = g[1]; } }
+  // 같은 골프장을 예약처마다 다르게 적은 이름은 정식 이름 하나로 바꿔 한 카드로 묶습니다.
+  for (const c of all) if (c.country === 'KR') { const n = KR_NAMES[cleanName(c.name)]; if (n) c.name = n; }
   for (const c of all) if (c.country === 'KR' && !c.city) { const k = krCityOf(c.area); if (k && KR_SIGUN.has(k)) c.city = k; }
   const courses = all.filter((c) => !c.loose);
   const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
@@ -114,7 +126,9 @@ function mergeCourses(all) {
   // 9홀 퍼블릭을 따로 떼는 건 같은 이름의 18홀 이상 본 코스가 따로 있을 때만입니다(예: 코리아 27홀 + 코리아 퍼블릭 9홀).
   // 9홀만 있는 골프장(아세코밸리처럼 9홀×2로 도는 곳)은 표기가 달라도 한 골프장으로 둡니다.
   // 동남아: 바이골프 골프장은 영어 이름이 같은 골프딕 골프장과 묶습니다(딱 한 곳일 때만).
-  const en = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+  const en0 = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+  // 'Lao Country Club'·'Sea Links Golf & Country Club'처럼 흔한 말을 빼면 너무 짧아지는 이름은 전체 이름으로 맞춥니다.
+  const en = (s = '') => { const e = en0(s); return e.length >= 4 ? e : s.toLowerCase().replace(/[^a-z0-9]/g, ''); };
   // 라쿠텐 GORA 해외(sea-gr-)도 같은 방식으로 묶고, 이름이 안 맞으면 좌표로 묶습니다(서로 가장 가까운 골프장이고 1km 안일 때만).
   const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-') || c.id.startsWith('sea-gk-') || c.id.startsWith('sea-gf-') || c.id.startsWith('sea-gs-');
   const seaEn = new Map();
@@ -131,6 +145,34 @@ function mergeCourses(all) {
     const [b, d] = nearest(g, baseSea.filter((o) => o.country === g.country));
     if (b && d <= 1 && nearest(b, grSea.filter((o) => o.country === g.country && o.id.slice(0, 7) === g.id.slice(0, 7)))[0] === g) seaXY.set(g.id, `${b.country}|${b.id}`);
   }
+  // 일본: 바이골프·자란·아코디아에서 따로 들어온 골프장을 같은 현의 라쿠텐 GORA 골프장과 묶습니다.
+  // 영어 이름(흔한 말 뺀 것) 또는 한국어 이름(띄어쓰기·CC 표기 무시)이 같은 현에서 딱 한 곳일 때만 묶어요.
+  // 예: 바이골프 '오션 링크스 미야코지마' = 라쿠텐 '오션링크스 미야코지마', 바이골프 '슈레이 컨트리 클럽' = 라쿠텐 '슈레이 컨트리클럽'.
+  const pref = (c) => String(c.area || '').split(' (')[0].trim();
+  const jpKo = (s = '') => norm(s.replace(/\([^)]*\)/g, '')).replace(/컨트리|코스/g, '');
+  const jpIdx = new Map();
+  const jpPut = (k, id) => jpIdx.set(k, jpIdx.has(k) && jpIdx.get(k) !== id ? null : id);
+  for (const c of courses) if (c.country === 'JP' && c.id.startsWith('jp-gora-')) {
+    if (en0(c.nameEn || '').length >= 3) jpPut(`e|${pref(c)}|${en0(c.nameEn)}`, c.id);
+    if (jpKo(c.name).length >= 2) jpPut(`k|${pref(c)}|${jpKo(c.name)}`, c.id);
+    if (c.nameEn) jpPut(`f|${pref(c)}|${c.nameEn.toLowerCase().replace(/[^a-z0-9]/g, '')}`, c.id); // 미시마 골프클럽 ≠ 미시마 컨트리클럽처럼 흔한 말까지 봐야 갈리는 곳
+  }
+  const jpKey = (c) => {
+    if (c.country !== 'JP' || c.id.startsWith('jp-gora-')) return null;
+    const full = c.nameEn ? jpIdx.get(`f|${pref(c)}|${c.nameEn.toLowerCase().replace(/[^a-z0-9]/g, '')}`) : null;
+    if (full) return `JP|${full}`;
+    const a = en0(c.nameEn || '').length >= 3 ? jpIdx.get(`e|${pref(c)}|${en0(c.nameEn)}`) : null;
+    const b = jpKo(c.name).length >= 2 ? jpIdx.get(`k|${pref(c)}|${jpKo(c.name)}`) : null;
+    const id = a || b;
+    if (id && (!a || !b || a === b)) return `JP|${id}`;
+    // 라쿠텐 GORA 에 없는 날(먼 날짜 등)은 자란·아코디아·바이골프끼리 같은 규칙으로 묶어요. 먼저 나온 골프장이 기준.
+    const ks = [en0(c.nameEn || '').length >= 3 ? `e|${pref(c)}|${en0(c.nameEn)}` : null, jpKo(c.name).length >= 2 ? `k|${pref(c)}|${jpKo(c.name)}` : null].filter(Boolean);
+    const hit = ks.map((k) => jpOther.get(k)).find(Boolean);
+    const anchor = hit || c.id;
+    for (const k of ks) if (!jpOther.has(k)) jpOther.set(k, anchor);
+    return `JP|${anchor}`;
+  };
+  const jpOther = new Map();
   const exEn = new Map();
   const ordered = [...courses.filter((c) => !extra(c)), ...courses.filter(extra)];
   for (const c of ordered) {
@@ -142,7 +184,7 @@ function mergeCourses(all) {
       if (!exEn.has(k)) exEn.set(k, `${c.country}|${c.id}`);
       bg = exEn.get(k);
     }
-    const key = bg || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
+    const key = bg || jpKey(c) || (c.country === 'JP' && c.id.startsWith('jp-gora-') ? `JP|${c.id}` : null) || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
@@ -153,17 +195,18 @@ function mergeCourses(all) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
     const famCount = g.reduce((m, c) => m.set(fam(c), (m.get(fam(c)) ?? 0) + 1), new Map());
-    const rank = (c) => (c.loose ? 2 : c.id.startsWith('kr-ts') ? 0 : 1);
+    const rank = (c) => (c.loose ? 2 : c.id.startsWith('kr-ts') || c.id.startsWith('jp-gora-') ? 0 : 1); // 일본은 라쿠텐 GORA 골프장 정보(예약 링크 틀·취소 규정)를 기준으로
     const byPriority = [...g].sort((a, b) => rank(a) - rank(b));
     const base = byPriority[0];
     const de = g.find((c) => fam(c) === 'de');
     const named = g.some((c) => !c.loose) ? g.filter((c) => !c.loose) : g;
     const sea = g.find((c) => c.nameEn) && ovc(base.country);
     const display = sea ? (g.find((c) => c.id.startsWith('sea-gd-')) || g.find((c) => c.nameEn && !extra(c)) || g.find((c) => c.nameEn)).name
-      : de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
+      : de ? cleanName(de.name) : base.country === 'JP' ? (g.find((c) => c.nameJa) || base).name // 일본: 사전 표기(라쿠텐·자란 이름)를 우선
+      : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
     const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
-      .sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+      .sort((a, b) => krwKey(a) - krwKey(b));
     return {
       ...base,
       id: g.map((c) => c.id).sort().join('+'),
@@ -223,8 +266,15 @@ for (const [k, v] of SAME) {
   if (src) for (const key of imgKeys({ country: cc, name })) if (!seen.has(key)) seen.set(key, src);
 }
 const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
+// 해외 가격 기준 통일(캐디·카트 포함 1인). scripts/price-basis.mjs 참고.
+const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
+// 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
+let FXK = {};
+const krwKey = (o) => (o.price == null ? 1e15 : o.price * (o.cur && o.cur !== 'KRW' ? FXK[o.cur] ?? 1 : 1));
+const basisBad = [];
 const days = [];
 for (const data of raw) {
+  FXK = data.fx?.krw || {};
   data.courses = mergeCourses(data.courses);
   {
     // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
@@ -242,6 +292,22 @@ for (const data of raw) {
       const cand = [nm.slice(0, 2), nm.slice(0, 3), nm.slice(-2), nm.slice(-3), ...nm.split(/\s+/).slice(1)].filter(ok);
       if (cand.length) c.city = cand[0];
     }
+    // 정식 이름: 'CC'·'GC' 같은 말이 빠진 이름(예: '아리지')은 예약처가 함께 준 정식 표기('아리지 CC')에서 찾아 붙입니다.
+    const GOLFW = /CC|GC|C\.C|G\.C|골프|컨트리|클럽|리조트|링크스|파빌리온|퍼블릭/i;
+    for (const c of data.courses) if (c.country === 'KR' && !GOLFW.test(c.name) && !/비공개|가명/.test(c.name)) {
+      const raw = c.id.split('+').map((x) => x.replace(/^kr-[a-z]+-/, '').trim());
+      const base = c.name.replace(/\s+/g, '');
+      for (const r of raw) {
+        const m = r.replace(/\s+/g, '').match(/^(.+?)(컨트리클럽|CC|C\.C|골프클럽|GC|G\.C|골프장)$/i);
+        if (!m || m[1] !== base) continue;
+        c.name = c.name + (/골프클럽|GC|G\.C/i.test(m[2]) ? 'GC' : 'CC');
+        break;
+      }
+    }
+    // 확인한 정식 이름(예: '몽베르' → '몽베르CC').
+    for (const c of data.courses) if (c.country === 'KR' && KR_DISPLAY[c.name]) c.name = KR_DISPLAY[c.name];
+    // 9홀 골프장(이름에 퍼9·P9 표기가 있는 곳)은 '(9홀)'을 붙입니다. 정규 18홀은 이름만.
+    for (const c of data.courses) if (c.country === 'KR' && !/9홀/.test(c.name) && c.id.split('+').every((x) => new RegExp(NINE.source, 'i').test(x))) c.name += ' (9홀)';
     // 시·군을 아는 골프장은 권역도 시·군 기준으로 맞춥니다(예약처 권역이 비었거나 '경상'처럼 넓거나 틀린 경우).
     for (const c of data.courses) if (c.country === 'KR' && c.city) {
       let sido = c.sido || KR_SIDO[c.city] || '';
@@ -251,6 +317,11 @@ for (const data of raw) {
       if (r) c.area = r + ' > ' + c.city;
       delete c.sido;
     }
+  }
+  {
+    const bs = unifyBasis(data.courses, FEES);
+    if (data === raw[0]) console.log(`가격 기준 통일(${data.date || ''}): 해외 ${bs.cards}곳 가격 ${bs.offers}개 · 모두 포함 ${bs.allIn} · 카트비 더함 ${bs.addCart} · 캐디피 더함 ${bs.addCad} · 기준 다름(최저가 제외) ${bs.nb}(그린피만 ${bs.nbNoTot})`, JSON.stringify(bs.bySite));
+    basisBad.push(...checkBasis(data.courses));
   }
   for (const c of data.courses) {
     if (!okImg(c)) delete c.image;
@@ -290,9 +361,39 @@ for (const data of raw) {
   days.push(data);
 }
 days.sort((a, b) => (a.date < b.date ? -1 : 1));
+// 대한민국: 어떤 날엔 바이골프·조인 등 한 곳에서만 들어와 이름 정리·시·군 붙이기를 못 한 골프장이 있어요
+// (예: 12/24 '샤인데일 컨트리 클럽 · 경기남부' ↔ 다른 날 '샤인데일CC · 강원서부 > 홍천').
+// 같은 예약처 이름이 다른 날짜에 정리된 카드로 나온 적이 있으면, 그 이름과 '권역 > 시·군'을 그대로 씁니다(후보가 하나일 때만).
+{
+  const srcKey = (part) => `${part.split('-').slice(0, 2).join('-')}|${loose(strip9(part.replace(/^kr-[a-z]+-/, '')))}`;
+  const learn = new Map();
+  for (const d of days) for (const c of d.courses) if (c.country === 'KR' && (c.area || '').includes(' > ') && !HIDDEN.test(c.name)) {
+    for (const part of c.id.split('+')) {
+      const k = srcKey(part), v = `${c.name}\t${c.area}`;
+      if (!learn.has(k)) learn.set(k, new Map());
+      learn.get(k).set(v, (learn.get(k).get(v) || 0) + 1);
+    }
+  }
+  let fixed = 0;
+  for (const d of days) for (const c of d.courses) if (c.country === 'KR' && !(c.area || '').includes(' > ') && !HIDDEN.test(c.name)) {
+    const hits = new Set();
+    for (const part of c.id.split('+')) { const m = learn.get(srcKey(part)); if (m) hits.add([...m.entries()].sort((a, b) => b[1] - a[1])[0][0]); }
+    if (hits.size !== 1) continue;
+    const [name, area] = [...hits][0].split('\t');
+    // 같은 날 이미 그 이름의 카드가 있으면 가격을 그 카드로 합칩니다.
+    const twin = d.courses.find((x) => x !== c && x.country === 'KR' && x.name === name);
+    if (twin) { twin.offers = [...twin.offers, ...c.offers].sort((a, b) => krwKey(a) - krwKey(b)); twin.id += '+' + c.id; twin.offerCount = (twin.offerCount || 0) + (c.offerCount || 0); Object.assign(twin.urls, c.urls); twin.sources = [...new Set([...(twin.sources || []), ...(c.sources || [])])]; twin.minPrice = twin.offers[0]?.price ?? null; c._drop = 1; }
+    else { c.name = name; c.area = area; }
+    fixed++;
+  }
+  for (const d of days) d.courses = d.courses.filter((c) => !c._drop);
+  if (fixed) console.log(`대한민국: 다른 날짜의 정리된 이름·시·군을 쓴 카드 ${fixed}개`);
+}
 console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 없음 ${imgStat.none.size}곳`);
 if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.keys()].sort().join(', ')}`);
 // 사진 없는 골프장 목록을 파일로도 남깁니다(공식 홈페이지 사진 찾기에 씀).
+// 빌드 검사: 기준(캐디·카트 포함 1인)이 분명하지 않은 해외 가격이 표시 없이 최저가 비교에 들어가면 멈춥니다.
+if (basisBad.length) { console.error(`가격 기준 검사 실패 ${basisBad.length}건 (scripts/price-basis.mjs):\n` + [...new Set(basisBad)].slice(0, 30).join('\n')); process.exit(1); }
 if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
 let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
@@ -313,6 +414,13 @@ if (split) {
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   await writeFile(`${split}/index.html`, tpl);
+  // 검색엔진용 파일: 골프장별 정적 페이지(/golf/...), sitemap.xml, robots.txt, 공유 미리보기 이미지(og.png). 사이트 주소는 SITE_URL로 바꿀 수 있어요.
+  const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');
+  const n = await buildSeoPages(days, split, site);
+  console.log(`${split}/golf/: 골프장 페이지 ${n}개`);
+  await copyFile('prototype/og.png', `${split}/og.png`).catch(() => {});
+  // 티고다 크루 마스코트 그림(로딩·빈 결과·그린 읽기)
+  await cp('prototype/crew', `${split}/crew`, { recursive: true }).catch(() => {});
   console.log(`${split}/: ${days.map((d) => `${d.date} ${d.courses.length}곳`).join(', ')}`);
 } else {
   const json = JSON.stringify({ days }).replace(/</g, '\\u003c');

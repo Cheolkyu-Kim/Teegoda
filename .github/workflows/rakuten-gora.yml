@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       date:
-        description: '라운드 날짜 (YYYY-MM-DD)'
+        description: '라운드 날짜 (YYYY-MM-DD, 여러 개면 쉼표로)'
         required: true
       area:
         description: '도도부현 번호 1~47, 또는 all (일본 전역)'
@@ -14,6 +14,10 @@ on:
         description: '지역별 최대 페이지 수 (all = 전부)'
         required: false
         default: 'all'
+      interval:
+        description: '요청 사이 최소 간격 ms (1000 이상, 기본 1100)'
+        required: false
+        default: '1100'
 
 permissions:
   contents: read
@@ -26,7 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: '20'
+          node-version: '22'
       - name: GORA 플랜 가격 수집
         env:
           RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
@@ -37,7 +41,7 @@ jobs:
           for v in RAKUTEN_APP_ID RAKUTEN_ACCESS_KEY RAKUTEN_AFFILIATE_ID RAKUTEN_REFERER; do
             if [ -n "${!v}" ]; then echo "$v: 설정됨"; else echo "$v: 비어 있음"; fi
           done
-          ARGS="--date ${{ inputs.date }} --pages ${{ inputs.pages }}"
+          ARGS="--dates ${{ inputs.date }} --pages ${{ inputs.pages }} --interval ${{ inputs.interval }}"
           if [ -n "${{ inputs.area }}" ]; then ARGS="$ARGS --area ${{ inputs.area }}"; fi
           node collectors/rakuten-gora/fetch.mjs $ARGS
       - name: 결과 미리보기
