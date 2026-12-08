@@ -353,6 +353,34 @@ for (const data of raw) {
   days.push(data);
 }
 days.sort((a, b) => (a.date < b.date ? -1 : 1));
+// 대한민국: 어떤 날엔 바이골프·조인 등 한 곳에서만 들어와 이름 정리·시·군 붙이기를 못 한 골프장이 있어요
+// (예: 12/24 '샤인데일 컨트리 클럽 · 경기남부' ↔ 다른 날 '샤인데일CC · 강원서부 > 홍천').
+// 같은 예약처 이름이 다른 날짜에 정리된 카드로 나온 적이 있으면, 그 이름과 '권역 > 시·군'을 그대로 씁니다(후보가 하나일 때만).
+{
+  const srcKey = (part) => `${part.split('-').slice(0, 2).join('-')}|${loose(strip9(part.replace(/^kr-[a-z]+-/, '')))}`;
+  const learn = new Map();
+  for (const d of days) for (const c of d.courses) if (c.country === 'KR' && (c.area || '').includes(' > ') && !HIDDEN.test(c.name)) {
+    for (const part of c.id.split('+')) {
+      const k = srcKey(part), v = `${c.name}\t${c.area}`;
+      if (!learn.has(k)) learn.set(k, new Map());
+      learn.get(k).set(v, (learn.get(k).get(v) || 0) + 1);
+    }
+  }
+  let fixed = 0;
+  for (const d of days) for (const c of d.courses) if (c.country === 'KR' && !(c.area || '').includes(' > ') && !HIDDEN.test(c.name)) {
+    const hits = new Set();
+    for (const part of c.id.split('+')) { const m = learn.get(srcKey(part)); if (m) hits.add([...m.entries()].sort((a, b) => b[1] - a[1])[0][0]); }
+    if (hits.size !== 1) continue;
+    const [name, area] = [...hits][0].split('\t');
+    // 같은 날 이미 그 이름의 카드가 있으면 가격을 그 카드로 합칩니다.
+    const twin = d.courses.find((x) => x !== c && x.country === 'KR' && x.name === name);
+    if (twin) { twin.offers = [...twin.offers, ...c.offers].sort((a, b) => krwKey(a) - krwKey(b)); twin.id += '+' + c.id; twin.offerCount = (twin.offerCount || 0) + (c.offerCount || 0); Object.assign(twin.urls, c.urls); twin.sources = [...new Set([...(twin.sources || []), ...(c.sources || [])])]; twin.minPrice = twin.offers[0]?.price ?? null; c._drop = 1; }
+    else { c.name = name; c.area = area; }
+    fixed++;
+  }
+  for (const d of days) d.courses = d.courses.filter((c) => !c._drop);
+  if (fixed) console.log(`대한민국: 다른 날짜의 정리된 이름·시·군을 쓴 카드 ${fixed}개`);
+}
 console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 없음 ${imgStat.none.size}곳`);
 if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.keys()].sort().join(', ')}`);
 // 사진 없는 골프장 목록을 파일로도 남깁니다(공식 홈페이지 사진 찾기에 씀).
