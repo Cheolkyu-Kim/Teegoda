@@ -665,7 +665,7 @@ function incHead(b){if(b.tot==null)return '1인 그린피 · 캐디·카트 확�
   if(hasC&&hasK)return '캐디·카트 포함 1인';
   // 캐디가 없는 곳(호주·뉴질랜드·괌·미국 등)은 일본처럼 '노캐디 셀프라운드'로 적습니다.
   if(self)return hasK?'노캐디 셀프라운드 · 카트 포함 1인':b.kop?'노캐디 셀프라운드 1인 · 카트 선택(별도)':'노캐디 셀프라운드 1인';
-  return hasK?(b.cx?'카트 포함 1인 · 캐디피 별도':'카트 포함 1인 · 캐디 선택'):hasC?'캐디 포함 1인 · 카트 없음':`1인 그린피 · ${b.kop?'카트 선택(별도)':'카트 없음'} · ${b.co?'캐디 선택':'캐디피 별도'}`}
+  return hasK?(b.cx?'카트 포함 1인 · 캐디피 별도':'카트 포함 1인 · 캐디 선택'):hasC?'캐디 포함 1인 · 카트 없음':`1인 그린피 · ${b.kop?'카트 선택(별도)':b.kx?'카트 현장 별도':'카트 없음'} · ${b.co?'캐디 선택':'캐디피 별도'}`}
 function totLine(o,cur){const b=totOf(o);if(!b)return'';const ride=b.tot+(b.ko||0);
   const cad=b.ci?'캐디 포함':b.xc?`캐디피 ${money(b.xc,cur)}${b.ct?'(티고다 조사)':''}`:b.co?'캐디 선택(별도)':b.cx?'캐디피 별도':'노캐디 셀프라운드';
   const cart=b.ki?'카트 포함':b.kop?'카트 선택(별도)':b.xk?`카트 ${money(b.xk,cur)}(1인 1대${b.kt?', 티고다 조사':''})`:b.kx?'카트비 현장 별도':b.ko?`카트 ${money(b.ko,cur)}(1인 1대, 선택)`:'카트 없음';

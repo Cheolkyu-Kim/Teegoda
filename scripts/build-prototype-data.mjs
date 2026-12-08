@@ -229,6 +229,8 @@ for (const f of files) {
         ...(r.holes && r.holes !== 18 ? { layout: `${r.holes}홀` } : {}),
         // 아이콘이 하나도 없는 행만 표시해 둡니다(아래 포함 항목 보정은 이 행에만). '18홀' 아이콘만 있는 그린피 전용 행은 보정하지 않아요.
         ...(Array.isArray(r.services) && r.services.length === 0 ? { _ni: 1 } : {}),
+        // 아이콘이 있는 행은 포함 항목이 확정이에요(없는 아이콘 = 그 가격에 포함 안 됨). 아래 '바이골프 아이콘 기준' 보정에 씁니다.
+        ...(Array.isArray(r.services) && r.services.length ? { _sv: 1 } : {}),
         // 바이골프 특가는 같은 포함 항목의 정가 상품과 나란히 나오는 하루 한정 수량 상품이고, 예약은 결제 후 골프장 확인을 거쳐 확정돼요(바이골프 이용 안내).
         note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가(한정 수량)' : ''].filter(Boolean).join(' · '),
       });
@@ -485,6 +487,25 @@ for (const c of courses.values()) {
     if (f.src && c.offers.some((o) => o.fs)) c.feeSrc = f.src;
   }
   if (n) console.log(`캐디·카트 요금표 적용: 티타임 ${n}개`);
+}
+// 바이골프 아이콘 기준(사용자 요청 2026-12-08): 가격표에 서비스 아이콘이 있으면 그 행의 포함 항목은 확정이에요.
+// 요금표로도 포함가를 못 만든 행에, 아이콘에 없는 캐디·카트를 '별도'로 적고 그 가격을 1인 금액으로 씁니다.
+//  - 캐디 제도가 없는 나라(호주·뉴질랜드·싱가포르·미국 등): 캐디 없음 = 노캐디 셀프라운드, 카트가 없으면 걸어서(카트 선택) → 비교에 넣어요.
+//  - 캐디가 있는 나라(태국·말레이시아·베트남 등): 빠진 캐디·카트는 현장에서 따로 내야 해서 같은 기준이 아니에요 → 최저가 비교에서 빼요(nb).
+{
+  const CADDIE_LAND = new Set(['TH', 'VN', 'MY', 'ID', 'KH', 'LA', 'PH', 'CN', 'TW', 'MM', 'LK', 'IN', 'KR', 'JP']);
+  let n = 0;
+  for (const c of courses.values()) for (const o of c.offers) {
+    const sv = o._sv; delete o._sv;
+    if (!sv || o.tot != null || o.site !== '바이골프' || !(o.price > 0)) continue;
+    const cl = CADDIE_LAND.has(c.country);
+    Object.assign(o, { tot: o.price, xc: 0 },
+      o.ci ? {} : cl ? { cx: 1 } : {},
+      o.ki ? {} : cl ? { kx: 1 } : { kop: 1 },
+      cl && !(o.ci && o.ki) ? { nb: 1 } : {});
+    n++;
+  }
+  if (n) console.log(`바이골프 아이콘 기준 포함 항목 확정: 티타임 ${n}개`);
 }
 // 한 골프장에 통화가 다른 예약처가 섞일 수 있어요(골프세이버스 달러 + 골프부킹 동). 정렬·검사는 원화로 바꾼 값으로 합니다.
 const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KRW' ? fx.krw[o.cur] ?? NaN : 1));
