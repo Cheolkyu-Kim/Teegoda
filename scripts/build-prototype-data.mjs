@@ -28,6 +28,11 @@ const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '�
 // 골프세이버스 1인 최종 금액: 포함된 캐디·카트는 0, 없는 서비스(available false)는 0, 필수인데 별도면 그 요금을 더합니다.
 // 선택(필수 아님) 서비스는 더하지 않고 표시만 합니다. 별도 필수인데 요금을 모르면 합계를 만들지 않아요.
 function gsTotal(r) {
+  // 상품 이름(예: '18 Holes + Caddie + Shared Cart')이 포함 항목의 기준이에요. 구조화된 값이 false 로 와도 이름에 있으면 포함으로 봅니다
+  // (2026-12-08 사용자 확인: 바탐 아일랜드 CC·임피안 GCC 가 이름엔 캐디·카트가 있는데 '기준 다름'으로 빠졌던 문제).
+  const pn = String(r.productName || '');
+  if (!/no\s+caddie|without\s+caddie|excl/i.test(pn) && /\+\s*(shared\s+|own\s+)?caddie/i.test(pn)) r = { ...r, caddie: true };
+  if (!/no\s+(golf\s+)?(cart|buggy)|without\s+(golf\s+)?(cart|buggy)|excl/i.test(pn) && /\+\s*(shared\s+|single\s+|private\s+|own\s+)?(golf\s+)?(cart|buggy)/i.test(pn)) r = { ...r, cart: true };
   const part = (inc, avail, req, fee) => (inc ? { v: 0, inc: 1 } : avail === false ? { v: 0, none: 1 } : req ? (fee > 0 ? { v: fee } : null) : avail ? { v: 0, opt: 1 } : null);
   const c = part(r.caddie, r.caddieAvail, r.caddieReq, r.caddieFee), k = part(r.cart, r.cartAvail, r.cartReq, r.cartFee);
   const flags = { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) };
@@ -491,7 +496,8 @@ for (const c of courses.values()) {
 // 바이골프 아이콘 기준(사용자 요청 2026-12-08): 가격표에 서비스 아이콘이 있으면 그 행의 포함 항목은 확정이에요.
 // 요금표로도 포함가를 못 만든 행에, 아이콘에 없는 캐디·카트를 '별도'로 적고 그 가격을 1인 금액으로 씁니다.
 //  - 캐디 제도가 없는 나라(호주·뉴질랜드·싱가포르·미국 등): 캐디 없음 = 노캐디 셀프라운드, 카트가 없으면 걸어서(카트 선택) → 비교에 넣어요.
-//  - 캐디가 있는 나라(태국·말레이시아·베트남 등): 빠진 캐디·카트는 현장에서 따로 내야 해서 같은 기준이 아니에요 → 최저가 비교에서 빼요(nb).
+//  - 캐디가 있는 나라(태국·말레이시아·베트남 등): 빠진 캐디·카트는 cx·kx(별도)로 적어요. 가격 기준 통일(price-basis.mjs)이
+//    조사한 요금을 더하거나, 모르면 최저가 비교에서 빼요(nb).
 {
   const CADDIE_LAND = new Set(['TH', 'VN', 'MY', 'ID', 'KH', 'LA', 'PH', 'CN', 'TW', 'MM', 'LK', 'IN', 'KR', 'JP']);
   let n = 0;
@@ -502,7 +508,7 @@ for (const c of courses.values()) {
     Object.assign(o, { tot: o.price, xc: 0 },
       o.ci ? {} : cl ? { cx: 1 } : {},
       o.ki ? {} : cl ? { kx: 1 } : { kop: 1 },
-      cl && !(o.ci && o.ki) ? { nb: 1 } : {});
+      {});
     n++;
   }
   if (n) console.log(`바이골프 아이콘 기준 포함 항목 확정: 티타임 ${n}개`);
