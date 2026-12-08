@@ -8,6 +8,8 @@ import { readdir, readFile, writeFile } from 'node:fs/promises';
 const [daysDir, histFile, outDir] = process.argv.slice(2);
 if (!daysDir || !outDir) { console.error('사용법: node scripts/baseline.mjs <days> <hist.json|-> <site/days>'); process.exit(1); }
 const KEEP = 14;
+// '평소 가격'(할인율 기준)은 서로 다른 수집일이 이만큼 쌓인 뒤에만 씁니다. 하루 이틀 값으로 '2주 평균'이라 부르지 않게요.
+const MIN_DAYS = 7;
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // 한국 날짜
 
 // 화면과 같은 시간대 규칙: 새벽 ~7, 오전 7~11, 오후 11~(한국 16 / 그 외 14), 그 뒤는 야간·트와일라잇
@@ -25,6 +27,8 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
     const groups = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      // 양도·조인은 개인이 올린 가격이라 평소 가격 계산에서 뺍니다(추천 카드도 이 티타임은 고르지 않아요).
+      if (/양도|조인/.test(o.site || '')) continue;
       const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
       const key = `${dt}:${slotOf(String(o.time || '').split(',')[0], c.country)}${nine ? ':9' : ''}`;
       if (!groups.has(key)) groups.set(key, []);
@@ -45,6 +49,9 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
 let hist = { h: {} };
 if (histFile && histFile !== '-') { try { hist = JSON.parse(await readFile(histFile, 'utf8')); } catch { console.log('이전 기록 없음: 오늘 값으로 시작'); } }
 if (!hist || typeof hist.h !== 'object') hist = { h: {} };
+// 2026-12-08까지의 평소 최저가 기록에는 양도·조인 가격이 섞여 있어 버리고 새로 쌓습니다.
+const L_SINCE = '2026-12-08';
+for (const keys of Object.values(hist.l || {})) for (const k of Object.keys(keys)) keys[k] = keys[k].filter(([d]) => d > L_SINCE);
 for (const [id, m] of per) {
   hist.h[id] ??= {};
   for (const [key, meds] of m) {
@@ -77,7 +84,8 @@ for (const [id, keys] of Object.entries(hist.l || {})) {
   for (const k of Object.keys(keys)) if (!keys[k].some(([d]) => d >= cut)) delete keys[k];
   if (!Object.keys(keys).length) { delete hist.l[id]; continue; }
   low[id] = {};
-  for (const [k, rows] of Object.entries(keys)) low[id][k] = Math.round(rows.reduce((a, [, v]) => a + v, 0) / rows.length);
+  for (const [k, rows] of Object.entries(keys)) if (rows.length >= MIN_DAYS) low[id][k] = Math.round(rows.reduce((a, [, v]) => a + v, 0) / rows.length);
+  if (!Object.keys(low[id]).length) delete low[id];
 }
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
 await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, b: base, l: low }));
