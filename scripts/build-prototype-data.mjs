@@ -2,6 +2,7 @@
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { localizeOverseas } from './overseas-names.mjs';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
@@ -418,6 +419,11 @@ for (const [hj, ko, en] of CN_PLACE) { const l = `${ko}(${hj}) ${en}`; CN_LABEL.
 CN_LABEL.set('홍콩', '홍콩 Hong Kong'); CN_LABEL.set('hong kong', '홍콩 Hong Kong'); CN_LABEL.set('마카오', '마카오 Macau'); CN_LABEL.set('macau', '마카오 Macau');
 for (const c of courses.values()) if (c.country === 'CN' && c.area) {
   c.area = c.area.split(' > ').map((x, i) => (i ? CN_LABEL.get(x.trim()) || CN_LABEL.get(x.trim().toLowerCase()) || x : x)).join(' > ');
+}
+// 해외 골프장 이름: 정식 영어 이름 기준 한국어 음차로 통일하고, 영어 표기가 다른 같은 골프장을 같은 이름으로 맞춥니다(묶기는 embed-data).
+{
+  const miss = localizeOverseas(courses);
+  if (miss.length) console.log(`해외 골프장 중 이름표(collectors/geo/overseas-names.json)에 없는 ${miss.length}곳: ${miss.slice(0, 30).join(', ')}`);
 }
 // 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.
 // 싱가포르처럼 도시 하나뿐인 나라는 '싱가포르 > 싱가포르' 한 지역으로 둡니다(화면에서 자동으로 골라져요).
