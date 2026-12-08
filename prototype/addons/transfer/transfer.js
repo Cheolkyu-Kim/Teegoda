@@ -198,10 +198,10 @@
 .tgx-car{display:grid;grid-template-columns:84px minmax(0,1fr) auto;gap:12px;align-items:center;text-align:left;border:1.5px solid var(--tl);background:transparent;color:inherit;border-radius:12px;padding:10px 12px;cursor:pointer;font:inherit}
 .tgx-car[aria-pressed=true]{border-color:var(--green,#0f6b3e);background:var(--tsoft)}
 .tgx-car:disabled{opacity:.45;cursor:not-allowed}
-.tgx-car svg{width:84px;height:43px}
+.tgx-car .tgx-carimg{width:84px;height:43px;object-fit:contain}
 .tgx-scene{--hill1:light-dark(#cfe8d9,#16301f);--hill2:light-dark(#a9d7b8,#1d3d29);--road:light-dark(#5b6670,#2b3138);--bld:light-dark(#b9c6d6,#22303f);position:relative;height:150px;overflow:hidden;background:linear-gradient(light-dark(#dff2ff,#0f2233),light-dark(#f4fbff,#15283a))}
 .tgx-bg{position:absolute;inset:0;width:100%;height:100%}
-.tgx-ride{position:absolute;bottom:2px;left:calc(58% - 200px);width:200px;height:103px;animation:tgx-drive 1.6s cubic-bezier(.2,.7,.2,1) both}
+.tgx-ride{position:absolute;bottom:4px;left:calc(58% - 200px);width:200px;height:96px;object-fit:contain;object-position:bottom;animation:tgx-drive 1.6s cubic-bezier(.2,.7,.2,1) both}
 .tgx-still{animation:none}
 .tgx-bob{animation:tgx-bob .5s ease-in-out infinite alternate;transform-origin:120px 110px}
 @keyframes tgx-drive{from{left:-200px}}
@@ -235,53 +235,14 @@
 .tgx-warn{font-size:13px;color:#d6402b;margin:8px 0 0}
 `;
 
-  // ---- 캐디 마스코트(사이트 #55 그림에서 머리만 가져옴) + 차 타는 장면 ----
-  const INK = '#2a1d12';
-  const face = e => `<circle cx="80" cy="112" r="7" fill="${INK}"/><circle cx="120" cy="112" r="7" fill="${INK}"/><circle cx="82.5" cy="109.5" r="2.4" fill="#fff"/><circle cx="122.5" cy="109.5" r="2.4" fill="#fff"/><ellipse cx="66" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/><ellipse cx="134" cy="128" rx="8" ry="5" fill="#ff8fa3" opacity=".55"/>${e || ''}`;
-  const HEADS = {
-    // 태국 창창(코끼리)
-    TH: () => { const col = '#a7b3cc', acc = '#d4a017'; return `<ellipse cx="44" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="156" cy="112" rx="34" ry="42" fill="#97a3be"/><ellipse cx="46" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="154" cy="114" rx="22" ry="30" fill="#f3b9c6"/><ellipse cx="100" cy="110" rx="50" ry="46" fill="${col}"/>` + face(`<path d="M92 122 Q90 150 104 164 Q118 176 124 162 Q114 164 108 154 Q104 140 108 122Z" fill="${col}" stroke="#8f9bb6" stroke-width="1.5"/><path d="M98 134 h8 M98 144 h9" stroke="#8f9bb6" stroke-width="1.6"/><path d="M84 132 q-6 8 -2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M116 132 q6 8 2 14" stroke="#fffdf4" stroke-width="5" fill="none" stroke-linecap="round"/>`) + `<path d="M70 76 Q100 62 130 76 L126 84 Q100 74 74 84Z" fill="${acc}"/><path d="M90 70 L100 36 L110 70Z" fill="${acc}"/><circle cx="100" cy="36" r="4" fill="${acc}"/><circle cx="100" cy="74" r="4.5" fill="#d7263d"/><circle cx="84" cy="78" r="2.6" fill="#2a8c5a"/><circle cx="116" cy="78" r="2.6" fill="#2a8c5a"/>`; },
-    // 일본 마루(시바견)
-    JP: () => { const col = '#e3963f', acc = '#d7263d', cr = '#fff4e2'; return `<path d="M52 92 L62 42 L94 70Z" fill="${col}"/><path d="M148 92 L138 42 L106 70Z" fill="${col}"/><path d="M62 82 L66 56 L84 72Z" fill="${cr}"/><path d="M138 82 L134 56 L116 72Z" fill="${cr}"/><ellipse cx="100" cy="112" rx="58" ry="48" fill="${col}"/><path d="M50 122 Q100 168 150 122 Q140 160 100 160 Q60 160 50 122Z" fill="${cr}"/><ellipse cx="100" cy="134" rx="26" ry="18" fill="${cr}"/><ellipse cx="80" cy="98" rx="6" ry="3.4" fill="${cr}"/><ellipse cx="120" cy="98" rx="6" ry="3.4" fill="${cr}"/>` + face(`<ellipse cx="100" cy="128" rx="7.5" ry="5.5" fill="${INK}"/><path d="M93 138 q7 6 14 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `<path d="M50 84 Q100 58 150 84 L148 92 Q100 72 52 92Z" fill="#fff"/><path d="M52 90 Q100 70 148 90 Q170 96 176 104 Q150 92 100 86 Q60 86 52 90Z" fill="${acc}"/><circle cx="100" cy="78" r="6" fill="${acc}"/>`; },
-    // 베트남 꾸이(금거북)
-    VN: () => { const col = '#86c46c'; return `<ellipse cx="100" cy="112" rx="50" ry="44" fill="${col}"/><ellipse cx="100" cy="134" rx="28" ry="16" fill="#a6d891"/><path d="M78 76 q22 -10 44 0" stroke="#6aa755" stroke-width="4" fill="none" stroke-linecap="round"/>` + face(`<ellipse cx="93" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><ellipse cx="107" cy="130" rx="2.4" ry="2" fill="#3f6e33"/><path d="M88 140 q12 9 24 0" stroke="${INK}" stroke-width="2.4" fill="none" stroke-linecap="round"/>`) + `<path d="M64 84 Q100 60 136 84 L134 90 Q100 76 66 90Z" fill="#d7263d"/><circle cx="100" cy="72" r="5" fill="#ffd23f"/>`; }
-  };
-  const head = cc => (HEADS[cc] || HEADS.TH)();
-  // 차종별 옆모습 (viewBox 240x110, 바닥 y=100). 실제 차 비율에 맞춘 실루엣과 무채색
-  // body: 차체, win: 유리창(마스코트가 운전석 창으로 보임), pil: 창 기둥 x, wh: 바퀴 [x, x, r], eye: 운전석 창 안 얼굴 위치 [x, y, 크기]
-  const SHAPES = {
-    sedan: { col: '#5b6068', body: 'M14 84 Q14 70 28 68 L66 64 Q86 44 112 42 L150 42 Q170 44 186 62 L214 66 Q228 69 228 80 L228 88 Q228 92 223 92 L19 92 Q14 92 14 88Z', win: 'M74 63 Q92 48 112 47 L148 47 Q162 48 176 62Z', pil: [126], wh: [58, 190, 15], eye: [150, .5], wb: 63 },
-    suv: { col: '#a9afb7', body: 'M14 86 Q14 62 28 60 L54 58 Q66 34 86 32 L166 32 Q180 33 190 52 L214 58 Q228 61 228 76 L228 88 Q228 93 222 93 L20 93 Q14 93 14 88Z', win: 'M62 57 Q72 38 88 37 L164 37 Q174 38 182 55Z', pil: [108, 140], wh: [58, 188, 17], eye: [158, .52], wb: 57 },
-    van: { col: '#dfe1e4', body: 'M10 88 L10 30 Q10 20 22 20 L178 20 Q194 20 202 34 L218 56 Q228 60 228 72 L228 88 Q228 93 222 93 L16 93 Q10 93 10 88Z', win: 'M22 30 L176 30 Q188 30 194 40 L206 56 L22 56Z', pil: [56, 96, 136], wh: [50, 190, 15], eye: [176, .52], wb: 56 },
-    hiace: { col: '#c4c8cd', body: 'M10 88 L10 28 Q10 18 22 18 L186 18 Q200 18 206 30 L218 54 Q228 58 228 72 L228 88 Q228 93 222 93 L16 93 Q10 93 10 88Z', win: 'M22 28 L184 28 Q194 28 198 36 L210 54 L22 54Z', pil: [64, 108, 150], wh: [50, 192, 15], eye: [180, .52], wb: 54 },
-    alphard: { col: '#2e3035', body: 'M12 88 L12 40 Q12 26 28 26 L162 26 Q182 26 194 42 L214 60 Q228 64 228 76 L228 88 Q228 93 222 93 L18 93 Q12 93 12 88Z', win: 'M26 34 L160 34 Q176 34 186 46 L198 60 L26 60Z', pil: [70, 120], wh: [54, 190, 16], eye: [170, .52], wb: 60 }
-  };
-  SHAPES.premium = SHAPES.alphard;
-  SHAPES.limo = Object.assign({}, SHAPES.alphard, { col: '#45484e' });
-  const ARM = { TH: '#a7b3cc', JP: '#e3963f', VN: '#86c46c' }; // 창틀에 걸친 손 색
+  // ---- 크루 캐릭터 + 차 장면 --
   // 나라별로 골프백을 멘 티고다 크루 캐릭터(사이트 crew/ 폴더 그림). 차에 태우지 않고 따로 세워요.
   const CREW = { TH: 'th', JP: 'jp', VN: 'vn', KR: 'kr' };
   const crewImg = (cc, cls) => `<img class="${cls}" src="crew/${CREW[cc] || 'etc'}.webp" alt="" aria-hidden="true">`;
-  let uid = 0;
-  // 마스코트가 운전석 창으로 보이는 차
+  // 크루 캐릭터와 같은 말랑한 3D 톤으로 렌더한 차 그림(사이트 crew/car-*.webp). 차 종류별로 모양이 달라요.
+  const CAR_IMG = { sedan: 'sedan', suv: 'suv', van: 'bus', hiace: 'bus', alphard: 'van', premium: 'van', limo: 'van' };
   function rideSvg(cc, type, cls) {
-    const S = SHAPES[type] || SHAPES.sedan, id = 'tgxw' + (++uid), [w1, w2, r] = S.wh, [ex, k0] = S.eye, k = k0 * (cc === 'VN' ? 1.22 : 1), ey = S.wb - 14, armc = (ARM[cc] || ARM.TH);
-    const light = /^#[c-f]/i.test(S.col);
-    const wheel = x => `<circle cx="${x}" cy="${100 - r}" r="${r + 3}" fill="#1b1d20"/><circle cx="${x}" cy="${100 - r}" r="${r}" fill="#26292d"/><circle cx="${x}" cy="${100 - r}" r="${r * .55}" fill="#b9bec5"/><circle cx="${x}" cy="${100 - r}" r="${r * .18}" fill="#6d737b"/>`;
-    return `<svg class="${cls || ''}" viewBox="0 -14 240 124" aria-hidden="true">
-<defs><clipPath id="${id}"><path d="${S.win}"/></clipPath><linearGradient id="${id}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".22"/><stop offset=".55" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient></defs>
-<ellipse cx="120" cy="102" rx="108" ry="5" fill="#000" opacity=".16"/>
-<g class="tgx-bob">
- <path d="${S.body}" fill="${S.col}" ${light ? 'stroke="#8d939b" stroke-width="1.2"' : ''}/>
- <path d="${S.body}" fill="url(#${id}g)"/>
- <path d="${S.win}" fill="#33404c"/>
- <path d="${S.win}" fill="none" stroke="${light ? '#7b828b' : '#1d1f23'}" stroke-width="2"/>
- ${S.pil.map(x => `<rect x="${x - 2}" y="10" width="4" height="60" fill="${S.col}" clip-path="url(#${id})"/>`).join('')}
- <path d="M24 76 H222" stroke="${light ? '#9aa0a8' : '#00000055'}" stroke-width="1.2"/>
- <rect x="221" y="70" width="7" height="6" rx="2" fill="#f3f0e2"/>
- <rect x="11" y="70" width="5" height="7" rx="2" fill="#9a4a42"/>
- ${wheel(w1)}${wheel(w2)}
-</g></svg>`;
+    return `<img class="tgx-carimg ${cls || ''}" src="crew/car-${CAR_IMG[type] || 'sedan'}.webp" alt="" aria-hidden="true">`;
   }
   // 모달 상단 장면: 숙소에서 깃발 꽂힌 그린까지 달려가는 차
   function sceneHtml(cc, type, still) {
