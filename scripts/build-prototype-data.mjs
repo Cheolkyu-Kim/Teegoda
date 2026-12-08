@@ -225,7 +225,12 @@ for (const f of files) {
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
         ...(r.caddie && r.cart ? { tot: r.price, xc: 0, ci: 1, ki: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1 } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
-        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가' : ''].filter(Boolean).join(' · '),
+        // 9홀 상품(예: 티아라 말라카 9H MYR 106)은 18홀과 비교하면 안 돼요. layout 에 '9홀'을 적어 화면이 따로 묶게 합니다.
+        ...(r.holes && r.holes !== 18 ? { layout: `${r.holes}홀` } : {}),
+        // 아이콘이 하나도 없는 행만 표시해 둡니다(아래 포함 항목 보정은 이 행에만). '18홀' 아이콘만 있는 그린피 전용 행은 보정하지 않아요.
+        ...(Array.isArray(r.services) && r.services.length === 0 ? { _ni: 1 } : {}),
+        // 바이골프 특가는 같은 포함 항목의 정가 상품과 나란히 나오는 하루 한정 수량 상품이고, 예약은 결제 후 골프장 확인을 거쳐 확정돼요(바이골프 이용 안내).
+        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가(한정 수량)' : ''].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'rakuten-gora-overseas') {
       if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
@@ -437,13 +442,16 @@ for (const c of courses.values()) if (c.area) {
   if (c.country === 'JP') c.area = jpAreaWithCity(c.area);
 }
 // 바이골프는 같은 골프장 같은 날짜의 티타임마다 같은 상품을 팔지만, 가격표의 캐디·카트 아이콘이 일부 행에만 붙어 나오는 일이 있어요.
-// 한 행이라도 아이콘이 있으면 그 골프장의 아이콘 없는 바이골프 행에도 같은 포함 항목을 적용합니다.
+// 한 행이라도 아이콘이 있으면 그 골프장의 '아이콘이 아예 없는' 바이골프 행에만 같은 포함 항목을 적용합니다.
+// '18홀'·'9홀' 아이콘만 있는 행은 그린피 전용 상품이라 건드리지 않아요(2026-12-08 코타 퍼마이 'Sun PM' 18홀 전용 MYR 473,
+// 티아라 말라카 9홀 MYR 106 이 캐디·카트 포함으로 잘못 표시됐던 문제). 9홀 행에는 옮기지 않아요.
 for (const c of courses.values()) {
   const bg = c.offers.filter((o) => o.site === '바이골프');
   const ci = bg.some((o) => o.ci), ki = bg.some((o) => o.ki);
-  if (!ci && !ki) continue;
   for (const o of bg) {
-    if (o.tot != null) continue;
+    const ni = o._ni; delete o._ni;
+    if (!ci && !ki) continue;
+    if (o.tot != null || !ni || o.layout) continue;
     if (ci && ki) Object.assign(o, { tot: o.price, xc: 0, ci: 1, ki: 1 });
     else Object.assign(o, ci ? { ci: 1 } : { ki: 1 });
   }
