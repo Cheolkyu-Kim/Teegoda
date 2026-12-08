@@ -120,7 +120,9 @@ function mergeCourses(all) {
   // 9홀 퍼블릭을 따로 떼는 건 같은 이름의 18홀 이상 본 코스가 따로 있을 때만입니다(예: 코리아 27홀 + 코리아 퍼블릭 9홀).
   // 9홀만 있는 골프장(아세코밸리처럼 9홀×2로 도는 곳)은 표기가 달라도 한 골프장으로 둡니다.
   // 동남아: 바이골프 골프장은 영어 이름이 같은 골프딕 골프장과 묶습니다(딱 한 곳일 때만).
-  const en = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+  const en0 = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
+  // 'Lao Country Club'·'Sea Links Golf & Country Club'처럼 흔한 말을 빼면 너무 짧아지는 이름은 전체 이름으로 맞춥니다.
+  const en = (s = '') => { const e = en0(s); return e.length >= 4 ? e : s.toLowerCase().replace(/[^a-z0-9]/g, ''); };
   // 라쿠텐 GORA 해외(sea-gr-)도 같은 방식으로 묶고, 이름이 안 맞으면 좌표로 묶습니다(서로 가장 가까운 골프장이고 1km 안일 때만).
   const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-') || c.id.startsWith('sea-gk-') || c.id.startsWith('sea-gf-') || c.id.startsWith('sea-gs-');
   const seaEn = new Map();
