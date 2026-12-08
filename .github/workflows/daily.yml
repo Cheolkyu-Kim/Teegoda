@@ -73,41 +73,25 @@ jobs:
       - name: 브라우저 준비
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       # 티스캐너: 약관상 자동 수집 금지라 제휴가 될 때까지 수집하지 않습니다(2026-12-04).
-      - name: 카카오골프예약
-        continue-on-error: true
-        run: node collectors/kakaogolf/fetch.mjs --date ${{ matrix.date }}
-      - name: 티업
-        continue-on-error: true
-        run: node collectors/teeup/fetch.mjs --date ${{ matrix.date }}
       # 골프락: 회원 로그인으로만 가격이 보여서 '전혀 문제없는 출처만' 기준에 맞지 않아 수집하지 않습니다(2026-12-04).
-      - name: 골프랜드 부킹프라자 (양도·조인)
-        continue-on-error: true
-        run: node collectors/golfland/fetch.mjs --date ${{ matrix.date }}
-      - name: 이츠골프 (부킹·조인)
-        continue-on-error: true
-        run: node collectors/itsgolf/fetch.mjs --date ${{ matrix.date }}
-      - name: 골팡 부킹
-        continue-on-error: true
-        run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }} --kind booking
-      - name: 골팡 조인
-        continue-on-error: true
-        run: node collectors/golfpang/fetch.mjs --date ${{ matrix.date }} --kind join
-      - name: 골프몬 조인
-        continue-on-error: true
-        run: node collectors/golfmon/fetch.mjs --date ${{ matrix.date }}
-      - name: 공식 홈페이지
-        continue-on-error: true
-        run: node collectors/official/fetch.mjs --date ${{ matrix.date }}
-      - name: 골프딕 (태국·베트남)
-        continue-on-error: true
-        run: node collectors/golfdigg/fetch.mjs --date ${{ matrix.date }}
-      - name: 바이골프 (모든 나라)
-        continue-on-error: true
-        run: node collectors/baigolf/fetch.mjs --date ${{ matrix.date }}
-      - name: 골프부킹 (베트남, 모든 골프장)
-        continue-on-error: true
-        timeout-minutes: 20
-        run: node collectors/golfbooking-vn/fetch.mjs --date ${{ matrix.date }}
+      # 서로 다른 사이트들이라 동시에 받습니다. 사이트마다는 전과 같이 한 줄로, 같은 요청 간격이에요.
+      # (전에는 차례로 받아 날짜 하나에 약 48분 → 이제 가장 느린 바이골프 시간 약 20분)
+      - name: 수집 (사이트별 동시에)
+        env:
+          D: ${{ matrix.date }}
+        run: |
+          scripts/lanes.sh <<'L'
+          카카오골프예약|node collectors/kakaogolf/fetch.mjs --date $D
+          티업|node collectors/teeup/fetch.mjs --date $D
+          골프랜드 부킹프라자 (양도·조인)|node collectors/golfland/fetch.mjs --date $D
+          이츠골프 (부킹·조인)|node collectors/itsgolf/fetch.mjs --date $D
+          골팡 부킹·조인|node collectors/golfpang/fetch.mjs --date $D --kind booking; node collectors/golfpang/fetch.mjs --date $D --kind join
+          골프몬 조인|node collectors/golfmon/fetch.mjs --date $D
+          공식 홈페이지|node collectors/official/fetch.mjs --date $D
+          골프딕 (태국·베트남)|node collectors/golfdigg/fetch.mjs --date $D
+          바이골프 (모든 나라)|node collectors/baigolf/fetch.mjs --date $D
+          골프부킹 (베트남, 모든 골프장)|timeout 20m node collectors/golfbooking-vn/fetch.mjs --date $D
+          L
       - uses: actions/upload-artifact@v4
         with:
           name: raw-${{ matrix.date }}
@@ -184,34 +168,55 @@ jobs:
   directory:
     needs: plan
     runs-on: ubuntu-latest
-    timeout-minutes: 350
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 더블이글 골프장 정보
-        continue-on-error: true
-        run: node collectors/doubleeagle/fetch.mjs
-      - name: 그린라이트 양도·조인 (모든 날짜 한 번에)
-        continue-on-error: true
-        run: node collectors/greenlight/fetch.mjs
-      - name: 골프T (모든 나라·날짜 한 번에)
-        continue-on-error: true
-        timeout-minutes: 150
-        run: node collectors/golft/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
-      - name: Golface (대만, 모든 티켓 한 번에)
-        continue-on-error: true
-        timeout-minutes: 20
-        run: node collectors/golface/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
-      - name: 자란골프 (일본 전국, 한 달 달력 한 번에)
-        continue-on-error: true
-        timeout-minutes: 40
-        run: node collectors/jalan/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")"
+      # 서로 다른 사이트들이라 동시에 받습니다(사이트마다는 한 줄, 같은 간격). 골프T는 따로 golft 작업에서 받습니다.
+      - name: 더블이글·그린라이트·Golface·자란골프 (동시에)
+        env:
+          DATES: ${{ join(fromJson(needs.plan.outputs.dates), ' ') }}
+        run: |
+          scripts/lanes.sh <<'L'
+          더블이글 골프장 정보|node collectors/doubleeagle/fetch.mjs
+          그린라이트 양도·조인 (모든 날짜 한 번에)|node collectors/greenlight/fetch.mjs
+          Golface (대만, 모든 티켓 한 번에)|timeout 20m node collectors/golface/fetch.mjs --dates "$DATES"
+          자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES"
+          L
       - uses: actions/upload-artifact@v4
         with:
           name: raw-directory
           path: data/
+
+  golft:
+    # 골프T는 골프장 × 날짜마다 가격을 한 번씩 물어봐서(약 4,000번) 한 줄로는 2시간 걸려요. 날짜를 2묶음으로 나눠 동시에 받습니다.
+    # 묶음마다 요청 간격 1.5초 그대로(골프장 목록 페이지는 묶음마다 한 번씩 읽음).
+    needs: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [0, 1]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 골프T (모든 나라, 날짜 묶음 ${{ matrix.part }}/2)
+        continue-on-error: true
+        timeout-minutes: 140
+        run: |
+          D=$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(' '.join(d[${{ matrix.part }}::2]))")
+          [ -n "$D" ] && node collectors/golft/fetch.mjs --dates "$D" || echo "받을 날짜 없음"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: raw-golft-${{ matrix.part }}
+          path: data/golft-*.json
+          if-no-files-found: ignore
 
   golfsavers:
     # 골프세이버스는 골프장이 600곳이 넘어(모든 나라·30일) 한 작업으로는 시간 안에 못 끝나요. 목록을 4묶음으로 나눠 동시에 받고,
@@ -240,7 +245,7 @@ jobs:
           if-no-files-found: ignore
 
   publish:
-    needs: [plan, collect, directory]
+    needs: [plan, collect, directory, golft]
     if: always()
     # data 브랜치에 올리는 동안만 다른 올리기(사이트 다시 만들기 등)와 겹치지 않게 합니다.
     # 사이트 다시 만들기도 이 수집의 최신 원본을 쓰므로, 어느 쪽이 나중에 올려도 같은 데이터가 됩니다.
@@ -291,7 +296,7 @@ jobs:
 
   publish-final:
     # 일본 수집은 오래 걸려서, 국내가 끝나면 먼저 한 번 올리고(publish) 일본까지 끝나면 다시 올립니다.
-    needs: [plan, collect, japan, accordia, directory, golfsavers]
+    needs: [plan, collect, japan, accordia, directory, golft, golfsavers]
     if: always()
     # data 브랜치에 올리는 동안만 다른 올리기(사이트 다시 만들기 등)와 겹치지 않게 합니다.
     # 사이트 다시 만들기도 이 수집의 최신 원본을 쓰므로, 어느 쪽이 나중에 올려도 같은 데이터가 됩니다.
