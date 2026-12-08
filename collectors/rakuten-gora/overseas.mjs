@@ -1,10 +1,11 @@
 // 라쿠텐 GORA 해외 예약(해외 전체)의 날짜별 플랜 가격을 가져옵니다. 공식 API만 씁니다.
-// 사용법: RAKUTEN_APP_ID=... RAKUTEN_ACCESS_KEY=... node collectors/rakuten-gora/overseas.mjs --dates "2026-12-05 2026-12-06" [--delay 1200]
+// 사용법: RAKUTEN_APP_ID=... RAKUTEN_ACCESS_KEY=... node collectors/rakuten-gora/overseas.mjs --dates "2026-12-05 2026-12-06" [--delay 1100] [--concurrency 3]
 // - 해외 골프장 목록(areaCode 48)을 한 번 받고, 모든 해외 골프장마다 날짜별 플랜을 조회합니다.
 //   (플랜 검색은 areaCode 48로는 결과가 없고, 골프장 번호로 조회해야 나옵니다.)
-// - 첫 날짜에 플랜이 하나도 없는 골프장은 판매하지 않는 곳으로 보고 다음 날짜부터 건너뜁니다.
+// - 기본은 날짜마다 모든 해외 골프장을 조회합니다(--skip-dead 를 주면 첫 날짜에 플랜이 없는 곳은 다음 날짜부터 건너뜀).
 // - 결과: data/rakuten-gora-overseas-<날짜>.json. 키는 코드·로그에 남기지 않습니다.
 import { writeFile, mkdir } from 'node:fs/promises';
+import { makeLimiter, callGora } from './limiter.mjs';
 
 const BASE = 'https://openapi.rakuten.co.jp/engine/api/Gora';
 const VERSION = '20170623';
@@ -19,27 +20,9 @@ const referer = rawReferer ? (/^https?:\/\//i.test(rawReferer) ? rawReferer : `h
 if (!appId) { console.error('RAKUTEN_APP_ID 환경변수가 필요합니다.'); process.exit(1); }
 const dates = String(args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
 if (!dates.length) { console.error('--dates "YYYY-MM-DD ..." 가 필요합니다.'); process.exit(1); }
-const delay = Math.max(1000, Number(args.delay ?? 1200)); // 라쿠텐 API 한도(초당 1회) 아래로
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
-async function call(api, params) {
-  const q = new URLSearchParams({ format: 'json', formatVersion: '2', applicationId: appId, ...(accessKey ? { accessKey } : {}), ...params });
-  if (affiliateId) q.set('affiliateId', affiliateId);
-  const headers = {};
-  if (referer) {
-    headers.Referer = referer.endsWith('/') ? referer : `${referer}/`;
-    try { headers.Origin = new URL(referer).origin; } catch { /* Referer만 */ }
-  }
-  for (let attempt = 0; attempt < 4; attempt++) {
-    await sleep(delay);
-    const res = await fetch(`${BASE}/${api}/${VERSION}?${q}`, { headers });
-    if (res.status === 429 || res.status >= 500) { await sleep(3000 * (attempt + 1)); continue; }
-    if (res.status === 404) return { Items: [], pageCount: 0 };
-    if (!res.ok) throw new Error(`${api} ${res.status}`);
-    return res.json();
-  }
-  throw new Error(`${api}: 요청 한도 초과 또는 서버 오류가 계속됩니다.`);
-}
+// 라쿠텐 API 한도(앱 ID당 초당 1회) 아래로: 보내는 시각을 --delay(기본 1.1초) 이상 벌리고, 응답을 기다리는 동안 다음 요청을 미리 보냅니다.
+const lim = makeLimiter({ interval: Number(args.delay ?? 1100), concurrency: Number(args.concurrency ?? 3) });
+const call = (api, params) => callGora(lim, { base: BASE, version: VERSION, api, params, appId, accessKey, affiliateId, referer });
 
 // 이름 끝 괄호: （タイ・バンコク） → 나라·도시
 const CITY = { バンコク: '방콕', パタヤ: '파타야', チェンマイ: '치앙마이', ホアヒン: '후아힌', プーケット: '푸켓·사무이', サムイ: '푸켓·사무이', カオヤイ: '카오야이', カンチャナブリ: '깐짜나부리',
@@ -78,22 +61,21 @@ const sea = list.map((c) => ({ c, place: placeOf(c.golfCourseName) }));
 const byCc = sea.reduce((o, x) => ((o[x.place.country ?? '?'] = (o[x.place.country ?? '?'] || 0) + 1), o), {});
 console.log(`해외 골프장 ${list.length}곳 모두 조회 (나라별 ${JSON.stringify(byCc)})`);
 for (const x of sea.filter((x) => !x.place.country)) console.log(`나라를 못 읽은 골프장: ${x.c.golfCourseName}`);
+// --skip-dead: 첫 날짜에 플랜이 없는 골프장을 뒤 날짜에서 건너뜀(기본 끔: 날짜마다 모든 골프장을 조회해 빠뜨리지 않음).
+const skipDead = process.argv.includes('--skip-dead');
 const dead = new Set();
 await mkdir('data', { recursive: true });
 for (const [i, date] of dates.entries()) {
-  const rows = [];
-  let courses = 0;
-  for (const { c, place } of sea) {
-    if (i > 0 && dead.has(c.golfCourseId)) continue;
+  const t0 = Date.now();
+  const perCourse = await Promise.all(sea.map(async ({ c, place }) => {
+    if (skipDead && i > 0 && dead.has(c.golfCourseId)) return null;
     let d;
-    try { d = await call('GoraPlanSearch', { golfCourseId: String(c.golfCourseId), playDate: date }); } catch (e) { console.warn(`${c.golfCourseId}: ${e.message}`); continue; }
+    try { d = await call('GoraPlanSearch', { golfCourseId: String(c.golfCourseId), playDate: date }); } catch (e) { console.warn(`${c.golfCourseId}: ${e.message}`); return null; }
     const it = (d.Items ?? [])[0];
     const course = it?.Item ?? it;
     const plans = (course?.planInfo ?? []).map((p) => p.plan ?? p).filter((p) => Number(p.price) > 0);
-    if (!plans.length) { if (i === 0) dead.add(c.golfCourseId); continue; }
-    courses++;
-    for (const p of plans) {
-      rows.push({
+    if (!plans.length) { if (i === 0) dead.add(c.golfCourseId); return null; }
+    return plans.map((p) => ({
         source: 'rakuten-gora-overseas', country: place.country, area: place.city, areaJa: place.cityJa,
         courseId: String(c.golfCourseId), courseName: c.golfCourseName.normalize('NFKC'),
         address: (c.address || '').replace(/^海外/, '').trim() || null,
@@ -104,10 +86,11 @@ for (const [i, date] of dates.entries()) {
         priceJpy: Number(p.price), players: [p.playerNumMin ?? null, p.playerNumMax ?? null], round: p.round ?? null, caddie: p.caddie ?? null, cart: p.cart ?? null, // cart: 0 없음, 1 2인승, 2 4·5인승, 3 전동, 4 수동(플랜 요금에 포함)
         stockStatus: p.callInfo?.stockStatus ?? null, // 1~4 예약 가능, 5 리퀘스트만
         reserveUrl: p.callInfo?.reservePageUrlPC ?? pick(course, 'reserveCalUrlPC', 'reserveCalUrl') ?? null,
-      });
-    }
-  }
+    }));
+  }));
+  const rows = perCourse.filter(Boolean).flat(); // 골프장 목록 순서 그대로
+  const courses = perCourse.filter(Boolean).length;
   const out = `data/rakuten-gora-overseas-${date}.json`;
   await writeFile(out, JSON.stringify(rows, null, 2));
-  console.log(`${date}: 골프장 ${courses}곳, 플랜 ${rows.length}건 → ${out}`);
+  console.log(`${date}: 골프장 ${courses}곳, 플랜 ${rows.length}건 → ${out} (${Math.round((Date.now() - t0) / 1000)}초, 누적 요청 ${lim.sent}회)`);
 }
