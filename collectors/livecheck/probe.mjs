@@ -9,4 +9,5 @@ const j = await r.json();
 const kr = (j.courses || []).filter((c) => c.country === 'KR');
 const withCity = kr.filter((c) => c.city);
 console.log('LIVE KR', kr.length, 'city', withCity.length);
-for (const n of ['우정힐스 컨트리클럽', '천룡', '세일', '베어크리크 춘천', '수원', '남여주']) { const c = kr.find((x) => x.name === n); console.log('LIVE', n, c && c.area); }
+console.log('LIVE names', ['신안CC','신안오렌지','클럽72','클럽72-오션','수원CC','올데이','로얄포레','글렌로스 (9홀)'].map((n) => n + ':' + kr.filter((x) => x.name === n).length).join(' '));
+for (const n of ['신안CC', '수원CC', '죽향CC']) { const c = kr.find((x) => x.name === n); console.log('LIVE', n, c && c.area); }
