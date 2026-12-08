@@ -1,10 +1,10 @@
 name: 매일 자동 수집
 
-# 매일 오전 6시(한국 시간)에 다가오는 주말 2번(토·일 4일치)의 국내·일본 가격을 모아
+# 매일 새벽 5시(한국 시간)에 다가오는 주말 2번(토·일 4일치)의 국내·일본 가격을 모아
 # data 브랜치에 real-<날짜>.json 과 prototype/real.html 을 올립니다.
 on:
   schedule:
-    - cron: '0 21 * * *'
+    - cron: '0 20 * * *'
   workflow_dispatch:
     inputs:
       dates:
