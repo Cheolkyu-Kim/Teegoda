@@ -204,7 +204,13 @@ for (const data of raw) {
       // 지명 뒤에 띄어쓰기·괄호·'비공개'가 올 때만 지명으로 봅니다('수원CC'는 용인, '남서울CC'는 성남이라 붙여 쓴 이름은 쓰지 않아요).
       const m = cleanName(c.name).match(/^([가-힣]{2,4})(?=\s|\(|비공개|인근)/);
       const k = m && KR_SIGUN.has(m[1]) && !/^(서울|수원|남서울|동서울|뉴서울)$/.test(m[1]) ? m[1] : '';
-      if (k) c.city = k;
+      if (k) { c.city = k; continue; }
+      // 이름 앞뒤에 붙여 쓴 시·군(예: '밀양노벨', '인터불고경산', '원더클럽 파주CC', '골프존카운티 구미').
+      // 골프장 위치와 다른 경우가 있는 서울·수원·제주·광주는 쓰지 않습니다.
+      const nm = cleanName(c.name).replace(/^(골프존(카운티)?|CLUBD|클럽디|클럽72)\s*/i, '').replace(/\s*(CC|GC|cc|gc|컨트리\s*클럽|골프\s*클럽)$/, '');
+      const ok = (t) => KR_SIGUN.has(t) && !/^(서울|수원|제주|광주|송도|강촌|영종|곤지암|청평|남이천|강화)$/.test(t) && !/(남서울|동서울|뉴서울)/.test(c.name);
+      const cand = [nm.slice(0, 2), nm.slice(0, 3), nm.slice(-2), nm.slice(-3), ...nm.split(/\s+/).slice(1)].filter(ok);
+      if (cand.length) c.city = cand[0];
     }
   }
   for (const c of data.courses) {
