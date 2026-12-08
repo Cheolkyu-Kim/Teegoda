@@ -95,7 +95,9 @@ const gfPlan = (s = '') => [/9洞/.test(s) ? '9홀' : /18洞/.test(s) ? '18홀' 
 const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
-  TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골' };
+  TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골', MU: '모리셔스', OM: '오만', LK: '스리랑카' };
+// 골프세이버스는 일부 나라를 영어 주소 이름(mauritius 등)으로 보내요. 다른 예약처와 같은 2글자 코드로 바꿉니다.
+const GS_COUNTRY = { mauritius: 'MU', oman: 'OM', 'sri-lanka': 'LK', 'united-arab-emirates': 'AE' };
 // 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
 const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {
@@ -110,6 +112,13 @@ const GS_REGION = {
   bali: '발리', jakarta: '자카르타', bintan: '빈탄', batam: '바탐', lombok: '롬복', bandung: '반둥',
   guangdong: '광둥', hainan: '하이난', shanghai: '상하이', beijing: '베이징', yunnan: '윈난', shenzhen: '선전', 'hong kong': '홍콩',
   singapore: '싱가포르',
+  // 태국·베트남·인도네시아는 다른 예약처와 같은 지역 묶음 이름으로 맞춥니다.
+  bangkok: '방콕', 'chiang mai': '치앙마이', 'chiang rai': '치앙라이', 'hua hin': '후아힌', 'kanchanaburi river kwai': '깐짜나부리', kanchanaburi: '깐짜나부리',
+  'khao lak': '푸켓·사무이', 'khao yai': '카오야이', 'koh samui': '푸켓·사무이', pattaya: '파타야', phuket: '푸켓·사무이',
+  dalat: '나트랑·달랏', 'nha trang': '나트랑·달랏', danang: '다낭·호이안', 'halong bay golf courses': '하노이·하이퐁', hanoi: '하노이·하이퐁',
+  'ho chi minh': '호치민·푸꾸옥', 'phu quoc island': '호치민·푸꾸옥',
+  'batam island': '바탐', bogor: '보고르', surabaya: '수라바야',
+  mauritius: '모리셔스', muscat: '무스카트', 'nuwara eliya': '누와라엘리야', 'abu dhabi': '아부다비', dubai: '두바이',
 };
 // 골프세이버스 상품 이름(영어) → 짧은 우리말. 모르는 말은 그대로 둡니다.
 const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bShared Cart\b/gi, '2인 1카트').replace(/\bSingle Cart\b/gi, '1인 1카트')
@@ -264,9 +273,10 @@ for (const f of files) {
       });
     } else if (r.source === 'golfsavers') {
       // 골프세이버스(캄보디아·라오스·미얀마·필리핀 등): 날짜별 1인 그린피(미국 달러). 상품 이름에 캐디·카트 포함 여부가 들어 있어요.
-      const ko = CNAME[r.country] || r.country;
+      const cc = GS_COUNTRY[r.country] || r.country;
+      const ko = CNAME[cc] || cc;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
-      add(`sea-gs-${r.courseId}`, { country: r.country, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
+      add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
         site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...gsTotal(r),
         note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
@@ -411,7 +421,7 @@ for (const c of courses.values()) if (c.country === 'CN' && c.area) {
 }
 // 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.
 // 싱가포르처럼 도시 하나뿐인 나라는 '싱가포르 > 싱가포르' 한 지역으로 둡니다(화면에서 자동으로 골라져요).
-const AREA_ALIAS = { '싱가폴': '싱가포르', 'Singapore': '싱가포르', '퀸즐랜드 주': '퀸즐랜드주' };
+const AREA_ALIAS = { '싱가폴': '싱가포르', 'Singapore': '싱가포르', '퀸즐랜드 주': '퀸즐랜드주', '씨엠립': '시엠립', '멜라카': '말라카', 'DKI 자카르타 특별주': '자카르타', '발리주': '발리' };
 const CITY_STATE = { SG: '싱가포르' };
 for (const c of courses.values()) if (c.area) {
   const a = c.area.split('>').map((x) => x.trim()).filter(Boolean).map((x, i) => (i ? AREA_ALIAS[x] || x : x));
