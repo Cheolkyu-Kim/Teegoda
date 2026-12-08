@@ -25,6 +25,7 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
     const groups = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      if (/양도|조인/.test(o.site || '')) continue; // 양도·조인은 개인이 올린 값(조인은 여러 명 합계도 섞임)이라 '평소 가격'에서 뺍니다
       const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
       const key = `${dt}:${slotOf(String(o.time || '').split(',')[0], c.country)}${nine ? ':9' : ''}`;
       if (!groups.has(key)) groups.set(key, []);
@@ -79,6 +80,19 @@ for (const [id, keys] of Object.entries(hist.l || {})) {
   low[id] = {};
   for (const [k, rows] of Object.entries(keys)) low[id][k] = Math.round(rows.reduce((a, [, v]) => a + v, 0) / rows.length);
 }
+// 화면이 쓰는 기준값(u)과, 그 값이 '평소 최저가' 몇 번 수집으로 만들어졌는지(n).
+// u 는 평소 최저가가 있으면 그 값, 없으면 평균 판매가입니다. n 은 평소 최저가 기록 수라서, 평균 판매가만 있는 곳은 0 이에요.
+// 화면은 묶인 예약처들 중 가장 낮은 u 를 기준으로 삼고, 그 기준의 n 이 MIN 번 미만이면 할인으로 보지 않습니다.
+// (평균 판매가는 일본 숙박·식사 플랜 등이 섞여 부풀 수 있어 할인 판단에는 쓰지 않고, 더 싼 예약처가 있는지 확인하는 데만 씁니다.)
+const MIN = 3;
+const use = {}, cnt = {};
+for (const id of new Set([...Object.keys(base), ...Object.keys(low)])) {
+  for (const k of new Set([...Object.keys(base[id] || {}), ...Object.keys(low[id] || {})])) {
+    const lv = (low[id] || {})[k], v = lv > 0 ? lv : (base[id] || {})[k];
+    if (!(v > 0)) continue;
+    (use[id] ??= {})[k] = v; (cnt[id] ??= {})[k] = lv > 0 ? hist.l[id][k].length : 0;
+  }
+}
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
-await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, b: base, l: low }));
+await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, min: MIN, b: base, l: low, u: use, n: cnt }));
 console.log(`기준 가격: 골프장 ${Object.keys(base).length}곳 (${today}, 최근 ${KEEP}번 수집 평균)`);
