@@ -55,6 +55,7 @@ const krCityOf = (a = '') => {
 };
 // 골프장 좌표로 확인한 시·군(collectors/geo/kr-course-city.json)과 시·군 → 시·도 표.
 const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
+const KR_NAMES = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8')).names;
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
 // 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
@@ -67,6 +68,8 @@ const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기
 const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
 function mergeCourses(all) {
   for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)]; if (g) { c.city = g[0]; c.sido = g[1]; } }
+  // 같은 골프장을 예약처마다 다르게 적은 이름은 정식 이름 하나로 바꿔 한 카드로 묶습니다.
+  for (const c of all) if (c.country === 'KR') { const n = KR_NAMES[cleanName(c.name)]; if (n) c.name = n; }
   for (const c of all) if (c.country === 'KR' && !c.city) { const k = krCityOf(c.area); if (k && KR_SIGUN.has(k)) c.city = k; }
   const courses = all.filter((c) => !c.loose);
   const split = new Set(courses.filter((c) => c.country === 'KR' && !nineMark(c) && !nineLay(c)).map(n9));
@@ -235,6 +238,11 @@ for (const data of raw) {
       const cand = [nm.slice(0, 2), nm.slice(0, 3), nm.slice(-2), nm.slice(-3), ...nm.split(/\s+/).slice(1)].filter(ok);
       if (cand.length) c.city = cand[0];
     }
+    // 같은 이름 카드가 18홀과 9홀로 나뉘어 있으면 9홀 쪽에 '(9홀)'을 붙여 구분합니다(정규 18홀은 이름만).
+    const sameName = new Map();
+    for (const c of data.courses) if (c.country === 'KR' && !/비공개|가명/.test(c.name)) sameName.set(c.name, (sameName.get(c.name) || 0) + 1);
+    for (const c of data.courses) if (c.country === 'KR' && sameName.get(c.name) > 1
+      && (new RegExp(NINE.source, 'i').test(c.id) || (c.offers.length && c.offers.every((o) => /9\s*홀/.test(o.layout || ''))))) c.name += ' (9홀)';
     // 시·군을 아는 골프장은 권역도 시·군 기준으로 맞춥니다(예약처 권역이 비었거나 '경상'처럼 넓거나 틀린 경우).
     for (const c of data.courses) if (c.country === 'KR' && c.city) {
       let sido = c.sido || KR_SIDO[c.city] || '';
