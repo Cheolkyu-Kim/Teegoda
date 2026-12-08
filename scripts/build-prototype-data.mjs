@@ -277,9 +277,10 @@ for (const f of files) {
       const ko = CNAME[cc] || cc;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
-        site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
+        // 골프세이버스는 정확한 티오프 대신 시간 범위(예: 11:30~14:45)를 줘요. 시간순 정렬에서 첫 시간에 맞춰 들어가도록 범위를 시간으로 씁니다.
+        site: '골프세이버스', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...gsTotal(r),
-        note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
+        note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? '이 시간 범위 안에서 티오프' : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {
       // 골프장이 아닌 항목(골프딕 테스트 상점, 탑골프 연습장)은 뺍니다.
