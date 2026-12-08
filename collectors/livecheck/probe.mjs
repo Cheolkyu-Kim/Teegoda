@@ -1,3 +1,12 @@
-const h=await (await fetch('https://teegoda.com/?v='+Date.now())).text();
-const j=await (await fetch('https://teegoda.com/days/real-2026-12-21.json?v='+Date.now())).text();
-console.log('LIVE mu',j.includes('모리셔스 > 모리셔스'),'slug',j.includes('"mauritius"'),'bangkokEn',j.includes('태국 > Bangkok'),'ovMU',h.includes("MU:'모리셔스'"));
+// 실제 사이트(teegoda.com)의 날짜 데이터에서 대한민국 카드 위치 표기를 확인합니다.
+const base = 'https://teegoda.com/days/';
+const idx = await (await fetch(base + 'index.json', { cache: 'no-store' })).json().catch((e) => ({ err: String(e) }));
+console.log('LIVE index', JSON.stringify(idx).slice(0, 200));
+const d = '2026-12-10';
+const r = await fetch(base + `real-${d}.json`, { cache: 'no-store' });
+console.log('LIVE status', r.status);
+const j = await r.json();
+const kr = (j.courses || []).filter((c) => c.country === 'KR');
+const withCity = kr.filter((c) => c.city);
+console.log('LIVE KR', kr.length, 'city', withCity.length);
+for (const n of ['우정힐스 컨트리클럽', '천룡', '세일', '베어크리크 춘천', '수원', '남여주']) { const c = kr.find((x) => x.name === n); console.log('LIVE', n, c && c.area); }
