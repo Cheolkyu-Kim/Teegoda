@@ -3,7 +3,9 @@
 // 가격은 그날 수집한 실제 값만 씁니다. embed-data.mjs --split 이 부릅니다.
 import { writeFile, mkdir } from 'node:fs/promises';
 
-const COUNTRY = { KR: ['kr', '대한민국'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'] };
+const COUNTRY = { KR: ['kr', '대한민국'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'], CN: ['cn', '중국'], TW: ['tw', '대만'], PH: ['ph', '필리핀'], MY: ['my', '말레이시아'], ID: ['id', '인도네시아'], SG: ['sg', '싱가포르'], KH: ['kh', '캄보디아'], LA: ['la', '라오스'], GU: ['gu', '괌'], AU: ['au', '호주'], NZ: ['nz', '뉴질랜드'], AE: ['ae', '아랍에미리트'], OM: ['om', '오만'], MU: ['mu', '모리셔스'], LK: ['lk', '스리랑카'], US: ['us', '미국'] };
+// 이름을 숨긴 골프장(비공개·가명 등)은 검색 페이지를 만들지 않아요. 검색어가 될 실제 이름이 없어서예요.
+const HIDDEN = /비공개|가명|회원제_|명문회원제|서울인근/;
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const lastArea = (a = '') => a.split(' > ').pop().replace(/\s*\(.*\)\s*/g, '').trim();
 const slugify = (s) => s.normalize('NFC').replace(/[\s/\\?#%&+·.,:;'"()[\]{}<>|]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
@@ -53,7 +55,7 @@ ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\
 <style>${CSS}</style></head><body>
 <header><div class="w"><a class="logo" href="${site}">${LOGO}티고다</a></div></header>
 <main class="w">${body}</main>
-<footer><div class="w"><a href="${site}about/">티고다 소개</a> · <a href="${site}golf/">골프장 목록</a><br>티고다 · 당신이 원하는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
+<footer><div class="w"><a href="${site}about/">티고다 소개</a> · <a href="${site}golf/">골프장 목록</a><br>티고다 · 당신이 찾는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
 </body></html>`;
 }
 
@@ -65,7 +67,7 @@ export async function buildSeoPages(days, outDir, site) {
   const byKey = new Map();
   for (const d of use) {
     for (const c of d.courses) {
-      if (!COUNTRY[c.country] || !c.offers?.length) continue;
+      if (!COUNTRY[c.country] || !c.offers?.length || HIDDEN.test(c.name)) continue;
       const key = `${c.country}|${c.name}|${c.area}`;
       if (!byKey.has(key)) byKey.set(key, { c, days: [] });
       const e = byKey.get(key);
@@ -152,7 +154,7 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   const latestBuilt = use.map((d) => d.builtAt).filter(Boolean).sort().pop();
   const aboutBody = `<p class="bc"><a href="${site}">티고다</a> › 티고다 소개</p>
 <h1>티고다 소개</h1>
-<p class="alt">당신이 원하는 골프장을 더 좋은 가격에.</p>
+<p class="alt">당신이 찾는 골프장을 더 좋은 가격에.</p>
 <div class="lead">티고다는 여러 골프 예약 사이트에 공개된 그린피를 골프장·날짜별로 모아, 1인이 실제로 내는 금액 기준으로 나란히 비교해 주는 골프장 가격비교 서비스예요. 예약은 가장 좋은 조건의 예약처에서 직접 하시면 돼요.</div>
 <h2>지금 비교하는 범위</h2>
 <p>골프장 ${entries.length.toLocaleString('ko-KR')}곳 (${counts}), 라운드 날짜 ${use.length}일치 (${dlabel(use[0]?.date ?? today)} ~ ${dlabel(last)}). 마지막 조사 ${esc(kstStamp(latestBuilt))} (한국 시간).</p>
@@ -162,9 +164,9 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
 <p>매일 아침 각 예약 사이트에 게시된 가격을 모아요. 예약처가 수집을 막아 둔 곳은 모으지 않아요. 해외 골프장은 현지 통화 가격과 조사일 환율로 계산한 원화 참고값을 함께 보여드려요.</p>
 <p><a href="${site}golf/">골프장 목록 보기</a></p>`;
   await mkdir(`${outDir}/about`, { recursive: true });
-  await writeFile(`${outDir}/about/index.html`, page({ site, path: 'about/', title: '티고다 소개 | 골프장 그린피 가격비교 서비스', desc: `티고다는 골프 예약 사이트 ${sites.length}곳의 공개 그린피를 모아 골프장 ${entries.length.toLocaleString('ko-KR')}곳(${counts})을 날짜별로 비교하는 서비스예요.`, body: aboutBody, ld: { '@context': 'https://schema.org', '@type': 'AboutPage', name: '티고다 소개', url: `${site}about/` } }));
+  await writeFile(`${outDir}/about/index.html`, page({ site, path: 'about/', title: '티고다 소개 | 골프장 그린피 가격비교 서비스', desc: `티고다는 골프 예약 사이트 ${sites.length}곳에 게시된 그린피를 모아 골프장 ${entries.length.toLocaleString('ko-KR')}곳(${counts})을 날짜별로 비교하는 서비스예요.`, body: aboutBody, ld: { '@context': 'https://schema.org', '@type': 'AboutPage', name: '티고다 소개', url: `${site}about/` } }));
   // AI용 안내 파일(llms.txt): 공식 표준은 아니지만 비용이 거의 없어 함께 둡니다.
-  await writeFile(`${outDir}/llms.txt`, `# 티고다 (Teegoda)\n\n> 당신이 원하는 골프장을 더 좋은 가격에. 골프 예약 사이트 ${sites.length}곳의 공개 그린피를 모아 골프장 ${entries.length}곳(${counts})을 날짜별·1인 총액 기준으로 비교하는 서비스. 매일 갱신.\n\n## 주요 페이지\n\n- [홈: 날짜·지역별 가격 비교](${site})\n- [티고다 소개: 비교 범위와 수집 방식](${site}about/)\n- [골프장 목록: 골프장별 그린피 최저가 페이지](${site}golf/)\n`);
+  await writeFile(`${outDir}/llms.txt`, `# 티고다 (Teegoda)\n\n> 당신이 찾는 골프장을 더 좋은 가격에. 골프 예약 사이트 ${sites.length}곳에 게시된 그린피를 모아 골프장 ${entries.length}곳(${counts})을 날짜별·1인 총액 기준으로 비교하는 서비스. 매일 갱신.\n\n## 주요 페이지\n\n- [홈: 날짜·지역별 가격 비교](${site})\n- [티고다 소개: 비교 범위와 수집 방식](${site}about/)\n- [골프장 목록: 골프장별 그린피 최저가 페이지](${site}golf/)\n`);
 
   const urls = ['', 'about/', 'golf/', ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);

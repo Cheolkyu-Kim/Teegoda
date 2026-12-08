@@ -1,0 +1,18 @@
+name: 테스트
+# PR 과 main 푸시마다 빠른 테스트를 돌립니다(지역 이름 회귀 등).
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: for t in tests/*.test.mjs; do echo "▶ $t"; node "$t" || exit 1; done

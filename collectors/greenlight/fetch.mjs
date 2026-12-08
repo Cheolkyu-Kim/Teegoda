@@ -7,7 +7,7 @@ import { writeFile, mkdir } from 'node:fs/promises';
 
 const B = 'https://www.greenlight.co.kr';
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
-const maxPages = Number(args['max-pages'] ?? 15);
+const maxPages = Number(args['max-pages'] ?? Infinity);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)' };
 class Blocked extends Error {}

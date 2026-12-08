@@ -34,8 +34,22 @@
         { net: 'pelago', region: 'bangkok', name: 'Pelago', type: '왕복+대기', title: '방콕 골프장 왕복 전세 · 18홀 대기 6시간', krw: 70560, from: '70,560원부터', url: 'https://www.pelago.com/ko/activity/pe2e1e7bg-golf-course-private-charter-round-trip-service-in-bangkok-thailand-bangkok' },
         { net: 'kkday', region: 'bangkok', name: 'KKday', type: '왕복+대기', title: '방콕 골프장 왕복 전세 · 같은 공급사', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/158828' },
         { net: 'kkday', region: 'bangkok', name: 'KKday', type: '골프+차량', title: '무앙깨우 골프 18홀 + 왕복 차량', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/624424' },
-        { net: 'klook', region: 'bangkok', name: '클룩', type: '시간제', title: 'TTD Global 기사 포함 대절 · 골프백 사전 확인 필요', krw: 93000, from: '$66부터', url: 'https://www.klook.com/ko/activity/1596-private-car-charter-thailand-bangkok/' },
-        { net: 'waug', region: 'bangkok', name: '와그', type: '시간제', title: '방콕·파타야 12시간 밴 대절', krw: 166830, from: '166,830원', url: 'https://www.waug.com/ko/activities/120581' }
+        { net: 'klook', region: 'bangkok', name: '클룩', type: '시간제', title: 'TTD Global 기사 포함 대절 · 골프백은 못 싣는다고 표기', krw: 91500, from: '$65.39부터', url: 'https://www.klook.com/ko/activity/1596-private-car-charter-thailand-bangkok/' },
+        { net: 'waug', region: ['bangkok', 'pattaya'], name: '와그', type: '시간제', title: '방콕·파타야 12시간 밴 대절', krw: 166830, from: '166,830원', url: 'https://www.waug.com/ko/activities/120581' },
+        // 2026-12-04 추가: 파타야·치앙마이·후아힌·푸켓
+        { net: 'waug', region: ['bangkok', 'pattaya', 'huahin'], name: '와그', type: '공항 픽업', title: '방콕 공항↔방콕·파타야·후아힌 숙소 · 공항 대기 2시간', krw: 22300, from: '$15.92부터', url: 'https://www.waug.com/en/activities/141600' },
+        { net: 'waug', region: 'pattaya', name: '와그', type: '골프 패키지', title: '파타야 하드록 호텔 + 54홀 + 11인승 전용 밴 (공항 픽업 포함)', krw: 580600, from: '$414.72', url: 'https://www.waug.com/en/activities/143734' },
+        { net: 'kkday', region: 'huahin', name: 'KKday', type: '편도', title: '방콕↔후아힌 전용차 · 골프백은 미리 알리면 적재', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/771313' },
+        { net: 'kkday', region: 'chiangmai', name: 'KKday', type: '골프+차량', title: '로열 치앙마이 골프 18홀 · 시내 왕복 차량 옵션', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/530388' },
+        { net: 'kkday', region: 'chiangmai', name: 'KKday', type: '골프+차량', title: '노스힐 골프 18홀 · 시내↔골프장 전용 밴 옵션', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/284793' },
+        { net: 'kkday', region: 'chiangmai', name: 'KKday', type: '골프 패키지', title: '치앙마이 2박 3일 · 2라운드 + 공항·골프장 전용 밴', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/548098' },
+        { net: 'klook', region: 'phuket', name: '클룩', type: '공항 픽업', title: '푸켓 공항↔빠똥·까론·올드타운 숙소 전용차', krw: 26600, from: '$19부터', url: 'https://www.klook.com/ko/airport-transfers/service/hkt-phuket-international-airport' },
+        { net: 'klook', region: 'phuket', name: '클룩', type: '시간제', title: '푸켓 8시간 기사 포함 대절 · 골프백은 예약 전 확인', krw: 117000, from: '$83.59', url: 'https://www.klook.com/ko/activity/5391-custom-tour-phuket/' },
+        { net: 'kiwitaxi', region: ['bangkok', 'pattaya', 'chiangmai', 'huahin', 'phuket'], name: 'Kiwitaxi', type: '공항 픽업', title: '태국 공항↔숙소 전용차 · 경로 넣으면 정찰가', krw: null, from: '사이트에서 확인', url: 'https://kiwitaxi.com/en/thailand' },
+        { net: 'gettransfer', region: ['bangkok', 'pattaya', 'chiangmai', 'huahin', 'phuket'], name: 'GetTransfer', type: '왕복 견적', title: '호텔→골프장 경로를 넣으면 기사들이 가격 제시', krw: null, from: '견적 받기', url: 'https://gettransfer.com/' },
+        { net: 'getrentacar', region: ['bangkok', 'chiangmai', 'huahin', 'phuket'], name: 'GetRentacar', type: '렌터카', cat: 'rent', title: '태국 현지 렌터카 업체 예약 (국제운전면허 필요)', krw: null, from: '사이트에서 확인', url: 'https://getrentacar.com/en/thailand' },
+        { net: 'yesim', region: ['bangkok', 'pattaya', 'chiangmai', 'huahin', 'phuket'], name: 'Yesim', type: 'eSIM', cat: 'esim', title: '태국 데이터 eSIM · QR로 바로 개통', krw: 4000, from: '$2.86부터', url: 'https://yesim.tech/country/thailand/' },
+        { net: 'saily', region: ['bangkok', 'pattaya', 'chiangmai', 'huahin', 'phuket'], name: 'Saily', type: 'eSIM', cat: 'esim', title: '태국 데이터 eSIM · 앱으로 설치', krw: 4200, from: '$2.99부터', url: 'https://saily.com/esim-thailand/' }
       ]
     },
     // 일본: NearMe 정액 왕복(도쿄 29,800엔·지바 48,000엔, 4인)과 클룩 10시간 대절($391) 참고. 1엔≈9.2원
@@ -98,9 +112,19 @@
         { net: 'waug', region: 'hanoi', name: '와그', type: '왕복+대기', title: '하노이 골프장 왕복', krw: 129600, from: '$92.57', url: 'https://www.waug.com/ko/activities/128462' },
         { net: 'kkday', region: 'hanoi', name: 'KKday', type: '골프+차량', title: '스카이레이크 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/621934' },
         { net: 'waug', region: 'hcm', name: '와그', type: '왕복+대기', title: '호치민 골프장 왕복', krw: 148000, from: '$105.69', url: 'https://www.waug.com/ko/activities/128285' },
-        { net: 'klook', region: 'hcm', name: '클룩', type: '시간제', title: '호치민↔남부 골프장 전용차', krw: 86900, from: '$62.05부터', url: 'https://www.klook.com/ko/activity/71464-private-car-to-golf-course-ho-chi-minh/' },
+        { net: 'klook', region: 'hcm', name: '클룩', type: '편도', title: '호치민↔남부 골프장 전용차 · 세단 백 1개, MPV 2개, 밴 4개', krw: 88500, from: '$63.20부터', url: 'https://www.klook.com/ko/activity/71464-private-car-to-golf-course-ho-chi-minh/' },
+        { net: 'kkday', region: 'hcm', name: 'KKday', type: '골프+차량', title: '송베 골프 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/579452' },
+        { net: 'kkday', region: 'hcm', name: 'KKday', type: '골프+차량', title: '더 블러프 호짬 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/579063' },
+        { net: 'kkday', region: 'hcm', name: 'KKday', type: '골프+차량', title: '노바월드 판티엣 18홀 + 전용차 · 편도 약 2시간 45분', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/580975' },
         { net: 'waug', region: 'nhatrang', name: '와그', type: '왕복+대기', title: '나트랑 골프장 왕복', krw: 53000, from: '$37.88', url: 'https://www.waug.com/ko/activities/129565' },
-        { net: 'kkday', region: 'phuquoc', name: 'KKday', type: '골프+차량', title: '빈펄 푸꾸옥 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/578466' }
+        { net: 'kkday', region: 'phuquoc', name: 'KKday', type: '골프+차량', title: '빈펄 푸꾸옥 18홀 + 전용차', krw: null, from: '사이트에서 확인', url: 'https://www.kkday.com/ko/product/578466' },
+        // 2026-12-04 추가
+        { net: 'klook', region: 'nhatrang', name: '클룩', type: '시간제', title: '나트랑 4·8시간 기사 포함 대절 · 골프백은 예약 전 확인', krw: 33700, from: '$24.05부터', url: 'https://www.klook.com/ko/activity/19380-private-car-charter-nha-trang/' },
+        { net: 'klook', region: 'danang', name: '클룩', type: '시간제', title: '호이안·다낭 4·8·12시간 기사 포함 대절 (거리 한도 있음) · 골프백은 예약 전 확인', krw: 43300, from: '$30.95부터', url: 'https://www.klook.com/ko/activity/6342-private-car-charter-hoi-an/' },
+        { net: 'kiwitaxi', region: ['hcm', 'nhatrang'], name: 'Kiwitaxi', type: '공항 픽업', title: '베트남 공항↔숙소 전용차 · 경로 넣으면 정찰가', krw: null, from: '사이트에서 확인', url: 'https://kiwitaxi.com/en/vietnam' },
+        { net: 'gettransfer', region: ['hcm', 'phuquoc', 'danang', 'nhatrang', 'hanoi'], name: 'GetTransfer', type: '왕복 견적', title: '호텔→골프장 경로를 넣으면 기사들이 가격 제시', krw: null, from: '견적 받기', url: 'https://gettransfer.com/' },
+        { net: 'yesim', region: ['hcm', 'phuquoc', 'danang', 'nhatrang', 'hanoi'], name: 'Yesim', type: 'eSIM', cat: 'esim', title: '베트남 데이터 eSIM · QR로 바로 개통', krw: 3900, from: '$2.75부터', url: 'https://yesim.tech/country/vietnam/' },
+        { net: 'saily', region: ['hcm', 'phuquoc', 'danang', 'nhatrang', 'hanoi'], name: 'Saily', type: 'eSIM', cat: 'esim', title: '베트남 데이터 eSIM · 앱으로 설치', krw: 5600, from: '$3.99부터', url: 'https://saily.com/esim-vietnam/' }
       ]
     }
   };
@@ -313,7 +337,7 @@ ${rideSvg(cc, type, 'tgx-ride' + (still ? ' tgx-still' : ''))}</div>`;
 ${sceneHtml(o.country, LIVE_CAR[o.country] || 'sedan', false)}
 <div class="tgx-bd"><div class="tgx-sec"><h3>이 지역 골프장 차량 상품</h3><div class="tgx-pts">${ptRows(pts)}</div>
 ${extraSec(o, 'rent', '직접 운전한다면 · 렌터카')}${extraSec(o, 'esim', '현지 데이터 · eSIM')}
-<p class="tgx-bench">가격은 각 예약처에 공개된 시작가(2026-12-03 확인)예요. 날짜·인원·차종에 따라 달라지고, 예약과 결제는 예약처에서 해요.</p></div></div>
+<p class="tgx-bench">가격은 각 예약처에 공개된 시작가(2026-12-03~04 확인)예요. 날짜·인원·차종에 따라 달라지고, 예약과 결제는 예약처에서 해요.</p></div></div>
 ${pts.length ? `<div class="tgx-ft"><div class="tgx-tot">${esc(pts[0].type)} · ${esc(pts[0].name)}<b>${esc(fromOf(pts[0]))}</b></div><a class="tgx-go" href="${esc(affUrl(pts[0]))}" target="_blank" rel="noopener sponsored">${esc(pts[0].name)}에서 보기 ↗</a></div>` : ''}</div>`;
     const prev = document.activeElement;
     const close = () => { scrim.remove(); document.removeEventListener('keydown', onKey); prev && prev.focus && prev.focus(); };
@@ -427,7 +451,9 @@ ${sceneHtml(o.country, pick, played)}
     if (AFF.live) {
       const pts = partnersFor(opts && opts.country, opts && opts.region);
       if (!opts.region || !pts.length) return '';
-      const lo = pts.filter(p => p.krw).sort((a, b) => a.krw - b.krw)[0];
+      // 버튼 가격은 골프장 왕복 상품 최저가를 우선, 없으면 공항 픽업을 뺀 상품 최저가
+      const priced = pts.filter(p => p.krw).sort((a, b) => a.krw - b.krw);
+      const lo = priced.find(p => /왕복/.test(p.type)) || priced.find(p => !/공항/.test(p.type));
       return `<button type="button" class="tgx-btn" data-tgx='${esc(JSON.stringify(opts))}'>${rideSvg(opts.country, LIVE_CAR[opts.country] || 'sedan')}골프장 왕복 차량 · 상품 ${pts.length}개${lo ? ' · ' + esc(fromOf(lo)) : ''}</button>`;
     }
     if (!RATES[opts && opts.country] || !zoneOf(RATES[opts.country], opts.distanceKm)) return '';

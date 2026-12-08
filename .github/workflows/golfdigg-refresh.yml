@@ -1,4 +1,4 @@
-name: 동남아(골프딕·바이골프·라쿠텐 해외)만 다시 받기
+name: 동남아·대만(골프딕·바이골프·라쿠텐 해외·골프T·골프부킹·Golface)만 다시 받기
 
 # 매일 자동 수집을 기다리지 않고 동남아(골프딕) 데이터만 새로 받아, 사이트에 이미 올라간 날짜들에 바꿔 끼웁니다.
 # 다른 나라 데이터는 건드리지 않고, data 브랜치에 커밋을 하나 더 올립니다(강제 푸시 없음).
@@ -19,7 +19,7 @@ concurrency:
 jobs:
   refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 360
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -37,10 +37,10 @@ jobs:
           echo "날짜: $DATES"
           echo "DATES=$DATES" >> "$GITHUB_ENV"
           node collectors/golfdigg/fetch.mjs --dates "$DATES" --delay 700
-      - name: 바이골프 수집 (태국·베트남, 날짜별 검색 화면)
+      - name: 바이골프 수집 (모든 나라, 날짜별 검색 화면)
         continue-on-error: true
         run: for d in $DATES; do node collectors/baigolf/fetch.mjs --date $d; done
-      - name: 라쿠텐 GORA 해외 수집 (태국·베트남, 공식 API)
+      - name: 라쿠텐 GORA 해외 수집 (해외 전체, 공식 API)
         continue-on-error: true
         env:
           RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
@@ -48,15 +48,33 @@ jobs:
           RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
           RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
         run: node collectors/rakuten-gora/overseas.mjs --dates "$DATES"
+      - name: 골프T 수집 (모든 나라, 날짜별 시간대 그린피)
+        continue-on-error: true
+        run: node collectors/golft/fetch.mjs --dates "$DATES"
+      - name: 골프부킹 수집 (베트남, 날짜별 티타임)
+        continue-on-error: true
+        run: node collectors/golfbooking-vn/fetch.mjs --dates "$DATES"
+      - name: Golface 수집 (대만, 날짜별 티켓)
+        continue-on-error: true
+        run: node collectors/golface/fetch.mjs --dates "$DATES"
       - name: 동남아 데이터 만들고 바꿔 끼우기
         run: |
           for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
           node scripts/embed-data.mjs --max-offers 30 --split /tmp/sea days/real-*.json
-          node scripts/merge-sea.mjs /tmp/cur/site /tmp/sea
       - name: data 브랜치에 올리기
         run: |
+          # 수집이 몇 시간 걸리는 동안 data 브랜치가 바뀔 수 있어요(사이트 다시 만들기 등).
+          # 올리기 직전에 최신 data 를 다시 받아 동남아 부분만 바꿔 끼우고, 밀리면 세 번까지 다시 합니다.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git worktree add -q /tmp/dw origin/data
-          rm -rf /tmp/dw/site && cp -r /tmp/cur/site /tmp/dw/site
-          cd /tmp/dw && git add -A site && git commit -qm "site: 골프딕(동남아) 다시 받기 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push origin HEAD:data
+          for t in 1 2 3; do
+            git fetch -q origin +data:refs/remotes/origin/data
+            rm -rf /tmp/cur /tmp/dw && git worktree prune
+            mkdir -p /tmp/cur && git archive origin/data site | tar -x -C /tmp/cur
+            node scripts/merge-sea.mjs /tmp/cur/site /tmp/sea
+            git worktree add -q /tmp/dw origin/data
+            rm -rf /tmp/dw/site && cp -r /tmp/cur/site /tmp/dw/site
+            (cd /tmp/dw && git add -A site && git commit -qm "site: 동남아·대만 다시 받기 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push origin HEAD:data) && exit 0
+            sleep 20
+          done
+          exit 1
