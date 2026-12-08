@@ -1,11 +1,14 @@
 // 라쿠텐 API 요청 간격 지킴이: 요청을 "보내는 시각"을 interval(기본 1.1초) 이상 벌리고,
 // 응답을 기다리는 동안에는 다음 요청을 미리 보낼 수 있게(동시에 최대 concurrency개) 합니다.
 // 라쿠텐 규칙(앱 ID당 1초에 1회 이하)은 그대로 지키면서, 응답이 느린(한 번에 몇 초) 플랜 검색을 기다리느라 노는 시간을 없앱니다.
-// 429(요청 과다)를 받으면 slower()로 간격을 늘립니다(되돌리지 않음).
+// 429(요청 과다)를 받으면 slower()로 간격을 늘리고, 그 뒤 30번 연속 성공할 때마다 10%씩 원래 간격 쪽으로 되돌립니다.
+// (2026-12-08 시험: 같은 앱 ID로 다른 수집이 동시에 돌 때만 429가 났고, 혼자일 때는 동시 대기 8개에서도 429 없음)
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export function makeLimiter({ interval = 1100, concurrency = 4 } = {}) {
-  let gap = Math.max(1000, interval);
+  const base = Math.max(1000, interval);
+  let gap = base;
+  let okRun = 0;
   let next = 0;
   let active = 0;
   const waiters = [];
@@ -29,7 +32,8 @@ export function makeLimiter({ interval = 1100, concurrency = 4 } = {}) {
       await acquire();
       try { return await fn(); } finally { release(); }
     },
-    slower() { gap = Math.min(Math.round(gap * 1.5), 5000); return gap; },
+    slower() { okRun = 0; gap = Math.min(Math.round(gap * 1.5), 5000); return gap; },
+    ok() { if (gap > base && ++okRun >= 30) { okRun = 0; gap = Math.max(base, Math.round(gap * 0.9)); } },
     get gap() { return gap; },
     get sent() { return sent; },
   };
@@ -56,6 +60,7 @@ export async function callGora(lim, { base, version, api, params, appId, accessK
     if (res.status >= 500) { last = String(res.status); await sleep(3000 * (attempt + 1)); continue; }
     if (res.status === 404) return { Items: [], pageCount: 0 }; // 해당 조건에 결과 없음
     if (!res.ok) throw new Error(`${api} ${res.status}: ${(await res.text()).slice(0, 300)}`);
+    lim.ok();
     return res.json();
   }
   throw new Error(`${api}: 요청 한도 초과 또는 서버 오류가 계속됩니다 (${last}).`);
