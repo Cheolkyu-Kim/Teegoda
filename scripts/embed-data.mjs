@@ -141,6 +141,24 @@ function mergeCourses(all) {
     const [b, d] = nearest(g, baseSea.filter((o) => o.country === g.country));
     if (b && d <= 1 && nearest(b, grSea.filter((o) => o.country === g.country && o.id.slice(0, 7) === g.id.slice(0, 7)))[0] === g) seaXY.set(g.id, `${b.country}|${b.id}`);
   }
+  // 일본: 바이골프·자란·아코디아에서 따로 들어온 골프장을 같은 현의 라쿠텐 GORA 골프장과 묶습니다.
+  // 영어 이름(흔한 말 뺀 것) 또는 한국어 이름(띄어쓰기·CC 표기 무시)이 같은 현에서 딱 한 곳일 때만 묶어요.
+  // 예: 바이골프 '오션 링크스 미야코지마' = 라쿠텐 '오션링크스 미야코지마', 바이골프 '슈레이 컨트리 클럽' = 라쿠텐 '슈레이 컨트리클럽'.
+  const pref = (c) => String(c.area || '').split(' (')[0].trim();
+  const jpKo = (s = '') => norm(s.replace(/\([^)]*\)/g, '')).replace(/컨트리|코스/g, '');
+  const jpIdx = new Map();
+  const jpPut = (k, id) => jpIdx.set(k, jpIdx.has(k) && jpIdx.get(k) !== id ? null : id);
+  for (const c of courses) if (c.country === 'JP' && c.id.startsWith('jp-gora-')) {
+    if (en0(c.nameEn || '').length >= 3) jpPut(`e|${pref(c)}|${en0(c.nameEn)}`, c.id);
+    if (jpKo(c.name).length >= 2) jpPut(`k|${pref(c)}|${jpKo(c.name)}`, c.id);
+  }
+  const jpKey = (c) => {
+    if (c.country !== 'JP' || c.id.startsWith('jp-gora-')) return null;
+    const a = en0(c.nameEn || '').length >= 3 ? jpIdx.get(`e|${pref(c)}|${en0(c.nameEn)}`) : null;
+    const b = jpKo(c.name).length >= 2 ? jpIdx.get(`k|${pref(c)}|${jpKo(c.name)}`) : null;
+    const id = a || b;
+    return id && (!a || !b || a === b) ? `JP|${id}` : null;
+  };
   const exEn = new Map();
   const ordered = [...courses.filter((c) => !extra(c)), ...courses.filter(extra)];
   for (const c of ordered) {
@@ -152,7 +170,7 @@ function mergeCourses(all) {
       if (!exEn.has(k)) exEn.set(k, `${c.country}|${c.id}`);
       bg = exEn.get(k);
     }
-    const key = bg || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
+    const key = bg || jpKey(c) || (c.country === 'JP' && c.id.startsWith('jp-gora-') ? `JP|${c.id}` : null) || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
@@ -163,7 +181,7 @@ function mergeCourses(all) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
     const famCount = g.reduce((m, c) => m.set(fam(c), (m.get(fam(c)) ?? 0) + 1), new Map());
-    const rank = (c) => (c.loose ? 2 : c.id.startsWith('kr-ts') ? 0 : 1);
+    const rank = (c) => (c.loose ? 2 : c.id.startsWith('kr-ts') || c.id.startsWith('jp-gora-') ? 0 : 1); // 일본은 라쿠텐 GORA 골프장 정보(예약 링크 틀·취소 규정)를 기준으로
     const byPriority = [...g].sort((a, b) => rank(a) - rank(b));
     const base = byPriority[0];
     const de = g.find((c) => fam(c) === 'de');

@@ -60,7 +60,7 @@ function nearest(lat, lng) {
 }
 
 const norm = (s) => s.normalize('NFKC').replace(/\s*【.*?】\s*/g, ' ').trim();
-const TAG = { 'アコーディア・ゴルフ': '아코디아 골프', PGM: 'PGM', 'GRAND PGM': '그랜드 PGM', 'レッスン': '레슨', 'PAR 27': '파27', '南阿蘇コース': '미나미아소 코스' };
+const TAG = { 'アコーディア・ゴルフ': '아코디아 골프', 'アコーディア': '아코디아 골프', PGM: 'PGM', 'GRAND PGM': '그랜드 PGM', 'レッスン': '레슨', 'PAR 27': '파27', '南阿蘇コース': '미나미아소 코스' };
 
 // 한국어 현 이름만 있는 지역('효고현', '효고', '兵庫県')에 대표 도시를 붙입니다. 이미 괄호가 있으면 그대로.
 const PREF_BY_KO = new Map();
@@ -73,10 +73,14 @@ export function jpAreaWithCity(area = '') {
   const head = a.split(' > ')[0].replace(/^일본\s*>\s*/, '');
   return PREF_BY_KO.get(a) || PREF_BY_KO.get(head) || a;
 }
+// 사전에 정확히 없는 이름은 공백·가운뎃점·(旧…) 옛 이름 표기를 뺀 키로 한 번 더 찾습니다(자란·아코디아가 붙이는 표기 차이).
+const loose = (s) => norm(s).replace(/[(（]旧[^)）]*[)）]/g, '').replace(/[\s・·]/g, '');
+const NAMES_LOOSE = new Map();
+for (const [k, v] of Object.entries(NAMES)) if (!NAMES_LOOSE.has(loose(k))) NAMES_LOOSE.set(loose(k), v);
 export function localizeJP({ id, name = '', area = '', lat, lng }) {
   if (!(lat > 0) && COORDS[id]) [lat, lng] = COORDS[id];
   const base = norm(name);
-  const ko = NAMES[base];
+  const ko = NAMES[base] || NAMES_LOOSE.get(loose(name));
   const tags = [...name.normalize('NFKC').matchAll(/【(.*?)】/g)].map((m) => TAG[m[1]] ?? m[1]).filter((t) => t !== '아코디아 골프' && t !== 'PGM' && t !== '그랜드 PGM');
   const p = PREF_KO[area];
   return {

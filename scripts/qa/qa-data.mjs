@@ -30,8 +30,9 @@ function add(level, area, key, text, { c, date, country } = {}) {
 const link = (country, date, name) => `${SITE}#results?c=${country}&d=${date}` + (name ? ` (\`${name}\`)` : '');
 
 const median = a => { const s = [...a].sort((x, y) => x - y); return s.length ? s[s.length >> 1] : 0; };
-const nameKey = s => String(s || '').toLowerCase().normalize('NFKC')
-  .replace(/\(.*?\)|（.*?）/g, '').replace(/골프\s*클럽|골프클럽|컨트리\s*클럽|컨트리클럽|골프\s*코스|골프코스|골프장|cc|gc|c\.c|g\.c|리조트/g, '')
+// 같은 골프장 판정용 이름: 띄어쓰기·CC/GC 표기·괄호만 무시합니다. '골프클럽'과 '컨트리클럽'은 다른 골프장일 수 있어 남겨요.
+const nameKey = s => String(s || '').normalize('NFKC').toLowerCase()
+  .replace(/\(.*?\)|（.*?）/g, '').replace(/\b(cc|gc)\b|c\.c|g\.c/g, '')
   .replace(/[\s·&.\-_]/g, '');
 
 const perDay = []; // 날짜별 국가·예약처 개수 (갑자기 빠진 곳 찾기)
