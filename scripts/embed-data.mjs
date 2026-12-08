@@ -2,6 +2,8 @@
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFileSync } from 'node:fs';
+import { unifyBasis, checkBasis } from './price-basis.mjs';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
@@ -220,6 +222,9 @@ for (const [k, v] of SAME) {
   if (src) for (const key of imgKeys({ country: cc, name })) if (!seen.has(key)) seen.set(key, src);
 }
 const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
+// 해외 가격 기준 통일(캐디·카트 포함 1인). scripts/price-basis.mjs 참고.
+const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
+const basisBad = [];
 const days = [];
 for (const data of raw) {
   data.courses = mergeCourses(data.courses);
@@ -265,6 +270,11 @@ for (const data of raw) {
       delete c.sido;
     }
   }
+  {
+    const bs = unifyBasis(data.courses, FEES);
+    if (data === raw[0]) console.log(`가격 기준 통일(${data.date || ''}): 해외 ${bs.cards}곳 가격 ${bs.offers}개 · 모두 포함 ${bs.allIn} · 카트비 더함 ${bs.addCart} · 캐디피 더함 ${bs.addCad} · 기준 다름(최저가 제외) ${bs.nb}(그린피만 ${bs.nbNoTot})`, JSON.stringify(bs.bySite));
+    basisBad.push(...checkBasis(data.courses));
+  }
   for (const c of data.courses) {
     if (!okImg(c)) delete c.image;
     if (c.image) { imgStat.cp++; continue; }
@@ -306,6 +316,8 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
 console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 없음 ${imgStat.none.size}곳`);
 if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.keys()].sort().join(', ')}`);
 // 사진 없는 골프장 목록을 파일로도 남깁니다(공식 홈페이지 사진 찾기에 씀).
+// 빌드 검사: 기준(캐디·카트 포함 1인)이 분명하지 않은 해외 가격이 표시 없이 최저가 비교에 들어가면 멈춥니다.
+if (basisBad.length) { console.error(`가격 기준 검사 실패 ${basisBad.length}건 (scripts/price-basis.mjs):\n` + [...new Set(basisBad)].slice(0, 30).join('\n')); process.exit(1); }
 if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
 let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
