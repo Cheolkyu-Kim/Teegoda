@@ -63,6 +63,42 @@ jobs:
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
           node scripts/baseline.mjs days /tmp/hist.json site/days
+      - name: 자동 점검 (데이터)
+        # 사이트가 통째로 깨지는 문제(날짜 파일 깨짐·골프장 0곳·환율 없음)면 여기서 멈춰 배포하지 않아요.
+        # 나머지 문제는 이 실행의 Summary 에 한국어 보고서로 남깁니다.
+        run: |
+          node scripts/qa/qa-data.mjs site/days --out /tmp/qa-data.md --json /tmp/qa-data.json --strict; rc=$?
+          { cat /tmp/qa-data.md | head -c 400000; echo; } >> "$GITHUB_STEP_SUMMARY"
+          exit $rc
+      - name: 자동 점검 (화면)
+        id: qa_render
+        timeout-minutes: 12
+        run: |
+          # 점검 도구 설치·실행이 실패한 것만으로는 배포를 막지 않아요. 화면이 깨지는 '치명' 문제가 나왔을 때만 막습니다.
+          if npm i --no-save --no-package-lock playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1; then
+            (cd site && python3 -m http.server 8080 >/dev/null 2>&1 &) ; sleep 1
+            node scripts/qa/qa-render.mjs http://localhost:8080/ --out /tmp/qa-render.md --shots /tmp/qa-shots || true
+            [ -f /tmp/qa-render.md ] && { cat /tmp/qa-render.md; echo; } >> "$GITHUB_STEP_SUMMARY"
+            grep -q '치명 [1-9]' /tmp/qa-render.md 2>/dev/null && echo "crit=1" >> "$GITHUB_OUTPUT"
+          else echo "화면 점검 도구 설치 실패 — 이번엔 건너뜁니다" >> "$GITHUB_STEP_SUMMARY"; fi
+          rm -rf node_modules
+      - name: 점검 결과 보관
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qa-report
+          path: |
+            /tmp/qa-data.md
+            /tmp/qa-data.json
+            /tmp/qa-render.md
+            /tmp/qa-shots
+          retention-days: 14
+          if-no-files-found: ignore
+      - name: 화면이 깨지면 배포 중단
+        if: steps.qa_render.outputs.crit == '1'
+        run: |
+          echo "화면이 깨지는 문제(스크립트 오류·결과 목록이 안 그려짐 등)가 있어 배포를 멈춰요. 이 실행의 Summary 를 보세요."
+          exit 1
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
