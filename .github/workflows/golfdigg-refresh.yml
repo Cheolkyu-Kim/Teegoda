@@ -61,11 +61,20 @@ jobs:
         run: |
           for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
           node scripts/embed-data.mjs --max-offers 30 --split /tmp/sea days/real-*.json
-          node scripts/merge-sea.mjs /tmp/cur/site /tmp/sea
       - name: data 브랜치에 올리기
         run: |
+          # 수집이 몇 시간 걸리는 동안 data 브랜치가 바뀔 수 있어요(사이트 다시 만들기 등).
+          # 올리기 직전에 최신 data 를 다시 받아 동남아 부분만 바꿔 끼우고, 밀리면 세 번까지 다시 합니다.
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git worktree add -q /tmp/dw origin/data
-          rm -rf /tmp/dw/site && cp -r /tmp/cur/site /tmp/dw/site
-          cd /tmp/dw && git add -A site && git commit -qm "site: 골프딕(동남아) 다시 받기 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push origin HEAD:data
+          for t in 1 2 3; do
+            git fetch -q origin +data:refs/remotes/origin/data
+            rm -rf /tmp/cur /tmp/dw && git worktree prune
+            mkdir -p /tmp/cur && git archive origin/data site | tar -x -C /tmp/cur
+            node scripts/merge-sea.mjs /tmp/cur/site /tmp/sea
+            git worktree add -q /tmp/dw origin/data
+            rm -rf /tmp/dw/site && cp -r /tmp/cur/site /tmp/dw/site
+            (cd /tmp/dw && git add -A site && git commit -qm "site: 동남아·대만 다시 받기 $(TZ=Asia/Seoul date '+%F %H:%M')" && git push origin HEAD:data) && exit 0
+            sleep 20
+          done
+          exit 1
