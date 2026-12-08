@@ -252,7 +252,7 @@ aside .grp p{font-size:12px;color:var(--sub);margin:-4px 0 6px}
 .chk small{color:var(--sub);font-size:12px}.chk.dim{opacity:.45}
 .linkbtn{border:0;background:none;color:var(--green);font-weight:700;cursor:pointer;padding:10px 0 0;font-size:14px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.pcr{position:absolute;left:6px;bottom:6px;z-index:2;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.4;font-weight:600;color:#fff;background:#0000008c;border-radius:4px;padding:1px 5px;text-decoration:none}a.pcr:hover{text-decoration:underline}
+.pcr{position:absolute;left:6px;bottom:6px;z-index:2;max-width:70%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:10px;line-height:1.4;font-weight:600;color:#fff;background:#0000008c;border-radius:4px;padding:1px 5px;text-decoration:none}.pcr.ref{background:#000000a0;font-weight:500}a.pcr:hover{text-decoration:underline}
 .thumb .cc{position:absolute;right:8px;top:8px;background:#fff;color:#0f1a14;font-size:11px;font-weight:900;border-radius:6px;padding:2px 6px}
 .dh img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .opener{display:block;width:100%;margin-top:8px;border:0;background:var(--green);color:#fff;border-radius:10px;padding:9px 12px;font-weight:700;cursor:pointer;font-size:14px}
@@ -1088,7 +1088,8 @@ fetch('img/index.json').then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.pac
 // 버튼 안(추천 골프장)처럼 링크를 넣을 수 없는 곳은 글자만 붙입니다.
 // 사진 위 '사진: 출처' 표시. 사용자 요청(2026-12-07)으로 잠시 숨김 — true 로 바꾸면 다시 나옵니다(출처 정보는 데이터에 그대로 있음).
 const SHOW_PHOTO_CREDIT=false;
-const pcr=(c,link=true)=>!SHOW_PHOTO_CREDIT||!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
+// 참고 이미지(그 골프장 사진이 아닌 무료 사진)는 출처 표시를 꺼도 늘 '참고 이미지'라고 보여 줍니다.
+const pcr=(c,link=true)=>c.imgRef?`<span class="pcr ref">참고 이미지</span>`:!SHOW_PHOTO_CREDIT||!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
 const pimg=(c,lazy=true,link=true,style='')=>c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt=""${lazy?' loading="lazy"':''} referrerpolicy="no-referrer" onerror="this.nextElementSibling?.classList.contains('pcr')&&this.nextElementSibling.remove();this.remove()"${style?` style="${style}"`:''}>${pcr(c,link)}`:'';
 const thumb=(c)=>scene(c)+pimg(c);
 // 일본 플랜은 티오프 시각이 여러 개('07:15,07:23,…')라 시각마다 나눠, 같은 시각은 한 번만(그 시각의 최저가로) 보여줘요.

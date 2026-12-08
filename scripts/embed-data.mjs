@@ -242,6 +242,7 @@ const siteLabel = (s = '') => s.replace(/\s*(양도|조인)$/, '').replace(/\(.*
 const BLOCK = JSON.parse(await readFile('scripts/course-images-blocked.json', 'utf8').catch(() => '{}'));
 const blockedImg = new Set(BLOCK.images || []), blockedName = new Set((BLOCK.courses || []).map((x) => norm(x)));
 // scripts/course-images.json: { "골프장 이름(수집 데이터에 나오는 이름)": { image, page, by } } — 이름 앞에 'TH:' 처럼 국가를 붙이면 그 국가(없으면 대한민국).
+const FALLBACK = (JSON.parse(await readFile('scripts/course-images-fallback.json', 'utf8').catch(() => '{}')).photos || []).filter((f) => /^https:/.test(f.image) && !blockedImg.has(f.image));
 const OFFICIAL_RAW = JSON.parse(await readFile('scripts/course-images.json', 'utf8').catch(() => '{}'));
 const enKey = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
 const imgKeys = (c) => [`${c.country}|${norm(cleanName(c.name || ''))}`, ...(c.country === 'KR' ? [`KR|${loose(strip9(c.name || ''))}`] : []), ...(c.nameEn && enKey(c.nameEn).length >= 4 ? [`${c.country}|en:${enKey(c.nameEn)}`] : [])];
@@ -266,6 +267,7 @@ for (const [k, v] of SAME) {
   if (src) for (const key of imgKeys({ country: cc, name })) if (!seen.has(key)) seen.set(key, src);
 }
 const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
+const needRef = [];
 // 해외 가격 기준 통일(캐디·카트 포함 1인). scripts/price-basis.mjs 참고.
 const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
 // 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
@@ -338,6 +340,8 @@ for (const data of raw) {
     const of = officialOf(c);
     if (of && of.image && !blockedImg.has(of.image) && !blockedName.has(norm(c.name || ''))) { Object.assign(c, { image: of.image, imgBy: of.by || '공식 홈페이지', imgLink: of.page || null }); imgStat.official++; continue; }
     const k = `${c.country} ${cleanName(c.name || '')}`; imgStat.none.set(k, (imgStat.none.get(k) || 0) + 1);
+    // 어디서도 사진을 못 찾은 곳은 모든 날짜를 다 본 뒤 무료 참고 이미지를 넣습니다(아래 needRef).
+    if (FALLBACK.length && !blockedName.has(norm(c.name || ''))) needRef.push(c);
   }
   for (const c of data.courses) {
     // 출처마다 최소 몇 개는 남겨서 가격 비교가 되도록 고릅니다.
@@ -389,7 +393,14 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   for (const d of days) d.courses = d.courses.filter((c) => !c._drop);
   if (fixed) console.log(`대한민국: 다른 날짜의 정리된 이름·시·군을 쓴 카드 ${fixed}개`);
 }
-console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 없음 ${imgStat.none.size}곳`);
+// 참고 이미지 나눠 주기: 사진 없는 골프장 이름을 가나다순으로 세운 뒤 사진을 차례로 돌려 씁니다.
+// 같은 골프장은 날짜가 달라도 같은 사진이고, 사진이 골고루 쓰여 이웃 카드끼리 잘 겹치지 않아요. 그 골프장 사진이 아니라서 화면에 '참고 이미지'를 표시합니다.
+{
+  const names = [...new Set(needRef.map((c) => `${c.country}|${norm(c.name || '')}`))].sort();
+  const at = new Map(names.map((n, i) => [n, FALLBACK[(i * 5) % FALLBACK.length]]));
+  for (const c of needRef) { const f = at.get(`${c.country}|${norm(c.name || '')}`); Object.assign(c, { image: f.image, imgBy: '참고 이미지', imgLink: f.page, imgRef: true }); }
+}
+console.log(`사진: 예약처 ${imgStat.cp}, 다른 날짜·예약처 ${imgStat.other}, 공식 홈페이지 ${imgStat.official}, 못 찾음(참고 이미지로 채움) ${imgStat.none.size}곳`);
 if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.keys()].sort().join(', ')}`);
 // 사진 없는 골프장 목록을 파일로도 남깁니다(공식 홈페이지 사진 찾기에 씀).
 // 빌드 검사: 기준(캐디·카트 포함 1인)이 분명하지 않은 해외 가격이 표시 없이 최저가 비교에 들어가면 멈춥니다.
