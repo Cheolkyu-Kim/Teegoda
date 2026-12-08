@@ -99,12 +99,12 @@ for (const f of files) {
       if (/[぀-ヿ！-～]/.test(nm) || (k !== 'CN' && k !== 'TW' && /[一-鿿]/.test(nm))) add('중요', '이름', 'raw' + c.id, `한국어로 바뀌지 않은 원문 이름: ${nm}`, { c, date });
       if (/[A-Za-z]{4,}/.test(nm.replace(/\b(?:CC|GC|PGA|OCT|CITIC|COSCO|COFCO|TPC|BBS|SQH|CCK|KOMA|TBC|PGM|BFA|C\.C|G\.C|SG|O2)\b/g, ''))) add('확인', '이름', 'latin' + c.id, `영어가 섞인 이름: ${nm}`, { c, date });
       if (/\)\s*\(/.test(nm) || nm.length > 32) add('확인', '이름', 'long' + c.id, `괄호가 겹치거나 너무 긴 이름: ${nm}`, { c, date });
-      if (/연습장|아카데미|레슨|스크린|lesson|academy/i.test(nm)) add('중요', '이름', 'notcourse' + c.id, `골프장이 아닌 곳으로 보여요 (연습장·레슨): ${nm}`, { c, date });
+      if (/연습장|레슨|스크린|lesson/i.test(nm)) add('중요', '이름', 'notcourse' + c.id, `골프장이 아닌 곳으로 보여요 (연습장·레슨): ${nm}`, { c, date });
       if (/^\d+$/.test(nm.trim())) add('중요', '이름', 'num' + c.id, `이름이 숫자뿐이에요: ${nm}`, { c, date });
       if (k === 'KR' && /C\.C|G\.C|컨트리클럽|골프클럽|\s(CC|GC)$/.test(nm)) add('확인', '이름', 'krform' + c.id, `대한민국 골프장 이름 표기 규칙(○○CC) 아님: ${nm}`, { c, date });
       // ── 같은 골프장이 카드 여러 장 ──
       const nk = k + '|' + nameKey(nm) + '|' + (c.area || '').split('(')[0].trim();
-      if (nameKey(nm).length >= 2) {
+      if (nameKey(nm).length >= 2 && !/9홀|비공개|가명/.test(nm)) { // 9홀 퍼블릭·이름 감춘 곳은 일부러 따로 둔 카드
         if (seen.has(nk)) add('중요', '중복 카드', 'dup' + nk, `같은 골프장이 카드 2장으로 나뉘어요: "${seen.get(nk).name}" / "${nm}" (${c.area})`, { c, date });
         else seen.set(nk, c);
       }

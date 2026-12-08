@@ -20,7 +20,7 @@ const norm = (s = '') => s
   .replace(/\((P\d*|대중제|회원제|퍼블릭|정규)\)/g, '')
   .replace(/골프존\s*카운티/g, '골프존') // '골프존카운티 안성H' = '골프존 안성H'
   .replace(/CC|GC|C\.C|G\.C|컨트리클럽|골프클럽|골프앤리조트|골프리조트|리조트|골프장|골프|클럽/gi, '')
-  .replace(/[\s()\-·&.]/g, '')
+  .replace(/[\s()\-·&._]/g, '')
   .toLowerCase();
 const topArea = (a = '') => a.split(' > ')[0];
 const cleanName = (s) => s.replace(/\s*\|.*/, '').replace(/\s*\((P\d*)\)/g, '').trim();
@@ -154,14 +154,24 @@ function mergeCourses(all) {
   for (const c of courses) if (c.country === 'JP' && c.id.startsWith('jp-gora-')) {
     if (en0(c.nameEn || '').length >= 3) jpPut(`e|${pref(c)}|${en0(c.nameEn)}`, c.id);
     if (jpKo(c.name).length >= 2) jpPut(`k|${pref(c)}|${jpKo(c.name)}`, c.id);
+    if (c.nameEn) jpPut(`f|${pref(c)}|${c.nameEn.toLowerCase().replace(/[^a-z0-9]/g, '')}`, c.id); // 미시마 골프클럽 ≠ 미시마 컨트리클럽처럼 흔한 말까지 봐야 갈리는 곳
   }
   const jpKey = (c) => {
     if (c.country !== 'JP' || c.id.startsWith('jp-gora-')) return null;
+    const full = c.nameEn ? jpIdx.get(`f|${pref(c)}|${c.nameEn.toLowerCase().replace(/[^a-z0-9]/g, '')}`) : null;
+    if (full) return `JP|${full}`;
     const a = en0(c.nameEn || '').length >= 3 ? jpIdx.get(`e|${pref(c)}|${en0(c.nameEn)}`) : null;
     const b = jpKo(c.name).length >= 2 ? jpIdx.get(`k|${pref(c)}|${jpKo(c.name)}`) : null;
     const id = a || b;
-    return id && (!a || !b || a === b) ? `JP|${id}` : null;
+    if (id && (!a || !b || a === b)) return `JP|${id}`;
+    // 라쿠텐 GORA 에 없는 날(먼 날짜 등)은 자란·아코디아·바이골프끼리 같은 규칙으로 묶어요. 먼저 나온 골프장이 기준.
+    const ks = [en0(c.nameEn || '').length >= 3 ? `e|${pref(c)}|${en0(c.nameEn)}` : null, jpKo(c.name).length >= 2 ? `k|${pref(c)}|${jpKo(c.name)}` : null].filter(Boolean);
+    const hit = ks.map((k) => jpOther.get(k)).find(Boolean);
+    const anchor = hit || c.id;
+    for (const k of ks) if (!jpOther.has(k)) jpOther.set(k, anchor);
+    return `JP|${anchor}`;
   };
+  const jpOther = new Map();
   const exEn = new Map();
   const ordered = [...courses.filter((c) => !extra(c)), ...courses.filter(extra)];
   for (const c of ordered) {
@@ -191,7 +201,8 @@ function mergeCourses(all) {
     const named = g.some((c) => !c.loose) ? g.filter((c) => !c.loose) : g;
     const sea = g.find((c) => c.nameEn) && ovc(base.country);
     const display = sea ? (g.find((c) => c.id.startsWith('sea-gd-')) || g.find((c) => c.nameEn && !extra(c)) || g.find((c) => c.nameEn)).name
-      : de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
+      : de ? cleanName(de.name) : base.country === 'JP' ? (g.find((c) => c.nameJa) || base).name // 일본: 사전 표기(라쿠텐·자란 이름)를 우선
+      : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
     const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
       .sort((a, b) => krwKey(a) - krwKey(b));
