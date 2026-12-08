@@ -1092,7 +1092,10 @@ fetch('img/index.json').then(r=>r.ok?r.json():null).then(async j=>{if(!j||!j.pac
 const SHOW_PHOTO_CREDIT=false;
 // 참고 이미지(그 골프장 사진이 아닌 무료 사진)는 출처 표시를 꺼도 늘 '참고 이미지'라고 보여 줍니다.
 const pcr=(c,link=true)=>c.imgRef?`<span class="pcr ref">참고 이미지</span>`:!SHOW_PHOTO_CREDIT||!c.imgBy?'':link&&c.imgLink&&/^https?:/.test(c.imgLink)?`<a class="pcr" href="${esc(c.imgLink)}" target="_blank" rel="noopener nofollow" onclick="event.stopPropagation()">사진: ${esc(c.imgBy)}</a>`:`<span class="pcr">사진: ${esc(c.imgBy)}</span>`;
-const pimg=(c,lazy=true,link=true,style='')=>c.image&&/^https:/.test(c.image)?`<img src="${esc(imgOf(c.image))}" alt=""${lazy?' loading="lazy"':''} referrerpolicy="no-referrer" onerror="this.nextElementSibling?.classList.contains('pcr')&&this.nextElementSibling.remove();this.remove()"${style?` style="${style}"`:''}>${pcr(c,link)}`:'';
+// 라쿠텐 GORA 사진(photo1.jpg, 400×300)은 같은 골프장 페이지의 큰 대표 사진(img/c0/001.jpg, 950×530)으로 바꿔 띄웁니다.
+// 카드는 640px로 줄인 것, 상세는 원본. 큰 사진이 없는 골프장은 원래 사진으로 돌아갑니다(data-fb).
+const goraHi=(u,w)=>{const m=/^https:\/\/(?:booking|image)\.gora\.golf\.rakuten\.co\.jp\/img\/golf\/(\d+)\/photo\d\.jpg/.exec(u||'');return m?`https://image.gora.golf.rakuten.co.jp/img/golf/${m[1]}/img/c0/001.jpg${w?`?impolicy=golf_ui_general&imwidth=${w}`:''}`:null};
+const pimg=(c,lazy=true,link=true,style='')=>{if(!(c.image&&/^https:/.test(c.image)))return'';const hi=goraHi(c.image,lazy?640:0);return `<img src="${esc(hi||imgOf(c.image))}"${hi?` data-fb="${esc(imgOf(c.image))}"`:''} alt=""${lazy?' loading="lazy"':''} referrerpolicy="no-referrer" onerror="if(this.dataset.fb){this.src=this.dataset.fb;delete this.dataset.fb;return}this.nextElementSibling?.classList.contains('pcr')&&this.nextElementSibling.remove();this.remove()"${style?` style="${style}"`:''}>${pcr(c,link)}`};
 const thumb=(c)=>scene(c)+pimg(c);
 // 일본 플랜은 티오프 시각이 여러 개('07:15,07:23,…')라 시각마다 나눠, 같은 시각은 한 번만(그 시각의 최저가로) 보여줘요.
 // 같은 가격·조건인 시각은 한 줄에 모아: 왼쪽 가격, 오른쪽 시각 버튼.
