@@ -73,7 +73,8 @@ function parse(html, area, region, seen) {
       rows.push({
         source: 'baigolf', country, areaGroup: area, region, courseId: id, courseName: name || nameEn, courseNameEn: nameEn || null, address, imageUrl: image, rating,
         playDate: date, teeTime: `${m[1].padStart(2, '0')}:${m[2]}`, window: m[3] ? `${m[1].padStart(2, '0')}:${m[2]}~${m[3].padStart(5, '0')}` : null,
-        holes, minPlayers: minP, caddie: services.includes('캐디') || undefined, cart: services.some((s) => /카트/.test(s)) || undefined,
+        // services: 그 행에 붙은 서비스 아이콘 전체(예: ['18홀','캐디','2인 카트']). 빈 배열이면 아이콘이 아예 없는 행이에요.
+        holes, minPlayers: minP, services, caddie: services.includes('캐디') || undefined, cart: services.some((s) => /카트/.test(s)) || undefined,
         payOnSite: /현지 결제|현장 결제/.test(clause) || undefined, deposit: /보증금/.test(clause) || undefined,
         price: local[1], currency: local[0], ...(cny && local[0] !== 'CNY' ? { cny } : {}), reserveUrl: `${B}/course.php?id=${id}&date=${date}`, fetchedAt: new Date().toISOString(),
       });
