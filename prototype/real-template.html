@@ -431,6 +431,28 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .rload{display:inline-block;width:11px;height:11px;border:2px solid var(--line);border-top-color:var(--green);border-radius:50%;vertical-align:-1px;margin-right:5px;animation:tgspin 1s linear infinite}
 @keyframes tgspin{to{transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.rload{animation:none}}
+
+/* 클레이 3D 톤(2026-12-08): 마스코트처럼 말랑한 장난감 질감. 딱딱한 테두리선 대신 부드러운 그림자로 덩어리를 구분합니다. */
+:root{--clay:inset 0 2px 0 light-dark(#ffffffe6,#ffffff14),inset 0 -3px 0 light-dark(#0b56310d,#0004),0 14px 30px -16px light-dark(#0b563166,#000d),0 3px 8px -4px light-dark(#0b563126,#0008);--clay2:inset 0 2px 0 light-dark(#ffffffe6,#ffffff14),inset 0 -3px 0 light-dark(#0b56310d,#0004),0 22px 40px -18px light-dark(#0b563180,#000e),0 6px 12px -6px light-dark(#0b563133,#0009)}
+header{background:linear-gradient(180deg,#0b6239,#11804a)}
+header::after{display:none}
+.hero{background:radial-gradient(38% 70% at 88% 8%,#9af3c0aa,transparent 70%),radial-gradient(40% 70% at 6% 110%,#ffe48a55,transparent 70%),linear-gradient(160deg,#25ad68 0%,#149055 50%,#0c6d3d 100%)}
+.hero::before{display:none}
+.hero::after{background:radial-gradient(circle 260px at calc(100% - 120px) -40px,#ffffff38,#ffffff10 45%,transparent 70%)}
+form.search{border:0;border-radius:24px;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0b56310f,0 26px 50px -22px #052e1acc,0 6px 14px -6px #052e1a55}
+.go{border-radius:18px;box-shadow:inset 0 2px 0 #fffc,inset 0 -5px 0 #e0a000,0 10px 20px -8px #a66f00aa}
+.go:active{box-shadow:inset 0 2px 0 #fffc,inset 0 -2px 0 #e0a000,0 4px 8px -4px #a66f00aa}
+.card,.qc,.feat,.pbox,aside,.empty,.read,.rec,.ssum{border-color:transparent!important;box-shadow:var(--clay)}
+.card,.qc,.rec,.pbox,aside,.empty{border-radius:22px}
+.card:hover,.rec:hover{box-shadow:var(--clay2);border-color:transparent}
+.feat{border-radius:22px!important}.feat div{border-left-color:light-dark(#0b563112,#ffffff12)!important;padding:18px 18px 18px 84px!important}.feat i{position:absolute;left:16px;top:16px}
+.feat i img.crewic{width:56px;height:56px;object-fit:contain;filter:drop-shadow(0 6px 6px #0b563126)}
+@media(max-width:900px){.feat div{padding-left:68px!important}.feat i img.crewic{width:44px;height:44px}}
+.chip,.tabs button,.qc .chips button,.curt,.mbar .mb{border-color:transparent;box-shadow:inset 0 1px 0 light-dark(#fff,#ffffff14),inset 0 -2px 0 light-dark(#0b563112,#0004),0 3px 8px -4px light-dark(#0b563140,#000a)}
+.party button{border-color:transparent;border-radius:16px;box-shadow:inset 0 1px 0 light-dark(#fff,#ffffff14),inset 0 -3px 0 light-dark(#0b563112,#0004),0 4px 10px -5px light-dark(#0b563144,#000a)}
+.opener,td .bk,.bk{border-radius:12px;box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0003,0 6px 12px -6px #0b5631aa}
+.teecard{border-radius:24px}
+.nwrap input{border-color:transparent!important;border-radius:16px;box-shadow:inset 0 2px 4px light-dark(#0b563114,#0006),0 1px 0 light-dark(#fff,#ffffff10)}
 </style>
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
@@ -484,9 +506,9 @@ return {svg,img,shot,NAME,tee,RM};
 
 <div class="wrap" id="land">
   <div class="feat">
-    <div><i aria-hidden="true"><svg class="ic3d" viewBox="0 0 48 48"><defs><linearGradient id="iR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#d6e6dc"/></linearGradient><radialGradient id="iC" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff3a6"/><stop offset=".5" stop-color="#ffd23f"/><stop offset="1" stop-color="#e08a00"/></radialGradient></defs><ellipse cx="24" cy="44" rx="15" ry="2.6" fill="#0b563122"/><path d="M10 6.5Q10 4 12.5 4h19Q34 4 34 6.5V38l-3-2-3 2-3-2-3 2-3-2-3 2-3-2-3 2z" fill="url(#iR)" stroke="#9cc0aa" stroke-width=".8"/><path d="M15 12h14M15 17h14M15 22h9" stroke="#1d8a52" stroke-width="2.4" stroke-linecap="round"/><circle cx="34" cy="33" r="9" fill="url(#iC)"/><circle cx="34" cy="33" r="6.2" fill="none" stroke="#fff" stroke-opacity=".55" stroke-width="1.2"/><text x="34" y="37" font-size="10" font-weight="900" text-anchor="middle" fill="#8a5300" font-family="system-ui">₩</text><ellipse cx="30.5" cy="28.5" rx="3" ry="1.6" fill="#fff" opacity=".8" transform="rotate(-30 30.5 28.5)"/></svg></i><b>1인 총액으로 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 나란히 비교해요. 일본은 2인·3인 할증, 해외는 확인된 캐디·카트 요금까지 더해 보여드려요.</p></div>
-    <div><i aria-hidden="true"><svg class="ic3d" viewBox="0 0 48 48"><defs><linearGradient id="iK" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5fe39a"/><stop offset="1" stop-color="#0b5631"/></linearGradient><radialGradient id="iF" cx=".4" cy=".35" r=".75"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#dbe8e0"/></radialGradient></defs><ellipse cx="24" cy="44.5" rx="14" ry="2.4" fill="#0b563122"/><circle cx="24" cy="23" r="19" fill="url(#iK)"/><circle cx="24" cy="23.5" r="14.5" fill="#063d23" opacity=".35"/><circle cx="24" cy="23" r="14" fill="url(#iF)"/><g stroke="#9cb5a6" stroke-width="1.6" stroke-linecap="round"><path d="M24 11.5v2.4M24 32.1v2.4M12.5 23h2.4M33.1 23h2.4"/></g><path d="M24 23V15.5" stroke="#0f1a14" stroke-width="2.6" stroke-linecap="round"/><path d="M24 23l6 3.6" stroke="#0f1a14" stroke-width="2.6" stroke-linecap="round"/><circle cx="24" cy="23" r="2.2" fill="#ffd23f" stroke="#c98a00"/><ellipse cx="16" cy="10" rx="6" ry="3" transform="rotate(-35 16 10)" fill="#fff" opacity=".55"/></svg></i><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 현지 통화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 엔화·바트·동·위안 등 그 나라 통화로도 볼 수 있어요.</p></div>
-    <div><i aria-hidden="true"><svg class="ic3d" viewBox="0 0 48 48"><defs><linearGradient id="iD" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#0b5631"/><stop offset=".4" stop-color="#2fbf71"/><stop offset="1" stop-color="#0a4a2a"/></linearGradient><linearGradient id="iT" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#b8f5d2"/><stop offset="1" stop-color="#5fe39a"/></linearGradient></defs><ellipse cx="22" cy="44.5" rx="15" ry="2.4" fill="#0b563122"/><g><path d="M8 33v5c0 2.8 6.3 5 14 5s14-2.2 14-5v-5z" fill="url(#iD)"/><ellipse cx="22" cy="33" rx="14" ry="5" fill="url(#iT)"/><path d="M8 23v5c0 2.8 6.3 5 14 5s14-2.2 14-5v-5z" fill="url(#iD)"/><ellipse cx="22" cy="23" rx="14" ry="5" fill="url(#iT)"/><path d="M8 13v5c0 2.8 6.3 5 14 5s14-2.2 14-5v-5z" fill="url(#iD)"/><ellipse cx="22" cy="13" rx="14" ry="5" fill="url(#iT)"/><ellipse cx="17" cy="11.6" rx="5" ry="1.4" fill="#fff" opacity=".7"/></g><path d="M40 3.5l1.6 4.3 4.3 1.6-4.3 1.6L40 15.3l-1.6-4.3-4.3-1.6 4.3-1.6z" fill="#ffd23f" stroke="#e0a100" stroke-width=".6"/><circle cx="44" cy="18" r="1.6" fill="#ffd23f"/></svg></i><b>예약처 실제 데이터</b><p>국내외 여러 예약처의 공개 화면과 공개 API(라쿠텐 GORA 등)에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.</p></div>
+    <div><i aria-hidden="true"><img class="ic3d crewic" src="crew/read.webp" alt=""></i><b>1인 총액으로 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 나란히 비교해요. 일본은 2인·3인 할증, 해외는 확인된 캐디·카트 요금까지 더해 보여드려요.</p></div>
+    <div><i aria-hidden="true"><img class="ic3d crewic" src="crew/vn.webp" alt=""></i><b>골프장 현지 시간 기준</b><p>티타임은 골프장 현지 시간이에요. 현지 통화 요금은 수집한 날 환율로 원화로 바꿔 보여드리고, 엔화·바트·동·위안 등 그 나라 통화로도 볼 수 있어요.</p></div>
+    <div><i aria-hidden="true"><img class="ic3d crewic" src="crew/kr.webp" alt=""></i><b>예약처 실제 데이터</b><p>국내외 여러 예약처의 공개 화면과 공개 API(라쿠텐 GORA 등)에서 매일 모은 실제 가격만 보여드려요. 예약과 결제는 예약처 페이지에서 해요.</p></div>
   </div>
   <div class="quick" id="quick"></div>
 </div>
