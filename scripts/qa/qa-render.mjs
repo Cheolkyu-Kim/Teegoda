@@ -95,6 +95,25 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
     return { overlaps: [...new Set(overlaps)].slice(0, 6), W, sw: document.documentElement.scrollWidth, over: over.slice(0, 6), cards, nCards: document.querySelectorAll('#list .card').length, empty: !!document.querySelector('#list .empty'), bad, kana, hangul, empties, tables, head: document.querySelector('#ssum')?.innerText?.replace(/\s+/g, ' ') || '' };
   }, { lang });
   if (shot) await p.screenshot({ path: shot });
+  // 시간 칸의 '○○ 외 N곳'이 그 골프장의 실제 예약처 수보다 많으면 안 돼요(2026-12-08 선 밸리: 예약처 1곳인데 '골프세이버스 외 1개').
+  if (open) {
+    const bad = await p.evaluate(async () => {
+      const out = [];
+      const cards = [...document.querySelectorAll('#list .card')].slice(0, 15);
+      for (const c of cards) {
+        const op = c.querySelector('.opener'); if (op && !c.querySelector('.slot')) { op.click(); await new Promise(r => setTimeout(r, 120)); }
+        let K = null;
+        try { const id = c.dataset.id; const co = DAYS.map(d => d.courses && d.courses.find(x => x.id === id)).find(Boolean); if (co) K = new Set(co.offers.map(o => brandOf(o.site))).size; } catch { /* 페이지 변수 없음 */ }
+        if (K == null) { // 페이지 변수를 못 읽으면 카드에 보이는 예약처 목록으로 셉니다(목록이 없으면 1곳).
+          const names = [...c.querySelectorAll('.sitel .pr > span:first-child, .kcol .pr > span:first-child')].map(e => (e.childNodes[0]?.textContent || '').trim().replace(/\s*(조인|양도)$/, '')).filter(Boolean);
+          K = names.length ? new Set(names).size : 1;
+        }
+        for (const sm of c.querySelectorAll('.slot small')) { const m = sm.textContent.match(/외 (\d+)(곳|개)/); if (m && +m[1] + 1 > K) out.push(`${(c.querySelector('h4')?.innerText || '').split('\n')[0]}: "${sm.textContent.trim()}" (예약처 ${K}곳)`); }
+      }
+      return [...new Set(out)].slice(0, 5);
+    });
+    for (const b of bad) add('중요', where, `시간 칸 예약처 수가 실제보다 많아요 — ${b}`, shot);
+  }
   // 지도 버튼: 카드의 위치 줄(지역 · 지도)을 눌러 지도 창이 열리는지 (기간 검색에서 첫날에 없는 골프장이 안 열리던 문제)
   if (hash.startsWith('#results') && lang === 'ko' && !open) {
     const ids = await p.$$eval('#list .card', cs => cs.slice(0, 30).map(c => [c.dataset.id, (c.querySelector('h4')?.innerText || '').split('\n')[0]]));
