@@ -171,7 +171,7 @@ function mergeCourses(all) {
       : de ? cleanName(de.name) : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
     const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
-      .sort((a, b) => (a.price ?? 1e12) - (b.price ?? 1e12));
+      .sort((a, b) => krwKey(a) - krwKey(b));
     return {
       ...base,
       id: g.map((c) => c.id).sort().join('+'),
@@ -226,9 +226,13 @@ for (const [k, v] of SAME) {
 const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
 // 해외 가격 기준 통일(캐디·카트 포함 1인). scripts/price-basis.mjs 참고.
 const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
+// 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
+let FXK = {};
+const krwKey = (o) => (o.price == null ? 1e15 : o.price * (o.cur && o.cur !== 'KRW' ? FXK[o.cur] ?? 1 : 1));
 const basisBad = [];
 const days = [];
 for (const data of raw) {
+  FXK = data.fx?.krw || {};
   data.courses = mergeCourses(data.courses);
   {
     // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
