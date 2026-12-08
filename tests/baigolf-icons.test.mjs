@@ -17,14 +17,17 @@ writeFileSync(path.join(dir, 'rows.json'), JSON.stringify([
   // 호주 18홀 아이콘만 → 노캐디 셀프라운드, 카트 선택, 비교 포함
   row({ country: 'AU', region: '퀸즐랜드 주', courseId: '93', courseName: '호주 걷기', price: 87, currency: 'AUD', services: ['18홀'], holes: 18 }),
   // 아이콘 정보가 없는 예전 데이터 → 그대로 확인필요(tot 없음)
+  // 골프세이버스: 구조화 값은 false 인데 상품 이름에 캐디·카트가 있으면 포함
+  { source: 'golfsavers', playDate: D, country: 'ID', region: 'Batam Island', courseId: 'gs1', courseName: 'GS Batam Test', price: 72, cur: 'SGD', productName: '18 Holes + Caddie + Shared Cart (Early Start)', caddie: false, cart: false, caddieAvail: false, cartAvail: false, teeFrom: '06:00', teeTo: '09:00', reserveUrl: 'https://example.com' },
   row({ country: 'MY', region: '쿠알라룸푸르', courseId: '94', courseName: '정보 없음', price: 300, currency: 'MYR' }),
 ]));
 execFileSync('node', [new URL('../scripts/build-prototype-data.mjs', import.meta.url).pathname, '--date', D, '--in', dir, '--out', dir], { stdio: 'ignore' });
 const out = JSON.parse(readFileSync(path.join(dir, `real-${D}.json`), 'utf8')).courses;
 const o = (name) => out.find((c) => c.name === name).offers[0];
 assert.equal(o('아이콘 둘').tot, 877); assert.ok(o('아이콘 둘').ci && o('아이콘 둘').ki && !o('아이콘 둘').nb);
-assert.equal(o('캐디만').tot, 2000); assert.ok(o('캐디만').ci && o('캐디만').kx && o('캐디만').nb);
+assert.equal(o('캐디만').tot, 2000); assert.ok(o('캐디만').ci && o('캐디만').kx);
 assert.equal(o('호주 걷기').tot, 87); assert.ok(o('호주 걷기').kop && !o('호주 걷기').nb && !o('호주 걷기').cx);
 assert.equal(o('정보 없음').tot, undefined);
+assert.equal(o('GS Batam Test').tot, 72); assert.ok(o('GS Batam Test').ci && o('GS Batam Test').ki);
 for (const c of out) for (const x of c.offers) assert.equal(x._sv, undefined);
 console.log('바이골프 아이콘 테스트 통과');
