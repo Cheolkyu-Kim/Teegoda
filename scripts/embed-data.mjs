@@ -170,10 +170,17 @@ function mergeCourses(all) {
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
-      rating: g.map((c) => c.rating).find((r) => r != null) ?? null,
+      // 평점: 같은 골프장이 여러 예약처에 있으면 리뷰 수로 가중 평균합니다(리뷰 수를 모르는 출처는 10건으로 봄, 화면 추천순과 같은 가정).
+      ...(() => {
+        const rs = g.filter((c) => c.rating > 0);
+        if (!rs.length) return { rating: null };
+        const w = (c) => c.ratingCount || 10;
+        const rating = Math.round((rs.reduce((a, c) => a + c.rating * w(c), 0) / rs.reduce((a, c) => a + w(c), 0)) * 10) / 10;
+        const n = rs.reduce((a, c) => a + (c.ratingCount || 0), 0);
+        return { rating, ...(n ? { ratingCount: n } : {}) };
+      })(),
       // 사진: 대표 출처에 없으면 같은 골프장의 다른 예약처 사진을 씁니다(출처 표기도 그 예약처로).
       ...(() => { const p = [base, ...byPriority].find((c) => c.image); return p ? { image: p.image, imgBy: p.imgBy, imgLink: p.imgLink } : {}; })(),
-      ...((g.find((c) => c.rating != null) || {}).ratingCount ? { ratingCount: g.find((c) => c.rating != null).ratingCount } : {}),
       offers,
       ...(() => { const p = byPriority.find(hasXY); return p ? { lat: p.lat, lng: p.lng } : {}; })(),
       ...(g.some((c) => c.p3) ? { p3: 1 } : {}),

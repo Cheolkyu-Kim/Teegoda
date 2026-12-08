@@ -47,7 +47,11 @@ try {
       const title = nameEn || nameTh;
       const location = pick(/"(?:location|address|provinceName|province|areaName)":"([^"]{2,120})"/);
       const lat = pick(/"(?:latitude|lat)":"?(-?\d+\.\d+)/), lng = pick(/"(?:longitude|lng|lon)":"?(-?\d+\.\d+)/);
-      if (args.debug) console.log(slug, id, title, '|', location, lat, lng);
+      // 골프장 페이지 JSON-LD의 aggregateRating(골프딕 고객 평점, 5점 만점)과 리뷰 수. 없으면 비워 둡니다.
+      const agg = (h.match(/"aggregateRating":\{[^}]*\}/) || [''])[0];
+      const rating = Number((agg.match(/"ratingValue":"?([\d.]+)/) || [])[1]) || null;
+      const ratingCount = Number((agg.match(/"(?:reviewCount|ratingCount)":"?(\d+)/) || [])[1]) || null;
+      if (args.debug) console.log(slug, id, title, '|', location, lat, lng, rating, ratingCount);
       for (const date of dates) {
       const j = await get(`https://api.golfdigg.com/golfdigg/slot/v4/list/?courseId=${id}&date=${date}`, true);
       const slots = (j.model?.slots ?? []).filter((s) => s.status === 'OPEN' && s.price?.price > 0 && (s.startDateString || '').startsWith(date));
@@ -55,7 +59,7 @@ try {
       for (const s of slots) {
         byDate[date].push({
           source: 'golfdigg', site: 'golfdigg.com', courseId: id, courseName: unu(title), slug, location: unu(location),
-          lat: lat ? Number(lat) : null, lng: lng ? Number(lng) : null, playDate: date,
+          lat: lat ? Number(lat) : null, lng: lng ? Number(lng) : null, rating, ratingCount, playDate: date,
           teeTime: s.startDateString.slice(11, 16), price: s.price.price, currency: s.price.currency || 'THB',
           minPlayers: s.minPerson ?? null, maxPlayers: s.maxPerson ?? null,
           cartFee: s.cartSetting?.require ? s.cartSetting.priceSale ?? null : null, freeCart: !!s.freeCart, freeCaddy: !!s.freeCaddy,

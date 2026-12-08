@@ -276,7 +276,7 @@ for (const f of files) {
       const cc = GS_COUNTRY[r.country] || r.country;
       const ko = CNAME[cc] || cc;
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
-      add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}) }, {
+      add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
         site: '골프세이버스', time: null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...gsTotal(r),
         note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo} 티오프` : null].filter(Boolean).join(' · '),
@@ -293,7 +293,7 @@ for (const f of files) {
       const cp = Number(r.cartPrice ?? r.cartFee ?? 0) || 0;
       const kReq = !r.freeCart && r.cartRequired, kOpt = !r.freeCart && r.cartRequired === false && cp > 0 ? cp : 0;
       const tot = cad == null ? null : Math.round(r.price + cad + (kReq ? cp : 0));
-      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
+      add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
         ...(tot != null ? { tot, xc: cad || 0, ...(r.freeCaddy ? { ci: 1 } : {}), ...(r.freeCart ? { ki: 1 } : {}), ...(kReq ? (cp ? { xk: cp } : { kx: 1 }) : {}), ...(kOpt ? { ko: kOpt } : {}) } : {}),
         site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),

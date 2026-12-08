@@ -67,10 +67,14 @@ try {
     if (Date.now() > deadline) { stopped = `시간 한도(${args.budget}분)에 닿아 ${done}/${uniq.length}곳까지 받고 멈춤`; console.log(stopped); break; }
     if (++done % 20 === 0) { await save(); console.log(`${done}/${uniq.length}곳 진행, 중간 저장`); }
     const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
-    let id;
+    let id, rating = null, ratingCount = null;
     try {
       const html = await (await get(url)).text();
       id = (html.match(/id="golfCourseId" value='([0-9a-f-]{36})'/) || [])[1];
+      // 골프장 고객 평점(schema.org AggregateRating, 5점 만점)과 리뷰 수. 머리글의 Trustpilot(사이트 전체 평점)은 다른 것이라 건너뜁니다.
+      const agg = (html.match(/itemprop=['"]aggregateRating['"][\s\S]{0,600}?itemprop="reviewCount">\s*\d+/) || [''])[0];
+      rating = Number((agg.match(/itemprop="ratingValue">\s*([\d.]+)/) || [])[1]) || null;
+      ratingCount = Number((agg.match(/itemprop="reviewCount">\s*(\d+)/) || [])[1]) || null;
     } catch (e) { if (e instanceof Blocked) throw e; console.log(`건너뜀 ${url}: ${e.message}`); continue; }
     if (!id) continue;
     for (const date of dates) {
@@ -88,7 +92,7 @@ try {
         rows.push({
           source: 'golfsavers', country: SLUG[slug] ?? slug, region: c.regionName || null, area: c.areaName || null,
           courseId: id, courseName: c.name || null, holes: c.holes || null,
-          lat: Number(c.latitude) || null, lng: Number(c.longitude) || null,
+          lat: Number(c.latitude) || null, lng: Number(c.longitude) || null, rating, ratingCount,
           playDate: date, players, price: Number(p.perPerson), cur,
           productName: p.productName || null,
           caddie: !!p.caddie?.included, cart: !!p.buggy?.included,
