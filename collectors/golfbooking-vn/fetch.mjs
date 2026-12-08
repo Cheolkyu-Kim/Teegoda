@@ -89,9 +89,9 @@ try {
         const title = ent((html.match(/<title[^>]*>([^<]*)/) || [])[1] || '');
         c.nameKo = title.replace(/^\s*\[\d{4}\]\s*/, '').replace(/\s*(요금표|그린피|가격|\|).*$/, '').trim() || null;
         // 몇몇 골프장은 제목에 검색어 목록(쉼표로 이어진 말)이 들어 있어요. 그때는 화면 제목(h1)이나 영어 이름을 씁니다.
-        if (c.nameKo && c.nameKo.split(',').length > 2) {
+        if (c.nameKo && (c.nameKo.split(',').length > 2 || /[:：]/.test(c.nameKo))) {
           const h1 = ent(((html.match(/<h1[^>]*>([\s\S]*?)<\/h1>/) || [])[1] || '').replace(/<[^>]+>/g, ' ')).replace(/\s+/g, ' ').replace(/^\s*\[\d{4}\]\s*/, '').replace(/\s*(요금표|그린피|가격|\|).*$/, '').trim();
-          c.nameKo = h1 && h1.split(',').length <= 2 ? h1 : null;
+          c.nameKo = h1 && h1.split(',').length <= 2 && !/[:：]/.test(h1) ? h1 : null;
         }
         const ld = (html.match(/"@type":\s*"GolfCourse"[\s\S]{0,400}?"name":\s*"([^"]+)"/) || [])[1];
         c.nameEn = ld || null;
