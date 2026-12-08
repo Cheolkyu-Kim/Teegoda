@@ -72,7 +72,10 @@ const krRegionOf = (city, sido) => ({ 경기: KR_NORTH.has(city) ? '경기북부
 const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기' : /강원|원주/.test(a) ? '강원' : /충청|충북|충남|대전|세종/.test(a) ? '충청' : /전라|전북|전남|호남/.test(a) ? '전라' : /경상|경북|경남|영남|부산|대구|울산/.test(a) ? '경상' : /제주/.test(a) ? '제주' : '';
 const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
 function mergeCourses(all) {
-  for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)]; if (g) { c.city = g[0]; c.sido = g[1]; } }
+  // 좌표로 확인한 시·군 표: 정확한 이름이 없으면 CC·GC·띄어쓰기를 무시한 이름(loose)으로 한 번 더 찾습니다('루트52 컨트리클럽' = '루트52CC').
+  const geoLoose = new Map();
+  for (const [k, v] of Object.entries(KR_GEO)) { const lk = loose(strip9(k)); if (lk.length >= 2) geoLoose.set(lk, geoLoose.has(lk) && geoLoose.get(lk)[0] !== v[0] ? null : v); }
+  for (const c of all) if (c.country === 'KR') { const g = KR_GEO[cleanName(c.name)] || (HIDDEN.test(c.name) ? null : geoLoose.get(loose(strip9(c.name)))); if (g) { c.city = g[0]; c.sido = g[1]; } }
   // 같은 골프장을 예약처마다 다르게 적은 이름은 정식 이름 하나로 바꿔 한 카드로 묶습니다.
   for (const c of all) if (c.country === 'KR') { const n = KR_NAMES[cleanName(c.name)]; if (n) c.name = n; }
   for (const c of all) if (c.country === 'KR' && !c.city) { const k = krCityOf(c.area); if (k && KR_SIGUN.has(k)) c.city = k; }

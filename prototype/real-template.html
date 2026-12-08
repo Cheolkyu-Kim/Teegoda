@@ -118,6 +118,8 @@ dialog.sheet .shdone{display:block;width:calc(100% - 36px);margin:0 18px 16px;bo
 .low small{color:var(--sub);font-size:13px;display:block}
 /* 해외 카드 가격 설명(캐디·카트 포함 등)이 길면 골프장 이름 위로 넘치지 않게 ' · ' 단위로 줄바꿈 */
 .low small.inch{max-width:12em;line-height:1.35}
+/* 다른 언어 화면은 지역 이름이 길어져(Northern Chungcheong > Chungju) 가격 칸으로 넘치지 않게 줄바꿈 허용 */
+html:not([lang=ko]) #list .card .loc .nw{white-space:normal}
 .big{font-weight:900;font-size:24px;letter-spacing:-.03em;white-space:nowrap}
 .save{color:var(--red);font-size:13px;font-weight:700;white-space:nowrap}
 .empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:40px;text-align:center;color:var(--sub)}

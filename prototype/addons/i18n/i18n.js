@@ -140,6 +140,8 @@
     ['가격·사진 출처', '価格・写真の出典', '价格・图片来源', 'Prices & photos'], ['가격 출처', '価格の出典', '价格来源', 'Prices'], ['$#부터', '$#から', '$#起', 'from $#'], ['¥#부터', '¥#から', '¥#起', 'from ¥#'], ['₩#부터', '₩#から', '₩#起', 'from ₩#'],
     ['티스캐너', 'TeeScanner', 'TeeScanner', 'TeeScanner'], ['골팡', 'Golfpang', 'Golfpang', 'Golfpang'], ['그린라이트', 'Greenlight', 'Greenlight', 'Greenlight'], ['이츠골프', 'ItsGolf', 'ItsGolf', 'ItsGolf'], ['티업', 'Teeup', 'Teeup', 'Teeup'], ['골프락', 'Golfrock', 'Golfrock', 'Golfrock'],
     ['그린라이트 양도', 'Greenlight 譲渡', 'Greenlight 转让', 'Greenlight transfer'], ['카카오골프', 'Kakao Golf', 'Kakao Golf', 'Kakao Golf'], ['골프몬', 'Golfmon', 'Golfmon', 'Golfmon'], ['골프랜드', 'Golfland', 'Golfland', 'Golfland'], ['골프랜드 양도', 'Golfland 譲渡', 'Golfland 转让', 'Golfland transfer'], ['골프랜드 조인', 'Golfland ジョイン', 'Golfland 拼组', 'Golfland join'],
+    ['골팡 조인', 'Golfpang ジョイン', 'Golfpang 拼组', 'Golfpang join'], ['이츠골프 조인', 'ItsGolf ジョイン', 'ItsGolf 拼组', 'ItsGolf join'], ['골페이스', 'Golface', 'Golface', 'Golface'], ['골프부킹', 'Golfbooking', 'Golfbooking', 'Golfbooking'], ['자란골프', 'じゃらんゴルフ', 'Jalan Golf', 'Jalan Golf'],
+    ['하루', '1日', '单日', 'One day'], ['기간', '期間', '期间', 'Range'], ['점심 포함 플랜', '昼食付きプラン', '含午餐套餐', 'Lunch included plan'], ['🍱 점심 포함 플랜', '🍱 昼食付きプラン', '🍱 含午餐套餐', '🍱 Lunch included plan'],
     // 지역 이름
     ['경기남부', '京畿南部', '京畿南部', 'Southern Gyeonggi'], ['경기북부', '京畿北部', '京畿北部', 'Northern Gyeonggi'], ['강원서부', '江原西部', '江原西部', 'Western Gangwon'], ['강원동부', '江原東部', '江原东部', 'Eastern Gangwon'],
     ['충청북부', '忠清北部', '忠清北部', 'Northern Chungcheong'], ['충청남부', '忠清南部', '忠清南部', 'Southern Chungcheong'], ['전라북부', '全羅北部', '全罗北部', 'Northern Jeolla'], ['전라남부', '全羅南部', '全罗南部', 'Southern Jeolla'],
@@ -206,6 +208,34 @@
     if ((m = key.match(/^(.+) 코스$/)) && !HAN.test(m[1])) return L === 'en' ? `${m[1]} course` : `${m[1]}コース`;
     return null;
   }
+  // 대한민국 시·군 이름('권역 > 충주')은 사전에 다 넣기 어려워, 영어는 국어의 로마자 표기법, 일본어는 가타카나로 소리대로 바꿉니다.
+  const RI = ['g', 'kk', 'n', 'd', 'tt', 'r', 'm', 'b', 'pp', 's', 'ss', '', 'j', 'jj', 'ch', 'k', 't', 'p', 'h'];
+  const RV = ['a', 'ae', 'ya', 'yae', 'eo', 'e', 'yeo', 'ye', 'o', 'wa', 'wae', 'oe', 'yo', 'u', 'wo', 'we', 'wi', 'yu', 'eu', 'ui', 'i'];
+  const RF = ['', 'k', 'k', 'k', 'n', 'n', 'n', 't', 'l', 'k', 'm', 'l', 'l', 'l', 'p', 'l', 'm', 'p', 'p', 't', 't', 'ng', 't', 't', 'k', 't', 'p', 't'];
+  const KI = ['カ', 'ッカ', 'ナ', 'タ', 'ッタ', 'ラ', 'マ', 'パ', 'ッパ', 'サ', 'ッサ', 'ア', 'チャ', 'ッチャ', 'チャ', 'カ', 'タ', 'パ', 'ハ'];
+  const KV = { a: 'ア', ae: 'エ', ya: 'ヤ', yae: 'イェ', eo: 'オ', e: 'エ', yeo: 'ヨ', ye: 'イェ', o: 'オ', wa: 'ワ', wae: 'ウェ', oe: 'ウェ', yo: 'ヨ', u: 'ウ', wo: 'ウォ', we: 'ウェ', wi: 'ウィ', yu: 'ユ', eu: 'ウ', ui: 'ウィ', i: 'イ' };
+  const KF = { '': '', k: 'ク', n: 'ン', t: 'ッ', l: 'ル', m: 'ム', p: 'プ', ng: 'ン' };
+  const ROW = { カ: 'カキクケコ', ナ: 'ナニヌネノ', タ: 'タチツテト', ラ: 'ラリルレロ', マ: 'マミムメモ', パ: 'パピプペポ', サ: 'サシスセソ', ア: 'アイウエオ', ハ: 'ハヒフヘホ', チャ: ['チャ', 'チ', 'チュ', 'チェ', 'チョ'] };
+  const VI = { a: 0, i: 1, u: 2, eu: 2, e: 3, ae: 3, o: 4, eo: 4 };
+  function cityRom(w) {
+    if (L === 'zh') return null;
+    const sy = [...w].map((ch) => { const c = ch.charCodeAt(0) - 0xac00; return [Math.floor(c / 588), Math.floor((c % 588) / 28), c % 28]; });
+    if (L === 'en') { const r = sy.map(([i, v, f], k) => (k === 0 ? RI[i].replace(/^r/, 'r') : RI[i]) + RV[v] + RF[f]).join(''); return r.charAt(0).toUpperCase() + r.slice(1); }
+    // 가타카나: 첫소리 행 + 모음 단. 낱말 가운데 예사소리(ㄱㄷㅂㅈ)는 탁음(충주 → チュンジュ).
+    const VOICE = { 0: 'ガ', 3: 'ダ', 7: 'バ', 12: 'ジャ' };
+    const R5 = { カ: 'カキクケコ', ガ: 'ガギグゲゴ', ナ: 'ナニヌネノ', タ: 'タチツテト', ダ: 'ダヂヅデド', ラ: 'ラリルレロ', マ: 'マミムメモ', パ: 'パピプペポ', バ: 'バビブベボ', サ: 'サシスセソ', ア: 'アイウエオ', ハ: 'ハヒフヘホ',
+      チャ: ['チャ', 'チ', 'チュ', 'チェ', 'チョ'], ジャ: ['ジャ', 'ジ', 'ジュ', 'ジェ', 'ジョ'] };
+    const SMALL = { ya: 'ャ', yae: 'ェ', yeo: 'ョ', ye: 'ェ', yo: 'ョ', yu: 'ュ' };
+    return sy.map(([i, v, f], k) => {
+      const head = (k > 0 && VOICE[i]) || KI[i].replace(/^ッ/, ''), vv = RV[v], row = R5[head] || R5.ア;
+      const col = (x) => row[VI[x]];
+      let kk;
+      if (VI[vv] != null) kk = col(vv);
+      else if (/^y/.test(vv)) kk = head === 'ア' ? KV[vv] : (head === 'チャ' || head === 'ジャ' ? row[{ ya: 0, yae: 3, yeo: 4, ye: 3, yo: 4, yu: 2 }[vv]] : row[1] + SMALL[vv]);
+      else kk = head === 'ア' ? KV[vv] : (head === 'ハ' ? 'フ' : row[2]) + ({ wa: 'ァ', wo: 'ォ', we: 'ェ', wae: 'ェ', oe: 'ェ', wi: 'ィ', ui: 'ィ' }[vv] || '');
+      return kk + KF[RF[f]];
+    }).join('');
+  }
   function tr(text) {
     if (!HAN.test(text)) return text;
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0];
@@ -236,11 +266,12 @@
     const parts = key.split(/( · | > |: |, |\. )/);
     if (parts.length === 1) return text;
     let ni = 0, di = 0, ti = 0;
-    out = parts.map((p) => {
+    out = parts.map((p, pi) => {
       const n = (p.match(/#/g) || []).length, nd = (p.match(/§D/g) || []).length, nt = (p.match(/§T/g) || []).length;
       const N = nums.slice(ni, ni + n), Ds = dates.slice(di, di + nd), Ts = times.slice(ti, ti + nt); ni += n; di += nd; ti += nt;
       if (!p || /^( · | > |: |, |\. )$/.test(p)) return p;
-      const t = lookup(p) ?? lookup(p.replace(/\.$/, '')) ?? p;
+      const prev = parts[pi - 1];
+      const t = lookup(p) ?? lookup(p.replace(/\.$/, '')) ?? (prev === ' > ' && /^[가-힣]{1,4}$/.test(p) ? cityRom(p) : null) ?? p;
       return fill(t, p, N, Ds, Ts);
     }).join('');
     return lead + pre + out + post + tail;

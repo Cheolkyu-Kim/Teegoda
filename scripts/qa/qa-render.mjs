@@ -111,7 +111,8 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
     for (const c of r.cards) {
       // 해외 카드는 1인 총액(캐디·카트 포함, 캐디 없는 나라는 카트 포함)이어야 합니다. '그린피만'·애매한 표기는 비교 기준이 달라요.
       const L = c.lbl.replace(/\s+/g, ' ');
-      if (ov && L && (/그린피/.test(L) || !/포함 1인/.test(L))) add('중요', where, `"${c.name}": 해외인데 1인 총액이 아닌/애매한 가격 표기 (${L.slice(0, 40)}) ${c.big}`, shot);
+      // 호주·뉴질랜드처럼 카트가 선택인 나라의 '1인 그린피 · 카트 선택(별도)'은 그 나라 기준이라 빼고, 포함 여부를 모르는 '별도'만 봅니다.
+      if (ov && L && ((/그린피/.test(L) && /캐디·카트 별도|카트 별도/.test(L)) || !/1인/.test(L))) add('중요', where, `"${c.name}": 해외인데 1인 총액이 아닌/애매한 가격 표기 (${L.slice(0, 40)}) ${c.big}`, shot);
       if (/[A-Za-z]{4,}/.test(c.loc.replace(/[가-힣]+(\([가-힣]+\))? [A-Z][A-Za-z ]+/g, ''))) add('중요', where, `"${c.name}": 지역에 영어 (${c.loc})`, shot);
       const won = +((c.big.match(/₩\s?([\d,]+)/) || [])[1] || '').replace(/,/g, '');
       if (won && (won < 10000 || won > 3000000)) add('중요', where, `"${c.name}": 카드 가격이 비정상적으로 ${won < 10000 ? '싸요' : '비싸요'} (${c.big.replace(/\s+/g, ' ')}) — 통화·인원·상품 확인`, shot);
