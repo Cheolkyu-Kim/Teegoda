@@ -95,9 +95,9 @@ const gfPlan = (s = '') => [/9洞/.test(s) ? '9홀' : /18洞/.test(s) ? '18홀' 
 const bgSkip = [];
 // 나라 코드 → 우리말 이름(해외 지역 이름 앞에 붙입니다).
 const CNAME = { KH: '캄보디아', LA: '라오스', MM: '미얀마', PH: '필리핀', CN: '중국', MY: '말레이시아', ID: '인도네시아', SG: '싱가포르', TH: '태국', VN: '베트남', JP: '일본', KR: '한국',
-  TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골', MU: '모리셔스', OM: '오만', LK: '스리랑카' };
+  TW: '대만', HK: '홍콩', MO: '마카오', GU: '괌', MP: '사이판', US: '미국', AU: '호주', NZ: '뉴질랜드', GB: '영국', FR: '프랑스', ES: '스페인', PT: '포르투갈', IT: '이탈리아', DE: '독일', AT: '오스트리아', CZ: '체코', HU: '헝가리', SK: '슬로바키아', IE: '아일랜드', TR: '튀르키예', AE: '아랍에미리트', ZA: '남아프리카공화국', MA: '모로코', MN: '몽골', SA: '사우디아라비아', MU: '모리셔스', OM: '오만', LK: '스리랑카' };
 // 골프세이버스는 일부 나라를 영어 주소 이름(mauritius 등)으로 보내요. 다른 예약처와 같은 2글자 코드로 바꿉니다.
-const GS_COUNTRY = { mauritius: 'MU', oman: 'OM', 'sri-lanka': 'LK', 'united-arab-emirates': 'AE' };
+const GS_COUNTRY = { australia: 'AU', 'saudi-arabia': 'SA', mauritius: 'MU', oman: 'OM', 'sri-lanka': 'LK', 'united-arab-emirates': 'AE' };
 // 더블이글 골프장 정보(공식 홈페이지 주소, 지역)를 먼저 읽어 둡니다.
 const dir = new Map();
 for (const f of files.filter((f) => /doubleeagle-courses/.test(f))) {

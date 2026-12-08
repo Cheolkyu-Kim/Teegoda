@@ -70,7 +70,7 @@ function mergeCourses(all) {
   // 동남아: 바이골프 골프장은 영어 이름이 같은 골프딕 골프장과 묶습니다(딱 한 곳일 때만).
   const en = (s = '') => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/golf|country|club|resort|course|links|and|the|&|[^a-z0-9]/g, '');
   // 라쿠텐 GORA 해외(sea-gr-)도 같은 방식으로 묶고, 이름이 안 맞으면 좌표로 묶습니다(서로 가장 가까운 골프장이고 1km 안일 때만).
-  const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-') || c.id.startsWith('sea-gk-') || c.id.startsWith('sea-gf-');
+  const extra = (c) => c.id.startsWith('sea-bg-') || c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gt-') || c.id.startsWith('sea-gk-') || c.id.startsWith('sea-gf-') || c.id.startsWith('sea-gs-');
   const seaEn = new Map();
   for (const c of courses) if (ovc(c.country) && !extra(c)) {
     const k = `${c.country}|${en(c.nameEn || c.name)}`;
@@ -78,17 +78,24 @@ function mergeCourses(all) {
   }
   const km = (a, b) => { const r = Math.PI / 180, x = (b.lng - a.lng) * r * Math.cos(((a.lat + b.lat) / 2) * r), y = (b.lat - a.lat) * r; return 6371 * Math.hypot(x, y); };
   const baseSea = courses.filter((c) => ovc(c.country) && !extra(c) && hasXY(c));
-  const grSea = courses.filter((c) => c.id.startsWith('sea-gr-') && hasXY(c));
+  const grSea = courses.filter((c) => (c.id.startsWith('sea-gr-') || c.id.startsWith('sea-gs-')) && hasXY(c));
   const nearest = (c, pool) => pool.reduce((best, o) => { const d = km(c, o); return d < best[1] ? [o, d] : best; }, [null, Infinity]);
   const seaXY = new Map();
   for (const g of grSea) {
     const [b, d] = nearest(g, baseSea.filter((o) => o.country === g.country));
-    if (b && d <= 1 && nearest(b, grSea.filter((o) => o.country === g.country))[0] === g) seaXY.set(g.id, `${b.country}|${b.id}`);
+    if (b && d <= 1 && nearest(b, grSea.filter((o) => o.country === g.country && o.id.slice(0, 7) === g.id.slice(0, 7)))[0] === g) seaXY.set(g.id, `${b.country}|${b.id}`);
   }
+  const exEn = new Map();
   const ordered = [...courses.filter((c) => !extra(c)), ...courses.filter(extra)];
   for (const c of ordered) {
     const nine = c.country === 'KR' && (nineMark(c) || nineLay(c));
-    const bg = (extra(c) && en(c.nameEn || '').length >= 4 ? seaEn.get(`${c.country}|${en(c.nameEn)}`) : null) || seaXY.get(c.id) || null;
+    let bg = (extra(c) && en(c.nameEn || '').length >= 4 ? seaEn.get(`${c.country}|${en(c.nameEn)}`) : null) || seaXY.get(c.id) || null;
+    // 기본 출처(골프딕 등)에 없는 골프장은 추가 출처끼리(바이골프·골프세이버스·골프T 등) 영어 이름이 같으면 묶습니다. 먼저 나온 것이 기준이에요.
+    if (!bg && extra(c) && en(c.nameEn || '').length >= 4) {
+      const k = `${c.country}|${en(c.nameEn)}`;
+      if (!exEn.has(k)) exEn.set(k, `${c.country}|${c.id}`);
+      bg = exEn.get(k);
+    }
     const key = bg || (c.country !== 'KR' ? `${c.country}|${c.id}` : nine ? `KR|${n9(c)}|9` : baseKey(c));
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
