@@ -1,0 +1,41 @@
+name: 바이골프 골프장 평점 받기
+# 바이골프 골프장 고객 평가(5점 만점)와 평가 수를 주 1회 받아 baigolf-ratings 브랜치의 ratings.json 에 올립니다.
+# 사이트를 만들 때(scripts/build-prototype-data.mjs) 이 파일을 읽어 바이골프 골프장 카드에 평점을 붙입니다.
+on:
+  schedule:
+    - cron: '0 18 * * 0'  # 매주 월요일 오전 3시(한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: baigolf-ratings
+  cancel-in-progress: false
+
+jobs:
+  ratings:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 골프장 번호(매일 수집분)와 이전 결과 가져오기
+        run: |
+          mkdir -p /tmp/bg
+          git fetch -q origin +data:refs/remotes/origin/data
+          for f in $(git ls-tree --name-only origin/data:data | grep -E '^baigolf-[0-9]{4}-[0-9]{2}-[0-9]{2}\.json$'); do git show "origin/data:data/$f" > "/tmp/bg/$f"; done
+          ls /tmp/bg | wc -l
+          git fetch -q origin +baigolf-ratings:refs/remotes/origin/baigolf-ratings 2>/dev/null && git show origin/baigolf-ratings:ratings.json > /tmp/prev.json || echo '{}' > /tmp/prev.json
+      - name: 평점 받기
+        run: node collectors/baigolf/ratings.mjs --in /tmp/bg --prev /tmp/prev.json --out /tmp/ratings.json
+      - name: baigolf-ratings 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan baigolf-ratings-tmp
+          git rm -rfq . || true
+          cp /tmp/ratings.json ratings.json
+          git add ratings.json && git commit -qm "baigolf ratings $(TZ=Asia/Seoul date +%F)" && git push -f origin HEAD:baigolf-ratings

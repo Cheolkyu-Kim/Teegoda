@@ -11,6 +11,15 @@ const GR_KO = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/over
 const GR_AREA = { オアフ: '오아후', ハワイ島: '하와이섬', マウイ: '마우이', カウアイ: '카우아이', グアム: '괌', サイパン: '사이판', テニアン: '티니안', ロタ: '로타', ラスベガス: '라스베이거스', ロサンゼルス: '로스앤젤레스', サンディエゴ: '샌디에이고', パームスプリングス: '팜스프링스' };
 const grArea = (ja, country) => GR_AREA[ja] || (country === 'GU' ? '괌' : country === 'MP' ? '사이판' : ja);
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
+// 바이골프 골프장 고객 평가(주 1회 갱신, .github/workflows/baigolf-ratings.yml → baigolf-ratings 브랜치). { 골프장 번호: { r: 평점, n: 평가 수 } }
+// 공개 저장소의 그 브랜치 파일을 읽고, 못 읽으면(오프라인 등) --bg-ratings 로 준 파일, 그것도 없으면 평점 없이 만듭니다.
+const BG_RATE = await (async () => {
+  try {
+    if (process.argv.includes('--bg-ratings')) return JSON.parse(await readFile(process.argv[process.argv.indexOf('--bg-ratings') + 1], 'utf8')).courses || {};
+    const r = await fetch('https://raw.githubusercontent.com/cheolkyu-kim/teegoda/baigolf-ratings/ratings.json', { signal: AbortSignal.timeout(10000) });
+    return r.ok ? (await r.json()).courses || {} : {};
+  } catch { return {}; }
+})();
 
 const args = Object.fromEntries(
   process.argv.slice(2).reduce((acc, a, i, arr) => (a.startsWith('--') ? [...acc, [a.slice(2), arr[i + 1]]] : acc), [])
@@ -218,7 +227,7 @@ for (const f of files) {
       if (r.country === 'KR' && r.currency !== 'KRW') { bgSkip.push(r.courseName); continue; } // 국내 화면은 원화 기준이라, 원화가 아닌 국내 가격은 확인 후 넣습니다.
       const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : r.country === 'TH' ? seaArea({ location: r.address, courseName: r.courseNameEn })
         : r.country === 'KR' ? toTsArea(r.region || '') : r.country === 'JP' ? (r.region || '') : `${CNAME[r.country] || r.country} > ${r.region || '기타 지역'}`;
-      add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
+      add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(BG_RATE[r.courseId] ? { rating: BG_RATE[r.courseId].r, ratingCount: BG_RATE[r.courseId].n } : {}) }, {
         site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
         ...(r.listPrice ? { list: r.listPrice } : {}),
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
