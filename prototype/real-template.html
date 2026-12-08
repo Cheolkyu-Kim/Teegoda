@@ -519,6 +519,8 @@ body.res .hero{padding:12px 0 14px}
 .holes .no{display:block;font-size:12.5px;font-weight:700;color:var(--green);margin-bottom:4px}
 .holes b{display:block;font-size:18px;font-weight:700;letter-spacing:-.02em;line-height:1.4;margin-bottom:8px}
 .holes p{margin:0;font-size:14.5px;line-height:1.7;color:var(--sub);word-break:keep-all}
+/* 일본어·중국어는 낱말 사이 띄어쓰기가 없어 keep-all 이면 줄이 안 바뀌고 화면 밖으로 밀려요(2026-12-08 QA: 일본어 홈 700px). */
+html[lang=ja] *,html[lang^=zh] *{word-break:normal!important;line-break:strict}
 .feat{display:none!important}
 /* 추천 골프장: 흰 띠 위 카드 (오늘 고를 티타임이 없으면 띠째 숨김) */
 #land .quick:empty{display:none}
