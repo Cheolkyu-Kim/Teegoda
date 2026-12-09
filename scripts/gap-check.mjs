@@ -74,6 +74,7 @@ if (freshList) {
     if (!f.endsWith('.json') || SKIP.test(f) || freshList.has(f)) continue;
     const { src, d } = keyOf(f);
     if (d && d < today) continue;
+    if (d && !(B.get(`${src}|${d}`)?.courses.size)) continue; // 지난번에도 비어 있던 것(예: 막힌 출처)은 빼요
     filled.set(src, (filled.get(src) || 0) + 1);
   }
   for (const [src, n] of filled) issues.push({ kind: '새로 못 받음(지난 것 유지)', src, files: n });
