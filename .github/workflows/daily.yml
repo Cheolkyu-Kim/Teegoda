@@ -11,7 +11,7 @@ on:
         description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
         required: false
       only:
-        description: '이 출처만 다시 받기 (예 baigolf). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
+        description: '이 출처만 다시 받기 (baigolf, golfsavers 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
 
@@ -199,7 +199,7 @@ jobs:
     # 바이골프는 서버가 여러 곳에서 동시에 물으면 504 로 끊겨요(2026-12-09 아침: 날짜 8개를 한꺼번에 받다가 13개 날짜가 중간에 멈춤).
     # 그래서 날짜 작업에서 빼고, 4묶음만 동시에(묶음마다 날짜를 차례로) 받습니다. 끊기면 쉬었다 다시 묻고, 실패한 지역은 끝에 한 번 더 받아요.
     needs: plan
-    if: inputs.only == '' || inputs.only == 'baigolf'
+    if: inputs.only == '' || contains(inputs.only, 'baigolf')
     runs-on: ubuntu-latest
     timeout-minutes: 300
     strategy:
@@ -258,7 +258,7 @@ jobs:
     # 골프세이버스는 골프장이 600곳이 넘어(모든 나라·30일) 한 작업으로는 시간 안에 못 끝나요. 목록을 4묶음으로 나눠 동시에 받고,
     # 받은 만큼 중간 저장한 뒤 시간 한도 전에 스스로 멈춰 파일을 남깁니다.
     needs: plan
-    if: inputs.only == ''
+    if: inputs.only == '' || contains(inputs.only, 'golfsavers')
     runs-on: ubuntu-latest
     timeout-minutes: 190
     strategy:
