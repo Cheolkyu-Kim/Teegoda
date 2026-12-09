@@ -357,8 +357,15 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
         run: |
+          ls data > /tmp/fresh.txt  # 이번에 새로 받은 파일(누락 검사용)
           # 한 출처만 다시 받을 때는 나머지 출처를 모두 지난 수집분(data 브랜치)으로 채웁니다.
           if [ -n "$ONLY" ]; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
+      - name: 누락 검사 (지난번 사이트 원본과 출처·날짜·나라별 비교)
+        env:
+          ONLY: ${{ inputs.only }}
+        run: |
+          mkdir -p /tmp/prev && git archive origin/data data 2>/dev/null | tar -x -C /tmp/prev || true
+          if [ -n "$ONLY" ]; then node scripts/gap-check.mjs data /tmp/prev/data; else node scripts/gap-check.mjs data /tmp/prev/data --fresh /tmp/fresh.txt; fi
       - name: 날짜별로 합치고 화면 만들기
         run: |
           ls -la data
