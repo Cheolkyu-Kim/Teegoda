@@ -31,12 +31,20 @@ const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct
 const gsDate = (d) => { const [y, m, dd] = d.split('-'); return `${dd} ${MON[Number(m) - 1]} ${y}`; };
 const hhmm = (ms) => (Number.isFinite(ms) ? `${String(Math.floor(ms / 3600000)).padStart(2, '0')}:${String(Math.floor((ms % 3600000) / 60000)).padStart(2, '0')}` : null);
 
+// 연결 끊김·5xx 는 20초·60초 쉬고 다시 묻습니다(2026-12-09: 첫 요청 하나가 'fetch failed' 로 끊겨 묶음 하나가 통째로 빠짐). 403/429 는 그대로 멈춤.
 async function get(url, init = {}) {
-  await sleep(delay);
-  const r = await fetch(url, { ...init, headers: { ...H, ...(init.headers || {}) } });
-  if (r.status === 403 || r.status === 429) throw new Blocked(`HTTP ${r.status} ${url}`);
-  if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
-  return r;
+  let last = '';
+  for (const wait of [0, 20000, 60000]) {
+    if (wait) { console.log(`  잠시 쉬고 다시 시도 (${wait / 1000}초, ${last})`); await sleep(wait); }
+    await sleep(delay);
+    let r;
+    try { r = await fetch(url, { ...init, headers: { ...H, ...(init.headers || {}) }, signal: AbortSignal.timeout(90000) }); } catch (e) { last = e.message; continue; }
+    if (r.status === 403 || r.status === 429) throw new Blocked(`HTTP ${r.status} ${url}`);
+    if (r.status >= 500) { last = `HTTP ${r.status}`; continue; }
+    if (!r.ok) throw new Error(`HTTP ${r.status} ${url}`);
+    return r;
+  }
+  throw new Error(`${last} ${url}`);
 }
 
 const rows = [];

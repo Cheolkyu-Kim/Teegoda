@@ -38,7 +38,11 @@ jobs:
           node-version: '22'
       - name: 오늘 아침 수집 결과 받기
         run: |
-          RUN=$(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --status success -L 1 --json databaseId -q '.[0].databaseId')
+          # 날짜별 원본(raw-YYYY-MM-DD)이 있는 가장 최근 성공 실행(한 출처만 다시 받은 실행은 건너뜀)
+          RUN=""
+          for id in $(gh run list -R "$GITHUB_REPOSITORY" --workflow daily.yml --status success -L 5 --json databaseId -q '.[].databaseId'); do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$id/artifacts?per_page=100" --jq '.artifacts[].name' | grep -qE '^raw-[0-9]{4}-'; then RUN=$id; break; fi
+          done
           echo "아침 수집 실행: $RUN"
           gh run download "$RUN" -R "$GITHUB_REPOSITORY" -p 'raw-*' -D raw
           mkdir -p data && find raw -name '*.json' -exec cp {} data/ \;
