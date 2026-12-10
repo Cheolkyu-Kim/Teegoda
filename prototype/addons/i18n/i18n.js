@@ -133,8 +133,8 @@
     ['티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 #% 이상 싸면 이글, #% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.', '最安値がこのゴルフ場の最近の同じ時間帯の平均より#%以上安ければイーグル、#%以上安ければバーディーと表示します。下の同じバッジの価格がそのティータイムです。', '最低价比该球场近期同时段均价便宜#%以上标记为老鹰，便宜#%以上标记为小鸟。下方带相同标记的价格就是该时段。', 'Eagle: lowest price #%+ below this course’s recent average for the same time slot. Birdie: #%+ below. Prices below with the same badge are those tee times.'],
     // 홈 '라운드로 보는 이용 안내'(PR 187) 등
     ['아시아 골프장 티타임 최저가 비교', 'アジアのゴルフ場ティータイム最安比較', '亚洲高尔夫球场开球时间最低价比较', 'Compare the lowest tee-time prices across Asia'], ['지역과 날짜만 고르면 예약 가능한 티타임의 가격을 한 번에 비교해 드려요.', 'エリアと日付を選ぶだけで、予約できるティータイムの料金をまとめて比較します。', '只需选择地区和日期，即可一次比较可预订开球时间的价格。', 'Pick an area and a date, and we compare the prices of every bookable tee time at once.'], ['(최대 #일)', '（最大#日）', '（最多#天）', '(up to # days)'], ['곳', '件', '家', 'courses'], ['개', '件', '个', 'tee times'], ['예약 가능 골프장', '予約可能なゴルフ場', '可预订球场', 'Bookable courses'], ['예약 가능 티타임', '予約可能なティータイム', '可预订开球时间', 'Bookable tee times'], ['이용 안내', 'ご利用ガイド', '使用指南', 'How it works'],
-    ['티고다 AI 캐디가 홀아웃까지 도와드려요', 'ティゴダのAIキャディーがホールアウトまでお手伝いします', 'Teegoda AI球童陪你打到收杆', 'Teegoda AI caddies guide you all the way to hole out'],
-    ['티샷', 'ティーショット', '开球', 'Tee shot'], ['세컨드 샷', 'セカンドショット', '第二杆', 'Second shot'], ['퍼팅', 'パッティング', '推杆', 'Putting'], ['홀아웃', 'ホールアウト', '收杆', 'Hole out'],
+    ['티고다 AI 캐디가 부킹 홀아웃까지 도와드려요', 'ティゴダのAIキャディーが予約のホールアウトまでお手伝いします', 'Teegoda AI球童陪你把预订打到收杆', 'Teegoda AI caddies guide your booking all the way to hole out'],
+    ['티샷', 'ティーショット', '开球', 'Tee shot'], ['세컨드 샷', 'セカンドショット', '第二杆', 'Second shot'], ['퍼트', 'パット', '推杆', 'Putt'], ['홀아웃', 'ホールアウト', '收杆', 'Hole out'],
     ['예약처마다 다른 티타임 가격, #인 총액으로 한 번에 비교해 드려요.', '予約サイトごとに違うティータイム料金を、1人総額でまとめて比較します。', '各预订网站价格不同，我们按每人总价一次比较。', 'Tee-time prices differ by site; we compare them all by total per player.'],
     ['고른 뒤 \'티샷!\'을 누르면 바로 비교해요. 시간은 모두 골프장 현지 시간이에요.', '選んで「ティーショット！」を押せばすぐ比較。時刻はすべてゴルフ場の現地時間です。', '选好后点“开球！”即可比较。时间均为球场当地时间。', 'Pick, then tap \'Tee off!\' to compare. All times are the course\'s local time.'],
     ['AI 캐디가 티타임을 모아 와요', 'AIキャディーがティータイムを集めてきます', 'AI球童替你收集开球时间', 'Our AI caddies gather the tee times'],
