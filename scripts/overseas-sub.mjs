@@ -14,10 +14,10 @@ export const normPlace = (s = '') => String(s).normalize('NFD').replace(/[̀-ͯ]
 const prep = (list = []) => list.map(([ko, al, parent]) => [ko, [...new Set(al.flatMap((a) => { const n = normPlace(a); return CJK.test(n) ? [n.replace(/ /g, '')] : [n, n.replace(/ /g, '')]; }))], parent]);
 const TABLE = {};
 for (const [cc, v] of Object.entries(PL)) {
-  if (cc === 'ids' || cc.startsWith('_')) continue;
+  if (cc === 'ids' || cc === 'ids_en' || cc.startsWith('_')) continue;
   // 아래 단계(d)의 구·군 이름도 그 위 단계(p)를 찾는 별칭으로 씁니다(주소에 '도이로'만 있고 '치앙마이'가 없을 때).
   const p = v.p.map(([ko, al, parent]) => [ko, [...al, ...(v.d?.[ko] || []).flatMap(([, a]) => a)], parent]);
-  TABLE[cc] = { first: !!v.first, p: prep(p), d: Object.fromEntries(Object.entries(v.d || {}).map(([k, l]) => [k, prep(l)])) };
+  TABLE[cc] = { first: !!v.first, home: v.home, else: v.else, p: prep(p), d: Object.fromEntries(Object.entries(v.d || {}).map(([k, l]) => [k, prep(l)])) };
 }
 
 // 주소 글자 하나에서 별칭이 나온 맨 뒤 위치(0~1). 중국·대만 주소는 큰 곳부터 적어서(省→市→区) 맨 앞 위치를 봅니다(first). 영어는 낱말 단위로, 한자·한글은 글자 그대로 찾습니다.
@@ -58,7 +58,15 @@ export function overseasPlace(country, area, texts, ids = []) {
   if (!ts.length) return { sub: '' };
   const top = best(T.p, ts, T.first);
   if (!top) return { sub: '' };
-  const fix = top.parent && top.parent !== region ? top.parent : '';
+  let fix = top.parent && top.parent !== region ? top.parent : '';
+  // 예약처가 지역을 잘못 넣은 곳 바로잡기(home 표: 시·군이 속할 수 있는 사이트 지역들. 중국은 한자음 키).
+  // 목록에 없는 지역에 들어가 있으면 첫 번째 지역으로 옮겨요. 태국에서 목록에 없는 도는 '기타 지역'이 맞는 자리예요.
+  if (!fix && T.home) {
+    const H = T.home[top.ko];
+    const ok = (r) => region === r || region.includes(`(${r})`) || region.split(/[ (]/)[0] === r;
+    if (H && !H.some(ok)) fix = H[0];
+    else if (!H && T.else && region !== T.else) fix = T.else;
+  }
   if (fix) region = fix;
   const same = sameAs(region);
   const sub = T.d[top.ko] ? best(T.d[top.ko], ts, T.first) : null;
@@ -73,4 +81,15 @@ export function subRank(country, v) {
   const T = TABLE[country];
   if (!T || !v) return 0;
   return Object.values(T.d).some((l) => l.some((x) => x[0] === v)) ? 2 : 1;
+}
+
+// 영어 화면용 시·군 이름(사용자 요청 2026-12-10: 자동 로마자 'Ppeuranburi'가 어색함). 화면에 쓰인 이름만 골라 { 한국어: English } 로 돌려줘요.
+export function subEnglish(courses) {
+  const out = {};
+  for (const c of courses) {
+    if (!c.sub || out[c.sub]) continue;
+    const en = PL[c.country]?.en?.[c.sub] || PL.ids_en?.[c.sub];
+    if (en) out[c.sub] = en;
+  }
+  return out;
 }

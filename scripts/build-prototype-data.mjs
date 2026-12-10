@@ -470,15 +470,20 @@ for (const c of courses.values()) if (c.area) {
 // 예약처 주소에서 시·군(도)을 찾아 c.sub 로 둡니다. 지역 필터·SEO 주소에 쓰는 area 는 그대로 두고,
 // 주소로 보아 예약처 지역이 틀린 곳(호주 주·뉴질랜드 지역)만 area 마지막 칸을 고칩니다. 지명표: collectors/geo/overseas-places.json
 {
-  const none = {};
+  const none = {}, fixed = [];
   for (const [id, c] of courses) {
     const txt = c._txt ? [...c._txt] : []; delete c._txt;
     if (c.country === 'KR' || c.country === 'JP' || !c.area) continue;
     const r = overseasPlace(c.country, c.area, txt, [id]);
-    if (r.region) c.area = [...c.area.split(' > ').slice(0, -1), r.region].join(' > ');
+    if (r.region) {
+      const reg = c.country === 'CN' ? CN_LABEL.get(r.region) || r.region : r.region;
+      fixed.push(`${c.name}: ${c.area.split(' > ').pop()} → ${reg}`);
+      c.area = [...c.area.split(' > ').slice(0, -1), reg].join(' > ');
+    }
     if (r.sub) c.sub = r.sub;
     else none[c.country] = (none[c.country] || 0) + 1;
   }
+  if (fixed.length) console.log(`주소와 다른 지역에 들어가 있어 바로잡은 해외 골프장 ${fixed.length}곳: ${fixed.join(', ')}`);
   if (Object.keys(none).length) console.log(`해외 골프장 중 시·군을 못 찾은 곳(지역과 같거나 주소 없음 포함): ${JSON.stringify(none)}`);
 }
 // 바이골프는 같은 골프장 같은 날짜의 티타임마다 같은 상품을 팔지만, 가격표의 캐디·카트 아이콘이 일부 행에만 붙어 나오는 일이 있어요.

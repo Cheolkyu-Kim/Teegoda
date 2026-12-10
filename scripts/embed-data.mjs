@@ -1,7 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
-import { subRank } from './overseas-sub.mjs';
+import { subRank, subEnglish } from './overseas-sub.mjs';
 import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
@@ -422,7 +422,9 @@ if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JS
 let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
-tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
+// 해외 시·군 영어 이름(collectors/geo/overseas-places.json)을 언어 애드온보다 먼저 넣어, 영어 화면이 자동 로마자 대신 이 이름을 쓰게 해요.
+const subEn = subEnglish(days.flatMap((d) => d.courses));
+tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>window.TG_PLACES=${JSON.stringify(subEn).replace(/</g, '\\u003c')};</script><script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
