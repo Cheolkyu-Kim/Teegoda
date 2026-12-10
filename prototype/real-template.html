@@ -795,11 +795,14 @@ const tgScore=(c,full)=>`<span class="tgs"><span class="score"><b>${c.score.toFi
 const tgSources=c=>(c.rsrc||[]).length?`<div class="meta rsrc"><span class="nw">평점 출처</span> ${c.rsrc.map(x=>{const u=(c.urls||{})[x.s]||((c.offers||[]).find(o=>o.site===x.s&&o.url)||{}).url;const t=`${esc(x.s==='楽天GORA'?'라쿠텐 GORA':x.s)} ★${x.r}${x.n?` (${x.n.toLocaleString()})`:''}`;return `<span class="nw">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`:t}</span>`}).join(' · ')}</div>`:'';
 // 상세 화면 탭: 가격 비교(기본) | 평점·후기. 후기 탭에는 가격·예약 버튼을 두지 않습니다(네이버 검색 API 약관: 결과와 광고 함께 노출 금지).
 // 블로그 요약(desc)은 네이버 검색 API description 을 <b> 태그만 빼고 그대로 씁니다(약관: 결과 수정 금지).
-// 영상(c.yt)·블로그(c.blog) 후기는 데이터가 있을 때만 보이고, 없으면 그 칸을 통째로 숨깁니다.
+// 영상(c.yt)·블로그(c.blog) 후기는 탭을 처음 열 때 실시간 서버(/reviews, server/reviews.mjs)에서 받고, 없으면 그 칸을 통째로 숨깁니다.
 const revN=c=>(c.yt||[]).length+(c.blog||[]).length;
-const hasRev=c=>!!(c.score||(c.rsrc||[]).length||revN(c));
+const REV_API=window.TG_REVIEWS_API||'https://live.teegoda.com/reviews';
+const hasRev=c=>true;
 const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>`:'';
-function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while(t.nextSibling)t.nextSibling.remove();
+function revLoad(c){if(c._rv)return;c._rv='load';
+  fetch(`${REV_API}?${new URLSearchParams({name:c.name,en:c.nameEn||'',ja:c.nameJa||'',country:c.country})}`).then(r=>r.ok?r.json():null).then(j=>{c._rv='ok';if(j){c.yt=j.yt||[];c.blog=j.blog||[]}}).catch(()=>{c._rv='ok'}).finally(()=>{if(cur===c&&$('dlg').open)drawDetail()})}
+function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while(t.nextSibling)t.nextSibling.remove();revLoad(c);
   const rs=c.rsrc||[],nT=rs.reduce((a,x)=>a+(x.n||0),0);
   const src=rs.map(x=>{const u=(c.urls||{})[x.s]||((c.offers||[]).find(o=>o.site===x.s&&o.url)||{}).url;const nm=esc(x.s==='楽天GORA'?'라쿠텐 GORA':x.s);
     return `<li><span class="rn">${u?`<a href="${esc(u)}" target="_blank" rel="noopener">${nm} ›</a>`:nm}<small>${x.n?`이용객 리뷰 ${x.n.toLocaleString()}개${nT&&rs.length>1?` · 비중 ${Math.round(x.n/nT*100)}%`:''}`:'리뷰 수 비공개'}</small></span><b>★${x.r}<small>/5</small></b></li>`}).join('');
@@ -808,6 +811,7 @@ function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while
   t.insertAdjacentHTML('afterend',`<div class="rtabp">${c.score?`<div class="rsc"><b>${c.score.toFixed(1)}</b><div><strong>티고다 평점</strong>${c.ratingCount?`리뷰 ${c.ratingCount.toLocaleString()} · `:''}${(c.rsrc||[]).length>1?`${c.rsrc.length}곳 종합`:'예약처 리뷰'}</div></div>`:''}
   ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${yt?`<h3>영상 후기 ${c.yt.length}<small>YouTube</small></h3><div class="vs">${yt}</div>`:''}
+  ${!c.score&&!src&&!yt&&!bl?`<div class="empty">${c._rv==='load'?'영상·블로그 후기를 찾고 있어요':'아직 모은 평점·후기가 없어요'}</div>`:c._rv==='load'&&!yt&&!bl?`<p class="rnote">영상·블로그 후기를 찾고 있어요</p>`:''}
   ${bl?`<h3>블로그 후기 ${c.blog.length}<small>네이버 블로그</small></h3>${bl}<a class="more" href="https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">네이버 블로그에서 더 보기 ›</a><div class="src">검색 결과 제공 NAVER</div>`:''}</div>`)}
 const kdChip=k=>k?`<span class="kd ${{'부킹':'b','양도':'y','조인':'j'}[k]}">${k}</span>`:'';
 // 국내 카드: 조인(다른 팀과 함께)과 부킹·양도(우리 팀만)를 두 열로 나눠 업체별 최저가를 보여줘요.
@@ -1331,6 +1335,7 @@ document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');
     const c=cd?(C.find(x=>x.id===id)||DAYS.map(d=>d.courses&&d.courses.find(x=>x.id===id)).find(Boolean)):cur;if(c){TeegodaMap.open(c);return}}
   if(e.target.closest('[data-sheetclose]')||e.target===$('msheet')){$('msheet').close();return}
   if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=st.p3=false;['c-nocaddy','c-disc','c-p3'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
+  const yv=e.target.closest('.rtabp a.v');if(yv&&!e.metaKey&&!e.ctrlKey){e.preventDefault();const id=new URL(yv.href).searchParams.get('v'),t=yv.querySelector('.t');if(t&&id&&!t.querySelector('iframe'))t.innerHTML=`<iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(id)}?autoplay=1&playsinline=1" title="YouTube" allow="autoplay; encrypted-media; picture-in-picture" allowfullscreen style="position:absolute;inset:0;width:100%;height:100%;border:0"></iframe>`;return}
   const dt=e.target.closest('[data-dtab]');if(dt){detailTab=dt.dataset.dtab;drawDetail();const tb=$('dtabs');if(tb&&tb.getBoundingClientRect().top<0)tb.scrollIntoView();return}
   const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
   const qm=e.target.closest('[data-qmore]');if(qm){qm.closest('.qc').classList.add('open');return}
