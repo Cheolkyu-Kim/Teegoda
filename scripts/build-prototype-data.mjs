@@ -549,7 +549,11 @@ const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KR
 const JP_PAR = JSON.parse(await readFile(new URL('../collectors/geo/jp-course-par.json', import.meta.url), 'utf8').catch(() => '{}'));
 const isShortJP = (id) => {
   const r = JP_PAR[(String(id).match(/^jp-gora-(\d+)$/) || [])[1]];
-  return !!(r && r.h >= 3 && r.p > 0 && r.p / r.h <= 3.35);
+  if (!(r && r.h >= 3 && r.p > 0 && r.p / r.h <= 3.35)) return false;
+  // 27·36홀 골프장 중 파를 한 라운드(18홀 파72) 기준으로 적은 곳이 있어(예: 36홀 파72), 거리도 봅니다.
+  // 거리(한 라운드 기준이라 18홀까지만 나눔)가 홀당 220야드 미만일 때만 쇼트 코스로 봐요. 거리가 없으면 18홀 이하만.
+  const yd = Number(String(r.d || '').replace(/[^0-9]/g, '')) || 0;
+  return yd ? yd / Math.min(r.h, 18) < 220 : r.h <= 18;
 };
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (krwOf(a) ?? 1e15) - (krwOf(b) ?? 1e15));

@@ -4,9 +4,6 @@ name: Rakuten GORA 골프장 홀·파 받기
 # 결과 파일은 artifact 로 올리고 로그에도 출력합니다. 매일 수집(japan)과 겹치지 않을 때 돌리세요.
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-xqrlkg]
-    paths: [.github/workflows/gora-course-par.yml]
 
 permissions:
   contents: read
