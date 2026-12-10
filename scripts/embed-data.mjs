@@ -62,6 +62,11 @@ const krCityOf = (a = '') => {
 const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
 const KR_NAMEFILE = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8'));
 const KR_NAMES = KR_NAMEFILE.names, KR_DISPLAY = KR_NAMEFILE.display || {};
+// 골프장이 아닌 곳(연습장)과 파3·쇼트 코스 확인표(collectors/geo/course-kind.json, 구글 지도·공식 페이지로 확인한 근거 포함).
+const KIND = JSON.parse(await readFile(new URL('../collectors/geo/course-kind.json', import.meta.url), 'utf8'));
+const kindSet = (arr = []) => new Set(arr.map((x) => `${x.cc}|${norm(x.name)}`));
+const NOT_COURSE = kindSet(KIND.notCourse), KIND_P3 = kindSet(KIND.p3);
+const kindKey = (c) => `${c.country}|${norm(c.name || '')}`;
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
 // 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
@@ -278,6 +283,13 @@ const days = [];
 for (const data of raw) {
   FXK = data.fx?.krw || {};
   data.courses = mergeCourses(data.courses);
+  {
+    // 연습장은 비교 목록에서 빼고, 확인표에 있는 파3·쇼트 코스는 '파3 코스'로 표시합니다.
+    const before = data.courses.length;
+    data.courses = data.courses.filter((c) => !NOT_COURSE.has(kindKey(c)));
+    if (data.courses.length < before) console.log(`${data.date}: 연습장이라 뺀 곳 ${before - data.courses.length}곳`);
+    for (const c of data.courses) if (KIND_P3.has(kindKey(c))) c.p3 = 1;
+  }
   {
     // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
     for (const c of data.courses) if (c.country === 'KR' && !c.city) {
