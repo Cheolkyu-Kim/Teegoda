@@ -9,6 +9,11 @@ const [cur, prev] = process.argv.slice(2).filter((a, i, arr) => !a.startsWith('-
 const opt = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : null; };
 const freshList = opt('fresh') ? new Set((await readFile(opt('fresh'), 'utf8')).split(/\s+/).filter(Boolean)) : null;
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+// 가까운 날짜(오늘부터 7일 안)는 예약 마감으로 줄어드는 게 보통이라(라쿠텐 해외는 약 1주 전 마감, 일본·한국은 오늘·내일),
+// 그 출처의 먼 날짜가 멀쩡하면 '참고(마감 추정)'로만 보여 주고 누락 건수에 넣지 않습니다.
+const nearEnd = new Date(Date.parse(today) + 7 * 86400e3).toISOString().slice(0, 10);
+const isNear = (d) => d && d < nearEnd;
+const tomorrow = new Date(Date.parse(today) + 86400e3).toISOString().slice(0, 10);
 const SKIP = /^(doubleeagle|raw-sample)/;
 
 // 파일 이름 → 출처 이름(골프세이버스는 묶음 s0~s3 따로: 묶음 하나가 통째로 빠진 것도 보이게), 날짜
@@ -44,16 +49,17 @@ async function load(dir) {
 const A = await load(cur);
 const B = await load(prev);
 const issues = [];
+const notes = []; // 누락 건수에 넣지 않는 참고
 // 1) 출처·날짜별 골프장 수가 크게 줄었거나 0이 된 곳
 const bySrc = new Map();
 for (const [k, b] of B) {
   const a = A.get(k);
   const [src, date] = k.split('|');
-  if (!bySrc.has(src)) bySrc.set(src, { a: 0, b: 0, dates: 0, low: [], gone: [] });
+  if (!bySrc.has(src)) bySrc.set(src, { a: 0, b: 0, dates: 0, low: [], lowNear: [], gone: [] });
   const s = bySrc.get(src);
   if (!a) { if (b.courses.size) s.gone.push(date); continue; } // 지난번엔 있던 날짜 파일이 이번에 없음
   s.a += a.courses.size; s.b += b.courses.size; s.dates++;
-  if (b.courses.size >= 10 && a.courses.size < b.courses.size * 0.6) s.low.push(`${date} ${b.courses.size}→${a.courses.size}`);
+  if (b.courses.size >= 10 && a.courses.size < b.courses.size * 0.6) (isNear(date) ? s.lowNear : s.low).push(`${date} ${b.courses.size}→${a.courses.size}`);
   // 2) 나라별: 지난번 5곳 이상이던 나라가 절반 아래로
   for (const [cc, set] of b.cc) {
     const now = a.cc.get(cc)?.size || 0;
@@ -62,7 +68,10 @@ for (const [k, b] of B) {
 }
 for (const [src, s] of bySrc) {
   if (s.gone.length && s.dates) issues.push({ kind: '날짜 빠짐', src, dates: s.gone.length, detail: s.gone.slice(0, 6).join(', ') });
-  if (s.low.length) issues.push({ kind: '골프장 줄어듦', src, dates: s.low.length, detail: s.low.slice(0, 6).join(', ') + (s.low.length > 6 ? ' …' : '') });
+  // 먼 날짜도 줄었으면 가까운 날짜까지 함께 누락으로, 가까운 날짜만 줄었으면 참고로
+  const low = s.low.length ? [...s.lowNear, ...s.low] : s.low;
+  if (low.length) issues.push({ kind: '골프장 줄어듦', src, dates: low.length, detail: low.slice(0, 6).join(', ') + (low.length > 6 ? ' …' : '') });
+  if (!s.low.length && s.lowNear.length) notes.push({ kind: '가까운 날짜 마감(정상 추정)', src, dates: s.lowNear.length, detail: s.lowNear.slice(0, 4).join(', ') + (s.lowNear.length > 4 ? ' …' : '') });
 }
 // 3) 지난번엔 있었는데 이번에 아예 없는 출처
 const srcA = new Set([...A.keys()].map((k) => k.split('|')[0]));
@@ -74,6 +83,7 @@ if (freshList) {
     if (!f.endsWith('.json') || SKIP.test(f) || freshList.has(f)) continue;
     const { src, d } = keyOf(f);
     if (d && d < today) continue;
+    if (d && d <= tomorrow) continue; // 오늘·내일은 마감으로 비는 게 정상(빈 파일은 지난 것으로 채우지도 않음)
     if (d && !(B.get(`${src}|${d}`)?.courses.size)) continue; // 지난번에도 비어 있던 것(예: 막힌 출처)은 빼요
     filled.set(src, (filled.get(src) || 0) + 1);
   }
@@ -85,16 +95,20 @@ const cn = new Map();
 for (const i of issues) {
   if (i.kind !== '나라 줄어듦') { grouped.push(i); continue; }
   const k = `${i.src}|${i.cc}`;
-  if (!cn.has(k)) cn.set(k, { kind: '나라 줄어듦', src: i.src, cc: i.cc, dates: 0, ex: [] });
-  const g = cn.get(k); g.dates++; if (g.ex.length < 4) g.ex.push(`${i.date} ${i.before}→${i.after}`);
+  if (!cn.has(k)) cn.set(k, { kind: '나라 줄어듦', src: i.src, cc: i.cc, dates: 0, ex: [], all: [] });
+  const g = cn.get(k); g.dates++; g.all.push(i.date); if (g.ex.length < 4) g.ex.push(`${i.date} ${i.before}→${i.after}`);
 }
-for (const g of cn.values()) grouped.push({ ...g, detail: g.ex.join(', ') + (g.dates > 4 ? ' …' : '') });
+for (const g of cn.values()) {
+  const far = g.ex.length && g.all.some((d) => !isNear(d));
+  (far ? grouped : notes).push({ ...g, kind: far ? g.kind : '가까운 날짜 마감(정상 추정)', detail: g.ex.join(', ') + (g.dates > 4 ? ' …' : '') });
+}
 const line = (i) => `- [${i.kind}] ${i.src}${i.cc ? ` ${i.cc}` : ''}${i.dates ? ` · 날짜 ${i.dates}개` : ''}${i.files ? ` · 파일 ${i.files}개` : ''}${i.detail ? ` · ${i.detail}` : ''}`;
 const total = [...bySrc].map(([src, s]) => `${src} ${s.b}→${s.a}`).join(', ');
 console.log(`누락 의심 ${grouped.length}건`);
 for (const i of grouped) console.log(line(i));
+if (notes.length) { console.log(`참고 ${notes.length}건(누락 아님)`); for (const i of notes) console.log(line(i)); }
 console.log(`출처별 골프장 수 합계(같은 날짜끼리, 지난번→이번): ${total}`);
-if (opt('out')) await writeFile(opt('out'), JSON.stringify({ at: new Date().toISOString(), issues: grouped, totals: Object.fromEntries([...bySrc].map(([k, s]) => [k, { before: s.b, after: s.a, dates: s.dates }])) }, null, 1));
+if (opt('out')) await writeFile(opt('out'), JSON.stringify({ at: new Date().toISOString(), issues: grouped, notes, totals: Object.fromEntries([...bySrc].map(([k, s]) => [k, { before: s.b, after: s.a, dates: s.dates }])) }, null, 1));
 if (process.env.GITHUB_STEP_SUMMARY) {
-  await appendFile(process.env.GITHUB_STEP_SUMMARY, `## 누락 검사: 의심 ${grouped.length}건\n\n${grouped.map(line).join('\n') || '없음'}\n\n| 출처 | 지난번 | 이번 | 비교 날짜 |\n|---|---|---|---|\n${[...bySrc].map(([k, s]) => `| ${k} | ${s.b} | ${s.a} | ${s.dates} |`).join('\n')}\n`);
+  await appendFile(process.env.GITHUB_STEP_SUMMARY, `## 누락 검사: 의심 ${grouped.length}건\n\n${grouped.map(line).join('\n') || '없음'}\n${notes.length ? `\n참고(누락 아님):\n${notes.map(line).join('\n')}\n` : ''}\n| 출처 | 지난번 | 이번 | 비교 날짜 |\n|---|---|---|---|\n${[...bySrc].map(([k, s]) => `| ${k} | ${s.b} | ${s.a} | ${s.dates} |`).join('\n')}\n`);
 }
