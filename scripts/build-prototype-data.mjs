@@ -15,6 +15,7 @@ const grArea = (ja, country) => GR_AREA[ja] || (country === 'GU' ? '괌' : count
 const GD_KO = JSON.parse(await readFile(new URL('../collectors/golfdigg/ko-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 // 바이골프 골프장 고객 평가(주 1회 갱신, .github/workflows/baigolf-ratings.yml → baigolf-ratings 브랜치). { 골프장 번호: { r: 평점, n: 평가 수 } }
 // 공개 저장소의 그 브랜치 파일을 읽고, 못 읽으면(오프라인 등) --bg-ratings 로 준 파일, 그것도 없으면 평점 없이 만듭니다.
+const BG_JP_NAMES = JSON.parse(await readFile(new URL('../collectors/geo/jp-bg-names.json', import.meta.url), 'utf8')).names;
 const BG_RATE = await (async () => {
   try {
     if (process.argv.includes('--bg-ratings')) return JSON.parse(await readFile(process.argv[process.argv.indexOf('--bg-ratings') + 1], 'utf8')).courses || {};
@@ -141,9 +142,15 @@ const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bSha
   .replace(/\bCaddie\b/gi, '캐디').replace(/\bCart\b/gi, '카트').replace(/\bBuggy\b/gi, '카트').replace(/\bEarly Start\b/gi, '이른 시간').replace(/\bTwilight\b/gi, '트와일라잇')
   .replace(/\bWeekend\b/gi, '주말').replace(/\bWeekday\b/gi, '평일').replace(/\bLunch\b/gi, '점심').replace(/\s*\+\s*/g, ' · ').trim();
 let curRow = null; // 지금 처리 중인 원본 행(해외 골프장 주소를 모아 '지역 > 시·군'을 찾는 데 씁니다)
+// 평점은 예약처별로 따로 남깁니다(rsrc: [{ s: 예약처, r: 5점 평점, n: 리뷰 수 }]). 여러 예약처 평점을 섞는 건 scripts/ratings.mjs.
+// 자란골프처럼 다른 예약처(라쿠텐 GORA) 골프장에 붙는 경우에도 자란 평점이 따로 남아요.
 const add = (key, base, offer) => {
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   const c = courses.get(key);
+  if (base.rating > 0 && offer?.site) {
+    c.rsrc ||= [];
+    if (!c.rsrc.some((x) => x.s === offer.site)) c.rsrc.push({ s: offer.site, r: base.rating, ...(base.ratingCount > 0 ? { n: base.ratingCount } : {}) });
+  }
   c.offers.push(offer);
   if (curRow && base.country !== 'KR' && base.country !== 'JP') {
     c._txt ||= new Set();
@@ -241,7 +248,8 @@ for (const f of files) {
       if (r.country === 'KR' && r.currency !== 'KRW') { bgSkip.push(r.courseName); continue; } // 국내 화면은 원화 기준이라, 원화가 아닌 국내 가격은 확인 후 넣습니다.
       const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : r.country === 'TH' ? seaArea({ location: r.address, courseName: r.courseNameEn })
         : r.country === 'KR' ? toTsArea(r.region || '') : r.country === 'JP' ? (r.region || '') : `${CNAME[r.country] || r.country} > ${r.region || '기타 지역'}`;
-      add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(BG_RATE[r.courseId] ? { rating: BG_RATE[r.courseId].r, ratingCount: BG_RATE[r.courseId].n } : {}) }, {
+      const bgFix = r.country === 'JP' ? BG_JP_NAMES[r.courseId] : null; // 깨진 바이골프 일본 이름 바로잡기(collectors/geo/jp-bg-names.json)
+      add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: bgFix ? bgFix[0] : r.courseName, ...(bgFix ? { nameEn: bgFix[1] } : r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(BG_RATE[r.courseId] ? { rating: BG_RATE[r.courseId].r, ratingCount: BG_RATE[r.courseId].n } : {}) }, {
         site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
         ...(r.listPrice ? { list: r.listPrice } : {}),
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
@@ -570,9 +578,20 @@ const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KR
   for (const [id, c] of courses) if ((c.country === 'JP' && (/\(레슨\)$/.test(c.name || '') || /レッスン/.test(c.nameJa || ''))) || /연습장$/.test(c.name || '')) { courses.delete(id); n++; }
   if (n) console.log(`레슨 상품이라 뺀 골프장: ${n}곳`);
 }
+// 일본: 라쿠텐 GORA 골프장 상세의 홀 수·파(collectors/geo/jp-course-par.json, gora-course-par.yml 로 받음)로
+// 이름에 표시가 없는 쇼트 코스도 찾습니다. 홀당 평균 파가 3.35 이하(9홀 파27~30, 18홀 파54~60)면 파3·쇼트 코스로 봅니다.
+const JP_PAR = JSON.parse(await readFile(new URL('../collectors/geo/jp-course-par.json', import.meta.url), 'utf8').catch(() => '{}'));
+const isShortJP = (id) => {
+  const r = JP_PAR[(String(id).match(/^jp-gora-(\d+)$/) || [])[1]];
+  if (!(r && r.h >= 3 && r.p > 0 && r.p / r.h <= 3.35)) return false;
+  // 27·36홀 골프장 중 파를 한 라운드(18홀 파72) 기준으로 적은 곳이 있어(예: 36홀 파72), 거리도 봅니다.
+  // 거리(한 라운드 기준이라 18홀까지만 나눔)가 홀당 220야드 미만일 때만 쇼트 코스로 봐요. 거리가 없으면 18홀 이하만.
+  const yd = Number(String(r.d || '').replace(/[^0-9]/g, '')) || 0;
+  return yd ? yd / Math.min(r.h, 18) < 220 : r.h <= 18;
+};
 const list = [...courses.entries()].map(([id, c]) => {
   c.offers.sort((a, b) => (krwOf(a) ?? 1e15) - (krwOf(b) ?? 1e15));
-  if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' '))) c.p3 = 1;
+  if (P3.test([c.name, c.nameEn, c.nameJa].filter(Boolean).join(' ')) || isShortJP(id)) c.p3 = 1;
   return { id, ...c, minPrice: c.offers[0]?.price ?? null, offerCount: c.offers.length, offers: c.offers.filter((o, i) => i < 60 || (o.ag && i < 400)) };
 });
 await mkdir(outDir, { recursive: true });
