@@ -40,7 +40,7 @@ function splitCourse(cc, [en, ko]) {
   if (!m || NOT_SAME_CLUB.has(m[1])) return null;
   const paren = (ko.match(/\s*(\([^)]*\))\s*$/) || [])[1] || '';
   const body = ko.replace(/\s*\([^)]*\)\s*$/, '').trim().split(/\s+/);
-  const n = m[2].trim().split(/\s+/).length;
+  const n = m[2].replace(/\s*\([^)]*\)\s*/g, ' ').trim().split(/\s+/).length; // 'Course 1 (Blackstone)'처럼 괄호는 한국어도 끝 괄호로 떼어 내므로 낱말 수에서 빼요
   if (body.length <= n) return null;
   const base = BASE.get(`${cc}|${m[1]}`);
   const baseKo = base ? base[1] : body.slice(0, -n).join(' ');
