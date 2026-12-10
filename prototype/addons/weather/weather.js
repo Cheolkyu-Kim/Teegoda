@@ -48,9 +48,9 @@
     const ic = `<span class="wx-i" aria-hidden="true">${ICON[cat] || ''}</span>`;
     if (kind === 'mini') return `${ic}${hi}°`;
     if (kind === 'detail') {
-      return `${ic}<b>${nm(cat)}</b> <span class="nw">${t.hi} ${hi}° · ${t.lo} ${lo}°</span>${mm >= 0.1 ? ` · <span class="nw">${t.rain} ${mm}mm</span>` : ''}${wind != null ? ` · <span class="nw">${t.wind} ${wind}m/s</span>` : ''}${wa ? ` <small class="wx-a">(${t.area})</small>` : ''}`;
+      return `${ic}<b>${nm(cat)}</b> <span class="nw">${hi}°/${lo}°</span>${mm >= 0.1 ? ` · <span class="nw">${t.rain} ${mm}mm</span>` : ''}${wind != null ? ` · <span class="nw">${t.wind} ${wind}m/s</span>` : ''}${wa ? ` <small class="wx-a">(${t.area})</small>` : ''}`;
     }
-    // 카드: 아이콘 + 최고/최저. 비가 1mm 이상이면 양, 바람이 7m/s 이상이면 바람을 덧붙여요(공에 영향이 큰 날만).
+    // 카드(사진 왼쪽 위 배지, 오른쪽 위는 국가·왼쪽 아래는 사진 출처): 아이콘 + 최고/최저. 비가 1mm 이상이면 양, 바람이 7m/s 이상이면 바람을 덧붙여요(공에 영향이 큰 날만).
     return `${ic}${hi}°/${lo}°${mm >= 1 ? ` ${Math.round(mm)}mm` : ''}${wind >= 7 ? ` 💨${wind}m/s` : ''}`;
   }
   function title(w) { const [hi, lo, cat, mm, wind] = w, t = tr(); return `${t.wx}: ${nm(cat)}, ${t.hi} ${hi}° ${t.lo} ${lo}°${mm >= 0.1 ? `, ${t.rain} ${mm}mm` : ''}${wind != null ? `, ${t.wind} ${wind}m/s` : ''}`; }
@@ -79,7 +79,7 @@
     f.after(p);
   }
   const CSS = `.wx:empty{display:none}.wx{white-space:nowrap;font-variant-numeric:tabular-nums}
-.wx-card{margin-left:6px;color:var(--ink,#223)}.wx-card::before{content:'·';margin-right:6px;color:var(--sub,#778)}
+.wx-card{position:absolute;left:8px;top:8px;z-index:2;padding:3px 10px 3px 8px;border-radius:999px;background:rgba(255,255,255,.93);color:#1d2b22;font-size:13px;font-weight:700;line-height:20px;box-shadow:0 2px 8px -2px #0005;pointer-events:none}
 .wx-i{margin-right:2px;font-size:1.05em}
 .wx-detail{display:block;margin-top:2px;white-space:normal}.wx-detail b{font-weight:600;margin-right:2px}
 .wx-mini{display:block;font-size:11px;font-weight:500;color:var(--sub,#667);margin-top:1px}
