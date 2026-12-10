@@ -66,8 +66,11 @@ form.search{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px;back
 .cal .g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px;text-align:center}
 .cal .w{font-size:12px;color:#5a6b60;padding:4px 0}
 .cal .d{border:0;background:transparent;border-radius:8px;height:36px;font-size:14px;color:#b7c2bb;cursor:default}
-.cal .d.on{color:#0f1a14;font-weight:700;cursor:pointer;background:#e7f3ec}
-.cal .d.on:hover{background:#cfe8d9}
+.cal .d{position:relative}
+.cal .d.on{color:#0f1a14;font-weight:700;cursor:pointer;background:transparent}
+.cal .d.on::after{content:"";position:absolute;left:50%;bottom:4px;width:5px;height:5px;margin-left:-2.5px;border-radius:50%;background:#1f9d57}
+.cal .d.on:hover{background:#eef3f0;box-shadow:inset 0 0 0 1.5px #9cc9ad}
+.cal .d.sel::after,.cal .g .d.rs::after,.cal .g .d.re::after{background:#ffffffcc}
 .cal .d.sel{background:#0f6b3e;color:#fff}
 .cal .d.sun.on{color:#d6402b}.cal .d.sat.on{color:#1f5fbf}.cal .d.sel.on{color:#fff}
 .cal .hint{font-size:12px;color:#5a6b60;margin:8px 2px 0}
@@ -421,7 +424,8 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .cal .rtop{margin:0 2px 8px}.cal .rtop b{display:block;font-size:17px}.cal .rtop small{color:#5a6b60;font-size:12.5px}
 .cal .mm{display:grid;grid-template-columns:1fr 1fr;gap:22px}.cal .mm .ch{justify-content:center;position:relative}
 .cal .mm .ch button{position:absolute;top:0}.cal .mm .ch button[data-m="-1"]{left:0}.cal .mm .ch button[data-m="1"]{right:0}
-.cal .g .d.rin{background:#e2f1e8;color:#0f1a14;border-radius:0}
+.cal.rng .g{column-gap:0}
+.cal .g .d.rin,.cal .g .d.rin:hover{background:#bfe3cc;color:#0f1a14;border-radius:0;box-shadow:none}
 .cal .g .d.rs,.cal .g .d.re{background:linear-gradient(180deg,var(--g3a),var(--g3b));color:#fff;font-weight:700}
 .cal .g .d.rs{border-radius:10px 0 0 10px}.cal .g .d.re{border-radius:0 10px 10px 0}.cal .g .d.rs.re{border-radius:10px}
 .cal .g .d.far{opacity:.35;cursor:default}
@@ -1428,11 +1432,11 @@ function monthGrid(ym,nav){const [Y,M]=ym.split('-').map(Number);const first=new
 function drawCal(){const c=$('cal');c.classList.toggle('rng',calMode==='range');
   document.querySelectorAll('[data-dmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dmode===calMode)));
   const nAv=DAYS.filter(d=>hasC(d,st.country)).length;
-  if(calMode!=='range'){c.innerHTML=monthGrid(calM)+`<p class="hint">진하게 표시된 날짜에 수집된 가격이 있어요 (${nAv}일).</p>`;return}
+  if(calMode!=='range'){c.innerHTML=monthGrid(calM)+`<p class="hint">초록 점이 있는 날짜에 수집된 가격이 있어요 (${nAv}일).</p>`;return}
   const s=rsel&&rsel.s,e=rsel&&rsel.e;
   const top=s&&e?`<b>${rangeLabel(s,e)}</b><small>다른 날짜를 누르면 새로 고릅니다</small>`:s?`<b>${mdOf(s)}(${dowOf(s)}) ~ 끝날을 골라 주세요</b><small>시작일부터 최대 ${RMAX}일까지 고를 수 있어요</small>`:`<b>시작일을 골라 주세요</b><small>최대 ${RMAX}일 기간의 날짜별 가격을 한 표로 비교해요</small>`;
   const nm=months[months.indexOf(calM)+1];
-  c.innerHTML=`<div class="rtop">${top}</div><div class="mm">${wideCal()&&nm?monthGrid(calM,'prev')+monthGrid(nm,'next'):monthGrid(calM)}</div><div class="cf"><small>진하게 표시된 날짜에 수집된 가격이 있어요</small><button type="button" class="done" data-rdone ${s?'':'disabled'}>완료</button></div>`}
+  c.innerHTML=`<div class="rtop">${top}</div><div class="mm">${wideCal()&&nm?monthGrid(calM,'prev')+monthGrid(nm,'next'):monthGrid(calM)}</div><div class="cf"><small>초록 점이 있는 날짜에 수집된 가격이 있어요</small><button type="button" class="done" data-rdone ${s?'':'disabled'}>완료</button></div>`}
 function openCal(o){$('cal').hidden=!o;$('q-date').setAttribute('aria-expanded',o);if(!o){calMode=st.range?'range':'one';document.querySelectorAll('[data-dmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dmode===calMode)))}if(o){rsel=st.range?{...st.range}:null;if(calMode==='range'&&!rsel)rsel=null;calM=(rsel&&rsel.s||DAYS[curIdx].date).slice(0,7);if(wideCal()&&months.indexOf(calM)>=months.length-1&&months.length>1)calM=months[months.length-2];drawCal()}}
 function dateText(){document.querySelectorAll('[data-dmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dmode===(st.range?'range':'one'))));if(st.range)$('q-date').innerHTML=`${mdOf(st.range.s)}(${dowOf(st.range.s)}) ~ ${mdOf(st.range.e)}(${dowOf(st.range.e)}) <small>· ${nDays(st.range.s,st.range.e)}일</small>`;else $('q-date').textContent=labelOf(DAYS[curIdx].date)}
 // 날짜만 바꿀 때는 로딩 화면을 띄우지 않아요(입력이 끝난 것처럼 보이지 않게). 로딩 화면은 "티샷! 최저가 검색"을 누를 때만 나와요.
