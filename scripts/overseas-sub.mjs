@@ -17,7 +17,7 @@ for (const [cc, v] of Object.entries(PL)) {
   if (cc === 'ids' || cc === 'ids_en' || cc.startsWith('_')) continue;
   // 아래 단계(d)의 구·군 이름도 그 위 단계(p)를 찾는 별칭으로 씁니다(주소에 '도이로'만 있고 '치앙마이'가 없을 때).
   const p = v.p.map(([ko, al, parent]) => [ko, [...al, ...(v.d?.[ko] || []).flatMap(([, a]) => a)], parent]);
-  TABLE[cc] = { first: !!v.first, home: v.home, else: v.else, ralias: v.ralias, up: Object.fromEntries(Object.entries(v.d || {}).flatMap(([k, l]) => l.map(([ko]) => [ko, k]))), p: prep(p), d: Object.fromEntries(Object.entries(v.d || {}).map(([k, l]) => [k, prep(l)])) };
+  TABLE[cc] = { first: !!v.first, home: v.home, else: v.else, ralias: v.ralias, chain: new Set(v.chain || []), up: Object.fromEntries(Object.entries(v.d || {}).flatMap(([k, l]) => l.map(([ko]) => [ko, k]))), p: prep(p), d: Object.fromEntries(Object.entries(v.d || {}).map(([k, l]) => [k, prep(l)])) };
 }
 
 // 주소 글자 하나에서 별칭이 나온 맨 뒤 위치(0~1). 중국·대만 주소는 큰 곳부터 적어서(省→市→区) 맨 앞 위치를 봅니다(first). 영어는 낱말 단위로, 한자·한글은 글자 그대로 찾습니다.
@@ -59,7 +59,11 @@ export function overseasPlace(country, area, texts, ids = []) {
   if (!name && T) {
     const ts = texts.filter(Boolean).map(normPlace).filter(Boolean);
     top = ts.length ? best(T.p, ts, T.first) : null;
-    if (top) { const sub = T.d[top.ko] ? best(T.d[top.ko], ts, T.first) : null; name = sub ? sub.ko : top.ko; }
+    if (top) {
+      const sub = T.d[top.ko] ? best(T.d[top.ko], ts, T.first) : null;
+      // chain 도시(다낭 등)는 '다낭 > 응우한썬'처럼 도시 이름까지 함께 보여 줘요(사용자 요청 2026-12-10).
+      name = sub ? (T.chain.has(top.ko) && !sameAs(region)(top.ko) ? `${top.ko} > ${sub.ko}` : sub.ko) : top.ko;
+    }
   }
   if (!name) name = alias;
   // 지역 바로잡기: 호주·뉴질랜드는 주소의 주·지역(parent). 그 밖은 home 표(시·군이 속할 수 있는 사이트 지역들. 중국은 한자음 키):
@@ -67,7 +71,8 @@ export function overseasPlace(country, area, texts, ids = []) {
   // 기준(2026-12-10 사용자: '다낭·호이안에 너무 먼 골프장'): 지역 이름에 든 도시에서 차로 2시간(약 120km) 안쪽만 그 지역.
   let fix = top?.parent && top.parent !== region ? top.parent : '';
   if (!fix && T?.home && name) {
-    const H = T.home[name] || T.home[top?.ko || T.up[name]];
+    const head = name.split(' > ')[0];
+    const H = T.home[name] || T.home[head] || T.home[top?.ko || T.up[head]];
     const ok = (r) => region === r || region.includes(`(${r})`) || region.split(/[ (]/)[0] === r;
     if (H && !H.some(ok)) fix = H[0];
     else if (!H && T.else && region !== T.else) fix = T.else;
@@ -83,6 +88,7 @@ export function overseasPlace(country, area, texts, ids = []) {
 export function subRank(country, v) {
   const T = TABLE[country];
   if (!T || !v) return 0;
+  if (v.includes(' > ')) return 3;
   return Object.values(T.d).some((l) => l.some((x) => x[0] === v)) ? 2 : 1;
 }
 
@@ -90,9 +96,12 @@ export function subRank(country, v) {
 export function subEnglish(courses) {
   const out = {};
   for (const c of courses) {
-    if (!c.sub || out[c.sub]) continue;
-    const en = PL[c.country]?.en?.[c.sub] || PL.ids_en?.[c.sub];
-    if (en) out[c.sub] = en;
+    if (!c.sub) continue;
+    for (const part of c.sub.split(' > ')) {
+      if (out[part]) continue;
+      const en = PL[c.country]?.en?.[part] || PL.ids_en?.[part];
+      if (en) out[part] = en;
+    }
   }
   return out;
 }
