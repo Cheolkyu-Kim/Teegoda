@@ -23,4 +23,17 @@ for f in $(git ls-tree -r --name-only origin/data -- data/ 2>/dev/null); do
   [ "${KEEP_ALL:-}" = "1" ] || echo "$ACTIVE" | grep -qxF "$(key "$b")" || continue
   git show "origin/data:$f" > "$DIR/$b" && n=$((n+1)) && echo "지난 수집분 유지: $b"
 done
+# 이번에 받은 파일이 비어 있는데(받다가 끊김 등) 지난 수집분에는 가격이 있으면, 비우지 않고 지난 수집분을 둡니다.
+# (2026-12-10: 골프세이버스 묶음 하나가 첫 요청에서 끊겨 빈 파일이 올라가 사이트에서 그 골프장들이 사라질 뻔함)
+for x in "$DIR"/*.json; do
+  [ -e "$x" ] || continue
+  b=$(basename "$x")
+  d=$(echo "$b" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
+  [ -n "$d" ] && [[ "$d" < "$TODAY" ]] && continue
+  [ "$(tr -d ' \n\r' < "$x" | head -c 3)" = "[]" ] || continue
+  prev=$(git ls-tree -r --name-only origin/data -- "data/$b" 2>/dev/null)
+  [ -n "$prev" ] || continue
+  [ "$(git show "origin/data:data/$b" | tr -d ' \n\r' | head -c 3)" = "[]" ] && continue
+  git show "origin/data:data/$b" > "$x" && n=$((n+1)) && echo "빈 파일이라 지난 수집분 유지: $b"
+done
 echo "지난 수집분으로 채운 파일 ${n}개"

@@ -273,7 +273,7 @@ jobs:
       - name: 골프세이버스 (모든 나라·날짜, 묶음 ${{ matrix.shard }}/4)
         continue-on-error: true
         timeout-minutes: 180
-        run: node collectors/golfsavers/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")" --delay 1200 --shard ${{ matrix.shard }}/4 --budget 165
+        run: sleep $(( ${{ matrix.shard }} * 30 )) && node collectors/golfsavers/fetch.mjs --dates "$(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;print(' '.join(json.load(sys.stdin)))")" --delay 1200 --shard ${{ matrix.shard }}/4 --budget 165
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -357,7 +357,8 @@ jobs:
         env:
           ONLY: ${{ inputs.only }}
         run: |
-          ls data > /tmp/fresh.txt  # 이번에 새로 받은 파일(누락 검사용)
+          # 이번에 새로 받은 파일(누락 검사용). 빈 파일은 '못 받음'으로 칩니다.
+          for f in data/*.json; do [ "$(tr -d ' \n\r' < "$f" | head -c 3)" = "[]" ] || basename "$f"; done > /tmp/fresh.txt
           # 한 출처만 다시 받을 때는 나머지 출처를 모두 지난 수집분(data 브랜치)으로 채웁니다.
           if [ -n "$ONLY" ]; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
       - name: 누락 검사 (지난번 사이트 원본과 출처·날짜·나라별 비교)
