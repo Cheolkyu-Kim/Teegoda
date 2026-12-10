@@ -381,6 +381,10 @@ jobs:
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
           node scripts/baseline.mjs days /tmp/hist.json site/days
+      - name: 수집 리포트 (출처별 어디서·몇 건·어떻게)
+        run: |
+          [ -f /tmp/fresh.txt ] && F="--fresh /tmp/fresh.txt" || F=""
+          node scripts/collect-report.mjs data $F --out-md site/days/collect-report.md --out-json site/days/collect-report.json || echo "리포트 실패"
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }
