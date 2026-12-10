@@ -408,6 +408,9 @@ if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JS
 const ratingApi = blendRatings(days.flatMap((d) => d.courses));
 console.log(`티고다 평점: ${ratingApi.stats.shown}곳 표시, 리뷰가 적어 숨김 ${ratingApi.stats.hidden}곳, 출처 평균 ${Object.entries(ratingApi.sourceMean).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 let tpl = await readFile('prototype/real-template.html', 'utf8');
+// 방문 분석 애드온(GA4·클래리티): prototype/addons/analytics/analytics.js 를 <!--ADDON:analytics--> 자리(head)에 넣습니다. 떼려면 그 폴더를 지우면 됩니다.
+const analytics = await readFile('prototype/addons/analytics/analytics.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:analytics-->', () => (analytics ? `<script>${analytics.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
 tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));

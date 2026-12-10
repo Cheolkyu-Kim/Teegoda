@@ -1,7 +1,10 @@
 // 검색엔진용 정적 페이지: 골프장마다 한 페이지(/golf/<나라>/<이름-지역>/)와 전체 목록(/golf/), sitemap.xml, robots.txt.
 // 자바스크립트를 돌리지 않아도 골프장 이름·날짜별 최저가·예약처가 HTML에 그대로 보이게 만듭니다.
 // 가격은 그날 수집한 실제 값만 씁니다. embed-data.mjs --split 이 부릅니다.
-import { writeFile, mkdir } from 'node:fs/promises';
+import { writeFile, mkdir, readFile } from 'node:fs/promises';
+import { privacyBody } from './privacy-page.mjs';
+// 방문 분석 애드온(GA4·클래리티): 홈과 같은 스크립트를 골프장 페이지에도 넣어 검색 유입을 셉니다.
+const ANALYTICS = await readFile(new URL('../prototype/addons/analytics/analytics.js', import.meta.url), 'utf8').catch(() => '');
 
 const COUNTRY = { KR: ['kr', '대한민국'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'], CN: ['cn', '중국'], TW: ['tw', '대만'], PH: ['ph', '필리핀'], MY: ['my', '말레이시아'], ID: ['id', '인도네시아'], SG: ['sg', '싱가포르'], KH: ['kh', '캄보디아'], LA: ['la', '라오스'], GU: ['gu', '괌'], AU: ['au', '호주'], NZ: ['nz', '뉴질랜드'], AE: ['ae', '아랍에미리트'], OM: ['om', '오만'], MU: ['mu', '모리셔스'], LK: ['lk', '스리랑카'], US: ['us', '미국'] };
 // 이름을 숨긴 골프장(비공개·가명 등)은 검색 페이지를 만들지 않아요. 검색어가 될 실제 이름이 없어서예요.
@@ -52,10 +55,11 @@ function page({ site, path, title, desc, body, ld }) {
 <meta property="og:url" content="${esc(url)}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}">
 <meta property="og:image" content="${site}og.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0f6b3e">
 ${ld ? `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>` : ''}
+${ANALYTICS ? `<script>${ANALYTICS.replace(/<\/script/gi, '<\\/script')}</script>` : ''}
 <style>${CSS}</style></head><body>
 <header><div class="w"><a class="logo" href="${site}">${LOGO}티고다</a></div></header>
 <main class="w">${body}</main>
-<footer><div class="w"><a href="${site}about/">티고다 소개</a> · <a href="${site}golf/">골프장 목록</a><br>티고다 · 당신이 찾는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
+<footer><div class="w"><a href="${site}about/">티고다 소개</a> · <a href="${site}golf/">골프장 목록</a> · <a href="${site}privacy/">개인정보 처리방침</a><br>티고다 · 당신이 찾는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
 </body></html>`;
 }
 
@@ -121,7 +125,7 @@ ${rows.length > 1 ? `<h2>날짜별 최저가</h2>
 <table><thead><tr><th>날짜</th><th>최저가 예약처</th><th class="n">예약처 수</th><th class="n">최저가(1인)</th></tr></thead><tbody>
 ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td class="n">${r.sites.size}곳</td><td class="n">${money(price(r.best), r.best.cur, r.fx)}</td></tr>`).join('\n')}
 </tbody></table>` : ''}
-<a class="cta" href="${site}">티고다에서 다른 날짜·주변 골프장과 비교하기</a>
+<a class="cta" data-ev="seo_cta_click" href="${site}">티고다에서 다른 날짜·주변 골프장과 비교하기</a>
 <p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
     const ld = {
       '@context': 'https://schema.org',
@@ -168,7 +172,10 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   // AI용 안내 파일(llms.txt): 공식 표준은 아니지만 비용이 거의 없어 함께 둡니다.
   await writeFile(`${outDir}/llms.txt`, `# 티고다 (Teegoda)\n\n> 당신이 찾는 골프장을 더 좋은 가격에. 골프 예약 사이트 ${sites.length}곳에 게시된 그린피를 모아 골프장 ${entries.length}곳(${counts})을 날짜별·1인 총액 기준으로 비교하는 서비스. 매일 갱신.\n\n## 주요 페이지\n\n- [홈: 날짜·지역별 가격 비교](${site})\n- [티고다 소개: 비교 범위와 수집 방식](${site}about/)\n- [골프장 목록: 골프장별 그린피 최저가 페이지](${site}golf/)\n`);
 
-  const urls = ['', 'about/', 'golf/', ...entries.map((e) => e.path)];
+  // 개인정보 처리방침
+  await mkdir(`${outDir}/privacy`, { recursive: true });
+  await writeFile(`${outDir}/privacy/index.html`, page({ site, path: 'privacy/', title: '개인정보 처리방침 | 티고다', desc: '티고다 개인정보 처리방침: 방문 통계(구글 애널리틱스·마이크로소프트 클래리티) 자동 수집 항목, 국외 이전, 거부 방법.', body: privacyBody(site) }));
+  const urls = ['', 'about/', 'golf/', 'privacy/', ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   // 모든 검색엔진 허용. AI 검색용 봇(ChatGPT·Claude·Perplexity 검색)도 이름으로 허용을 적어 둡니다.
   const aiSearch = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Yeti', 'Googlebot', 'Bingbot'];
