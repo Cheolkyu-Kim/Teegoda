@@ -6,7 +6,7 @@
 // 떼려면 prototype/addons/analytics 폴더를 지우면 됩니다.
 (function () {
   var GA_ID = 'G-9CPRHN1YQB';       // 구글 애널리틱스 4 측정 ID (예: G-ABC123XYZ)
-  var CLARITY_ID = '';  // 마이크로소프트 클래리티 프로젝트 ID (예: abcd1234ef)
+  var CLARITY_ID = 'zqrzvl6jjx';  // 마이크로소프트 클래리티 프로젝트 ID (예: abcd1234ef)
   var OPT = 'tg-analytics-off';
   var debug = /[?&]tgdebug=1/.test(location.search);
   var live = /(^|\.)teegoda\.com$/.test(location.hostname);
