@@ -160,6 +160,20 @@ const add = (key, base, offer) => {
 
 const accordia = [];
 const jalan = [];
+// 현지 주민·현지인 전용 요금 거르기(2026-12-10). 티고다 손님은 한국인(외국인)이라, 같은 기준(외국인이 예약할 수 있는 1인 요금)으로만 비교합니다.
+// 일본 플랜: 県民·市民·府民 등 한정, 国内在住者 전용, 회원·조합원 한정은 뺍니다. 国外在住者 전용(외국인 플랜)은 남깁니다.
+// '○○県民特典付'처럼 주민에게 덤만 주는 플랜(한정이 아님)은 누구나 예약할 수 있어 남깁니다.
+const localOnlyPlan = (name = '') => {
+  const s = (name || '').normalize('NFKC');
+  if (/国外在住|海外在住|訪日|インバウンド/.test(s)) return false;
+  if (/会員限定|メンバー限定|組合員/.test(s)) return true;
+  const resident = /[県市町村道府都区]民|在住|在勤|住民/.test(s);
+  if (!resident) return false;
+  return !(/特典付/.test(s) && !/限定|専用|割|優待|感謝/.test(s));
+};
+// 바이골프 서비스 아이콘 중 현지인 전용(예: '태국인 전용').
+const localOnlyService = (sv) => Array.isArray(sv) && sv.some((x) => /인 전용|국인 전용|현지인|거주자|居民|本地人|国人专享|國人/.test(x || ''));
+const localOnlySkip = {};
 const grNoName = new Set(); // 한국어·영어 이름이 아직 없는 라쿠텐 해외 골프장(로그로 알려 줘요)
 for (const f of files) {
   const rows = JSON.parse(await readFile(path.join(inDir, f), 'utf8'));
@@ -170,11 +184,13 @@ for (const f of files) {
   const bgBest = new Map(), bgMax = new Map();
   for (const r of rows) {
     if (r.source !== 'baigolf') continue;
+    if (localOnlyService(r.services)) { localOnlySkip['바이골프'] = (localOnlySkip['바이골프'] || 0) + 1; continue; }
     const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit].join('|');
     if (!bgBest.has(k) || r.price < bgBest.get(k).price) bgBest.set(k, r);
     if (!bgMax.has(k) || r.price > bgMax.get(k)) bgMax.set(k, r.price);
   }
-  for (const [k, r] of bgBest) if (bgMax.get(k) > r.price) r.listPrice = bgMax.get(k);
+  // 2026-12-10: 더 싼 쪽은 대개 카드(차터드) 회원 전용 특가였어요(일반 사용자는 결제 단계에서 막힘). 이제 수집기가 회원 전용 특가를 받지 않으므로
+  // 남은 상품끼리 비싼 가격을 '정가'로 붙이지 않습니다(사이트 정가·할인가는 쓰지 않는 원칙).
   const bgKeep = new Set(bgBest.values());
   for (const r of rows) {
     curRow = r;
@@ -184,6 +200,10 @@ for (const f of files) {
     // 티스캐너는 제휴 전까지 사이트에 싣지 않습니다(약관상 자동 수집 금지). 예전 원본 파일이 섞여도 건너뜁니다.
     if (r.source === 'teescanner') continue;
     if (r.source === 'golfrock') continue; // 로그인 수집이라 내렸어요(2026-12-04).
+    // 일본 현지 주민·회원만 쓸 수 있는 플랜(県民·市民 한정, 国内在住者 전용 등)은 한국 손님이 못 써서 뺍니다(라쿠텐 GORA, 2026-12-10).
+    if (r.source === 'rakuten-gora' && localOnlyPlan(r.planName)) { localOnlySkip['라쿠텐 GORA'] = (localOnlySkip['라쿠텐 GORA'] || 0) + 1; continue; }
+    // 바이골프 '태국인 전용' 같은 현지인 전용 상품은 뺍니다(2026-12-10). 회원 전용 특가(차터드 카드)는 수집기에서 이미 뺍니다.
+    if (r.source === 'baigolf' && localOnlyService(r.services)) continue;
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
@@ -369,6 +389,7 @@ for (const f of files) {
   let hit = 0;
   const seen = new Set();
   for (const r of accordia) {
+    if (localOnlyPlan(r.planName)) { localOnlySkip['아코디아 골프'] = (localOnlySkip['아코디아 골프'] || 0) + 1; continue; }
     const gid = gora.get(key(r.courseName));
     const id = gid || `jp-ac-${r.courseId}`;
     if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
@@ -392,7 +413,7 @@ for (const f of files) {
   let hit = 0;
   const seen = new Set();
   for (const r of jalan) {
-    if (/県民|市民|町民|村民|在住|会員限定|メンバー限定|組合員/.test(r.planName || '')) continue;
+    if (localOnlyPlan(r.planName)) { localOnlySkip['자란골프'] = (localOnlySkip['자란골프'] || 0) + 1; continue; }
     const gid = gora.get(key(r.courseName));
     const id = gid || `jp-jl-${r.courseId}`;
     if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
@@ -433,6 +454,7 @@ for (const [id, c] of courses) if (id.startsWith('sea-gr-')) {
     o.note = [`엔화 결제 ¥${o.jpy.toLocaleString('en-US')} (환산가)`, o.note].filter(Boolean).join(' · ');
   }
 }
+if (Object.keys(localOnlySkip).length) console.log(`현지 주민·현지인 전용 요금 뺌: ${Object.entries(localOnlySkip).map(([k, v]) => `${k} ${v}건`).join(', ')}`);
 if (bgSkip.length) console.log(`바이골프 국내 가격 중 원화가 아닌 ${bgSkip.length}건은 넣지 않았어요: ${[...new Set(bgSkip)].slice(0, 10).join(', ')}`);
 // 파3(쇼트 코스)만 있는 골프장: 이름에 파3·쇼트 코스·파54 같은 표시가 있는 곳. 화면에서는 기본 목록에서 빼고 옵션으로만 보여 줍니다.
 const P3 = /파\s?3(?!\d)|파쓰리|\bpar\s?-?3(?!\d)|par\s?three|パー\s?3(?!\d)|パースリー|ショートコース|쇼트\s?코스|숏\s?코스|short\s?course|executive\s?course|\bpar\s?(2[7-9]|30|5[4-9]|60)\b|파\s?(2[7-9]|30|5[4-9]|60)(?!\d)/i;

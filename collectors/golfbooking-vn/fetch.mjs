@@ -2,6 +2,9 @@
 // robots.txt: "User-agent: * Allow: /" (AI 학습용 봇만 막음). 이용약관에 자동 수집 금지 조항 없음(2026-12-07 확인).
 // 로그인 없이 보이는 골프장 요금 화면(…-sf{번호}?datetime=날짜)만 읽습니다. 장바구니·로그인·예약은 하지 않습니다.
 // 화면의 티타임 한 칸 = 시각 · 공시가 · 베트남인 가격 · 외국인 가격 · 포함 항목(그린피·캐디·카트). 한국 손님 기준이라 외국인 가격을 씁니다.
+// 2026-12-10: 목록 칸의 외국인 가격은 비어 있거나(0, 바나힐) 실제와 달라요(탄란: 목록 2,950,000 / 요금 선택 3,750,000).
+//   그래서 티타임을 누르면 뜨는 '요금 선택' 창(popupHotdeal, 로그인 없이 공개)의 고객 유형별 요금에서 외국인·한국 고객 요금을 읽습니다.
+//   요금 묶음(rateId)마다 한 번만 부릅니다. 고객 유형별 요금이 있는데 외국인·한국 고객 요금이 없으면 외국인은 못 쓰는 티타임이라 뺍니다.
 // 요청 간격 1.5초, 403/429 면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/golfbooking-vn/fetch.mjs --dates "2026-12-10 2026-12-11" [--delay 1500] [--max-courses 5]
 import { writeFile, mkdir } from 'node:fs/promises';
@@ -64,6 +67,7 @@ function parseSlots(html, date) {
     if (out.has(key)) continue; // 같은 티타임이 '핫딜'과 시간대 목록에 두 번 나옵니다.
     const inc = a[13] || '';
     out.set(key, {
+      _args: a,
       teeTime: time.padStart(5, '0'), price, priceVn: vn || null, listPrice: pub > price ? pub : null, rateId: a[2],
       includes: inc, caddie: /caddie|캐디/i.test(inc), cart: /buggy|cart|카트|버기/i.test(inc), cartShare: /1\/2/.test(inc) || null,
       meal: a[12] || null, players: a[14] || null,
@@ -71,6 +75,49 @@ function parseSlots(html, date) {
   }
   return [...out.values()];
 }
+
+// 3) '요금 선택' 창의 고객 유형별 요금. 외국인(Foreinger·Khách nước ngoài)과 한국 고객(Korean Golfer) 요금만 한국 손님이 쓸 수 있어요.
+//    베트남·내국인(Domestic)·거주증 보유 외국인(Resident card)·여성·중국 고객 요금은 쓰지 않습니다.
+const FOREIGN_OK = /foreign|foreinger|nước ngoài|nuoc ngoai|외국인|korean|hàn quốc|han quoc|한국/i;
+const FOREIGN_NO = /resident|có thẻ|co the|cư trú|cu tru|거주/i;
+async function objectRates(a) {
+  const q = new URLSearchParams({ module: 'courses', view: 'hotdeals', task: 'popupHotdeal', raw: '1', time: a[0], live: a[1], idTeetime: a[2], idCourse: a[3],
+    special_rate_weekday: a[4], public_rate_weekday: a[5], foreign_rate: a[6], date_cart: a[7], promotion: a[8], type: a[9], discount: a[10], discount2: a[11],
+    other_promotion: a[12], service_fix_name: a[13], lang: 'kr', is_foreign: '0', use_api_data: a[15] || '0', cms_hole: a[18] || '' });
+  let j;
+  try { j = JSON.parse(await get(`${B}/index.php?${q}`)); } catch (e) { if (e instanceof Blocked) throw e; return null; }
+  const h = j?.object_prices_html || '';
+  const rates = [];
+  for (const m of h.matchAll(/<div class="object-price-option[^"]*"([^>]*)>/g)) {
+    const at = (k) => ent((m[1].match(new RegExp(`${k}="([^"]*)"`)) || [])[1] || '');
+    const price = Number(at('data-final-price') || at('data-price'));
+    if (price > 0) rates.push({ price, label: at('data-label'), code: at('data-target-code') });
+  }
+  return rates;
+}
+async function withForeignRates(slots) {
+  const cache = new Map();
+  const out = [];
+  for (const s of slots) {
+    const a = s._args;
+    const k = `${a[2]}|${a[4]}|${a[6]}|${a[13]}`;
+    if (!cache.has(k)) cache.set(k, await objectRates(a));
+    const rates = cache.get(k);
+    if (rates && rates.length) {
+      const ok = rates.filter((r) => FOREIGN_OK.test(`${r.code} ${r.label}`) && !FOREIGN_NO.test(`${r.code} ${r.label}`));
+      if (!ok.length) { fx.noForeign++; continue; } // 고객 유형별 요금에 외국인 요금이 없어요(베트남·내국인 전용).
+      const best = ok.reduce((x, y) => (y.price < x.price ? y : x));
+      if (best.price !== s.price) fx.changed++;
+      out.push({ ...s, price: best.price, priceFrom: 'popup', priceTarget: best.code || best.label, rates: rates.map((r) => `${r.code || r.label}:${r.price}`).join(',') });
+    } else {
+      // 고객 유형별 요금이 없는 티타임: 목록 칸 값을 그대로 씁니다(외국인 가격 칸, 없으면 베트남인 가격).
+      fx.noTable++;
+      out.push({ ...s, priceFrom: Number(a[6]) > 0 ? 'list-foreign' : 'list-vn' });
+    }
+  }
+  return out;
+}
+const fx = { changed: 0, noForeign: 0, noTable: 0 };
 
 const fetchedAt = new Date().toISOString();
 const rows = [];
@@ -98,8 +145,8 @@ try {
         const addr = (html.match(/"streetAddress":\s*"([^"]*)"[\s\S]{0,200}?"addressLocality":\s*"([^"]*)"/) || []);
         c.address = addr[1] ? `${addr[1]}, ${addr[2]}` : null;
       }
-      const slots = parseSlots(html, date);
-      for (const s of slots) rows.push({
+      const slots = await withForeignRates(parseSlots(html, date));
+      for (const { _args, ...s } of slots) rows.push({
         source: 'golfbooking-vn', country: 'VN', courseId: c.id, courseName: c.nameKo || c.nameEn || c.card.slice(0, 60), courseNameEn: c.nameEn,
         address: c.address || c.card, addressAscii: ascii(`${c.address || ''} ${c.card}`), playDate: date, ...s, cur: 'VND',
         reserveUrl: `${c.url}?datetime=${date}`, fetchedAt,
@@ -112,6 +159,7 @@ try {
   stopped = e instanceof Blocked ? `차단 응답으로 멈춤: ${e.message}` : `오류로 멈춤: ${e.message}`;
   console.log(stopped);
 }
+console.log(`요금 선택 창 기준: 가격 바뀐 티타임 ${fx.changed}건, 외국인 요금 없어 뺀 티타임 ${fx.noForeign}건, 고객 유형별 요금 없는 티타임 ${fx.noTable}건`);
 await mkdir('data', { recursive: true });
 for (const date of dates) {
   const r = rows.filter((x) => x.playDate === date);

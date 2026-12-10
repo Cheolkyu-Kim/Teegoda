@@ -47,6 +47,7 @@ const ADDR_CC = [[/thailand|泰国|태국/i, 'TH'], [/viet ?nam|越南|베트남
 const countryOf = (area, region, cur, address) => REGION_CC[region] || (ADDR_CC.find(([re]) => re.test(address || '')) || [])[1] || CUR_CC[cur] || AREA_CC[area] || null;
 
 // 골프장 한 곳 = <div class="course_list_x"> … 골프장 정보 + 가격표(table_project)
+let charteredSkip = 0;
 function parse(html, area, region, seen) {
   const rows = [];
   const blocks = html.split('<div class="course_list_x">').slice(1);
@@ -61,12 +62,18 @@ function parse(html, area, region, seen) {
     const image = (b.match(/<div class="img_wrap">[\s\S]*?<img src="(https:[^"]+)"/) || [])[1] || null;
     const rating = Number(text((b.match(/<span class="score">([\s\S]*?)<\/span>/) || [])[1])) || null;
     const table = (b.match(/<table class="table_project">([\s\S]*?)<\/table>/) || [])[1] || '';
+    const courseRows = [];
     for (const tr of table.split(/<tr[\s>]/).slice(1)) {
       const win = text((tr.match(/<p class="time">([\s\S]*?)<\/p>/) || [])[1]);
       const m = win.match(/^(\d{1,2}):(\d{2})(?:\s*~\s*(\d{1,2}:\d{2}))?/);
       if (!m) continue;
       // 가격 칸: 현지 통화 금액(앞에 ≈ 가 붙기도 함). 위안(CNY)만 있으면 위안을 현지 통화로 봅니다(중국). 회원카드(B.C.C) 가격은 쓰지 않습니다.
       const live = ((tr.match(/<td class="price_box">([\s\S]*?)<\/td>/) || [])[1] || '').replace(/<!--[\s\S]*?-->/g, '');
+      // 바이골프 카드(차터드) 회원 전용 특가: 같은 시간대·같은 포함 항목의 일반 상품 옆에 더 싼 값으로 나란히 나오고, 일반 상품과 달리
+      // 가격 칸에 회원가 표시(member-tag-mini, B.C.C 할인 표시)가 없어요. 일반 사용자는 결제 단계에서 '특가 요금은 차터드 카드 회원만
+      // 예약할 수 있습니다'로 막힙니다(2026-12-10, 바나힐 12/12 확인). 회원가 표시가 없는 상품만 있는 골프장(실시간 연동 상품 등)도 있어서,
+      // 같은 골프장·시간대·포함 항목에 회원가 표시가 있는 일반 상품이 함께 있을 때만 표시 없는 쪽을 회원 전용 특가로 보고 뺍니다(아래 courseRows).
+      const tagged = /member-tag-mini|bcc_reduce_tag/.test(live);
       const amounts = [...live.matchAll(/<span class="code">\s*≈?\s*([A-Z]{3})\s*<\/span>(?:&nbsp;|\s)*<span class="price_num"[^>]*>\s*([\d,.]+)\s*<\/span>/g)].map((x) => [x[1], Number(x[2].replace(/,/g, ''))]);
       const thr = live.match(/<p class="line_thr">\s*([A-Z]{3})\s*([\d,.]+)/);
       if (thr) amounts.push([thr[1], Number(thr[2].replace(/,/g, ''))]);
@@ -78,7 +85,8 @@ function parse(html, area, region, seen) {
       const holes = Number((services.find((s) => /홀$/.test(s)) || '').replace(/\D/g, '')) || null;
       const minP = Number((services.find((s) => /인 이상$/.test(s)) || '').replace(/\D/g, '')) || null;
       const country = countryOf(area, region, local[0], address);
-      rows.push({
+      courseRows.push({
+        _tagged: tagged,
         source: 'baigolf', country, areaGroup: area, region, courseId: id, courseName: name || nameEn, courseNameEn: nameEn || null, address, imageUrl: image, rating,
         playDate: date, teeTime: `${m[1].padStart(2, '0')}:${m[2]}`, window: m[3] ? `${m[1].padStart(2, '0')}:${m[2]}~${m[3].padStart(5, '0')}` : null,
         // services: 그 행에 붙은 서비스 아이콘 전체(예: ['18홀','캐디','2인 카트']). 빈 배열이면 아이콘이 아예 없는 행이에요.
@@ -86,6 +94,12 @@ function parse(html, area, region, seen) {
         payOnSite: /현지 결제|현장 결제/.test(clause) || undefined, deposit: /보증금/.test(clause) || undefined,
         price: local[1], currency: local[0], ...(cny && local[0] !== 'CNY' ? { cny } : {}), reserveUrl: `${B}/course.php?id=${id}&date=${date}`, fetchedAt: new Date().toISOString(),
       });
+    }
+    const slot = (r) => [r.window || r.teeTime, r.services.join(','), !!r.payOnSite, !!r.deposit].join('|');
+    const hasTagged = new Set(courseRows.filter((r) => r._tagged).map(slot));
+    for (const { _tagged, ...r } of courseRows) {
+      if (!_tagged && hasTagged.has(slot(r))) { charteredSkip++; continue; }
+      rows.push(r);
     }
   }
   const last = Math.max(1, ...[...html.matchAll(/list_c\.php\?page=(\d+)/g)].map((x) => Number(x[1])));
@@ -163,5 +177,6 @@ try {
 }
 console.log(`골프장 ${seen.size}곳, 가격 ${all.length}개, 국가별 ${JSON.stringify(stat)}`);
 await mkdir('data', { recursive: true });
+console.log(`카드 회원 전용 특가(같은 시간대 일반 상품 옆, 회원가 표시 없는 상품) ${charteredSkip}건은 받지 않았어요.`);
 await writeFile(`data/baigolf-${date}.json`, JSON.stringify(all, null, 1));
 console.log(`바이골프 ${all.length}개 → data/baigolf-${date}.json${stopped ? ` (중단: ${stopped})` : ''}`);
