@@ -405,6 +405,20 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   for (const d of days) d.courses = d.courses.filter((c) => !c._drop);
   if (fixed) console.log(`대한민국: 다른 날짜의 정리된 이름·시·군을 쓴 카드 ${fixed}개`);
 }
+// 날씨 지점(addons/weather): 좌표(ll)가 없는 골프장은 collectors/geo/weather-ll.json 의 대략 위치(이름으로 찾은 곳, 없으면 지역 중심)를
+// wp 로 붙입니다. 날씨는 10km 격자로 묶어 쓰니 소수 2자리만 남겨요. 표에 없는 새 골프장도 같은 지역 중심이 있으면 씁니다.
+{
+  const W = JSON.parse(await readFile('collectors/geo/weather-ll.json', 'utf8').catch(() => '{}'));
+  const tc = W.courses || {}, ta = W.areas || {};
+  let n = 0;
+  for (const d of days) for (const c of d.courses) {
+    if (c.ll) continue;
+    const p = tc[`${c.country}|${c.name}`] || ta[`${c.country}|${c.area || ''}`];
+    // wa: 골프장 자리가 아니라 지역(시·군, 성·주의 대표 도시) 기준 위치라는 표시. 상세 화면에 '지역 기준 예보'로 밝혀요.
+    if (p) { c.wp = [+(+p[0]).toFixed(2), +(+p[1]).toFixed(2)]; if (p[2] !== 'n') c.wa = 1; n++; }
+  }
+  if (n) console.log(`날씨 지점: 좌표 없는 카드 ${n}개에 대략 위치를 붙였어요`);
+}
 // 참고 이미지 나눠 주기: 사진 없는 골프장 이름을 가나다순으로 세운 뒤 사진을 차례로 돌려 씁니다.
 // 같은 골프장은 날짜가 달라도 같은 사진이고, 사진이 골고루 쓰여 이웃 카드끼리 잘 겹치지 않아요. 그 골프장 사진이 아니라서 화면에 '참고 이미지'를 표시합니다.
 {
@@ -437,6 +451,9 @@ const mapAddon = await readFile('prototype/addons/map/map.js', 'utf8').catch(() 
 const timingAddon = await readFile('prototype/addons/timing/timing.js', 'utf8').catch(() => '');
 tpl = tpl.replace('<!--ADDON:timing-->', () => (timingAddon ? `<script>${timingAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:map-->', () => (mapAddon ? `<script>${mapAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
+// 골프장 날씨 애드온: 검색 날짜의 현지 날씨 예보(site/weather, scripts/weather.mjs). 떼려면 prototype/addons/weather 폴더를 지우면 됩니다.
+const wxAddon = await readFile('prototype/addons/weather/weather.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:weather-->', () => (wxAddon ? `<script>${wxAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720', gettransfer: 'campaign_id=147&marker=816023&p=4439&trs=610720', welcomepickups: 'campaign_id=627&marker=816023&p=8919&trs=610720', intui: 'campaign_id=22&marker=816023&p=657&trs=610720', qeeq: 'campaign_id=172&marker=816023&p=4845&trs=610720', getrentacar: 'campaign_id=222&marker=816023&p=5996&trs=610720', economybookings: 'campaign_id=10&marker=816023&p=2018&trs=610720', yesim: 'campaign_id=224&marker=816023&p=5998&trs=610720', saily: 'campaign_id=629&marker=816023&p=8979&trs=610720' } })</script>` : ''));
 if (split) {
   // 날짜가 많을 때: index.html + days/index.json + days/real-<날짜>.json 으로 나눠, 화면이 고른 날짜만 불러오게 합니다.

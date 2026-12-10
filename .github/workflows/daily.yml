@@ -318,6 +318,8 @@ jobs:
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
           node scripts/baseline.mjs days /tmp/hist.json site/days
+          # 골프장 날씨 예보(MET Norway): 3시간 안에 받은 게 data 브랜치에 있으면 그걸 쓰고, 아니면 새로 받아요. 실패해도 사이트는 그대로 올려요.
+          timeout 900 node scripts/weather.mjs site || echo "날씨 받기 실패 — 날씨 없이 올려요"
           # 예약 타이밍은 일본까지 다 받은 뒤(publish-final)에만 다시 계산해요. 여기선 지난 값을 그대로 둡니다.
           scripts/timing/prev.sh site/days
       - name: data 브랜치에 올리기
@@ -383,6 +385,8 @@ jobs:
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
           node scripts/baseline.mjs days /tmp/hist.json site/days
+          # 골프장 날씨 예보(MET Norway): 3시간 안에 받은 게 data 브랜치에 있으면 그걸 쓰고, 아니면 새로 받아요. 실패해도 사이트는 그대로 올려요.
+          timeout 900 node scripts/weather.mjs site || echo "날씨 받기 실패 — 날씨 없이 올려요"
       - name: 예약 타이밍 (며칠 전에 잡으면 가격이 어땠나, 최근 4주 기록으로 매일 다시 계산)
         run: |
           # 오늘 수집분을 지난 기록(data 브랜치, 없으면 timing-seed 브랜치의 첫 값)에 더합니다. 실패하면 지난 값을 그대로 둡니다.
