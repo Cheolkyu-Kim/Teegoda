@@ -47,6 +47,7 @@ const ADDR_CC = [[/thailand|泰国|태국/i, 'TH'], [/viet ?nam|越南|베트남
 const countryOf = (area, region, cur, address) => REGION_CC[region] || (ADDR_CC.find(([re]) => re.test(address || '')) || [])[1] || CUR_CC[cur] || AREA_CC[area] || null;
 
 // 골프장 한 곳 = <div class="course_list_x"> … 골프장 정보 + 가격표(table_project)
+let charteredSkip = 0;
 function parse(html, area, region, seen) {
   const rows = [];
   const blocks = html.split('<div class="course_list_x">').slice(1);
@@ -67,6 +68,9 @@ function parse(html, area, region, seen) {
       if (!m) continue;
       // 가격 칸: 현지 통화 금액(앞에 ≈ 가 붙기도 함). 위안(CNY)만 있으면 위안을 현지 통화로 봅니다(중국). 회원카드(B.C.C) 가격은 쓰지 않습니다.
       const live = ((tr.match(/<td class="price_box">([\s\S]*?)<\/td>/) || [])[1] || '').replace(/<!--[\s\S]*?-->/g, '');
+      // 바이골프 카드(차터드) 회원 전용 특가: 일반 상품은 가격 칸에 회원가 표시(member-tag-mini, B.C.C 할인 표시)가 붙는데, 회원 전용 특가에는 없어요.
+      // 일반 사용자는 결제 단계에서 '특가 요금은 차터드 카드 회원만 예약할 수 있습니다'로 막히므로 받지 않습니다(2026-12-10, 바나힐 12/12 확인).
+      if (!/member-tag-mini|bcc_reduce_tag/.test(live)) { charteredSkip++; continue; }
       const amounts = [...live.matchAll(/<span class="code">\s*≈?\s*([A-Z]{3})\s*<\/span>(?:&nbsp;|\s)*<span class="price_num"[^>]*>\s*([\d,.]+)\s*<\/span>/g)].map((x) => [x[1], Number(x[2].replace(/,/g, ''))]);
       const thr = live.match(/<p class="line_thr">\s*([A-Z]{3})\s*([\d,.]+)/);
       if (thr) amounts.push([thr[1], Number(thr[2].replace(/,/g, ''))]);
@@ -163,5 +167,6 @@ try {
 }
 console.log(`골프장 ${seen.size}곳, 가격 ${all.length}개, 국가별 ${JSON.stringify(stat)}`);
 await mkdir('data', { recursive: true });
+console.log(`카드 회원 전용 특가(회원가 표시 없는 상품) ${charteredSkip}건은 받지 않았어요.`);
 await writeFile(`data/baigolf-${date}.json`, JSON.stringify(all, null, 1));
 console.log(`바이골프 ${all.length}개 → data/baigolf-${date}.json${stopped ? ` (중단: ${stopped})` : ''}`);
