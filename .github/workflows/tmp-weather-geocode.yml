@@ -1,0 +1,28 @@
+name: (임시) 날씨 위치표 만들기
+on:
+  push:
+    branches: [claude/project-thread-5bpul3]
+    paths: ['.github/workflows/tmp-weather-geocode.yml']
+permissions:
+  contents: read
+jobs:
+  geo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 170
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: |
+          git fetch -q origin +data:refs/remotes/origin/data
+          mkdir -p /tmp/days && for f in $(git ls-tree --name-only origin/data site/days/ | grep real-); do git show origin/data:$f > /tmp/days/$(basename $f); done
+          mkdir -p /tmp/out
+          curl -s -H "User-Agent: teegoda.com weather (https://teegoda.com; partner@teegoda.com)" -D /tmp/out/met-headers.txt "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=37.3&lon=127.6" -o /tmp/out/met-icheon.json
+          curl -s -H "User-Agent: teegoda.com weather (https://teegoda.com; partner@teegoda.com)" "https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=12.9&lon=100.9" -o /tmp/out/met-pattaya.json
+          node scripts/weather-geocode.mjs /tmp/days --out /tmp/out/weather-ll.json
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: weather-geo
+          path: /tmp/out
