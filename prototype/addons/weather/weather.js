@@ -20,10 +20,10 @@
     zh: { s: '晴', p: '多云', c: '阴', r: '雨', n: '雪', t: '雷雨' },
   };
   const T = {
-    ko: { hi: '최고', lo: '최저', rain: '낮 강수', wind: '바람', far: '날씨 예보는 라운드 약 9일 전부터 보여요', src: '날씨 예보', wx: '날씨' },
-    en: { hi: 'High', lo: 'Low', rain: 'Daytime rain', wind: 'Wind', far: 'Weather forecast appears about 9 days before', src: 'Weather forecast', wx: 'Weather' },
-    ja: { hi: '最高', lo: '最低', rain: '日中の降水', wind: '風', far: '天気予報は約9日前から表示されます', src: '天気予報', wx: '天気' },
-    zh: { hi: '最高', lo: '最低', rain: '白天降水', wind: '风', far: '天气预报约在9天前显示', src: '天气预报', wx: '天气' },
+    ko: { hi: '최고', lo: '최저', rain: '낮 강수', wind: '바람', far: '날씨 예보는 라운드 약 9일 전부터 보여요', src: '날씨 예보', wx: '날씨', area: '지역 기준' },
+    en: { hi: 'High', lo: 'Low', rain: 'Daytime rain', wind: 'Wind', far: 'Weather forecast appears about 9 days before', src: 'Weather forecast', wx: 'Weather', area: 'area forecast' },
+    ja: { hi: '最高', lo: '最低', rain: '日中の降水', wind: '風', far: '天気予報は約9日前から表示されます', src: '天気予報', wx: '天気', area: '地域の予報' },
+    zh: { hi: '最高', lo: '最低', rain: '白天降水', wind: '风', far: '天气预报约在9天前显示', src: '天气预报', wx: '天气', area: '地区预报' },
   };
   const tr = () => T[lang()] || T.ko, nm = (k) => (NAME[lang()] || NAME.ko)[k] || '';
   const key = (c) => { const p = c && (c.ll || c.wp); return p ? `${(+p[0]).toFixed(1)},${(+p[1]).toFixed(1)}` : ''; };
@@ -43,19 +43,19 @@
   }
   const get = (c, d) => { const v = byDate.get(d); return v && v.pts ? v.pts[key(c)] || null : null; };
 
-  function html(w, kind) {
+  function html(w, kind, wa) {
     const [hi, lo, cat, mm, wind] = w, t = tr();
     const ic = `<span class="wx-i" aria-hidden="true">${ICON[cat] || ''}</span>`;
     if (kind === 'mini') return `${ic}${hi}°`;
     if (kind === 'detail') {
-      return `${ic}<b>${nm(cat)}</b> <span class="nw">${t.hi} ${hi}° · ${t.lo} ${lo}°</span>${mm >= 0.1 ? ` · <span class="nw">${t.rain} ${mm}mm</span>` : ''}${wind != null ? ` · <span class="nw">${t.wind} ${wind}m/s</span>` : ''}`;
+      return `${ic}<b>${nm(cat)}</b> <span class="nw">${t.hi} ${hi}° · ${t.lo} ${lo}°</span>${mm >= 0.1 ? ` · <span class="nw">${t.rain} ${mm}mm</span>` : ''}${wind != null ? ` · <span class="nw">${t.wind} ${wind}m/s</span>` : ''}${wa ? ` <small class="wx-a">(${t.area})</small>` : ''}`;
     }
     // 카드: 아이콘 + 최고/최저. 비가 1mm 이상이면 양, 바람이 7m/s 이상이면 바람을 덧붙여요(공에 영향이 큰 날만).
     return `${ic}${hi}°/${lo}°${mm >= 1 ? ` ${Math.round(mm)}mm` : ''}${wind >= 7 ? ` 💨${wind}m/s` : ''}`;
   }
   function title(w) { const [hi, lo, cat, mm, wind] = w, t = tr(); return `${t.wx}: ${nm(cat)}, ${t.hi} ${hi}° ${t.lo} ${lo}°${mm >= 0.1 ? `, ${t.rain} ${mm}mm` : ''}${wind != null ? `, ${t.wind} ${wind}m/s` : ''}`; }
 
-  function slot(c, d, kind) { const k = key(c); if (!k || !d) return ''; return `<span class="wx wx-${kind || 'card'}" data-wk="${k}" data-wd="${d}" data-wt="${kind || 'card'}"></span>`; }
+  function slot(c, d, kind) { const k = key(c); if (!k || !d) return ''; return `<span class="wx wx-${kind || 'card'}" data-wk="${k}" data-wd="${d}" data-wt="${kind || 'card'}"${c.wa ? ' data-wa="1"' : ''}></span>`; }
   let pending = 0;
   function paint(root) {
     const els = (root || document).querySelectorAll('.wx[data-wk]');
@@ -65,7 +65,7 @@
       if (v === undefined) { need.add(d); continue; }
       if (v === 'load') continue;
       const w = v && v.pts ? v.pts[el.dataset.wk] : null;
-      if (w) { if (el.dataset.on !== '1') { el.innerHTML = html(w, el.dataset.wt); el.title = title(w); el.dataset.on = '1'; credit(); } }
+      if (w) { if (el.dataset.on !== '1') { el.innerHTML = html(w, el.dataset.wt, el.dataset.wa === '1'); el.title = title(w); el.dataset.on = '1'; credit(); } }
       else if (el.dataset.wt === 'detail' && v === 'none' && index && index.dates.length && d > index.dates[index.dates.length - 1]) { el.innerHTML = `<span class="wx-far">${tr().far}</span>`; el.dataset.on = '1'; }
       else el.dataset.on = '0';
     }
@@ -83,7 +83,7 @@
 .wx-i{margin-right:2px;font-size:1.05em}
 .wx-detail{display:block;margin-top:2px;white-space:normal}.wx-detail b{font-weight:600;margin-right:2px}
 .wx-mini{display:block;font-size:11px;font-weight:500;color:var(--sub,#667);margin-top:1px}
-.wx-far{color:var(--sub,#778);font-size:12.5px}`;
+.wx-far,.wx-a{color:var(--sub,#778);font-size:12.5px}`;
   const st = document.createElement('style'); st.textContent = CSS; (document.head || document.documentElement).appendChild(st);
   window.TeegodaWx = { slot, paint, load, get, key };
 })();

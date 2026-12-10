@@ -1,4 +1,4 @@
-name: (임시) 날씨 위치표 + 미리보기
+name: (임시) 날씨 미리보기 (위치표 고친 뒤)
 on:
   push:
     branches: [claude/project-thread-5bpul3]
@@ -17,13 +17,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: 위치표
+      - name: git 설정
         run: |
-          git fetch -q origin +data:refs/remotes/origin/data
-          mkdir -p /tmp/days && for f in $(git ls-tree --name-only origin/data site/days/ | grep real-); do git show origin/data:$f > /tmp/days/$(basename $f); done
-          node scripts/weather-geocode.mjs /tmp/days --out collectors/geo/weather-ll.json
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add collectors/geo/weather-ll.json && git commit -qm "날씨용 위치표 (OpenStreetMap Nominatim)" && git pull -q --rebase origin claude/project-thread-5bpul3 && git push -q origin HEAD:claude/project-thread-5bpul3
       - name: 마지막 수집 원본 받기
         env:
           GH_TOKEN: ${{ github.token }}

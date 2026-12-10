@@ -402,7 +402,8 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   for (const d of days) for (const c of d.courses) {
     if (c.ll) continue;
     const p = tc[`${c.country}|${c.name}`] || ta[`${c.country}|${c.area || ''}`];
-    if (p) { c.wp = [+(+p[0]).toFixed(2), +(+p[1]).toFixed(2)]; n++; }
+    // wa: 골프장 자리가 아니라 지역(시·군, 성·주의 대표 도시) 기준 위치라는 표시. 상세 화면에 '지역 기준 예보'로 밝혀요.
+    if (p) { c.wp = [+(+p[0]).toFixed(2), +(+p[1]).toFixed(2)]; if (p[2] !== 'n') c.wa = 1; n++; }
   }
   if (n) console.log(`날씨 지점: 좌표 없는 카드 ${n}개에 대략 위치를 붙였어요`);
 }
