@@ -1,0 +1,32 @@
+name: Rakuten GORA 골프장 홀·파 받기
+
+# 일본 골프장마다 홀 수·파를 한 번 받아 collectors/geo/jp-course-par.json 을 만듭니다(파3·쇼트 코스 가려내기).
+# 결과 파일은 artifact 로 올리고 로그에도 출력합니다. 매일 수집(japan)과 겹치지 않을 때 돌리세요.
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/project-thread-xqrlkg]
+    paths: [.github/workflows/gora-course-par.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 홀·파 받기
+        env:
+          RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
+          RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
+          RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
+        run: node collectors/rakuten-gora/course-par.mjs /tmp/jp-course-par.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: jp-course-par
+          path: /tmp/jp-course-par.json
