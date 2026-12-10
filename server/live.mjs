@@ -3,6 +3,7 @@
 // 같은 지역 골프장만 흘려보냅니다. 결과는 임시 폴더에서 바로 지우고, 같은 요청을 묶으려고 메모리에 10분만 둡니다.
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
+import { reviews } from './reviews.mjs';
 import https from 'node:https';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -122,6 +123,14 @@ function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const cors = { 'access-control-allow-origin': ORIGIN, vary: 'origin' };
   if (u.pathname === '/health') { res.writeHead(200, cors); return res.end('ok'); }
+  // 상세 화면 '평점·후기' 탭: 유튜브 영상·네이버 블로그 후기 (server/reviews.mjs)
+  if (u.pathname === '/reviews') {
+    const p = u.searchParams, q = { name: (p.get('name') || '').slice(0, 80), en: (p.get('en') || '').slice(0, 120), ja: (p.get('ja') || '').slice(0, 80), country: (p.get('country') || '').slice(0, 4) };
+    if (!q.name) { res.writeHead(400, cors); return res.end(); }
+    reviews(q).then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
+      .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"yt":[],"blog":[]}'); });
+    return;
+  }
   if (u.pathname !== '/live') { res.writeHead(404, cors); return res.end(); }
   const q = { country: u.searchParams.get('country') || '', region: u.searchParams.get('region') || '', date: u.searchParams.get('date') || '' };
   // 지금은 국내만 요청형으로 조회합니다(일본·동남아는 제휴·API 데이터를 저장해 두고 씁니다).
