@@ -56,24 +56,42 @@ const r4 = (v) => +(+v).toFixed(4);
 const areaKey = (c) => `${c.country}|${c.area}`;
 const byArea = new Map();
 for (const c of courses) { const k = areaKey(c); if (!byArea.has(k)) byArea.set(k, []); byArea.get(k).push(c); }
-function areaQuery(c) {
+// 한국어 지역 이름이 OpenStreetMap 에서 잘 안 찾히는 나라는 영어 이름으로 찾습니다.
+const EN = { '뉴사우스웨일스주': 'New South Wales', '빅토리아주': 'Victoria, Australia', '퀸즐랜드주': 'Queensland', '사우스오스트레일리아주': 'South Australia', '웨스턴오스트레일리아주': 'Western Australia', '태즈메이니아주': 'Tasmania', '노던준주': 'Northern Territory',
+  '호크스베이': "Hawke's Bay", '베이오브플렌티': 'Bay of Plenty', '노스랜드': 'Northland, New Zealand', '와이카토': 'Waikato', '오클랜드': 'Auckland', '캔터베리': 'Canterbury, New Zealand', '오타고': 'Otago', '웰링턴': 'Wellington',
+  '네게리 셈빌란': 'Negeri Sembilan', '펄리스': 'Perlis', '케다': 'Kedah', '하와이섬': 'Hawaii County', '오아후': 'Oahu', '마우이': 'Maui County', '카우아이': 'Kauai County' };
+// 지역 이름 → [검색어들, 맞는 결과인지 보는 함수]
+function areaQueries(c) {
   const a = c.area.trim();
-  if (c.country === 'KR') { if (!a.includes('>')) return null; return { q: a.split('>').pop().replace(/\(.*?\)/g, '').trim() }; }
-  if (c.country === 'JP') return { q: a.split(' (')[0] };
-  if (c.country === 'CN') { const en = a.match(/[A-Za-z][A-Za-z ]+$/); return en ? { q: en[0].trim() } : null; }
-  const last = a.split('>').pop().trim();
-  return last ? { q: last } : null;
+  if (c.country === 'KR') {
+    if (!a.includes('>')) return null;
+    const x = a.split('>').pop().replace(/\(.*?\)/g, '').trim();
+    // '여주' → '여주시'·'여주군' 처럼 행정구역으로만 받습니다(같은 이름의 역·길·가게를 피하려고).
+    const okKR = (h) => ['city', 'county', 'municipality', 'town', 'state', 'province', 'borough', 'city_district'].includes(h.addresstype) && String(h.name || '').startsWith(x);
+    return [[`${x}시`, `${x}군`, x], okKR];
+  }
+  if (c.country === 'JP') { const x = a.split(' (')[0]; return [[x], (h) => String(h.name || '').startsWith(x.slice(0, 2)) || ['state', 'province'].includes(h.addresstype)]; }
+  if (c.country === 'CN') {
+    const en = (a.match(/[A-Za-z][A-Za-z ]+$/) || [])[0]; if (!en) return null;
+    return [[en.trim()], (h) => ['state', 'province', 'city', 'region', 'municipality'].includes(h.addresstype) && new RegExp(en.trim().split(' ')[0], 'i').test(h.namedetails ? JSON.stringify(h.namedetails) : h.display_name)];
+  }
+  const last = a.split('>').pop().trim(); if (!last) return null;
+  const q = EN[last] || last;
+  return [[q], (h) => ['state', 'province', 'region', 'county', 'city', 'island', 'municipality', 'country', 'town', 'archipelago'].includes(h.addresstype) || h.category === 'place' || h.category === 'boundary'];
 }
 let nA = 0;
 for (const [k, list] of byArea) {
   if (areas[k]) continue;
   const known = list.filter((c) => c.ll);
   if (known.length) { areas[k] = [r4(med(known.map((c) => c.ll[0]))), r4(med(known.map((c) => c.ll[1]))), 'm']; continue; }
-  const q = areaQuery(list[0]); if (!q) continue;
-  const res = await nomi({ q: q.q, countrycodes: CC[list[0].country] || '' }); nA++;
-  const hit = res.find((x) => x.category === 'boundary' || x.type === 'administrative' || x.category === 'place') || res[0];
+  const aq = areaQueries(list[0]); if (!aq) continue;
+  let hit = null;
+  for (const q of aq[0]) {
+    const res = await nomi({ q, countrycodes: CC[list[0].country] || '', namedetails: '1' }); nA++;
+    hit = res.find(aq[1]); if (hit) break;
+  }
   if (hit) areas[k] = [r4(hit.lat), r4(hit.lon), 'n'];
-  console.log(`지역 ${k} → ${hit ? `${hit.display_name}` : '못 찾음'}`);
+  console.log(`지역 ${k} → ${hit ? `${hit.display_name} [${hit.addresstype}]` : '못 찾음'}`);
 }
 console.log(`지역 ${byArea.size}곳 중 중심 있음 ${Object.keys(areas).length}곳 (Nominatim ${nA}번)`);
 
