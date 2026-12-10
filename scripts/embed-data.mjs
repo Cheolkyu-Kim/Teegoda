@@ -77,6 +77,8 @@ const krRegionOf = (city, sido) => ({ 경기: KR_NORTH.has(city) ? '경기북부
   전북: '전라북부', 전남: '전라남부', 광주: '전라남부', 경북: '경상북부', 대구: '경상북부', 경남: '경상남부', 부산: '경상남부', 울산: '경상남부', 제주: '제주' })[sido] || '';
 const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기' : /강원|원주/.test(a) ? '강원' : /충청|충북|충남|대전|세종/.test(a) ? '충청' : /전라|전북|전남|호남/.test(a) ? '전라' : /경상|경북|경남|영남|부산|대구|울산/.test(a) ? '경상' : /제주/.test(a) ? '제주' : '';
 const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
+// 골프존카운티 ○○와 이름만 같은 다른 골프장: 운영사 이름을 떼고 묶지 않아요(골프존카운티 구미 = 옛 제이스CC, 구미CC 는 다른 곳).
+const GZ_DISTINCT = new Set(['구미']);
 function mergeCourses(all) {
   // 좌표로 확인한 시·군 표: 정확한 이름이 없으면 CC·GC·띄어쓰기를 무시한 이름(loose)으로 한 번 더 찾습니다('루트52 컨트리클럽' = '루트52CC').
   const geoLoose = new Map();
@@ -110,7 +112,7 @@ function mergeCourses(all) {
       }
       // 운영사 이름 없이 올라온 곳('안성H')은 '골프존 안성H'로도 찾아봅니다.
       // 이때 같은 예약처에 이름이 다른 골프장이 이미 있으면(예: 바이골프 '구미 컨트리클럽'과 '골프존카운티 구미') 다른 곳이라 묶지 않습니다.
-      if (!keys && !n.startsWith('존')) {
+      if (!keys && !n.startsWith('존') && !GZ_DISTINCT.has(n)) {
         const k2 = byName.get('존' + n);
         if (k2 && k2.size === 1 && !groups.get([...k2][0]).some((x) => fam(x) === fam(c) && x.name !== c.name)) keys = k2;
       }
@@ -119,7 +121,7 @@ function mergeCourses(all) {
       if (keys && keys.size === 1) groups.get([...keys][0]).push(c);
       else {
         // 이름만으로 묶는 곳끼리도 운영사 이름(골프존) 유무는 무시합니다. 같은 예약처에 이름이 다른 곳이 이미 있으면 따로 둡니다.
-        let key = `KRL|${n.replace(/^존/, '')}`;
+        let key = `KRL|${GZ_DISTINCT.has(n.replace(/^존/, '')) ? n : n.replace(/^존/, '')}`;
         if (HIDDEN.test(c.name) || (groups.get(key) || []).some((x) => fam(x) === fam(c) && x.name !== c.name && /골프존/.test(x.name) !== /골프존/.test(c.name))) key = `KRL|${n}|${HIDDEN.test(c.name) ? c.name : ''}`;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(c);
