@@ -1,6 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
+import { subRank } from './overseas-sub.mjs';
 import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
@@ -190,7 +191,12 @@ function mergeCourses(all) {
   }
   attachLoose();
   const label9 = (key, c) => (!tail9(key) ? c : { ...c, name: split.has(key.split('|')[1]) ? `${cleanName(strip9(c.name)).trim()} 퍼블릭(9홀)` : cleanName(strip9(c.name)).trim() });
-  return [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
+  const merged = [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
+  // 주소가 없는 예약처 카드는 같은 나라·같은 이름·같은 지역 카드의 시·군을 빌려 씁니다.
+  const subOf = new Map();
+  for (const c of merged) if (c.sub && c.country !== 'KR') subOf.set(`${c.country}|${c.name}|${c.area}`, c.sub);
+  for (const c of merged) if (!c.sub && c.country !== 'KR' && c.country !== 'JP') { const v = subOf.get(`${c.country}|${c.name}|${c.area}`); if (v) c.sub = v; }
+  return merged;
   function mergeGroup(g) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
@@ -213,6 +219,13 @@ function mergeCourses(all) {
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
+      // 해외 '지역 > 시·군'(sub): 고른 지역과 같은 카드들에서 가장 많이 나온 값을 씁니다.
+      ...((area) => {
+        const cnt = new Map();
+        for (const c of g) if (c.sub && c.area === area) cnt.set(c.sub, (cnt.get(c.sub) || 0) + 1);
+        const sub = [...cnt].sort((a, b) => subRank(base.country, b[0]) - subRank(base.country, a[0]) || b[1] - a[1])[0]?.[0];
+        return { sub: sub || undefined };
+      })(named.map((c) => c.area).sort((a, b) => b.length - a.length)[0]),
       // 평점: 같은 골프장이 여러 예약처에 있으면 리뷰 수로 가중 평균합니다(리뷰 수를 모르는 출처는 10건으로 봄, 화면 추천순과 같은 가정).
       ...(() => {
         const rs = g.filter((c) => c.rating > 0);

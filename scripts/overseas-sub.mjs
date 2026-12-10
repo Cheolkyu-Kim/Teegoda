@@ -1,0 +1,76 @@
+// 해외 골프장 위치를 지역 아래 한 단계 더 나눕니다(사용자 요청 2026-12-10: '태국 > 방콕'은 너무 넓다, 빠툼타니도 방콕으로 들어감).
+// 예약처가 준 주소(영어·베트남어·중국어·한국어)에서 지명을 찾아 한국어로 바꿉니다. 지명표: collectors/geo/overseas-places.json
+//   p: 그 나라의 주(州)·성(省)·도시 목록 [한국어, [주소 속 별칭...]]. 주소 뒤쪽(더 큰 행정구역이 오는 자리)에 나온 것일수록 점수가 높아요.
+//   d: 위에서 고른 곳이 지역과 같은 곳(예: 방콕 안의 방콕)이면 그 안의 구·군으로 한 단계 더 내려갑니다.
+//   ids: 주소가 없고 좌표만 있는 골프장(골프세이버스 등)은 좌표로 확인한 값을 골프장 번호로 적어 둡니다.
+// 지역 이름과 같은 값(방콕 > 방콕, 싱가포르 > 싱가포르)은 붙이지 않아요.
+import { readFileSync } from 'node:fs';
+
+const PL = JSON.parse(readFileSync(new URL('../collectors/geo/overseas-places.json', import.meta.url), 'utf8'));
+const CJK = /[぀-鿿가-힯]/;
+// 성조·악센트를 떼고(베트남어 Đà Nẵng → da nang) 글자·숫자·한자·한글만 남겨 공백 하나로 잇습니다.
+export const normPlace = (s = '') => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[đĐ]/g, 'd').toLowerCase()
+  .replace(/[^a-z0-9぀-鿿가-힯]+/g, ' ').trim();
+const prep = (list = []) => list.map(([ko, al, parent]) => [ko, [...new Set(al.flatMap((a) => { const n = normPlace(a); return CJK.test(n) ? [n.replace(/ /g, '')] : [n, n.replace(/ /g, '')]; }))], parent]);
+const TABLE = {};
+for (const [cc, v] of Object.entries(PL)) {
+  if (cc === 'ids' || cc.startsWith('_')) continue;
+  // 아래 단계(d)의 구·군 이름도 그 위 단계(p)를 찾는 별칭으로 씁니다(주소에 '도이로'만 있고 '치앙마이'가 없을 때).
+  const p = v.p.map(([ko, al, parent]) => [ko, [...al, ...(v.d?.[ko] || []).flatMap(([, a]) => a)], parent]);
+  TABLE[cc] = { first: !!v.first, p: prep(p), d: Object.fromEntries(Object.entries(v.d || {}).map(([k, l]) => [k, prep(l)])) };
+}
+
+// 주소 글자 하나에서 별칭이 나온 맨 뒤 위치(0~1). 중국·대만 주소는 큰 곳부터 적어서(省→市→区) 맨 앞 위치를 봅니다(first). 영어는 낱말 단위로, 한자·한글은 글자 그대로 찾습니다.
+function posIn(t, a, first) {
+  if (CJK.test(a)) { const i = first ? t.replace(/ /g, '').indexOf(a) : t.replace(/ /g, '').lastIndexOf(a); return i < 0 ? -1 : i / Math.max(1, t.replace(/ /g, '').length); }
+  const s = ` ${t} `, i = first ? s.indexOf(` ${a} `) : s.lastIndexOf(` ${a} `);
+  return i < 0 ? -1 : i / Math.max(1, s.length);
+}
+function best(list, texts, first) {
+  let top = null;
+  list.forEach(([ko, al, parent], order) => {
+    let score = 0;
+    for (const t of texts) { const ps = al.map((a) => posIn(t, a, first)).filter((x) => x >= 0); const p = ps.length ? (first ? Math.min(...ps) : Math.max(...ps)) : -1; if (p >= 0) score += 1 + (first ? 1 - p : p); }
+    if (score > 0 && (!top || score > top.score + 1e-9)) top = { ko, score, order, parent };
+  });
+  return top;
+}
+
+// country: 나라 코드, area: '태국 > 방콕', texts: 예약처 주소들, ids: 골프장 번호들(sea-gs-…)
+// 돌려주는 값: { sub: '빠툼타니', region: '퀸즐랜드주' }. region 은 주소로 확인한 지역이 예약처 지역과 다를 때만 있어요
+// (호주·뉴질랜드: 예약처가 다른 주로 잘못 넣은 골프장, 예: 시드니의 세인트 마이클스가 빅토리아주로 와 있던 문제).
+export function overseasPlace(country, area, texts, ids = []) {
+  const parts = String(area || '').split(' > ');
+  let region = parts[parts.length - 1] || '';
+  const sameAs = (reg) => {
+    // '광둥(광동) Guangdong'·'홍콩 Hong Kong'처럼 영문·한자음이 붙은 지역도 같은 이름으로 봅니다. '푸켓·사무이'처럼 두 곳을 묶은 지역은
+    // 그중 어디인지 알려 주는 게 도움이 돼서 '사무이'를 붙여요.
+    const bits = new Set([reg, reg.replace(/\s+[A-Za-z][A-Za-z ]*$/, ''), reg.replace(/\(.*$/, '').trim()].filter(Boolean));
+    return (v) => !v || v === reg || bits.has(v) || bits.has(v.replace(/\(.*$/, ''));
+  };
+  for (const id of ids) {
+    const v = PL.ids?.[id];
+    if (v) return { sub: sameAs(region)(v) ? '' : v };
+  }
+  const T = TABLE[country];
+  if (!T) return { sub: '' };
+  const ts = texts.filter(Boolean).map(normPlace).filter(Boolean);
+  if (!ts.length) return { sub: '' };
+  const top = best(T.p, ts, T.first);
+  if (!top) return { sub: '' };
+  const fix = top.parent && top.parent !== region ? top.parent : '';
+  if (fix) region = fix;
+  const same = sameAs(region);
+  const sub = T.d[top.ko] ? best(T.d[top.ko], ts, T.first) : null;
+  // 구·군까지 찾았는데 그게 지역 이름과 같으면(후아힌 > 후아힌) 더 붙이지 않아요.
+  const out = sub ? (same(sub.ko) ? '' : sub.ko) : same(top.ko) ? '' : top.ko;
+  return fix ? { sub: out, region: fix } : { sub: out };
+}
+
+// 같은 골프장의 예약처마다 주소 자세함이 달라요(바이골프 'Lam Dong' vs 골프부킹 'Đà Lạt, Lâm Đồng').
+// 카드를 묶을 때 구·시(d 목록)까지 찾은 값을 도·성 이름보다 먼저 고르도록 자세함 점수를 줍니다.
+export function subRank(country, v) {
+  const T = TABLE[country];
+  if (!T || !v) return 0;
+  return Object.values(T.d).some((l) => l.some((x) => x[0] === v)) ? 2 : 1;
+}
