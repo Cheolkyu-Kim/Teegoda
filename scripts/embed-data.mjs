@@ -197,6 +197,13 @@ function mergeCourses(all) {
   for (const c of merged) if (c.sub && c.country !== 'KR') subOf.set(`${c.country}|${c.name}|${c.area}`, c.sub);
   for (const c of merged) if (!c.sub && c.country !== 'KR' && c.country !== 'JP') { const v = subOf.get(`${c.country}|${c.name}|${c.area}`); if (v) c.sub = v; }
   return merged;
+  // 묶을 카드끼리 지역이 다르면: 주소로 시·군을 찾은(sub) 카드들의 지역을 먼저 따르고(주소 기준으로 바로잡힌 지역), 없으면 가장 긴 이름.
+  function areaOf(named) {
+    const cnt = new Map();
+    for (const c of named) if (c.sub) cnt.set(c.area, (cnt.get(c.area) || 0) + 1);
+    if (cnt.size) return [...cnt].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0];
+    return named.map((c) => c.area).sort((a, b) => b.length - a.length)[0];
+  }
   function mergeGroup(g) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
@@ -218,14 +225,14 @@ function mergeCourses(all) {
       id: g.map((c) => c.id).sort().join('+'),
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
-      area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
+      area: areaOf(named),
       // 해외 '지역 > 시·군'(sub): 고른 지역과 같은 카드들에서 가장 많이 나온 값을 씁니다.
       ...((area) => {
         const cnt = new Map();
         for (const c of g) if (c.sub && c.area === area) cnt.set(c.sub, (cnt.get(c.sub) || 0) + 1);
         const sub = [...cnt].sort((a, b) => subRank(base.country, b[0]) - subRank(base.country, a[0]) || b[1] - a[1])[0]?.[0];
         return { sub: sub || undefined };
-      })(named.map((c) => c.area).sort((a, b) => b.length - a.length)[0]),
+      })(areaOf(named)),
       // 평점: 같은 골프장이 여러 예약처에 있으면 리뷰 수로 가중 평균합니다(리뷰 수를 모르는 출처는 10건으로 봄, 화면 추천순과 같은 가정).
       ...(() => {
         const rs = g.filter((c) => c.rating > 0);
