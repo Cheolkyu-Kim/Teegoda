@@ -1,6 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
+import { subRank, subEnglish } from './overseas-sub.mjs';
 import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
 import { blendRatings } from './ratings.mjs';
 import { readFileSync } from 'node:fs';
@@ -198,7 +199,19 @@ function mergeCourses(all) {
   }
   attachLoose();
   const label9 = (key, c) => (!tail9(key) ? c : { ...c, name: split.has(key.split('|')[1]) ? `${cleanName(strip9(c.name)).trim()} 퍼블릭(9홀)` : cleanName(strip9(c.name)).trim() });
-  return [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
+  const merged = [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
+  // 주소가 없는 예약처 카드는 같은 나라·같은 이름·같은 지역 카드의 시·군을 빌려 씁니다.
+  const subOf = new Map();
+  for (const c of merged) if (c.sub && c.country !== 'KR') subOf.set(`${c.country}|${c.name}|${c.area}`, c.sub);
+  for (const c of merged) if (!c.sub && c.country !== 'KR' && c.country !== 'JP') { const v = subOf.get(`${c.country}|${c.name}|${c.area}`); if (v) c.sub = v; }
+  return merged;
+  // 묶을 카드끼리 지역이 다르면: 주소로 시·군을 찾은(sub) 카드들의 지역을 먼저 따르고(주소 기준으로 바로잡힌 지역), 없으면 가장 긴 이름.
+  function areaOf(named) {
+    const cnt = new Map();
+    for (const c of named) if (c.sub) cnt.set(c.area, (cnt.get(c.area) || 0) + 1);
+    if (cnt.size) return [...cnt].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0];
+    return named.map((c) => c.area).sort((a, b) => b.length - a.length)[0];
+  }
   function mergeGroup(g) {
     if (g.length === 1) return g[0];
     const fam = (c) => c.id.split('-')[1];
@@ -220,7 +233,14 @@ function mergeCourses(all) {
       id: g.map((c) => c.id).sort().join('+'),
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
-      area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
+      area: areaOf(named),
+      // 해외 '지역 > 시·군'(sub): 고른 지역과 같은 카드들에서 가장 많이 나온 값을 씁니다.
+      ...((area) => {
+        const cnt = new Map();
+        for (const c of g) if (c.sub && c.area === area) cnt.set(c.sub, (cnt.get(c.sub) || 0) + 1);
+        const sub = [...cnt].sort((a, b) => subRank(base.country, b[0]) - subRank(base.country, a[0]) || b[1] - a[1])[0]?.[0];
+        return { sub: sub || undefined };
+      })(areaOf(named)),
       // 평점: 예약처별 평점(rsrc)을 모아 두고, 섞는 건 모든 날짜를 합친 뒤 scripts/ratings.mjs 가 합니다.
       ...(() => {
         const m = new Map();
@@ -441,7 +461,9 @@ const analytics = await readFile('prototype/addons/analytics/analytics.js', 'utf
 tpl = tpl.replace('<!--ADDON:analytics-->', () => (analytics ? `<script>${analytics.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
-tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
+// 해외 시·군 영어 이름(collectors/geo/overseas-places.json)을 언어 애드온보다 먼저 넣어, 영어 화면이 자동 로마자 대신 이 이름을 쓰게 해요.
+const subEn = subEnglish(days.flatMap((d) => d.courses));
+tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>window.TG_PLACES=${JSON.stringify(subEn).replace(/</g, '\\u003c')};</script><script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');

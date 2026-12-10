@@ -103,7 +103,7 @@ export async function buildSeoPages(days, outDir, site) {
     for (const o of first.c.offers) { const p = per.get(o.site); if (!p || price(o) < price(p)) per.set(o.site, o); }
     const perRows = [...per.values()].sort((a, b) => (toKrw(price(a), a.cur, first.fx) ?? price(a)) - (toKrw(price(b), b.cur, first.fx) ?? price(b)));
     const alt = [c.nameEn, c.nameJa].filter(Boolean).join(' · ');
-    const areaTxt = c.area.replace(/ > /g, ' ');
+    const areaTxt = (c.area + (c.sub ? ' > ' + c.sub : '')).replace(/ > /g, ' ');
     const bestTxt = `${dlabel(first.date)} 최저 ${money(price(first.best), first.best.cur, first.fx).replace(/<[^>]+>/g, '')}`;
     const title = `${c.name} 그린피 최저가 비교 (${lastArea(c.area)}) | 티고다`;
     const desc = `${c.name}${alt ? `(${alt})` : ''} ${areaTxt} 골프장 그린피를 예약 사이트 ${per.size}곳에서 모아 비교했어요. ${bestTxt}. 날짜별 최저가와 예약처를 한눈에 확인하세요.`;

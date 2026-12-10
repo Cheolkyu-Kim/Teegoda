@@ -3,6 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeOverseas } from './overseas-names.mjs';
+import { overseasPlace } from './overseas-sub.mjs';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
@@ -140,6 +141,7 @@ const GS_REGION = {
 const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bShared Cart\b/gi, '2인 1카트').replace(/\bSingle Cart\b/gi, '1인 1카트')
   .replace(/\bCaddie\b/gi, '캐디').replace(/\bCart\b/gi, '카트').replace(/\bBuggy\b/gi, '카트').replace(/\bEarly Start\b/gi, '이른 시간').replace(/\bTwilight\b/gi, '트와일라잇')
   .replace(/\bWeekend\b/gi, '주말').replace(/\bWeekday\b/gi, '평일').replace(/\bLunch\b/gi, '점심').replace(/\s*\+\s*/g, ' · ').trim();
+let curRow = null; // 지금 처리 중인 원본 행(해외 골프장 주소를 모아 '지역 > 시·군'을 찾는 데 씁니다)
 // 평점은 예약처별로 따로 남깁니다(rsrc: [{ s: 예약처, r: 5점 평점, n: 리뷰 수 }]). 여러 예약처 평점을 섞는 건 scripts/ratings.mjs.
 // 자란골프처럼 다른 예약처(라쿠텐 GORA) 골프장에 붙는 경우에도 자란 평점이 따로 남아요.
 const add = (key, base, offer) => {
@@ -150,6 +152,10 @@ const add = (key, base, offer) => {
     if (!c.rsrc.some((x) => x.s === offer.site)) c.rsrc.push({ s: offer.site, r: base.rating, ...(base.ratingCount > 0 ? { n: base.ratingCount } : {}) });
   }
   c.offers.push(offer);
+  if (curRow && base.country !== 'KR' && base.country !== 'JP') {
+    c._txt ||= new Set();
+    for (const f of ['address', 'addressAscii', 'location']) if (typeof curRow[f] === 'string' && curRow[f].trim() && c._txt.size < 6) c._txt.add(curRow[f].trim());
+  }
 };
 
 const accordia = [];
@@ -171,6 +177,7 @@ for (const f of files) {
   for (const [k, r] of bgBest) if (bgMax.get(k) > r.price) r.listPrice = bgMax.get(k);
   const bgKeep = new Set(bgBest.values());
   for (const r of rows) {
+    curRow = r;
     if (r.source === 'baigolf' && !bgKeep.has(r)) continue;
     if (date && r.playDate && r.playDate !== date) continue;
     if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
@@ -466,6 +473,26 @@ for (const c of courses.values()) if (c.area) {
   c.area = a.join(' > ');
   // 일본은 어느 출처든 '효고현 (고베·오사카 근교)'처럼 대표 도시를 괄호로 붙입니다(바이골프 등 현 이름만 오는 출처 포함).
   if (c.country === 'JP') c.area = jpAreaWithCity(c.area);
+}
+// 해외 골프장 위치를 '지역 > 시·군' 한 단계 더 보여 줘요(사용자 요청 2026-12-10: 방콕 > 빠툼타니).
+// 예약처 주소에서 시·군(도)을 찾아 c.sub 로 둡니다. 지역 필터·SEO 주소에 쓰는 area 는 그대로 두고,
+// 주소로 보아 예약처 지역이 틀린 곳(호주 주·뉴질랜드 지역)만 area 마지막 칸을 고칩니다. 지명표: collectors/geo/overseas-places.json
+{
+  const none = {}, fixed = [];
+  for (const [id, c] of courses) {
+    const txt = c._txt ? [...c._txt] : []; delete c._txt;
+    if (c.country === 'KR' || c.country === 'JP' || !c.area) continue;
+    const r = overseasPlace(c.country, c.area, txt, [id]);
+    if (r.region) {
+      const reg = c.country === 'CN' ? CN_LABEL.get(r.region) || r.region : r.region;
+      fixed.push(`${c.name}: ${c.area.split(' > ').pop()} → ${reg}`);
+      c.area = [...c.area.split(' > ').slice(0, -1), reg].join(' > ');
+    }
+    if (r.sub) c.sub = r.sub;
+    else none[c.country] = (none[c.country] || 0) + 1;
+  }
+  if (fixed.length) console.log(`주소와 다른 지역에 들어가 있어 바로잡은 해외 골프장 ${fixed.length}곳: ${fixed.join(', ')}`);
+  if (Object.keys(none).length) console.log(`해외 골프장 중 시·군을 못 찾은 곳(지역과 같거나 주소 없음 포함): ${JSON.stringify(none)}`);
 }
 // 바이골프는 같은 골프장 같은 날짜의 티타임마다 같은 상품을 팔지만, 가격표의 캐디·카트 아이콘이 일부 행에만 붙어 나오는 일이 있어요.
 // 한 행이라도 아이콘이 있으면 그 골프장의 '아이콘이 아예 없는' 바이골프 행에만 같은 포함 항목을 적용합니다.
