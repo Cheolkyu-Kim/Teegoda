@@ -11,7 +11,8 @@
   window.TeegodaTiming = {};
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (m) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[m]);
   const lang = () => { const l = (document.documentElement.lang || 'ko').slice(0, 2); return ['ko', 'ja', 'zh', 'en'].includes(l) ? l : 'ko'; };
-  const CADDIE = { KR: 'kr', JP: 'jp', TH: 'th', VN: 'vn' };
+  // 예약 타이밍은 나라와 상관없이 민트색 캐디(골프백 멘 초록 친구) 하나가 알려 줘요(사용자 요청 2026-12-10).
+  const CADDIE_IMG = 'crew/vn.webp';
   const NAME = {
     ko: { KR: '대한민국', JP: '일본', TH: '태국', VN: '베트남', CN: '중국', MY: '말레이시아', PH: '필리핀', ID: '인도네시아', KH: '캄보디아', LA: '라오스', SG: '싱가포르', TW: '대만', AU: '호주', NZ: '뉴질랜드', US: '미국', AE: '아랍에미리트', MM: '미얀마' },
     en: { KR: 'Korea', JP: 'Japan', TH: 'Thailand', VN: 'Vietnam', CN: 'China', MY: 'Malaysia', PH: 'the Philippines', ID: 'Indonesia', KH: 'Cambodia', LA: 'Laos', SG: 'Singapore', TW: 'Taiwan', AU: 'Australia', NZ: 'New Zealand', US: 'the US', AE: 'the UAE', MM: 'Myanmar' },
@@ -125,7 +126,7 @@
     const det = gs.map(([kind, g]) => `<h4>${esc(gs.length > 1 || c === 'KR' ? t(kind) : t('one'))}${c === 'KR' ? ` <small>(${esc(t(kind + 'Src'))})</small>` : ''}</h4>${rows(g, cur)}`).join('');
     const el = document.createElement('details');
     el.className = 'tgt'; el.setAttribute('translate', 'no');
-    el.innerHTML = `<summary><img class="tgt-c" src="crew/${CADDIE[c] || 'etc'}.webp" alt="" aria-hidden="true"><span class="tgt-b"><b>${esc(t('title'))}</b>${esc(msg)}</span><span class="tgt-x" aria-hidden="true">›</span></summary><div class="tgt-d">${det}${bullets.length ? `<ul>${bullets.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p class="tgt-f">${esc(say('foot', { f: md(data.since), t: md(data.asof) }))}</p></div>`;
+    el.innerHTML = `<summary><img class="tgt-c" src="${CADDIE_IMG}" alt="" aria-hidden="true"><span class="tgt-b"><b>${esc(t('title'))}</b>${esc(msg)}</span><span class="tgt-x" aria-hidden="true">›</span></summary><div class="tgt-d">${det}${bullets.length ? `<ul>${bullets.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}<p class="tgt-f">${esc(say('foot', { f: md(data.since), t: md(data.asof) }))}</p></div>`;
     const rh = document.querySelector('main .rhead');
     if (rh) rh.insertAdjacentElement('afterend', el);
   }
