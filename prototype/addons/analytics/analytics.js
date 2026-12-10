@@ -5,7 +5,7 @@
 // - 주소에 ?tgdebug=1 을 붙이면 보내는 이벤트를 콘솔에 찍어 확인할 수 있어요(window.tgTrack.log 에도 남음).
 // 떼려면 prototype/addons/analytics 폴더를 지우면 됩니다.
 (function () {
-  var GA_ID = '';       // 구글 애널리틱스 4 측정 ID (예: G-ABC123XYZ)
+  var GA_ID = 'G-9CPRHN1YQB';       // 구글 애널리틱스 4 측정 ID (예: G-ABC123XYZ)
   var CLARITY_ID = '';  // 마이크로소프트 클래리티 프로젝트 ID (예: abcd1234ef)
   var OPT = 'tg-analytics-off';
   var debug = /[?&]tgdebug=1/.test(location.search);
