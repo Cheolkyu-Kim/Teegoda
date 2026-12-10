@@ -40,7 +40,8 @@
   function tgTrack(name, params) {
     if (!on) return;
     var p = {};
-    for (var k in params || {}) { var v = params[k]; if (v === '' || v == null) continue; p[k] = typeof v === 'string' ? v.slice(0, 100) : v; }
+    // 'value' 는 GA4 에서 금액(전환 가치)용 예약 이름이라 'choice' 로 바꿔 보냅니다.
+    for (var k in params || {}) { var v = params[k]; if (v === '' || v == null) continue; p[k === 'value' ? 'choice' : k] = typeof v === 'string' ? v.slice(0, 100) : v; }
     log.push([name, p]); if (log.length > 200) log.shift();
     if (debug) try { console.log('[tgTrack]', name, p); } catch (e) {}
     if (window.gtag && GA_ID && live) window.gtag('event', name, p);
