@@ -407,6 +407,9 @@ if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.
 if (basisBad.length) { console.error(`가격 기준 검사 실패 ${basisBad.length}건 (scripts/price-basis.mjs):\n` + [...new Set(basisBad)].slice(0, 30).join('\n')); process.exit(1); }
 if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
 let tpl = await readFile('prototype/real-template.html', 'utf8');
+// 방문 분석 애드온(GA4·클래리티): prototype/addons/analytics/analytics.js 를 <!--ADDON:analytics--> 자리(head)에 넣습니다. 떼려면 그 폴더를 지우면 됩니다.
+const analytics = await readFile('prototype/addons/analytics/analytics.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:analytics-->', () => (analytics ? `<script>${analytics.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
 tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));

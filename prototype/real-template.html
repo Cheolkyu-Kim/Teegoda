@@ -564,6 +564,7 @@ form.search .f{border-left:0;padding:6px 12px}
 @media(max-width:600px){.hero h1{font-size:27px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){.holes .ic.crew img{animation:none}}
 </style>
+<!--ADDON:analytics-->
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
 <script nowprocket data-noptimize="1" data-cfasync="false" data-wpfc-render="false" seraph-accel-crit="1" data-no-defer="1" data-cmp-ab="2">
   (function () {
@@ -652,7 +653,7 @@ return {svg,img,shot,NAME,tee,RM};
   </section>
 </div></main>
 
-<footer><div class="wrap"><div id="foot"></div><p class="credit" id="credit" style="margin:6px 0 0"></p></div></footer>
+<footer><div class="wrap"><div id="foot"></div><p class="credit" id="credit" style="margin:6px 0 0"></p><p class="credit" style="margin:6px 0 0"><a href="about/">티고다 소개</a> · <a href="privacy/">개인정보 처리방침</a></p></div></footer>
 
 <dialog id="msheet" class="sheet" aria-labelledby="msh-t"><div class="sh"><b id="msh-t"></b><button type="button" class="x2" data-sheetclose aria-label="닫기">×</button></div><div class="sb" id="msh-b"></div><button type="button" class="shdone" data-sheetclose>적용하기</button></dialog>
 <dialog id="leave" aria-labelledby="lv-t"><h3 id="lv-t"></h3><p class="lh" id="lv-h"></p><ul id="lv-l"></ul><label><input type="checkbox" id="lv-skip">오늘 하루 이 안내 보지 않기</label><div class="lb"><button type="button" id="lv-no">취소</button><button type="button" class="lgo" id="lv-go">이동하기</button></div></dialog>
@@ -749,6 +750,10 @@ const slot4=t=>{const H=hourOf(t);return H==null?null:H<7?'d':H<11?'m':H<SLOTB()
 const slotSet=t=>{if(!t)return new Set(['f']);const p=String(t).split(',').map(slot4).filter(Boolean);return new Set(p.length?p:['f'])};
 const slotHit=(o,S)=>{for(const k of slotSet(o.time))if(S.has(k))return true;return false};
 const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,p3:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
+// 방문 분석(addons/analytics): 어떤 검색·골프장·예약처가 많이 눌리는지 봅니다. 이름·전화 같은 개인 정보는 보내지 않아요.
+const ev=(n,p={})=>{try{if(window.tgTrack){const d=DAYS[typeof curIdx==='undefined'?START:curIdx];tgTrack(n,{country:st.country,region:st.region||'',date:d?d.date:'',days_ahead:d&&d.date?Math.round((Date.parse(d.date)-Date.parse(TODAY))/864e5):'',range_days:st.range?nDays(st.range.s,st.range.e):1,party:String(st.party),sort:st.sort,...p})}}catch(_){}};
+const evC=c=>c?{course:String(c.name||'').slice(0,100),course_id:String(c.id||'').slice(0,100),course_country:c.country||'',course_area:String(c.area||c.region||'').slice(0,100)}:{};
+const evT=s=>String(s||'').replace(/\S+@\S+/g,'').replace(/[\d\-\s]{6,}/g,' ').trim().slice(0,60);
 // 표시 통화: 원화(현지 통화는 수집한 날 환율로 환산) 또는 현지 통화
 // 국가별 현지 통화 코드와 이름. 표에 없는 나라는 그 나라 티타임에 실제로 붙은 통화로 정합니다.
 const CCUR={JP:'JPY',TH:'THB',VN:'VND',CN:'CNY',TW:'TWD',HK:'HKD',MO:'MOP',SG:'SGD',MY:'MYR',PH:'PHP',ID:'IDR',AU:'AUD',NZ:'NZD',GB:'GBP',FR:'EUR',ES:'EUR',PT:'EUR',IT:'EUR',DE:'EUR',AT:'EUR',SK:'EUR',IE:'EUR',CZ:'CZK',HU:'HUF',KR:'KRW'};
@@ -1017,7 +1022,7 @@ function ncRender(){const q=$('q-name').value.trim();if(!q){ncShow(false);return
   ncShow(true)}
 function ncPick(x){ncShow(false);if(!x)return;const c=x.c;
   if(!inReg(c)){st.region='';st.rlabel='';$('q-region').value='';syncPlace()}
-  $('q-name').value=c.name;st.q=c.name;st.shown=30;render()}
+  ev('course_search_pick',evC(c));$('q-name').value=c.name;st.q=c.name;st.shown=30;render()}
 function nameInit(){const inp=$('q-name');
   inp.addEventListener('focus',ncRender);
   inp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if($('ncl').hidden)ncRender();if(!ncItems.length)return;ncIdx=(ncIdx+(e.key==='ArrowDown'?1:-1)+ncItems.length)%ncItems.length;
@@ -1237,7 +1242,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
 }
 
 let cur=null,detailSort='time';
-function openC(id){cur=C.find(x=>x.id===id);detailSort='time';
+function openC(id,from){cur=C.find(x=>x.id===id);detailSort='time';ev('course_view',{...evC(cur),from:from||'card'});
   $('dhero').innerHTML=scene(cur,true)+pimg(cur,false,true,'position:absolute;inset:0;width:100%;height:100%;object-fit:cover')+'<button class="x" id="dx" aria-label="닫기">×</button>';
   drawDetail();$('dlg').showModal()}
 const CART={1:'2인승 카트',2:'4·5인승 카트',3:'전동 카트',4:'수동 카트'};
@@ -1301,48 +1306,49 @@ document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');
   // 위치 줄(지역·가까운 도시)을 누르면 사이트 안 지도 창(addons/map). 애드온이 없으면 원래대로 카드 클릭.
   const lc=e.target.closest('.loc');if(lc&&window.TeegodaMap){const cd=lc.closest('.card'),id=cd&&cd.dataset.id;
     // 기간 검색 카드는 고른 첫날에 없는 골프장일 수 있어(그날 가격 없음) 불러온 다른 날짜에서도 찾습니다.
-    const c=cd?(C.find(x=>x.id===id)||DAYS.map(d=>d.courses&&d.courses.find(x=>x.id===id)).find(Boolean)):cur;if(c){TeegodaMap.open(c);return}}
+    const c=cd?(C.find(x=>x.id===id)||DAYS.map(d=>d.courses&&d.courses.find(x=>x.id===id)).find(Boolean)):cur;if(c){ev('map_open',{...evC(c),from:cd?'card':'detail'});TeegodaMap.open(c);return}}
   if(e.target.closest('[data-sheetclose]')||e.target===$('msheet')){$('msheet').close();return}
   if(e.target.closest('[data-optclear]')){st.slots.clear();st.nocaddy=st.disc=st.p3=false;['c-nocaddy','c-disc','c-p3'].forEach(i=>$(i).checked=false);st.shown=30;render();return}
-  const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;drawDetail();return}
+  const ds=e.target.closest('[data-dsort]');if(ds){detailSort=ds.dataset.dsort;ev('detail_sort',{value:detailSort,...evC(cur)});drawDetail();return}
   const qm=e.target.closest('[data-qmore]');if(qm){qm.closest('.qc').classList.add('open');return}
-  const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;st.shown=30;render();return}
-  const pa=e.target.closest('[data-party]');if(pa){st.party=pa.dataset.party==='g'?'g':+pa.dataset.party;st.shown=30;render();return}
-  const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();return}
-  const sm=e.target.closest('[data-slotm]');if(sm){const v=sm.dataset.slotm;st.slots.has(v)?st.slots.delete(v):st.slots.add(v);st.shown=30;render();return}
-  const so=e.target.closest('[data-sort]');if(so){const inSheet=!!so.closest('#msheet');st.sort=so.dataset.sort;render();if(inSheet)setTimeout(()=>$('msheet').close(),150);return}
-  const cu=e.target.closest('[data-cur]');if(cu){st.cur=cu.dataset.cur;render();if($('dlg').open)drawDetail();return}
-  const op=e.target.closest('[data-open]');if(op){const id=op.dataset.open;st.open.has(id)?st.open.delete(id):st.open.add(id);render();return}
-  const sl=e.target.closest('[data-oid]');if(sl){openC(sl.dataset.oid);return}
+  const kp=e.target.closest('[data-krp]');if(kp){st.krp=kp.dataset.krp==='all'?'all':+kp.dataset.krp;ev('filter',{filter:'kr_party',value:String(st.krp)});st.shown=30;render();return}
+  const pa=e.target.closest('[data-party]');if(pa){st.party=pa.dataset.party==='g'?'g':+pa.dataset.party;ev('filter',{filter:'party',value:String(st.party)});st.shown=30;render();return}
+  const jr=e.target.closest('[data-jpreg]');if(jr){st.region=jr.dataset.jpreg;ev('region_select',{from:'jp_chip'});st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();return}
+  const sm=e.target.closest('[data-slotm]');if(sm){const v=sm.dataset.slotm;st.slots.has(v)?st.slots.delete(v):st.slots.add(v);ev('filter',{filter:'teeoff_time',value:v+(st.slots.has(v)?':on':':off')});st.shown=30;render();return}
+  const so=e.target.closest('[data-sort]');if(so){const inSheet=!!so.closest('#msheet');st.sort=so.dataset.sort;ev('sort_change',{value:st.sort,from:inSheet?'sheet':'tab'});render();if(inSheet)setTimeout(()=>$('msheet').close(),150);return}
+  const cu=e.target.closest('[data-cur]');if(cu){st.cur=cu.dataset.cur;ev('currency_change',{value:st.cur});render();if($('dlg').open)drawDetail();return}
+  const op=e.target.closest('[data-open]');if(op){const id=op.dataset.open;st.open.has(id)?st.open.delete(id):st.open.add(id);if(st.open.has(id))ev('course_expand',evC(C.find(x=>x.id===id)));render();return}
+  const sl=e.target.closest('[data-oid]');if(sl){openC(sl.dataset.oid,'teetime');return}
   if(e.target.closest('.slots,.rtab'))return;
-  const rc=e.target.closest('[data-rec]');if(rc){const id=rc.dataset.rec,c=C.find(x=>x.id===id);if(!c)return;(async()=>{if(st.country!==c.country){await setCountry(c.country);render()}openC(id)})();return}
-  const gq=e.target.closest('[data-go]');if(gq){const [k,r]=gq.dataset.go.split('|');(async()=>{if(st.country!==k)await setCountry(k);st.region=r&&regions().some(([x])=>x===r)?r:'';st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();showRes()})();return}
-  if(e.target.closest('#reset2')){resetAll();return}
-  const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];$({nocaddy:'c-nocaddy',disc:'c-disc',p3:'c-p3'}[g.dataset.tg]).checked=st[g.dataset.tg];st.shown=30;render();return}
-  const ct=e.target.closest('[data-country]');if(ct){e.preventDefault();setCountry(ct.dataset.country);showRes();return}
+  const rc=e.target.closest('[data-rec]');if(rc){const id=rc.dataset.rec,c=C.find(x=>x.id===id);if(!c)return;ev('rec_click',{...evC(c),rank:[...rc.parentNode.children].indexOf(rc)+1});(async()=>{if(st.country!==c.country){await setCountry(c.country);render()}openC(id,'rec')})();return}
+  const gq=e.target.closest('[data-go]');if(gq){const [k,r]=gq.dataset.go.split('|');ev('quick_go',{country:k,region:r||''});(async()=>{if(st.country!==k)await setCountry(k);st.region=r&&regions().some(([x])=>x===r)?r:'';st.rlabel='';$('q-region').value=st.region;syncPlace();st.shown=30;render();showRes()})();return}
+  if(e.target.closest('#reset2')){ev('filter',{filter:'reset',value:'all'});resetAll();return}
+  const g=e.target.closest('[data-tg]');if(g){st[g.dataset.tg]=!st[g.dataset.tg];ev('filter',{filter:g.dataset.tg,value:st[g.dataset.tg]?'on':'off'});$({nocaddy:'c-nocaddy',disc:'c-disc',p3:'c-p3'}[g.dataset.tg]).checked=st[g.dataset.tg];st.shown=30;render();return}
+  const ct=e.target.closest('[data-country]');if(ct){e.preventDefault();ev('country_select',{country:ct.dataset.country,from:'link'});setCountry(ct.dataset.country);showRes();return}
   if(e.target.closest('#dx')){$('dlg').close();return}
-  if(e.target.closest('#more')){st.shown+=30;render();return}
-  if(e.target.closest('#reset')){resetAll();return}
+  if(e.target.closest('#more')){st.shown+=30;ev('load_more',{shown:st.shown});render();return}
+  if(e.target.closest('#reset')){ev('filter',{filter:'reset',value:'all'});resetAll();return}
   if(e.target.closest('a'))return;
-  if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd){if(st.range){const id=cd.dataset.id;st.open.has(id)?st.open.delete(id):st.open.add(id);render()}else openC(cd.dataset.id)}});
+  if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd){if(st.range){const id=cd.dataset.id;st.open.has(id)?st.open.delete(id):st.open.add(id);render()}else openC(cd.dataset.id,'card')}});
 function resetAll(){Object.assign(st,{region:'',rlabel:'',maxp:100,nocaddy:false,disc:false,p3:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';syncPlace();$('maxp').value=100;['c-nocaddy','c-disc','c-inst','c-p3'].forEach(i=>$(i).checked=false);render()}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.slot4){t.checked?st.slots.add(t.dataset.slot4):st.slots.delete(t.dataset.slot4)}
   else if(t.dataset.site){t.checked?st.sites.add(t.dataset.site):st.sites.delete(t.dataset.site)}
   else if(t.dataset.tgt){t.checked?st.tgt.add(t.dataset.tgt):st.tgt.delete(t.dataset.tgt)}
-  else return;st.shown=30;render()});
+  else return;ev('filter',{filter:t.dataset.slot4?'teeoff_time':t.dataset.site?'site':'target_plan',value:String(t.dataset.slot4||t.dataset.site||t.dataset.tgt).slice(0,90)+(t.checked?':on':':off')});st.shown=30;render()});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))$('dlg').close()});
 function setCountry(k){st.country=k;st.region='';st.rlabel='';st.shown=30;st.sites.clear();st.open.clear();$('q-country').value=k;
   // 국가를 바꾸면 앞 나라에서 켠 옵션(티오프 시간·노캐디·할인·상한·파3·대상 플랜)을 풀어, 새 나라 결과가 옵션에 가려지지 않게 합니다.
   st.slots.clear();st.tgt.clear();Object.assign(st,{nocaddy:false,disc:false,p3:false,inst:false,maxp:100});['c-nocaddy','c-disc','c-p3','c-inst'].forEach(i=>{const e=$(i);if(e)e.checked=false});$('maxp').value=100;
   // 고른 날짜에 그 나라 데이터가 없으면(예: 일본은 주말만 있는 날) 가장 가까운 다음 날짜로 옮깁니다.
-  if(!hasC(DAYS[curIdx],k)){let j=DAYS.findIndex((d,i)=>i>curIdx&&hasC(d,k));if(j<0)j=DAYS.findLastIndex(d=>hasC(d,k));if(j>=0)return pickDay(j)}
+  if(!hasC(DAYS[curIdx],k)){let j=DAYS.findIndex((d,i)=>i>curIdx&&hasC(d,k));if(j<0)j=DAYS.findLastIndex(d=>hasC(d,k));if(j>=0)return pickDay(j,false,true)}
   fillRegions();render()}
-$('q-country').onchange=e=>setCountry(e.target.value);
-$('q-region').onchange=e=>{st.region=e.target.value;st.rlabel='';st.shown=30;render()};
+$('q-country').onchange=e=>{ev('country_select',{country:e.target.value,from:'form'});setCountry(e.target.value)};
+$('q-region').onchange=e=>{st.region=e.target.value;ev('region_select',{from:'form'});st.rlabel='';st.shown=30;render()};
 placeInit();
-$('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender()};nameInit();
-$('go').onclick=async()=>{st.shown=30;if(TG.RM){if(dayP)await dayP;render();showRes();return}
+let nmT=0;$('q-name').oninput=e=>{st.q=e.target.value.trim();st.shown=30;render();ncRender();clearTimeout(nmT);nmT=setTimeout(()=>{if(st.q&&!ncItems.length)ev('course_search_miss',{query:evT(st.q)})},1500)};nameInit();
+const evS=()=>setTimeout(()=>{const n=document.querySelectorAll('#list .card').length;ev('search',{results:n});if(!n)ev('search_no_results',{})},300);
+$('go').onclick=async()=>{st.shown=30;evS();if(TG.RM){if(dayP)await dayP;render();showRes();return}
   TG.tee(true,st.country,`${st.range?rangeLabel(st.range.s,st.range.e):dateLabel} 티타임 비교 중`);const t=Date.now();if(dayP)await dayP;setTimeout(()=>{render();TG.tee(false);showRes()},Math.max(0,1100-(Date.now()-t)))};
 const SAVE_KEY='tg-search';let restoring=false;
 function searchObj(){const o={c:st.country};if(st.region){o.r=st.region;if(st.rlabel)o.rl=st.rlabel}if(DAYS[curIdx])o.d=DAYS[curIdx].date;if(st.range)o.d2=st.range.e;o.p=String(st.party);if(st.sort!=='rec')o.s=st.sort;if(st.p3)o.p3='1';return o}
@@ -1358,11 +1364,11 @@ function showLand(){document.body.classList.remove('res','sopen');window.scrollT
 addEventListener('popstate',()=>location.hash.startsWith('#results')?showRes(false):showLand());
 if(location.hash.startsWith('#results'))document.body.classList.add('res');
 document.querySelector('header .logo').addEventListener('click',()=>{if(document.body.classList.contains('res')){try{history.pushState({},'',location.pathname+location.search)}catch(e){}showLand()}});
-$('maxp').oninput=e=>{st.maxp=+e.target.value;render()};
-$('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;render()};
-$('c-disc').onchange=e=>{st.disc=e.target.checked;render()};
-$('c-p3').onchange=e=>{st.p3=e.target.checked;st.shown=30;render()};
-$('c-inst').onchange=e=>{st.inst=e.target.checked;st.shown=30;render()};
+$('maxp').oninput=e=>{st.maxp=+e.target.value;render()};$('maxp').onchange=e=>ev('filter',{filter:'max_price',value:String(e.target.value)});
+$('c-nocaddy').onchange=e=>{st.nocaddy=e.target.checked;ev('filter',{filter:'nocaddy',value:e.target.checked?'on':'off'});render()};
+$('c-disc').onchange=e=>{st.disc=e.target.checked;ev('filter',{filter:'disc',value:e.target.checked?'on':'off'});render()};
+$('c-p3').onchange=e=>{st.p3=e.target.checked;ev('filter',{filter:'p3',value:e.target.checked?'on':'off'});st.shown=30;render()};
+$('c-inst').onchange=e=>{st.inst=e.target.checked;ev('filter',{filter:'inst',value:e.target.checked?'on':'off'});st.shown=30;render()};
 let curIdx=START,calM=DAYS[START].date.slice(0,7);
 const IDX=new Map(DAYS.map((d,i)=>[d.date,i]));
 const months=[...new Set(DAYS.map(d=>d.date.slice(0,7)))];
@@ -1390,11 +1396,11 @@ function openCal(o){$('cal').hidden=!o;$('q-date').setAttribute('aria-expanded',
 function dateText(){document.querySelectorAll('[data-dmode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.dmode===(st.range?'range':'one'))));if(st.range)$('q-date').innerHTML=`${mdOf(st.range.s)}(${dowOf(st.range.s)}) ~ ${mdOf(st.range.e)}(${dowOf(st.range.e)}) <small>· ${nDays(st.range.s,st.range.e)}일</small>`;else $('q-date').textContent=labelOf(DAYS[curIdx].date)}
 // 날짜만 바꿀 때는 로딩 화면을 띄우지 않아요(입력이 끝난 것처럼 보이지 않게). 로딩 화면은 "티샷! 최저가 검색"을 누를 때만 나와요.
 let dayP=null;
-async function pickDay(i,keepRange){curIdx=i;if(!keepRange){st.range=null;rangeTok++;calMode='one'}dateText();openCal(false);$('list').style.opacity=.4;dayP=setDay(i);await dayP;
+async function pickDay(i,keepRange,auto){curIdx=i;try{if(!restoring&&!keepRange&&!auto)ev('date_select',{mode:'one'})}catch(_){}if(!keepRange){st.range=null;rangeTok++;calMode='one'}dateText();openCal(false);$('list').style.opacity=.4;dayP=setDay(i);await dayP;
   $('list').style.opacity='';st.shown=30;fillRegions();render()}
 // 기간 적용: 시작일 데이터를 먼저 보여주고(골프장·필터 기준), 나머지 날짜는 받는 대로 표에 채웁니다.
 async function applyRange(s,e){if(!e||e===s){const i=IDX.get(s);if(i!=null)return pickDay(i);return}
-  st.range={s,e};calMode='range';st.open.clear();await pickDay(IDX.get(s),true);rangeLoad()}
+  st.range={s,e};calMode='range';st.open.clear();ev('date_select',{mode:'range',range_days:nDays(s,e)});await pickDay(IDX.get(s),true);rangeLoad()}
 $('q-date').textContent=labelOf(DAYS[START].date);
 $('q-date').onclick=e=>{e.stopPropagation();openCal($('cal').hidden)};
 document.querySelectorAll('[data-dmode]').forEach(b=>b.onclick=e=>{e.stopPropagation();calMode=b.dataset.dmode;if(calMode==='range'&&!st.range)rsel=null;if($('cal').hidden)openCal(true);else drawCal()});
@@ -1435,15 +1441,18 @@ function basisNote(o){if(!o)return['캐디 팁과 현장 추가 요금은 가격
   L.push('캐디 팁과 현장 추가 요금은 가격에 들어 있지 않아요.');return L}
 {const LV_KEY='tg-leave-skip',NOASK=/(^|\.)(webservice\.rakuten\.co\.jp|exchangerate-api\.com|www\.google\.com)$/;
  const HOST=[[/rakuten/,'라쿠텐 GORA'],[/accordiagolf/,'아코디아 골프'],[/jalan/,'자란골프'],[/baigolf/,'바이골프'],[/golft\.co/,'골프T'],[/golfdigg/,'골프딕'],[/golfpang/,'골팡'],[/itsgolf/,'이츠골프'],[/golfland/,'골프랜드'],[/teeup/,'티업'],[/greenlight/,'그린라이트'],[/golfsavers/,'골프세이버스'],[/kakao/,'카카오골프예약'],[/teescanner/,'티스캐너']];
- let pend=null;
+ let pend=null,pendEv=null;
  const siteOf=(href,a)=>{const card=a.closest('[data-id]');const cs=card?C.filter(c=>c.id===card.dataset.id):(typeof cur!=='undefined'&&cur?[cur]:[]);
    for(const c of cs){for(const o of c.offers||[])if(o.url===href)return [o.site,o];for(const [k,u] of Object.entries(c.urls||{}))if(u===href)return [k,(c.offers||[]).filter(o=>o.site===k).sort((a,b)=>rq(a)-rq(b))[0]||null];if(c.urlTpl&&href.startsWith(c.urlTpl.split('{p}')[0]))return ['楽天GORA',(c.offers||[]).find(o=>o.pid&&href.includes(String(o.pid)))||null]}
    const h=new URL(href).hostname;const m=HOST.find(([r])=>r.test(h));return [m?m[1]:'',null]};
  const nm=s=>s==='楽天GORA'?'라쿠텐 GORA':brandOf(s||'');
  document.addEventListener('click',e=>{const a=e.target.closest('a[href^="http"]');if(!a||e.defaultPrevented)return;let u;try{u=new URL(a.href)}catch(_){return}
    if(u.hostname===location.hostname||NOASK.test(u.hostname))return;
-   try{if(+localStorage.getItem(LV_KEY)>Date.now())return}catch(_){}
-   e.preventDefault();const [site,o]=siteOf(a.href,a);const n=nm(site);const off=n==='공식 홈페이지'?'골프장 공식 홈페이지':n?n+' 사이트':'외부 사이트';
+   const tx=!!a.closest('.tgx-scrim');let so0=['',null];if(!tx)try{so0=siteOf(a.href,a)}catch(_){}
+   const card=a.closest('[data-id]'),cc=card?C.find(c=>c.id===card.dataset.id):(typeof cur!=='undefined'?cur:null);
+   const bk={...evC(cc),site:nm(so0[0])||u.hostname,host:u.hostname,from:a.closest('#dlg')?'detail':a.closest('.rc,table')?'range_table':'card',price_krw:so0[1]?Math.round(krw(so0[1].tot||so0[1].price||0,so0[1].cur)):''};
+   try{if(+localStorage.getItem(LV_KEY)>Date.now()){if(!tx)ev('booking_click',{...bk,confirm:'skipped'});return}}catch(_){}
+   e.preventDefault();const [site,o]=so0[0]||so0[1]||tx?so0:siteOf(a.href,a);pendEv=tx?null:bk;const n=nm(site);const off=n==='공식 홈페이지'?'골프장 공식 홈페이지':n?n+' 사이트':'외부 사이트';
    const cur2=o?o.cur:(isOV(st.country)?'':st.country==='JP'?'JPY':'KRW');const fx=cur2&&cur2!=='KRW'||isOV(st.country)||st.country==='JP';
    $('lv-t').textContent=`${off}로 이동합니다`;$('lv-h').textContent=u.hostname;
    $('lv-l').innerHTML=[`예약·결제·취소는 ${n&&n!=='공식 홈페이지'?esc(n):'이동한 사이트'}에서 진행돼요. 티고다는 예약을 대신하지 않아요.`,
@@ -1452,9 +1461,9 @@ function basisNote(o){if(!o)return['캐디 팁과 현장 추가 요금은 가격
      ...(isOV(st.country)?basisNote(o):[]),
      st.country==='JP'?'골프장 이용세 등 현장에서 내는 요금이 따로 있을 수 있어요.':''].filter(Boolean).map(t=>`<li>${t}</li>`).join('');
    $('lv-skip').checked=false;pend=a.href;$('leave').showModal()},true);
- $('lv-no').onclick=()=>{pend=null;$('leave').close()};
+ $('lv-no').onclick=()=>{if(pendEv)ev('booking_cancel',pendEv);pend=pendEv=null;$('leave').close()};
  $('lv-go').onclick=()=>{if($('lv-skip').checked)try{localStorage.setItem(LV_KEY,String(Date.now()+864e5))}catch(_){}
-   const h=pend;pend=null;$('leave').close();if(h)window.open(h,'_blank','noopener')};
+   if(pendEv)ev('booking_click',{...pendEv,confirm:'dialog'});const h=pend;pend=pendEv=null;$('leave').close();if(h)window.open(h,'_blank','noopener')};
  $('leave').addEventListener('click',e=>{if(e.target===$('leave'))$('lv-no').click()})}
 </script>
 </body>
