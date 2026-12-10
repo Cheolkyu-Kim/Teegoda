@@ -17,7 +17,11 @@ n=0
 for f in $(git ls-tree -r --name-only origin/data -- data/ 2>/dev/null); do
   b=$(basename "$f")
   d=$(echo "$b" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
-  [ -n "$d" ] || continue
+  # 날짜 없는 파일(예: greenlight.json, 모든 날짜를 한 파일에)은 KEEP_ALL 일 때만 채웁니다(한 출처만 다시 받을 때 빠지지 않게).
+  if [ -z "$d" ]; then
+    [ "${KEEP_ALL:-}" = "1" ] && [ ! -e "$DIR/$b" ] && git show "origin/data:$f" > "$DIR/$b" && n=$((n+1)) && echo "지난 수집분 유지: $b"
+    continue
+  fi
   [[ "$d" < "$TODAY" ]] && continue
   [ -e "$DIR/$b" ] && continue
   [ "${KEEP_ALL:-}" = "1" ] || echo "$ACTIVE" | grep -qxF "$(key "$b")" || continue
