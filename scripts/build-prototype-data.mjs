@@ -461,6 +461,8 @@ for (const c of courses.values()) if (c.country === 'CN' && c.area) {
 // 해외 골프장 이름: 정식 영어 이름 기준 한국어 음차로 통일하고, 영어 표기가 다른 같은 골프장을 같은 이름으로 맞춥니다(묶기는 embed-data).
 {
   const miss = localizeOverseas(courses);
+  // 코스별 카드는 골프장 카드로 묶이니, 어느 코스 가격인지 티타임마다 적어 둬요(화면 가격 옆 작은 글씨).
+  for (const c of courses.values()) if (c.crs) { for (const o of c.offers) o.sub ||= c.crs; delete c.crs; }
   if (miss.length) console.log(`해외 골프장 중 이름표(collectors/geo/overseas-names.json)에 없는 ${miss.length}곳: ${miss.slice(0, 30).join(', ')}`);
 }
 // 지역 이름 정리: 앞뒤 공백을 지우고, 같은 곳의 다른 표기(싱가폴 → 싱가포르 등)를 하나로 맞춥니다.

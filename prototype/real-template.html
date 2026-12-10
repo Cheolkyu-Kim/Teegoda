@@ -1308,8 +1308,9 @@ function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;con
 // 그린 읽기: 예약처(동반자)별 최저가를 공으로, 홀컵을 최저가로. 컵에서 멀수록 비쌉니다.
 const BALL=['#ffd23f','#ff8a3d','#5aa0ff','#c46bd9','#2bb39a','#e0566e'];
 function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!o.length)return '';
-  const k=c.country,P=x=>rvc(x,k);const bs=sites.map(s=>{const v=o.filter(x=>brandOf(x.site)===s);const m=v.reduce((a,x)=>P(x)+nbP(x)<P(a)+nbP(a)?x:a);return{s,m,p:P(m),nb:!!m.nb}}).filter((b,_,A)=>!b.nb||A.every(y=>y.nb)).sort((a,b)=>a.p-b.p);
-  const lo=bs[0].p,hi=bs[bs.length-1].p,cur=bs[0].m.cur,ov=isOV(k)&&bs.some(b=>b.m.tot!=null);
+  // 예약처마다 통화가 다르면(골프부킹 동 + 골프세이버스 달러) 원화로 바꿔 비교·표시해요.
+  const k=c.country,mix=new Set(o.map(x=>x.cur)).size>1,P=x=>mix?krw(rvc(x,k),x.cur):rvc(x,k),NB=x=>mix?krw(nbP(x),x.cur):nbP(x);const bs=sites.map(s=>{const v=o.filter(x=>brandOf(x.site)===s);const m=v.reduce((a,x)=>P(x)+NB(x)<P(a)+NB(a)?x:a);return{s,m,p:P(m),nb:!!m.nb}}).filter((b,_,A)=>!b.nb||A.every(y=>y.nb)).sort((a,b)=>a.p-b.p);
+  const lo=bs[0].p,hi=bs[bs.length-1].p,cur=mix?'KRW':bs[0].m.cur,ov=isOV(k)&&bs.some(b=>b.m.tot!=null);
   const tm=bs[0].m.time&&/^\d\d:/.test(bs[0].m.time)?` ${esc(bs[0].m.time)}`:'';
   const say=bs.length>1?`${ov?'캐디·카트 포함 1인 기준, ':''}최저가 라인은 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>${tm?tm+' 티타임':''} ${money(lo,cur)}. 예약처 ${bs.length}곳 중 가장 싸고, 가장 비싼 곳보다 ${money(hi-lo,cur)} 아껴요.`:`이 코스는 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>에서 ${k==='JP'?'플랜':'티타임'} ${o.length}개를 읽었어요. 최저가는${tm?tm+' 티타임':''} ${money(lo,cur)}.`;
   let g='';if(bs.length>1){const cx=120,cy=78;g=`<svg viewBox="0 0 240 150" aria-hidden="true"><ellipse cx="120" cy="80" rx="116" ry="66" fill="#4fb879"/>${[1,2,3].map(i=>`<ellipse cx="${120+i*3}" cy="${80-i*2}" rx="${116-i*28}" ry="${66-i*16}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>`).join('')}<ellipse cx="${cx}" cy="${cy}" rx="7" ry="5" fill="#123d27"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-46}" stroke="#fff" stroke-width="2"/><path d="M${cx} ${cy-46} l18 6 l-18 6Z" fill="#ffd23f"/>`;
@@ -1329,11 +1330,12 @@ function drawPrice(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c)
   // 행: 국내는 티타임(같은 시간을 예약처별 칸에 나란히), 일본은 플랜
   let rows;
   if(isJP){rows=o.map(x=>({key:x.plan,time:x.time,label:x.plan,by:{[x.site]:x}}))}
-  else{const m=new Map();for(const x of o){if(!m.has(x.time))m.set(x.time,{key:x.time,time:x.time,label:x.time||'시간 자유',by:{}});const r=m.get(x.time);const b=brandOf(x.site);if(!r.by[b]||P(x)+nbP(x)<P(r.by[b])+nbP(r.by[b]))r.by[b]=x}rows=[...m.values()]}
-  rows.forEach(r=>{r.min=Math.min(...Object.values(r.by).map(x=>P(x)+nbP(x)))});
+  else{const m=new Map();for(const x of o){const rk=x.time+(c.country!=='KR'&&x.sub?'|'+x.sub:'');if(!m.has(rk))m.set(rk,{key:rk,time:x.time,label:x.time||'시간 자유',by:{}});const r=m.get(rk);const b=brandOf(x.site);if(!r.by[b]||P(x)+nbP(x)<P(r.by[b])+nbP(r.by[b]))r.by[b]=x}rows=[...m.values()]}
+  const mixD=new Set(o.map(x=>x.cur)).size>1,KP=x=>mixD?krw(P(x)+nbP(x),x.cur):P(x)+nbP(x); // 통화가 섞이면 원화로 비교
+  rows.forEach(r=>{r.min=Math.min(...Object.values(r.by).map(KP))});
   const tkey=t=>{if(!t)return 99;const mm=t.match(/^(\d\d):(\d\d)/);if(mm)return +mm[1]+ +mm[2]/60;const h=t.match(/(\d{1,2})時/);return h?+h[1]:99};
   rows.sort(detailSort==='price'?(a,b)=>a.min-b.min||tkey(a.time)-tkey(b.time):(a,b)=>tkey(a.time)-tkey(b.time)||a.min-b.min);
-  const best=Math.min(...rows.map(r=>r.min));const bestP=x=>P(x)+nbP(x)===best;
+  const best=Math.min(...rows.map(r=>r.min));const bestP=x=>KP(x)===best;
   const btn=(v,n)=>`<button class="chip" data-dsort="${v}" aria-pressed="${detailSort===v}">${n}</button>`;
   if(isJP){const fx=DATA.fx||{};const ps=rows.map(r=>Object.values(r.by)[0]);
     $('dbody').innerHTML=`<div class="meta"><span class="loc">일본 · ${esc(c.area)}</span></div><h2>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h2>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.score?`<div class="meta">${tgScore(c,1)}</div>`:''}${dTabs(c)}
