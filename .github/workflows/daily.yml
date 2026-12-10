@@ -11,7 +11,7 @@ on:
         description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
         required: false
       only:
-        description: '이 출처만 다시 받기 (baigolf, golfsavers 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
+        description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·Golface·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
 
@@ -171,7 +171,7 @@ jobs:
 
   directory:
     needs: plan
-    if: inputs.only == ''
+    if: inputs.only == '' || contains(inputs.only, 'directory')
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
