@@ -197,6 +197,19 @@ function mergeCourses(all) {
     if (!groups.has(key)) groups.set(key, []);
     groups.get(key).push(c);
   }
+  // 해외: 이름표로 정식 영어 이름이 똑같아진 카드(한 골프장의 코스별 카드, 같은 예약처에 두 번 오른 곳)는 지역이 같으면 한 카드로 합쳐요
+  // (사용자 요청 2026-12-10: '같은 골프장이면 하나로 뭉치고 코스별 가격만 다르게'). 기본 출처끼리는 위에서 이름으로 묶지 않아서 여기서 합칩니다.
+  {
+    const first = new Map();
+    for (const [key, g] of [...groups]) {
+      const c = g[0];
+      if (!ovc(c.country) || !c.nameEn) continue;
+      const k = `${c.country}|${c.nameEn}|${String(c.area || '').split(' > ').pop()}`;
+      if (!first.has(k)) { first.set(k, key); continue; }
+      groups.get(first.get(k)).push(...g);
+      groups.delete(key);
+    }
+  }
   attachLoose();
   const label9 = (key, c) => (!tail9(key) ? c : { ...c, name: split.has(key.split('|')[1]) ? `${cleanName(strip9(c.name)).trim()} 퍼블릭(9홀)` : cleanName(strip9(c.name)).trim() });
   const merged = [...groups.entries()].map(([key, g]) => label9(key, mergeGroup(g)));
@@ -226,7 +239,8 @@ function mergeCourses(all) {
       : de ? cleanName(de.name) : base.country === 'JP' ? (g.find((c) => c.nameJa) || base).name // 일본: 사전 표기(라쿠텐·자란 이름)를 우선
       : named.map((c) => cleanName(c.name)).sort((a, b) => a.length - b.length)[0];
     // 같은 출처에 대중제/회원제처럼 여러 상품이 있을 때만 원래 이름을 붙여 구분합니다.
-    const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 ? { ...o, sub: c.name } : o)))
+    // (해외 코스별 카드는 빌드에서 o.sub 에 코스 이름을 이미 적어 둬요. 그 이름을 지우지 않고, 골프장 이름과 같은 이름은 붙이지 않아요.)
+    const offers = g.flatMap((c) => c.offers.map((o) => (famCount.get(fam(c)) > 1 && !o.sub && c.name !== display ? { ...o, sub: c.name } : o)))
       .sort((a, b) => krwKey(a) - krwKey(b));
     return {
       ...base,
@@ -379,10 +393,13 @@ for (const data of raw) {
     // 출처마다 최소 몇 개는 남겨서 가격 비교가 되도록 고릅니다.
     const priced = c.offers.filter((o) => o.price > 0);
     const keep = new Set();
-    for (const site of new Set(priced.map((o) => o.site))) priced.filter((o) => o.site === site).slice(0, 3).forEach((o) => keep.add(o));
+    // 해외 여러 코스 골프장(o.sub = 코스)은 코스마다 따로 셉니다: 예약처×코스별 최소 3개, 전체 한도도 코스 수만큼 늘려요.
+    const crsOf = (o) => (c.country !== 'KR' && c.country !== 'JP' ? o.sub || '' : '');
+    const crsN = Math.max(1, new Set(priced.map(crsOf).filter(Boolean)).size);
+    for (const sk of new Set(priced.map((o) => `${o.site}|${crsOf(o)}`))) priced.filter((o) => `${o.site}|${crsOf(o)}` === sk).slice(0, 3).forEach((o) => keep.add(o));
     // 연령 조건 플랜(시니어·39세 이하 등)은 연령 필터가 쓸 수 있도록 몇 개 더 남깁니다.
     priced.filter((o) => o.ag).slice(0, 6).forEach((o) => keep.add(o));
-    for (const o of priced) { if (keep.size >= Math.max(maxOffers, keep.size)) break; keep.add(o); }
+    for (const o of priced) { if (keep.size >= Math.max(maxOffers * crsN, keep.size)) break; keep.add(o); }
     c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
     // 예약처마다 링크가 같으면 골프장 단위로 한 번만 저장해 파일 크기를 줄입니다.
     c.urls = {};

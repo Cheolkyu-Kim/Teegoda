@@ -18,8 +18,32 @@ export function localizeOverseas(courses) {
     // 영어 이름만 오는 예약처는 name 이 곧 영어 이름이에요.
     const en = c.nameEn || (/^[\x20-\x7E\u00C0-\u024F\u1E00-\u1EFF°’]+$/.test(c.name || '') ? c.name : '');
     const hit = en ? T.names[ovKey(c.country, en)] : null;
-    if (hit) { [c.nameEn, c.name] = hit; continue; }
+    if (hit) {
+      [c.nameEn, c.name] = hit;
+      // 한 골프장의 여러 코스(Legend Danang - Nicklaus/Norman)는 골프장 카드 하나로 묶고, 코스는 가격 옆에만 적어요(사용자 요청 2026-12-10).
+      const sp = splitCourse(c.country, hit);
+      if (sp) { [c.nameEn, c.name] = sp.base; c.crs = sp.course; }
+      continue;
+    }
     missing.add(`${c.country} ${c.nameEn || c.name}`);
   }
   return [...missing];
+}
+
+// 'X - Y Course' → 골프장 X 와 코스 이름. 한국어는 표에 X 가 따로 있으면 그 이름을 쓰고, 없으면 코스 낱말 수만큼 뒤에서 떼어 내요.
+// 장소가 다른 같은 브랜드(다마이 인다 BSD·PIK)는 다른 골프장이라 묶지 않아요.
+const NOT_SAME_CLUB = new Set(['Damai Indah Golf']);
+const BASE = new Map();
+for (const [k, v] of Object.entries(T.names)) if (!/ - /.test(v[0])) BASE.set(`${k.split('|')[0]}|${v[0]}`, v);
+function splitCourse(cc, [en, ko]) {
+  const m = en.match(/^(.+?) - (.+)$/);
+  if (!m || NOT_SAME_CLUB.has(m[1])) return null;
+  const paren = (ko.match(/\s*(\([^)]*\))\s*$/) || [])[1] || '';
+  const body = ko.replace(/\s*\([^)]*\)\s*$/, '').trim().split(/\s+/);
+  const n = m[2].trim().split(/\s+/).length;
+  if (body.length <= n) return null;
+  const base = BASE.get(`${cc}|${m[1]}`);
+  const baseKo = base ? base[1] : body.slice(0, -n).join(' ');
+  const course = body.slice(-n).join(' ') + (paren && !(base && base[1].includes(paren)) ? ` ${paren}` : '');
+  return { base: [m[1], baseKo], course };
 }
