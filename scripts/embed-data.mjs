@@ -415,6 +415,9 @@ tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
 // 골프장 위치 지도 애드온: 위치 줄을 누르면 사이트 안에서 구글 지도 창을 띄웁니다. 떼려면 prototype/addons/map 폴더를 지우면 됩니다.
 const mapAddon = await readFile('prototype/addons/map/map.js', 'utf8').catch(() => '');
+// 예약 타이밍 애드온: 결과 화면에 국가 캐디가 '며칠 전에 잡으면 가격이 어땠나'를 알려 줍니다(days/timing.json). 떼려면 prototype/addons/timing 폴더를 지우면 됩니다.
+const timingAddon = await readFile('prototype/addons/timing/timing.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:timing-->', () => (timingAddon ? `<script>${timingAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:map-->', () => (mapAddon ? `<script>${mapAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:transfer-->', () => (addon ? `<script>${addon.replace(/<\/script/gi, '<\\/script')}</script>\n<script>TeegodaTransfer.config({ live: true, tp: { klook: 'campaign_id=137&marker=816023&p=4110&trs=610720', kkday: 'campaign_id=633&marker=816023&p=9074&trs=610720', kiwitaxi: 'campaign_id=1&marker=816023&p=647&trs=610720', gettransfer: 'campaign_id=147&marker=816023&p=4439&trs=610720', welcomepickups: 'campaign_id=627&marker=816023&p=8919&trs=610720', intui: 'campaign_id=22&marker=816023&p=657&trs=610720', qeeq: 'campaign_id=172&marker=816023&p=4845&trs=610720', getrentacar: 'campaign_id=222&marker=816023&p=5996&trs=610720', economybookings: 'campaign_id=10&marker=816023&p=2018&trs=610720', yesim: 'campaign_id=224&marker=816023&p=5998&trs=610720', saily: 'campaign_id=629&marker=816023&p=8979&trs=610720' } })</script>` : ''));
 if (split) {
