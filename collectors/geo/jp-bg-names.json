@@ -1,0 +1,14 @@
+{
+ "_note": "바이골프 일본 골프장 이름 바로잡기: 바이골프 골프장 번호 → [한국어 이름, 영어 이름]. 바이골프 한국어 이름이 기계 번역으로 깨졌거나(예: '소지 님 lf 오사카') 영문이 섞인 곳을 라쿠텐 GORA 이름(scripts/jp-names-ko.json)과 같게 맞춰 한 카드로 묶습니다.",
+ "names": {
+  "21816": ["쇼지 골프클럽 (18홀 파60)", "Shoji Golf Club (18H Par60)"],
+  "24488": ["개츠비 골프클럽", "Gatsby Golf Club"],
+  "24448": ["코코파 리조트클럽 하쿠산 빌리지 골프코스", "Kokopa Resort Club Hakusan Village Golf Course"],
+  "20320": ["프레스티지 컨트리클럽", "Prestige Country Club"],
+  "19320": ["GS 스타리조트 골프클럽", "GS. Star Resort Golf Club"],
+  "19310": ["엑설런트 골프클럽 이세오와시 코스", "Excellent Golf Club Iseowashi Course"],
+  "24506": ["나타데라 컨트리클럽", "Natatera Country Club"],
+  "21474": ["G8 후지 컨트리클럽", "G8 Fuji Country Club"],
+  "83294": ["PGM 도미오카 컨트리클럽 사우스코스", "PGM Tomioka Country Club South Course"]
+ }
+}

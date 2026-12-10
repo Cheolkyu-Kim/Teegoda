@@ -2,6 +2,7 @@
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
 import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
+import { blendRatings } from './ratings.mjs';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
 import { buildSeoPages } from './seo-pages.mjs';
@@ -62,6 +63,11 @@ const krCityOf = (a = '') => {
 const KR_GEO = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-city.json', import.meta.url), 'utf8')).courses;
 const KR_NAMEFILE = JSON.parse(await readFile(new URL('../collectors/geo/kr-course-names.json', import.meta.url), 'utf8'));
 const KR_NAMES = KR_NAMEFILE.names, KR_DISPLAY = KR_NAMEFILE.display || {};
+// 골프장이 아닌 곳(연습장)과 파3·쇼트 코스 확인표(collectors/geo/course-kind.json, 구글 지도·공식 페이지로 확인한 근거 포함).
+const KIND = JSON.parse(await readFile(new URL('../collectors/geo/course-kind.json', import.meta.url), 'utf8'));
+const kindSet = (arr = []) => new Set(arr.map((x) => `${x.cc}|${norm(x.name)}`));
+const NOT_COURSE = kindSet(KIND.notCourse), KIND_P3 = kindSet(KIND.p3);
+const kindKey = (c) => `${c.country}|${norm(c.name || '')}`;
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
 // 시·군으로 권역을 정합니다. 예약처마다 권역 이름이 달라(예: '경상', '원주/영동') 같은 기준으로 맞춥니다.
@@ -72,6 +78,8 @@ const krRegionOf = (city, sido) => ({ 경기: KR_NORTH.has(city) ? '경기북부
   전북: '전라북부', 전남: '전라남부', 광주: '전라남부', 경북: '경상북부', 대구: '경상북부', 경남: '경상남부', 부산: '경상남부', 울산: '경상남부', 제주: '제주' })[sido] || '';
 const krFam = (a = '') => /경기|서울|인천|한강|강북/.test(a) ? '경기' : /강원|원주/.test(a) ? '강원' : /충청|충북|충남|대전|세종/.test(a) ? '충청' : /전라|전북|전남|호남/.test(a) ? '전라' : /경상|경북|경남|영남|부산|대구|울산/.test(a) ? '경상' : /제주/.test(a) ? '제주' : '';
 const FAM_OF = { 경기: '경기', 서울: '경기', 인천: '경기', 강원: '강원', 충북: '충청', 충남: '충청', 대전: '충청', 세종: '충청', 전북: '전라', 전남: '전라', 광주: '전라', 경북: '경상', 경남: '경상', 부산: '경상', 대구: '경상', 울산: '경상', 제주: '제주' };
+// 골프존카운티 ○○와 이름만 같은 다른 골프장: 운영사 이름을 떼고 묶지 않아요(골프존카운티 구미 = 옛 제이스CC, 구미CC 는 다른 곳).
+const GZ_DISTINCT = new Set(['구미']);
 function mergeCourses(all) {
   // 좌표로 확인한 시·군 표: 정확한 이름이 없으면 CC·GC·띄어쓰기를 무시한 이름(loose)으로 한 번 더 찾습니다('루트52 컨트리클럽' = '루트52CC').
   const geoLoose = new Map();
@@ -105,7 +113,7 @@ function mergeCourses(all) {
       }
       // 운영사 이름 없이 올라온 곳('안성H')은 '골프존 안성H'로도 찾아봅니다.
       // 이때 같은 예약처에 이름이 다른 골프장이 이미 있으면(예: 바이골프 '구미 컨트리클럽'과 '골프존카운티 구미') 다른 곳이라 묶지 않습니다.
-      if (!keys && !n.startsWith('존')) {
+      if (!keys && !n.startsWith('존') && !GZ_DISTINCT.has(n)) {
         const k2 = byName.get('존' + n);
         if (k2 && k2.size === 1 && !groups.get([...k2][0]).some((x) => fam(x) === fam(c) && x.name !== c.name)) keys = k2;
       }
@@ -114,7 +122,7 @@ function mergeCourses(all) {
       if (keys && keys.size === 1) groups.get([...keys][0]).push(c);
       else {
         // 이름만으로 묶는 곳끼리도 운영사 이름(골프존) 유무는 무시합니다. 같은 예약처에 이름이 다른 곳이 이미 있으면 따로 둡니다.
-        let key = `KRL|${n.replace(/^존/, '')}`;
+        let key = `KRL|${GZ_DISTINCT.has(n.replace(/^존/, '')) ? n : n.replace(/^존/, '')}`;
         if (HIDDEN.test(c.name) || (groups.get(key) || []).some((x) => fam(x) === fam(c) && x.name !== c.name && /골프존/.test(x.name) !== /골프존/.test(c.name))) key = `KRL|${n}|${HIDDEN.test(c.name) ? c.name : ''}`;
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(c);
@@ -213,14 +221,11 @@ function mergeCourses(all) {
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
-      // 평점: 같은 골프장이 여러 예약처에 있으면 리뷰 수로 가중 평균합니다(리뷰 수를 모르는 출처는 10건으로 봄, 화면 추천순과 같은 가정).
+      // 평점: 예약처별 평점(rsrc)을 모아 두고, 섞는 건 모든 날짜를 합친 뒤 scripts/ratings.mjs 가 합니다.
       ...(() => {
-        const rs = g.filter((c) => c.rating > 0);
-        if (!rs.length) return { rating: null };
-        const w = (c) => c.ratingCount || 10;
-        const rating = Math.round((rs.reduce((a, c) => a + c.rating * w(c), 0) / rs.reduce((a, c) => a + w(c), 0)) * 10) / 10;
-        const n = rs.reduce((a, c) => a + (c.ratingCount || 0), 0);
-        return { rating, ...(n ? { ratingCount: n } : {}) };
+        const m = new Map();
+        for (const c of g) for (const x of c.rsrc || []) if (!m.has(x.s) || (x.n || 0) > (m.get(x.s).n || 0)) m.set(x.s, x);
+        return m.size ? { rsrc: [...m.values()] } : {};
       })(),
       // 사진: 대표 출처에 없으면 같은 골프장의 다른 예약처 사진을 씁니다(출처 표기도 그 예약처로).
       ...(() => { const p = [base, ...byPriority].find((c) => c.image); return p ? { image: p.image, imgBy: p.imgBy, imgLink: p.imgLink } : {}; })(),
@@ -278,6 +283,13 @@ const days = [];
 for (const data of raw) {
   FXK = data.fx?.krw || {};
   data.courses = mergeCourses(data.courses);
+  {
+    // 연습장은 비교 목록에서 빼고, 확인표에 있는 파3·쇼트 코스는 '파3 코스'로 표시합니다.
+    const before = data.courses.length;
+    data.courses = data.courses.filter((c) => !NOT_COURSE.has(kindKey(c)));
+    if (data.courses.length < before) console.log(`${data.date}: 연습장이라 뺀 곳 ${before - data.courses.length}곳`);
+    for (const c of data.courses) if (KIND_P3.has(kindKey(c))) c.p3 = 1;
+  }
   {
     // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
     for (const c of data.courses) if (c.country === 'KR' && !c.city) {
@@ -420,7 +432,13 @@ if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.
 // 빌드 검사: 기준(캐디·카트 포함 1인)이 분명하지 않은 해외 가격이 표시 없이 최저가 비교에 들어가면 멈춥니다.
 if (basisBad.length) { console.error(`가격 기준 검사 실패 ${basisBad.length}건 (scripts/price-basis.mjs):\n` + [...new Set(basisBad)].slice(0, 30).join('\n')); process.exit(1); }
 if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
+// 티고다 평점: 여러 예약처 평점을 출처별 습관을 맞춘 뒤 리뷰 수로 섞습니다(scripts/ratings.mjs).
+const ratingApi = blendRatings(days.flatMap((d) => d.courses));
+console.log(`티고다 평점: ${ratingApi.stats.shown}곳 표시, 리뷰가 적어 숨김 ${ratingApi.stats.hidden}곳, 출처 평균 ${Object.entries(ratingApi.sourceMean).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 let tpl = await readFile('prototype/real-template.html', 'utf8');
+// 방문 분석 애드온(GA4·클래리티): prototype/addons/analytics/analytics.js 를 <!--ADDON:analytics--> 자리(head)에 넣습니다. 떼려면 그 폴더를 지우면 됩니다.
+const analytics = await readFile('prototype/addons/analytics/analytics.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:analytics-->', () => (analytics ? `<script>${analytics.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
 tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
@@ -429,6 +447,9 @@ tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>${i18n.replace(/<\
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
 // 골프장 위치 지도 애드온: 위치 줄을 누르면 사이트 안에서 구글 지도 창을 띄웁니다. 떼려면 prototype/addons/map 폴더를 지우면 됩니다.
 const mapAddon = await readFile('prototype/addons/map/map.js', 'utf8').catch(() => '');
+// 예약 타이밍 애드온: 결과 화면에 국가 캐디가 '며칠 전에 잡으면 가격이 어땠나'를 알려 줍니다(days/timing.json). 떼려면 prototype/addons/timing 폴더를 지우면 됩니다.
+const timingAddon = await readFile('prototype/addons/timing/timing.js', 'utf8').catch(() => '');
+tpl = tpl.replace('<!--ADDON:timing-->', () => (timingAddon ? `<script>${timingAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 tpl = tpl.replace('<!--ADDON:map-->', () => (mapAddon ? `<script>${mapAddon.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 골프장 날씨 애드온: 검색 날짜의 현지 날씨 예보(site/weather, scripts/weather.mjs). 떼려면 prototype/addons/weather 폴더를 지우면 됩니다.
 const wxAddon = await readFile('prototype/addons/weather/weather.js', 'utf8').catch(() => '');
@@ -441,6 +462,8 @@ if (split) {
   // ctry: 그날 티타임(가격)이 하나라도 있는 국가. 화면의 국가 목록은 어느 날짜에도 없는 국가를 숨깁니다.
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
+  // 티고다 평점 API: 골프장별 점수·리뷰 수·출처별 내역 (/days/ratings.json)
+  await writeFile(`${split}/days/ratings.json`, JSON.stringify(ratingApi));
   await writeFile(`${split}/index.html`, tpl);
   // 검색엔진용 파일: 골프장별 정적 페이지(/golf/...), sitemap.xml, robots.txt, 공유 미리보기 이미지(og.png). 사이트 주소는 SITE_URL로 바꿀 수 있어요.
   const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');
