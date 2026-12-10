@@ -46,12 +46,13 @@ jobs:
           NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
           NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
           NAVER_API_HUB: ${{ vars.NAVER_API_HUB }}
+          KAKAO_REST_KEY: ${{ secrets.KAKAO_REST_KEY }}
         run: |
           # 키 값은 출력하지 않고, 서버의 /opt/teegoda/reviews.env(권한 600)로만 보냅니다.
           umask 077
-          { echo "YOUTUBE_API_KEY=$YOUTUBE_API_KEY"; echo "NAVER_CLIENT_ID=$NAVER_CLIENT_ID"; echo "NAVER_CLIENT_SECRET=$NAVER_CLIENT_SECRET"; echo "NAVER_API_HUB=$NAVER_API_HUB"; echo "REVIEWS_DIR=/opt/teegoda/cache"; } > /tmp/reviews.env
+          { echo "YOUTUBE_API_KEY=$YOUTUBE_API_KEY"; echo "NAVER_CLIENT_ID=$NAVER_CLIENT_ID"; echo "NAVER_CLIENT_SECRET=$NAVER_CLIENT_SECRET"; echo "NAVER_API_HUB=$NAVER_API_HUB"; echo "KAKAO_REST_KEY=$KAKAO_REST_KEY"; echo "REVIEWS_DIR=/opt/teegoda/cache"; } > /tmp/reviews.env
           scp -i ~/.ssh/live /tmp/reviews.env ubuntu@"$HOST":/tmp/reviews.env && rm -f /tmp/reviews.env
-          echo "유튜브 키 $([ -n "$YOUTUBE_API_KEY" ] && echo 있음 || echo 없음), 네이버 키 $([ -n "$NAVER_CLIENT_ID" ] && echo 있음 || echo 없음)"
+          echo "유튜브 키 $([ -n "$YOUTUBE_API_KEY" ] && echo 있음 || echo 없음), 네이버 키 $([ -n "$NAVER_CLIENT_ID" ] && echo 있음 || echo 없음), 카카오 키 $([ -n "$KAKAO_REST_KEY" ] && echo 있음 || echo 없음)"
       - name: 설치하고 다시 띄우기
         if: env.READY == '1'
         env:

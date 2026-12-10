@@ -15,6 +15,7 @@ const YT_KEY = process.env.YOUTUBE_API_KEY || '';
 const NV_ID = process.env.NAVER_CLIENT_ID || '';
 const NV_SECRET = process.env.NAVER_CLIENT_SECRET || '';
 const NV_HUB = process.env.NAVER_API_HUB === '1';
+const KK_KEY = process.env.KAKAO_REST_KEY || '';
 const DIR = process.env.REVIEWS_DIR || '/opt/teegoda/cache';
 const YT_TTL = 30 * 864e5 - 36e5; // 30일보다 조금 짧게
 const NV_TTL = 36e5;
@@ -76,7 +77,22 @@ async function naver(q) {
   return items.map((x) => ({ title: unb(x.title), desc: unb(x.description), link: x.link, by: unb(x.bloggername), date: d(x.postdate) }));
 }
 
-// 유튜브: 디스크 30일 / 네이버: 메모리 1시간
+// 카카오(다음) 검색 API: 블로그·카페 글(티스토리·다음·네이버 블로그 포함), 썸네일 제공, 무료(하루 각 3만 회).
+// 키가 있으면 네이버 대신 이걸 씁니다. 결과는 네이버와 같이 디스크에 쓰지 않고 메모리에 1시간만 둡니다.
+async function kakao(q) {
+  const cores = [coreOf(q.name)].filter((k) => k && k.length >= 2);
+  const get = async (kind) => {
+    const u = new URL(`https://dapi.kakao.com/v2/search/${kind}`); u.searchParams.set('query', `${q.name} 후기`); u.searchParams.set('size', '30'); u.searchParams.set('sort', 'accuracy');
+    const r = await fetch(u, { headers: { Authorization: `KakaoAK ${KK_KEY}` } }); if (!r.ok) throw new Error(`kakao ${kind} ${r.status}`);
+    return ((await r.json()).documents || []).map((x) => ({ title: x.title, description: x.contents, link: x.url, bloggername: x.blogname || x.cafename, thumb: x.thumbnail, dt: x.datetime, kind }));
+  };
+  const [b, c] = await Promise.all([get('blog').catch(() => []), get('cafe').catch(() => [])]);
+  const seen = new Set();
+  const items = rankBlogs([...b, ...c], cores).filter((x) => !seen.has(x.link) && seen.add(x.link)).slice(0, 5);
+  return items.map((x) => ({ title: unb(x.title), desc: unb(x.description), link: x.link, by: unb(x.bloggername), date: (x.dt || '').slice(0, 10).replace(/-/g, '.') + (x.dt ? '.' : ''), thumb: x.thumb || '', kind: x.kind === 'cafe' ? '카페' : '블로그', src: 'kakao' }));
+}
+
+// 유튜브: 디스크 30일 / 네이버·카카오: 메모리 1시간
 const ytFile = `${DIR}/youtube.json`;
 let yt = {}; try { yt = JSON.parse(readFileSync(ytFile, 'utf8')); } catch {}
 const nv = new Map();
@@ -92,7 +108,7 @@ export async function reviews(q) {
     const nvHit = nv.has(key) && now - nv.get(key).at < NV_TTL ? nv.get(key).v : null;
     const [a, b] = await Promise.all([
       ytHit ? ytHit : youtube(q).then((v) => { yt[key] = { at: now, v }; try { if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true }); writeFileSync(ytFile, JSON.stringify(yt)); } catch {} return v; }).catch((e) => (console.error(e.message), [])),
-      nvHit ? nvHit : naver(q).then((v) => { nv.set(key, { at: now, v }); return v; }).catch((e) => (console.error(e.message), [])),
+      nvHit ? nvHit : (KK_KEY ? kakao(q) : naver(q)).then((v) => { nv.set(key, { at: now, v }); return v; }).catch((e) => (console.error(e.message), [])),
     ]);
     return { yt: a, blog: b };
   })().finally(() => inflight.delete(key));
