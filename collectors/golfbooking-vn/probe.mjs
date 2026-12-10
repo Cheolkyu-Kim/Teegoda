@@ -1,22 +1,17 @@
-// 내국인/외국인 요금 구분 확인(읽기만, 저장 없음) 3차.
+// 내국인/외국인 요금 구분 확인(읽기만, 저장 없음) 4차: orderHotdeal 정의 찾기.
 const date = process.argv[2] || '2026-12-12';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko,en;q=0.8,vi;q=0.6' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const grab = async (u, init = {}) => { await sleep(1500); try { const r = await fetch(u, { ...init, headers: { ...H, ...(init.headers || {}) } }); return await r.text(); } catch (e) { console.log('FAIL', u, e.message); return ''; } };
+const grab = async (u, init = {}) => { await sleep(1200); try { const r = await fetch(u, { ...init, headers: { ...H, ...(init.headers || {}) } }); return await r.text(); } catch (e) { console.log('FAIL', u, e.message); return ''; } };
 const show = (html, k, n = 3, before = 300, after = 900) => { let i = -1, c = 0; while ((i = html.indexOf(k, i + 1)) >= 0 && c < n) { console.log(`--- ${k} @${i}:`, html.slice(Math.max(0, i - before), i + after).replace(/\s+/g, ' ')); c++; } };
 const B = 'https://golfbooking.com.vn';
-console.log('##### 골프부킹 바나힐');
 const html = await grab(`${B}/bang-gia-golf-ba-na-hills-sf36?datetime=${date}&lang=kr`);
-show(html, '10:56', 3, 2500, 2500);
-show(html, 'flashsale', 6, 200, 400);
-const js = await grab(`${B}/modules/courses/assets/js/flashsale_booking_modal.js?v=1790587459`);
-console.log('JS HEAD', js.slice(0, 3000).replace(/\s+/g, ' '));
-show(js, 'addEventListener', 6, 300, 600);
-show(js, 'querySelector', 6, 200, 300);
-show(js, 'function renderDeal', 1, 50, 5000);
-const cj = await grab(`${B}/modules/courses/assets/js/course.js?v=2.99094`);
-console.log('COURSE JS', cj.replace(/\s+/g, ' ').slice(0, 12000));
-console.log('##### 바이골프 바나힐 17854');
-const bg = await grab(`https://www.baigolf.com/course.php?id=17854&date=${date}&lan=ko_kr`);
-show(bg, 'combo_search', 2, 1500, 1500);
-show(bg, 'GET_GOLF_COURSE_DETAIL', 2, 1500, 1500);
+for (const m of html.matchAll(/orderHotdeal\s*[=(:]\s*(?:function)?/g)) { const i = m.index; const pre = html.slice(Math.max(0, i - 30), i); if (/onclick=/.test(pre)) continue; console.log('DEF @', i, html.slice(i - 200, i + 6000).replace(/\s+/g, ' ')); break; }
+show(html, 'function orderHotdeal', 1, 100, 6000);
+show(html, 'orderHotdeal =', 1, 100, 6000);
+for (const f of ['/templates/default/js/template.js?v=2.99094', '/templates/default/js/no-user.js?v=2.99094', '/templates/default/js/form1.js?v=2.99094', '/blocks/products_filter/assets/js/days_filter.js?v=2.99094']) {
+  const js = await grab(B + f); console.log('=== ', f, js.length);
+  show(js, 'orderHotdeal', 2, 100, 6000);
+}
+// 인라인 스크립트들 중 ajax/task= 가 있는 곳
+for (const m of html.matchAll(/task[=:]\s*['"]?([a-z_]+)/g)) console.log('task', m[1]);
