@@ -287,7 +287,7 @@ body:not(.res) main{display:none}body.res #land,body.res .hero .head,body.res .h
 @media(max-width:600px){header .wrap .langsel{margin-left:auto}.hero{padding:16px 0 20px}.hero .head{margin-bottom:12px}.hero h1{font-size:24px;margin:0}.hero h1 br,.hero h1 .hl,#herosub,.hero .cad{display:none}.stats{margin-top:10px}}
 .thumb .tag{top:auto;bottom:10px}
 .prices{gap:8px;padding:14px 16px}.prices .low{border-top:0;padding-top:0;margin-top:0;text-align:right;justify-content:flex-end}.prices .low>div{display:flex;flex-direction:column;align-items:flex-end}
-.prices .big{font-size:26px}.prices .save{font-size:12px;margin-top:2px}
+.prices .big{font-size:26px}.prices .save{font-size:12px;margin-top:2px}@container (max-width:560px){#list .card .prices .low .save{white-space:normal;word-break:keep-all;max-width:136px;text-align:right;line-height:1.35}}
 .sitel{border-top:1px dashed var(--line);padding-top:6px;display:flex;flex-direction:column;gap:2px}.sitel .pr{font-size:13px;padding:2px 6px}.sitel small{color:var(--sub)}
 .card.kr{grid-template-columns:170px minmax(0,1fr) minmax(360px,420px)}
 .kcols.one{grid-template-columns:minmax(0,1fr)!important}.kcols{display:grid;grid-template-columns:1fr 1fr;gap:8px;border-top:1px dashed var(--line);padding-top:8px}
@@ -394,11 +394,11 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .rec .rt{position:relative;display:block;height:104px}.rec .rt svg,.rec .rt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rec .rt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff2b,transparent 40%,#0000002e)}
 .rec em{position:absolute;z-index:1;left:8px;top:8px;font-style:normal;font-weight:900;font-size:13px;color:#fff;border-radius:8px;padding:2px 8px;background:linear-gradient(180deg,#ff6a55,#d6402b);box-shadow:inset 0 1px 0 #fff6,0 2px 6px #0004}
-.rec .rt .flag{position:absolute;z-index:1;right:8px;top:8px;width:28px;height:20px;font-size:11px}
+.rec .rt .flag{position:absolute;z-index:1;right:8px;top:8px;width:auto;height:20px;padding:0 6px;font-size:11px;white-space:nowrap}
 .rec .rb{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}
 .rec .rb b{font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rec .rb small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rec .rp{display:flex;align-items:baseline;justify-content:flex-end;gap:6px;margin-top:4px}.rec .rp s{font-size:12px;color:var(--sub)}.rec .rp strong{font-size:18px;font-weight:900;letter-spacing:-.02em}
+.rec .rp{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;row-gap:0;margin-top:4px}.rec .rp s{white-space:nowrap}.rec .rp s{font-size:12px;color:var(--sub)}.rec .rp strong{font-size:18px;font-weight:900;letter-spacing:-.02em}
 @media(max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rec .rt{height:84px}.rec .rb{padding:8px 10px 10px}.rec .rb b{font-size:14px}.rec .rp strong{font-size:16px}}
 /* PC도 모바일과 같은 구성: 한 줄 제목, 지역별 바로 검색 먼저, 안내 3가지는 아래 한 카드로 */
 @media(min-width:901px){
@@ -525,7 +525,7 @@ html[lang=ja] *,html[lang^=zh] *{word-break:normal!important;line-break:strict}
 /* 추천 골프장: 흰 띠 위 카드 (오늘 고를 티타임이 없으면 띠째 숨김) */
 #land .quick:empty{display:none}
 #land .quick{order:0;margin:0;padding:64px 0 72px;background:var(--card);box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}
-.quick .qh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}.quick .qh small{font-size:13px;color:var(--sub)}
+.quick .qh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}.quick .qh small{font-size:13px;color:var(--sub);white-space:nowrap}
 .recs{gap:16px}
 .rec{background:var(--card);border:1px solid var(--cv-line)!important;border-radius:14px;box-shadow:none!important}
 .rec:hover{transform:none;border-color:color-mix(in srgb,var(--green) 45%,var(--cv-line))!important;box-shadow:0 10px 24px -18px #0b5631aa!important}
@@ -602,7 +602,7 @@ return {svg,img,shot,NAME,tee,RM};
 
 <section class="hero"><div class="wrap">
   <div class="head"><div class="t"><p class="eyebrow">아시아 골프장 티타임 최저가 비교</p><h1><span class="l2">당신이 찾는 골프장을</span> <span class="l2">더 좋은 가격에</span><br><span class="hl">여러 사이트의 모든 플랜을 한눈에 비교하세요.</span></h1>
-  <p id="herosub">지역과 날짜만 고르면 예약 가능한 티타임의 가격을 한 번에 비교해 드려요.</p></div>
+  <p id="herosub">예약처마다 다른 티타임 가격, 1인 총액으로 한 번에 비교해 드려요.</p></div>
   <div class="cad" id="cad"></div></div>
   <button type="button" class="ssum" id="ssum" aria-controls="sf" aria-expanded="false"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M13 13l4 4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="ss-t" id="ssum-t"></span><span class="ss-e">변경</span></button>
   <form class="search" id="sf" onsubmit="return false">
@@ -615,12 +615,12 @@ return {svg,img,shot,NAME,tee,RM};
 </div></section>
 
 <div class="wrap" id="land">
-  <section class="round" aria-labelledby="round-h"><span class="eb">이용 안내</span><h2 class="sech" id="round-h">티 하나 찾는 것도 한 라운드처럼, 크루가 대신 돌아요</h2>
+  <section class="round" aria-labelledby="round-h"><span class="eb">이용 안내</span><h2 class="sech" id="round-h">티고다 AI 캐디가 부킹 홀아웃까지 도와드려요</h2>
   <ol class="holes">
-    <li><span class="ic"><img src="crew/read.webp" alt="" aria-hidden="true"></span><span class="no">1번 홀 · 티샷</span><b>국가·지역·날짜만 고르기</b><p>조건을 고르고 '티샷'을 누르면 시작이에요. 티타임은 골프장 현지 시간 기준으로 보여드려요.</p></li>
-    <li><span class="ic"><img src="crew/addr.webp" alt="" aria-hidden="true"></span><span class="no">2번 홀 · 세컨드 샷</span><b>크루가 예약처를 돌며 티를 모아요</b><p>국내외 <span id="nsites">여러</span> 예약처의 공개 화면과 공개 API에서 매일 모은 실제 티타임과 가격만 가져와요.</p></li>
-    <li><span class="ic"><img src="crew/look.webp" alt="" aria-hidden="true"></span><span class="no">3번 홀 · 그린 읽기</span><b>1인 총액으로 나란히 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 줄 세워요. 현지 통화는 원화로도 바꿔 보여드려요.</p></li>
-    <li><span class="ic"><img src="crew/swing.webp" alt="" aria-hidden="true"></span><span class="no">4번 홀 · 홀아웃</span><b>예약처에서 바로 예약</b><p>마음에 드는 티타임을 누르면 그 예약처 페이지로 가요. 예약과 결제는 예약처에서 해요.</p></li>
+    <li><span class="ic"><img src="crew/read.webp" alt="" aria-hidden="true"></span><span class="no">티샷</span><b>국가·지역·날짜만 고르기</b><p>고른 뒤 '티샷!'을 누르면 바로 비교해요. 시간은 모두 골프장 현지 시간이에요.</p></li>
+    <li><span class="ic"><img src="crew/addr.webp" alt="" aria-hidden="true"></span><span class="no">세컨드 샷</span><b>AI 캐디가 티타임을 모아 와요</b><p id="nsites">국내외 여러 예약처에서 매일 모은 실제 티타임과 가격만 보여드려요.</p></li>
+    <li><span class="ic"><img src="crew/look.webp" alt="" aria-hidden="true"></span><span class="no">퍼트</span><b>1인 총액으로 나란히 비교</b><p>캐디·카트·점심 포함 여부가 달라도 1인이 실제로 내는 금액으로 비교해요. 해외 가격은 원화로도 보여드려요.</p></li>
+    <li><span class="ic"><img src="crew/swing.webp" alt="" aria-hidden="true"></span><span class="no">홀아웃</span><b>예약처에서 바로 예약</b><p>마음에 드는 티타임을 누르면 그 예약처 예약 페이지로 바로 가요. 결제도 예약처에서 해요.</p></li>
   </ol></section>
   <div class="quick" id="quick"></div>
 </div>
@@ -1064,14 +1064,15 @@ const RECN=8;
 function drawQuick(){const pick=[],per={};
   // 예약처가 적은 '정가'는 부풀려진 경우가 있어, 우리가 매일 모은 이 골프장의 평소 판매가보다 싸게 나온 티타임을 고릅니다(10%~70%).
   // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
-  const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
+  // 이름을 숨긴 '비공개' 특가(골팡·골프랜드 등)는 날마다 다른 골프장일 수 있어 평소가 비교가 안 되므로 추천에서 뺍니다.
+  const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+c.name)&&!/비공개/.test(c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
     const u=usualOf(c,o);if(!u||u.r<.1||u.r>.7)continue;if(u.r>br+1e-9||(Math.abs(u.r-br)<1e-9&&o.price<bo.price)){br=u.r;bo=o;bb=u.base;bn=u.n}}return bo?{c,o:bo,r:br,base:bb,n:bn,k:krw(bo.price,bo.cur)}:null}).filter(Boolean)
     .sort((x,y)=>y.r-x.r||x.k-y.k);
   for(const x of cand){pick.push(x);if(pick.length>=RECN)break}
   if(!pick.length){$('quick').innerHTML='';return}
   const nm=x=>OV[x.c.country]||(x.c.country==='JP'?'일본':'대한민국');
-  $('quick').innerHTML=`<div class="qh"><div><span class="eb">추천 골프장</span><h2 class="sech">최근 평균보다 싸게 나온 티타임</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,pc=Math.round(x.r*100),area=(c.area||c.region||'').split('>').pop().trim();
-    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}<em>-${pc}%</em><span class="flag ${c.country.toLowerCase()}">${c.country}</span></span><span class="rb"><b>${esc(c.name)}</b><small>${esc(nm(x))}${area?' · '+esc(area):''}${o.time&&/^\d\d:/.test(o.time)?' · '+esc(o.time.split(',')[0]):''}</small><span class="rp"><s title="티고다가 모은 이 골프장 최근 같은 요일·시간대 평균 판매가">${avgLabel(x.n)} ${won(krw(x.base*(o.price/(o.base??o.price)),o.cur))}</s><strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
+  $('quick').innerHTML=`<div class="qh"><div><span class="eb">추천 골프장</span><h2 class="sech">평소보다 싸게 나온 티타임</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,pc=Math.round(x.r*100),area=(c.area||c.region||'').split('>').pop().trim();
+    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}<em>-${pc}%</em><span class="flag ${c.country.toLowerCase()}">${esc(nm(x))}</span></span><span class="rb"><b>${esc(c.name)}</b><small>${esc([o.time&&/^\d\d:/.test(o.time)?o.time.split(',')[0]:'',area].filter(Boolean).join(' · '))}</small><span class="rp"><s title="티고다가 모은 이 골프장 최근 같은 요일·시간대 평균 판매가">${avgLabel(x.n)} ${won(krw(x.base*(o.price/(o.base??o.price)),o.cur))}</s><strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.
@@ -1232,7 +1233,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):RD&&RD.some(d=>d.st==='load')&&!RD.some(d=>d.st==='ok')?`<div class="empty"><span class="rload" aria-hidden="true"></span>기간의 날짜별 가격을 불러오는 중이에요</div>`:`<div class="empty"><div class="cad">${TG.img('oops')}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
   $('more').hidden=res.length<=st.shown;
   const all=C.filter(c=>c.country===st.country);
-  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}<small>곳</small></b>예약 가능 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}<small>개</small></b>예약 가능 ${st.country==='JP'?'플랜':'티타임'}</span>`;{const n=new Set(C.flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size,e=$('nsites');if(e)e.textContent=n?n+'곳':'여러'}
+  $('stats').innerHTML=`<span><b>${all.length.toLocaleString()}<small>곳</small></b>예약 가능 골프장</span><span><b>${all.reduce((a,c)=>a+c.offerCount,0).toLocaleString()}<small>개</small></b>예약 가능 ${st.country==='JP'?'플랜':'티타임'}</span>`;
 }
 
 let cur=null,detailSort='time';
@@ -1406,6 +1407,8 @@ document.addEventListener('click',()=>{if(!$('cal').hidden)openCal(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('cal').hidden){openCal(false);$('q-date').focus()}});
 const srcs=[...new Set(DAYS.flatMap(d=>d.sites||(d.courses||[]).flatMap(c=>c.offers.map(o=>o.site))).map(brandOf))];
 $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은 각 예약처 화면으로 이동해서 진행합니다.`;
+// 이용 안내의 예약처 수: 아래 출처 목록과 같은 수(수집한 모든 날짜의 예약처, 조인·양도는 한 곳으로)를 씁니다.
+{const e=$('nsites');if(e&&srcs.length)e.textContent=`국내외 예약처 ${srcs.length}곳에서 매일 모은 실제 티타임과 가격만 보여드려요.`}
 $('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 if(window.TGI18N){document.querySelector('header .wrap').appendChild(TGI18N.picker());if(TGI18N.lang!=='ko'){st.cur='ORIG';document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur==='ORIG'?'true':'false'))}TGI18N.start()}
 // 새로고침·공유 링크: 주소(#results?c=JP&r=…&d=…)나 마지막 검색(브라우저 저장)에서 국가·지역·날짜·인원·정렬을 되살립니다.
