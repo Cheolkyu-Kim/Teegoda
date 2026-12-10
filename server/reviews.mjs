@@ -19,6 +19,9 @@ const DIR = process.env.REVIEWS_DIR || '/opt/teegoda/cache';
 const YT_TTL = 30 * 864e5 - 36e5; // 30일보다 조금 짧게
 const NV_TTL = 36e5;
 const N = 3;
+// 네이버 하루 호출 상한(유료 전환 대비). 넘으면 그날은 블로그 칸을 비웁니다.
+const NV_DAILY = Number(process.env.NAVER_DAILY_MAX || 3000);
+let nvDay = '', nvCount = 0;
 
 // 이름 핵심어: 골프장·컨트리클럽 같은 일반 단어를 빼고 남은 고유 부분
 const GENERIC = /\s*(골프\s*클럽|골프\s*클럽|컨트리\s*클럽|골프\s*리조트|골프\s*앤\s*컨트리\s*클럽|골프\s*코스|골프장|리조트|클럽|CC|GC|C\.C|G\.C|Golf\s*(and|&)?\s*(Country)?\s*Club|Country\s*Club|Golf\s*Course|Golf\s*Resort|Golf|Resort|Club|ゴルフ|カントリー|倶楽部|クラブ)\s*/gi;
@@ -61,6 +64,8 @@ async function youtube(q) {
 
 async function naver(q) {
   if (!NV_ID || !NV_SECRET) return [];
+  const today = new Date().toISOString().slice(0, 10); if (nvDay !== today) { nvDay = today; nvCount = 0; }
+  if (++nvCount > NV_DAILY) return [];
   const cores = [coreOf(q.name)].filter((k) => k && k.length >= 2);
   const base = NV_HUB ? 'https://naveropenapi.apigw.ntruss.com/search/v1/blog' : 'https://openapi.naver.com/v1/search/blog.json';
   const headers = NV_HUB ? { 'X-NCP-APIGW-API-KEY-ID': NV_ID, 'X-NCP-APIGW-API-KEY': NV_SECRET } : { 'X-Naver-Client-Id': NV_ID, 'X-Naver-Client-Secret': NV_SECRET };
