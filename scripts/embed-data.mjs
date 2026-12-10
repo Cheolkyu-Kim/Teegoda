@@ -2,6 +2,7 @@
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
 import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
+import { blendRatings } from './ratings.mjs';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
 import { buildSeoPages } from './seo-pages.mjs';
@@ -213,14 +214,11 @@ function mergeCourses(all) {
       name: display,
       ...(sea ? { nameEn: (g.find((c) => c.id.startsWith('sea-gd-') && c.nameEn) || g.find((c) => c.nameEn)).nameEn } : {}),
       area: named.map((c) => c.area).sort((a, b) => b.length - a.length)[0],
-      // 평점: 같은 골프장이 여러 예약처에 있으면 리뷰 수로 가중 평균합니다(리뷰 수를 모르는 출처는 10건으로 봄, 화면 추천순과 같은 가정).
+      // 평점: 예약처별 평점(rsrc)을 모아 두고, 섞는 건 모든 날짜를 합친 뒤 scripts/ratings.mjs 가 합니다.
       ...(() => {
-        const rs = g.filter((c) => c.rating > 0);
-        if (!rs.length) return { rating: null };
-        const w = (c) => c.ratingCount || 10;
-        const rating = Math.round((rs.reduce((a, c) => a + c.rating * w(c), 0) / rs.reduce((a, c) => a + w(c), 0)) * 10) / 10;
-        const n = rs.reduce((a, c) => a + (c.ratingCount || 0), 0);
-        return { rating, ...(n ? { ratingCount: n } : {}) };
+        const m = new Map();
+        for (const c of g) for (const x of c.rsrc || []) if (!m.has(x.s) || (x.n || 0) > (m.get(x.s).n || 0)) m.set(x.s, x);
+        return m.size ? { rsrc: [...m.values()] } : {};
       })(),
       // 사진: 대표 출처에 없으면 같은 골프장의 다른 예약처 사진을 씁니다(출처 표기도 그 예약처로).
       ...(() => { const p = [base, ...byPriority].find((c) => c.image); return p ? { image: p.image, imgBy: p.imgBy, imgLink: p.imgLink } : {}; })(),
@@ -406,6 +404,9 @@ if (imgStat.none.size) console.log(`사진 없는 골프장: ${[...imgStat.none.
 // 빌드 검사: 기준(캐디·카트 포함 1인)이 분명하지 않은 해외 가격이 표시 없이 최저가 비교에 들어가면 멈춥니다.
 if (basisBad.length) { console.error(`가격 기준 검사 실패 ${basisBad.length}건 (scripts/price-basis.mjs):\n` + [...new Set(basisBad)].slice(0, 30).join('\n')); process.exit(1); }
 if (process.env.IMG_MISSING_OUT) await writeFile(process.env.IMG_MISSING_OUT, JSON.stringify([...imgStat.none.keys()].sort(), null, 1));
+// 티고다 평점: 여러 예약처 평점을 출처별 습관을 맞춘 뒤 리뷰 수로 섞습니다(scripts/ratings.mjs).
+const ratingApi = blendRatings(days.flatMap((d) => d.courses));
+console.log(`티고다 평점: ${ratingApi.stats.shown}곳 표시, 리뷰가 적어 숨김 ${ratingApi.stats.hidden}곳, 출처 평균 ${Object.entries(ratingApi.sourceMean).map(([k, v]) => `${k} ${v}`).join(', ')}`);
 let tpl = await readFile('prototype/real-template.html', 'utf8');
 // 언어 선택(한/중/일/영) 애드온: prototype/addons/i18n/i18n.js 를 <!--ADDON:i18n--> 자리에 넣습니다.
 const i18n = await readFile('prototype/addons/i18n/i18n.js', 'utf8').catch(() => '');
@@ -424,6 +425,8 @@ if (split) {
   // ctry: 그날 티타임(가격)이 하나라도 있는 국가. 화면의 국가 목록은 어느 날짜에도 없는 국가를 숨깁니다.
   const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
+  // 티고다 평점 API: 골프장별 점수·리뷰 수·출처별 내역 (/days/ratings.json)
+  await writeFile(`${split}/days/ratings.json`, JSON.stringify(ratingApi));
   await writeFile(`${split}/index.html`, tpl);
   // 검색엔진용 파일: 골프장별 정적 페이지(/golf/...), sitemap.xml, robots.txt, 공유 미리보기 이미지(og.png). 사이트 주소는 SITE_URL로 바꿀 수 있어요.
   const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');

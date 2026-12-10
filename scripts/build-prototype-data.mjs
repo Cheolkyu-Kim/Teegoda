@@ -139,9 +139,16 @@ const GS_REGION = {
 const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bShared Cart\b/gi, '2인 1카트').replace(/\bSingle Cart\b/gi, '1인 1카트')
   .replace(/\bCaddie\b/gi, '캐디').replace(/\bCart\b/gi, '카트').replace(/\bBuggy\b/gi, '카트').replace(/\bEarly Start\b/gi, '이른 시간').replace(/\bTwilight\b/gi, '트와일라잇')
   .replace(/\bWeekend\b/gi, '주말').replace(/\bWeekday\b/gi, '평일').replace(/\bLunch\b/gi, '점심').replace(/\s*\+\s*/g, ' · ').trim();
+// 평점은 예약처별로 따로 남깁니다(rsrc: [{ s: 예약처, r: 5점 평점, n: 리뷰 수 }]). 여러 예약처 평점을 섞는 건 scripts/ratings.mjs.
+// 자란골프처럼 다른 예약처(라쿠텐 GORA) 골프장에 붙는 경우에도 자란 평점이 따로 남아요.
 const add = (key, base, offer) => {
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
-  courses.get(key).offers.push(offer);
+  const c = courses.get(key);
+  if (base.rating > 0 && offer?.site) {
+    c.rsrc ||= [];
+    if (!c.rsrc.some((x) => x.s === offer.site)) c.rsrc.push({ s: offer.site, r: base.rating, ...(base.ratingCount > 0 ? { n: base.ratingCount } : {}) });
+  }
+  c.offers.push(offer);
 };
 
 const accordia = [];
