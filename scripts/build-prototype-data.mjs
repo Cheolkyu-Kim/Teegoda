@@ -183,12 +183,14 @@ for (const f of files) {
   // 가장 싼 것 하나만 두고, 같은 조건의 더 비싼 가격은 정가(list)로 붙여 할인으로 보여 줍니다.
   const bgBest = new Map(), bgMax = new Map();
   for (const r of rows) {
-    if (r.source !== 'baigolf' || localOnlyService(r.services) || r.chartered) continue;
+    if (r.source !== 'baigolf') continue;
+    if (localOnlyService(r.services)) { localOnlySkip['바이골프'] = (localOnlySkip['바이골프'] || 0) + 1; continue; }
     const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit].join('|');
     if (!bgBest.has(k) || r.price < bgBest.get(k).price) bgBest.set(k, r);
     if (!bgMax.has(k) || r.price > bgMax.get(k)) bgMax.set(k, r.price);
   }
-  for (const [k, r] of bgBest) if (bgMax.get(k) > r.price) r.listPrice = bgMax.get(k);
+  // 2026-12-10: 더 싼 쪽은 대개 카드(차터드) 회원 전용 특가였어요(일반 사용자는 결제 단계에서 막힘). 이제 수집기가 회원 전용 특가를 받지 않으므로
+  // 남은 상품끼리 비싼 가격을 '정가'로 붙이지 않습니다(사이트 정가·할인가는 쓰지 않는 원칙).
   const bgKeep = new Set(bgBest.values());
   for (const r of rows) {
     curRow = r;
@@ -201,7 +203,7 @@ for (const f of files) {
     // 일본 현지 주민·회원만 쓸 수 있는 플랜(県民·市民 한정, 国内在住者 전용 등)은 한국 손님이 못 써서 뺍니다(라쿠텐 GORA, 2026-12-10).
     if (r.source === 'rakuten-gora' && localOnlyPlan(r.planName)) { localOnlySkip['라쿠텐 GORA'] = (localOnlySkip['라쿠텐 GORA'] || 0) + 1; continue; }
     // 바이골프 '태국인 전용' 같은 현지인 전용 상품은 뺍니다(2026-12-10). 회원 전용 특가(차터드 카드)는 수집기에서 이미 뺍니다.
-    if (r.source === 'baigolf' && localOnlyService(r.services)) { localOnlySkip['바이골프'] = (localOnlySkip['바이골프'] || 0) + 1; continue; }
+    if (r.source === 'baigolf' && localOnlyService(r.services)) continue;
     if (r.source === 'teescanner') {
       add(`kr-ts-${r.courseId}`, { country: 'KR', name: r.courseName, area: r.area, rating: r.rating, lat: r.lat, lng: r.lng }, {
         site: '티스캐너', time: r.teeTime, price: r.priceKrw, list: r.listPriceKrw, cur: 'KRW', layout: r.courseLayout, caddie: r.caddie, url: r.reserveUrl,
