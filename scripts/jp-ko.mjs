@@ -159,3 +159,64 @@ export function ageOf(plan) {
   if (/同伴|いれば|1名以上|1人以上/.test(s)) r.a1 = 1; // 일행 중 1명만 해당하면 됨
   return r;
 }
+
+// 아코디아·자란 골프장을 같은 골프장의 라쿠텐 GORA 골프장에 붙이는 이름 맞추기(2026-12-11 보강).
+// 1) 괄호·띄어쓰기·가운뎃점·'ザ・'·작은따옴표를 뺀 이름이 같으면 붙입니다(예: 'CYKAN Winners' = 'CYKAN Winner’s').
+// 2) 앞에 리조트 이름이 붙은 이름은 앞 토막을 떼고 같은 현에서 딱 한 곳 맞으면 붙입니다
+//    (자란 'カヌチャリゾート カヌチャゴルフコース' = GORA 'カヌチャゴルフコース'. 사용자 지적 2026-12-11: 같은 골프장이 카드 2장).
+// 3) '[南阿蘇コース]トライアルゴルフ&リゾート'처럼 코스 이름이 [ ] 안에 앞에 붙은 이름은, 같은 현 GORA 중 이름이 같게 시작하고
+//    원문(괄호 안 옛 이름 포함)에 그 코스 이름이 들어 있는 곳이 딱 한 곳일 때만 붙입니다('[阿蘇コース]'는 '南阿蘇'에 붙지 않아요).
+// courses: Map(id → {nameJa, name, area}). 돌려주는 함수: (원문 이름, 현 이름) → 라쿠텐 GORA id 또는 null.
+export function jpGoraMatcher(courses) {
+  const jpNameKey = (s = '') => s.normalize('NFKC').replace(/【.*?】|\[.*?\]|[(（].*?[)）]/g, '').replace(/ザ・|THE\s/gi, '').replace(/[\s・·'’`]/g, '').toLowerCase();
+  const prefOf = (a = '') => String(a).split(' (')[0].trim();
+  const gora = new Map(), byPref = new Map(), seg = new Map();
+  const put = (m, k, id) => m.set(k, m.has(k) && m.get(k) !== id ? null : id);
+  // 떼고 남은 토막이 '東コース'처럼 코스 이름뿐이면 다른 골프장에 붙을 수 있어 골프장 이름(ゴルフ·カントリー·倶楽部 등)이 있을 때만 씁니다.
+  const golfy = /ゴルフ|カントリー|カンツリー|倶楽部|クラブ|リンクス|golf|country/i;
+  for (const [id, c] of courses) if (id.startsWith('jp-gora-')) {
+    const raw = (c.nameJa || c.name || '').normalize('NFKC');
+    gora.set(jpNameKey(raw), id);
+    const p = prefOf(c.area);
+    if (!byPref.has(p)) byPref.set(p, []);
+    byPref.get(p).push({ id, key: jpNameKey(raw), raw });
+    // GORA 쪽 이름에 리조트 이름이 앞에 붙은 경우도 같은 방식으로 찾게 뒤 토막도 넣어 둡니다.
+    const parts = raw.replace(/[(（].*?[)）]/g, '').trim().split(/\s+/);
+    for (let i = 1; i < parts.length; i++) if (golfy.test(parts.slice(i).join(''))) put(seg, `${p}|${jpNameKey(parts.slice(i).join(''))}`, id);
+  }
+  return (name = '', prefJa = '') => {
+    // '[코스]이름' 꼴은 코스까지 맞아야 해서 아래 3)에서만 찾아요(괄호를 떼고 맞추면 다른 코스에 붙을 수 있어요).
+    const br = name.normalize('NFKC').replace(/[(（].*?[)）]/g, '').trim().match(/^\[(.+?)\](.+)$/);
+    if (br) {
+      const exactBr = gora.get(jpNameKey(br[2] + br[1]));
+      if (exactBr) return exactBr;
+      const label = br[1].replace(/コース$/i, '');
+      const p0 = prefOf(jpAreaWithCity(String(prefJa || '').trim()));
+      // '阿蘇'가 '南阿蘇' 안에 들어 있는 경우처럼 더 긴 지명의 일부로 맞는 건 빼요(앞 글자가 한자·가나면 다른 이름).
+      const esc = label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const has = (raw) => !!label && new RegExp(`(^|[^\\p{Script=Han}\\p{Script=Katakana}\\p{Script=Hiragana}])${esc}`, 'u').test(raw);
+      const hits = (byPref.get(p0) || []).filter((g) => g.key.startsWith(jpNameKey(br[2])) && has(g.raw));
+      return hits.length === 1 ? hits[0].id : null;
+    }
+    const k = jpNameKey(name);
+    const exact = gora.get(k);
+    if (exact) return exact;
+    const p = prefOf(jpAreaWithCity(String(prefJa || '').trim()));
+    const pool = byPref.get(p) || [];
+    const same = pool.filter((g) => g.key === k);
+    if (same.length === 1) return same[0].id;
+    const raw = name.normalize('NFKC').replace(/[(（].*?[)）]/g, '').trim();
+    const parts = raw.replace(/\[.*?\]/g, '').trim().split(/\s+/);
+    for (let i = 1; i < parts.length; i++) {
+      const tail = parts.slice(i).join('');
+      if (!golfy.test(tail)) continue;
+      const tk = jpNameKey(tail);
+      if (tk.length < 4) continue;
+      const hits = pool.filter((g) => g.key === tk);
+      if (hits.length === 1) return hits[0].id;
+      const s2 = seg.get(`${p}|${tk}`);
+      if (s2) return s2;
+    }
+    return null;
+  };
+}
