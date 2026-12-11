@@ -10,6 +10,7 @@ set -u
 DIR="${1:-data}"
 mkdir -p "$DIR"
 TODAY=$(TZ=Asia/Seoul date +%F)
+TOMORROW=$(TZ=Asia/Seoul date -d tomorrow +%F)
 git fetch -q origin +data:refs/remotes/origin/data 2>/dev/null || { echo "지난 data 브랜치가 없어 채우지 않아요"; exit 0; }
 key() { echo "$1" | sed -E 's/[0-9]{4}-[0-9]{2}-[0-9]{2}/D/'; }
 ACTIVE=$(for x in "$DIR"/*.json; do [ -e "$x" ] && key "$(basename "$x")"; done | sort -u)
@@ -29,11 +30,13 @@ for f in $(git ls-tree -r --name-only origin/data -- data/ 2>/dev/null); do
 done
 # 이번에 받은 파일이 비어 있는데(받다가 끊김 등) 지난 수집분에는 가격이 있으면, 비우지 않고 지난 수집분을 둡니다.
 # (2026-12-10: 골프세이버스 묶음 하나가 첫 요청에서 끊겨 빈 파일이 올라가 사이트에서 그 골프장들이 사라질 뻔함)
+# 단, 오늘·내일 날짜는 예약 마감으로 정말 비는 게 정상이라 채우지 않습니다(어제 받은 마감된 가격이 남지 않게).
+# (2026-12-11: 자란골프·라쿠텐 해외의 오늘 날짜가 마감돼 비었는데 어제 가격 158건이 사이트에 남았음)
 for x in "$DIR"/*.json; do
   [ -e "$x" ] || continue
   b=$(basename "$x")
   d=$(echo "$b" | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | head -1)
-  [ -n "$d" ] && [[ "$d" < "$TODAY" ]] && continue
+  [ -n "$d" ] && [[ ! "$d" > "$TOMORROW" ]] && continue
   [ "$(tr -d ' \n\r' < "$x" | head -c 3)" = "[]" ] || continue
   prev=$(git ls-tree -r --name-only origin/data -- "data/$b" 2>/dev/null)
   [ -n "$prev" ] || continue
