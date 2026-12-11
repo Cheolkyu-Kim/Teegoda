@@ -1489,7 +1489,7 @@ function basisNote(o){if(!o)return['캐디 팁과 현장 추가 요금은 가격
     if(o.kop)L.push('카트는 선택이고 요금은 따로예요.');if(o.cx)L.push('캐디는 필수이고 캐디피는 현장에서 따로 내요.');if(o.nb)L.push('더할 요금을 몰라 최저가 비교에서 뺐어요.')}
   L.push('캐디 팁과 현장 추가 요금은 가격에 들어 있지 않아요.');return L}
 {const LV_KEY='tg-leave-skip',NOASK=/(^|\.)(webservice\.rakuten\.co\.jp|exchangerate-api\.com|www\.google\.com)$/;
- const HOST=[[/rakuten/,'라쿠텐 GORA'],[/accordiagolf/,'아코디아 골프'],[/jalan/,'자란골프'],[/baigolf/,'바이골프'],[/golft\.co/,'골프T'],[/golfdigg/,'골프딕'],[/golfpang/,'골팡'],[/itsgolf/,'이츠골프'],[/golfland/,'골프랜드'],[/teeup/,'티업'],[/greenlight/,'그린라이트'],[/golfsavers/,'골프세이버스'],[/kakao/,'카카오골프예약'],[/teescanner/,'티스캐너']];
+ const HOST=[[/rakuten/,'라쿠텐 GORA'],[/accordiagolf/,'아코디아 골프'],[/jalan/,'자란골프'],[/baigolf/,'바이골프'],[/golft\.co/,'골프T'],[/golfdigg/,'골프딕'],[/golfpang/,'골팡'],[/itsgolf/,'이츠골프'],[/golfland/,'골프랜드'],[/teeup/,'티업'],[/greenlight/,'그린라이트'],[/golfsavers/,'골프세이버스'],[/kakao/,'카카오골프예약'],[/teescanner/,'티스캐너'],[/golfbooking/,'골프부킹'],[/golface/,'골페이스'],[/golfmon/,'골프몬']];
  let pend=null,pendEv=null;
  const siteOf=(href,a)=>{const card=a.closest('[data-id]');const cs=card?C.filter(c=>c.id===card.dataset.id):(typeof cur!=='undefined'&&cur?[cur]:[]);
    for(const c of cs){for(const o of c.offers||[])if(o.url===href)return [o.site,o];for(const [k,u] of Object.entries(c.urls||{}))if(u===href)return [k,(c.offers||[]).filter(o=>o.site===k).sort((a,b)=>rq(a)-rq(b))[0]||null];if(c.urlTpl&&href.startsWith(c.urlTpl.split('{p}')[0]))return ['楽天GORA',(c.offers||[]).find(o=>o.pid&&href.includes(String(o.pid)))||null]}
