@@ -49,6 +49,16 @@ jobs:
             gh api "repos/$R/actions/artifacts/${a%%:*}/zip" > /tmp/a.zip && unzip -oq /tmp/a.zip -d "/tmp/raw/${a##*:}" || echo "받기 실패: ${a##*:}"
           done
           mkdir -p data && find /tmp/raw -type f -name '*.json' -exec cp {} data/ \;
+          # 이 매일 수집 뒤에 '동남아·대만만 다시 받기'가 끝났으면 그 원본(sea-raw)을 위에 덮어써요.
+          # 안 그러면 다시 받은 새 가격이 매시간 다시 만들기 때 매일 수집 값으로 되돌아가요.
+          DCREATED=$(gh api "repos/$R/actions/runs/$RID" --jq .created_at)
+          for sid in $(gh api "repos/$R/actions/workflows/golfdigg-refresh.yml/runs?status=success&per_page=5" --jq ".workflow_runs[]|select(.created_at > \"$DCREATED\")|.id"); do
+            aid=$(gh api "repos/$R/actions/runs/$sid/artifacts" --jq '[.artifacts[]|select(.name=="sea-raw" and (.expired|not))][0].id // empty')
+            [ -n "$aid" ] || continue
+            rm -rf /tmp/sea-raw && mkdir -p /tmp/sea-raw
+            gh api "repos/$R/actions/artifacts/$aid/zip" > /tmp/s.zip && unzip -oq /tmp/s.zip -d /tmp/sea-raw && find /tmp/sea-raw -type f -name '*.json' -exec cp -f {} data/ \; && echo "동남아 다시 받기 실행 $sid 의 원본을 덮어씀: $(find /tmp/sea-raw -name '*.json' | wc -l)개"
+            break
+          done
           ls data | wc -l
           # 수집 중이거나, 한 출처만 다시 받은 실행(날짜별 raw-YYYY-MM-DD 원본이 없음)이면 나머지 출처는 data 브랜치의 지난 수집분으로 채웁니다.
           if [ "$RST" = "in_progress" ] || ! ls /tmp/raw | grep -qE '^raw-[0-9]{4}-'; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi

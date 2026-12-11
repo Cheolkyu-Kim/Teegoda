@@ -57,6 +57,15 @@ jobs:
       - name: Golface 수집 (대만, 날짜별 티켓)
         continue-on-error: true
         run: node collectors/golface/fetch.mjs --dates "$DATES"
+      - name: 새로 받은 원본 보관 (매시간 사이트 다시 만들기가 이 값을 씀)
+        # 사이트 다시 만들기는 매일 수집의 원본으로 사이트 전체를 새로 만들어요. 이 원본을 남기지 않으면
+        # 다음 매시간 다시 만들기 때 여기서 받은 새 가격이 매일 수집 값으로 되돌아가요(2026-12-11 바나힐스 골프부킹 외국인 요금).
+        uses: actions/upload-artifact@v4
+        with:
+          name: sea-raw
+          path: data/*.json
+          retention-days: 3
+          if-no-files-found: ignore
       - name: 동남아 데이터 만들고 바꿔 끼우기
         run: |
           for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
