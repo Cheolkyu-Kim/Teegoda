@@ -1,0 +1,57 @@
+name: 매일 방문 리포트 (구글 애널리틱스)
+# 매일 아침 8시 20분(한국 시간)에 어제 방문·검색·클릭을 구글 애널리틱스 Data API 로 모아 reports 브랜치의 visits/ 에 남깁니다.
+# 비밀 키 없이 Workload Identity Federation 으로 구글에 로그인합니다(아래 PROVIDER·SA 는 공개돼도 되는 이름이에요).
+# 매일 아침 수집 리포트가 visits/latest.md 를 읽어 함께 올립니다.
+on:
+  schedule:
+    - cron: '20 23 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: '리포트 날짜 (YYYY-MM-DD, 비우면 어제)'
+        required: false
+
+permissions:
+  contents: write
+  id-token: write
+
+concurrency:
+  group: visit-report
+  cancel-in-progress: false
+
+env:
+  PROVIDER: projects/523864348739/locations/global/workloadIdentityPools/github/providers/teegoda
+  SA: ga-report@teegoda-report-56036.iam.gserviceaccount.com
+
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - id: auth
+        uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: ${{ env.PROVIDER }}
+          service_account: ${{ env.SA }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/analytics.readonly
+      - name: 리포트 만들기
+        env:
+          GA_TOKEN: ${{ steps.auth.outputs.access_token }}
+          D: ${{ inputs.date }}
+        run: |
+          D=${D:-$(TZ=Asia/Seoul date -d yesterday +%F)}
+          node scripts/visit-report.mjs --date "$D" --out /tmp/visit.md
+          cat /tmp/visit.md >> "$GITHUB_STEP_SUMMARY"
+          echo "D=$D" >> "$GITHUB_ENV"
+      - name: reports 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git fetch -q origin reports; then git switch -q -c rep FETCH_HEAD; else git switch -q --orphan rep; git rm -rfq . || true; fi
+          git clean -fdq
+          mkdir -p visits && cp /tmp/visit.md "visits/$D.md" && cp /tmp/visit.md visits/latest.md
+          git add visits && git commit -qm "방문 리포트 $D" && git push -q origin HEAD:reports
