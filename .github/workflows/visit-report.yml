@@ -20,8 +20,8 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  PROVIDER: projects/PROJECT_NUMBER/locations/global/workloadIdentityPools/github/providers/teegoda
-  SA: ga-report@PROJECT_ID.iam.gserviceaccount.com
+  PROVIDER: projects/523864348739/locations/global/workloadIdentityPools/github/providers/teegoda
+  SA: ga-report@teegoda-report-56036.iam.gserviceaccount.com
 
 jobs:
   report:
