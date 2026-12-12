@@ -1,0 +1,450 @@
+{
+ "date": "2026-12-12",
+ "at": "2026-12-11T23:31:28.618Z",
+ "total": {
+  "courses": 5797,
+  "rows": 861002
+ },
+ "sources": [
+  {
+   "src": "rakuten-gora",
+   "name": "라쿠텐 GORA (일본)",
+   "site": "gora.golf.rakuten.co.jp",
+   "how": "공식 API(초당 1회)",
+   "courses": 1604,
+   "rows": 197781,
+   "dates": 30,
+   "perDateMin": 190,
+   "perDateMax": 1501,
+   "countries": [
+    [
+     "일본",
+     1604
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "baigolf",
+   "name": "바이골프",
+   "site": "baigolf.com",
+   "how": "공개 검색 결과 화면",
+   "courses": 1471,
+   "rows": 68583,
+   "dates": 30,
+   "perDateMin": 999,
+   "perDateMax": 1398,
+   "countries": [
+    [
+     "일본",
+     340
+    ],
+    [
+     "중국",
+     280
+    ],
+    [
+     "한국",
+     243
+    ],
+    [
+     "호주",
+     170
+    ],
+    [
+     "태국",
+     147
+    ],
+    [
+     "말레이시아",
+     83
+    ],
+    [
+     "대만",
+     52
+    ],
+    [
+     "베트남",
+     50
+    ],
+    [
+     "뉴질랜드",
+     49
+    ],
+    [
+     "인도네시아",
+     30
+    ],
+    [
+     "싱가포르",
+     9
+    ],
+    [
+     "라오스",
+     9
+    ],
+    [
+     "홍콩",
+     4
+    ],
+    [
+     "캄보디아",
+     3
+    ],
+    [
+     "마카오",
+     2
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "jalan",
+   "name": "자란골프",
+   "site": "golf-jalan.net",
+   "how": "공개 달력 화면",
+   "courses": 396,
+   "rows": 2252,
+   "dates": 29,
+   "perDateMin": 5,
+   "perDateMax": 193,
+   "countries": [
+    [
+     "일본",
+     396
+    ]
+   ],
+   "fresh": "part"
+  },
+  {
+   "src": "golfland",
+   "name": "골프랜드 (양도·조인)",
+   "site": "golfland.co.kr",
+   "how": "공개 목록 화면",
+   "courses": 317,
+   "rows": 38802,
+   "dates": 20,
+   "perDateMin": 104,
+   "perDateMax": 252,
+   "countries": [
+    [
+     "한국",
+     317
+    ]
+   ],
+   "fresh": "part"
+  },
+  {
+   "src": "golfsavers",
+   "name": "골프세이버스",
+   "site": "golfsavers.com",
+   "how": "사이트맵 + 공개 골프장 화면",
+   "courses": 301,
+   "rows": 11022,
+   "dates": 30,
+   "perDateMin": 167,
+   "perDateMax": 301,
+   "countries": [
+    [
+     "태국",
+     100
+    ],
+    [
+     "베트남",
+     53
+    ],
+    [
+     "인도네시아",
+     41
+    ],
+    [
+     "말레이시아",
+     38
+    ],
+    [
+     "필리핀",
+     18
+    ],
+    [
+     "united-arab-emirates",
+     17
+    ],
+    [
+     "캄보디아",
+     10
+    ],
+    [
+     "라오스",
+     7
+    ],
+    [
+     "mauritius",
+     7
+    ],
+    [
+     "싱가포르",
+     5
+    ],
+    [
+     "oman",
+     4
+    ],
+    [
+     "sri-lanka",
+     1
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "golfpang-join",
+   "name": "골팡 (조인)",
+   "site": "golfpang.com",
+   "how": "공개 목록 화면",
+   "courses": 279,
+   "rows": 13245,
+   "dates": 30,
+   "perDateMin": 1,
+   "perDateMax": 202,
+   "countries": [
+    [
+     "한국",
+     279
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "golfpang-booking",
+   "name": "골팡 (부킹)",
+   "site": "golfpang.com",
+   "how": "공개 목록 화면",
+   "courses": 267,
+   "rows": 83223,
+   "dates": 30,
+   "perDateMin": 1,
+   "perDateMax": 220,
+   "countries": [
+    [
+     "한국",
+     267
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "greenlight",
+   "name": "그린라이트 (양도·조인)",
+   "site": "greenlight",
+   "how": "공개 목록(모든 날짜 한 번에)",
+   "courses": 253,
+   "rows": 54898,
+   "dates": 44,
+   "perDateMin": 1,
+   "perDateMax": 206,
+   "countries": [
+    [
+     "한국",
+     253
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "itsgolf",
+   "name": "이츠골프 (부킹·조인)",
+   "site": "itsgolf.co.kr",
+   "how": "공개 목록 화면",
+   "courses": 169,
+   "rows": 8118,
+   "dates": 30,
+   "perDateMin": 3,
+   "perDateMax": 141,
+   "countries": [
+    [
+     "한국",
+     169
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "accordia",
+   "name": "아코디아 골프",
+   "site": "reserve.accordiagolf.com",
+   "how": "공개 예약 검색 화면",
+   "courses": 167,
+   "rows": 61249,
+   "dates": 30,
+   "perDateMin": 29,
+   "perDateMax": 167,
+   "countries": [
+    [
+     "일본",
+     167
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "golfdigg",
+   "name": "골프딕",
+   "site": "golfdigg.com",
+   "how": "사이트맵 + 공개 티타임 목록",
+   "courses": 128,
+   "rows": 67214,
+   "dates": 30,
+   "perDateMin": 18,
+   "perDateMax": 127,
+   "countries": [
+    [
+     "태국",
+     128
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "teeup",
+   "name": "티업",
+   "site": "teeupnjoy.com",
+   "how": "사이트맵 + 골프장 화면 구조화 데이터",
+   "courses": 128,
+   "rows": 68354,
+   "dates": 30,
+   "perDateMin": 33,
+   "perDateMax": 120,
+   "countries": [
+    [
+     "한국",
+     128
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "rakuten-gora-overseas",
+   "name": "라쿠텐 GORA 해외",
+   "site": "gora.golf.rakuten.co.jp",
+   "how": "공식 API(초당 1회)",
+   "courses": 114,
+   "rows": 20638,
+   "dates": 29,
+   "perDateMin": 16,
+   "perDateMax": 111,
+   "countries": [
+    [
+     "태국",
+     85
+    ],
+    [
+     "미국",
+     25
+    ],
+    [
+     "괌",
+     4
+    ]
+   ],
+   "fresh": "part"
+  },
+  {
+   "src": "golft",
+   "name": "골프T",
+   "site": "golft.co.kr",
+   "how": "공개 골프장 화면 + 가격 조회",
+   "courses": 108,
+   "rows": 26220,
+   "dates": 30,
+   "perDateMin": 100,
+   "perDateMax": 108,
+   "countries": [
+    [
+     "태국",
+     108
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "golfbooking-vn",
+   "name": "골프부킹 (베트남)",
+   "site": "golfbooking.com.vn",
+   "how": "공개 티타임 목록",
+   "courses": 75,
+   "rows": 125615,
+   "dates": 30,
+   "perDateMin": 59,
+   "perDateMax": 75,
+   "countries": [
+    [
+     "베트남",
+     75
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "official",
+   "name": "골프장 공식 홈페이지",
+   "site": "여러 곳",
+   "how": "공개 예약 화면(골프장별)",
+   "courses": 15,
+   "rows": 13556,
+   "dates": 30,
+   "perDateMin": 2,
+   "perDateMax": 15,
+   "countries": [
+    [
+     "한국",
+     15
+    ]
+   ],
+   "fresh": "new"
+  },
+  {
+   "src": "golface",
+   "name": "Golface (대만)",
+   "site": "golface.com",
+   "how": "공개 티켓 목록",
+   "courses": 5,
+   "rows": 232,
+   "dates": 14,
+   "perDateMin": 1,
+   "perDateMax": 5,
+   "countries": [
+    [
+     "대만",
+     5
+    ]
+   ],
+   "fresh": "part"
+  },
+  {
+   "src": "golfmon",
+   "name": "골프몬 (조인)",
+   "site": "golfmon.net",
+   "how": "공개 목록 화면",
+   "courses": 0,
+   "rows": 0,
+   "dates": 0,
+   "perDateMin": 0,
+   "perDateMax": 0,
+   "countries": [],
+   "fresh": "old"
+  },
+  {
+   "src": "kakaogolf",
+   "name": "카카오골프예약",
+   "site": "golf.kakao.com",
+   "how": "공개 티타임 검색",
+   "courses": 0,
+   "rows": 0,
+   "dates": 0,
+   "perDateMin": 0,
+   "perDateMax": 0,
+   "countries": [],
+   "fresh": "old"
+  }
+ ]
+}

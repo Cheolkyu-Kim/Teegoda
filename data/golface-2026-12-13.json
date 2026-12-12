@@ -1,0 +1,22 @@
+[
+ {
+  "source": "golface",
+  "country": "TW",
+  "courseName": "南峰高爾夫球場",
+  "playDate": "2026-12-13",
+  "teeTime": "14:00",
+  "planName": "【假日9洞下午場】南峰ＸARES智慧球車方案",
+  "price": 2300,
+  "listPrice": 4150,
+  "cur": "TWD",
+  "caddie": false,
+  "cart": true,
+  "smartCart": true,
+  "includes": "智慧球車",
+  "minPlayers": 1,
+  "maxPlayers": 2,
+  "stock": "僅剩1組",
+  "reserveUrl": "https://tickets.golface.com.tw/home/ticketInfo/MienSKdRuQ",
+  "fetchedAt": "2026-12-11T20:55:57.810Z"
+ }
+]
