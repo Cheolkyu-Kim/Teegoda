@@ -62,6 +62,8 @@ jobs:
           ls data | wc -l
           # 수집 중이거나, 한 출처만 다시 받은 실행(날짜별 raw-YYYY-MM-DD 원본이 없음)이면 나머지 출처는 data 브랜치의 지난 수집분으로 채웁니다.
           if [ "$RST" = "in_progress" ] || ! ls /tmp/raw | grep -qE '^raw-[0-9]{4}-'; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
+          # 다 끝난 실행에서 출처 하나가 통째로 없으면(예: 바이골프 시간 초과) 그 전 실행 원본으로 채워요.
+          [ "$RST" = "completed" ] && scripts/fill-missing-sources.sh data "$RID"
       - name: 날짜별로 합치고 화면 만들기
         run: |
           TODAY=$(TZ=Asia/Seoul date +%F)
