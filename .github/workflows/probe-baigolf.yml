@@ -1,0 +1,17 @@
+name: 바이골프 주소 확인 (임시)
+on:
+  push:
+    branches: ['claude/baigolf-probe']
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          UA='Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36'
+          for u in "https://www.baigolf.com/" "https://www.baigolf.com/list_c.php?lan=ko_kr" "https://www.baigolf.com/robots.txt" "https://baigolf.com/" "https://www.baigolf.com/course.php?id=9798"; do
+            echo "=== $u"; curl -sS -A "$UA" -L -o /tmp/p.html -D /tmp/h.txt -w 'code=%{http_code} final=%{url_effective} size=%{size_download}\n' "$u" || true
+            grep -iE '^(HTTP|location|server|set-cookie)' /tmp/h.txt | head -8
+            head -c 1500 /tmp/p.html; echo
+            grep -oiE 'href="[^"]*(list|course|search)[^"]*"' /tmp/p.html | sort -u | head -30
+            sleep 3
+          done
