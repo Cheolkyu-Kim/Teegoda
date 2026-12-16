@@ -46,6 +46,13 @@ execFileSync('node', [new URL('../scripts/build-prototype-data.mjs', import.meta
 const out = JSON.parse(readFileSync(path.join(dir, `real-${D}.json`), 'utf8')).courses.filter((c) => /カヌチャ/.test(c.nameJa || ''));
 assert.equal(out.length, 1, `가누차 카드가 ${out.length}장`);
 assert.equal(out[0].id, 'jp-gora-470007');
-assert.deepEqual(out[0].offers.map((o) => o.price).sort((a, b) => a - b), [24000, 24500]);
-assert.ok(!out[0].offers.some((o) => /宿泊者/.test(o.planJa || '')), '숙박객 전용 플랜이 남아 있음');
+// 숙박객 전용 플랜은 옵션에 남기고(guest:1) 최저가에서만 뺍니다(사용자 요청 2026-12-16).
+assert.deepEqual(out[0].offers.map((o) => o.price).sort((a, b) => a - b), [18956, 19756, 24000, 24500]);
+assert.deepEqual(out[0].offers.filter((o) => o.guest).map((o) => o.price).sort((a, b) => a - b), [18956, 19756]);
+assert.ok(out[0].offers.filter((o) => !o.guest).every((o) => !/宿泊者/.test(o.planJa || '')));
+// 사이트 데이터로 합칠 때 카드 최저가(minPrice)는 숙박객 전용을 뺀 값
+execFileSync('node', [new URL('../scripts/embed-data.mjs', import.meta.url).pathname, '--max-offers', '30', '--split', path.join(dir, 'site'), path.join(dir, `real-${D}.json`)], { stdio: 'ignore', cwd: new URL('..', import.meta.url).pathname });
+const site = JSON.parse(readFileSync(path.join(dir, 'site', 'days', `real-${D}.json`), 'utf8')).courses.find((c) => /カヌチャ/.test(c.nameJa || ''));
+assert.equal(site.minPrice, 24000);
+assert.equal(site.offers.filter((o) => o.guest).length, 2);
 console.log('일본 같은 골프장 합치기 테스트 통과');

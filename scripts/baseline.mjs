@@ -25,6 +25,7 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
     const groups = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      if (o.guest) continue; // 숙박객 전용 플랜은 일반 손님 기준 '평소 가격'에서 뺍니다
       if (/양도|조인/.test(o.site || '')) continue; // 양도·조인은 개인이 올린 값(조인은 여러 명 합계도 섞임)이라 '평소 가격'에서 뺍니다
       const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
       const key = `${dt}:${slotOf(String(o.time || '').split(',')[0], c.country)}${nine ? ':9' : ''}`;

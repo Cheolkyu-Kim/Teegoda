@@ -9,6 +9,7 @@ for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$
     const by = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      if (o.guest) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
       const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
       if (nine) continue;
       const k = o.site;

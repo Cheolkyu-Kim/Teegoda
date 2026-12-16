@@ -144,7 +144,13 @@ const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bSha
 let curRow = null; // 지금 처리 중인 원본 행(해외 골프장 주소를 모아 '지역 > 시·군'을 찾는 데 씁니다)
 // 평점은 예약처별로 따로 남깁니다(rsrc: [{ s: 예약처, r: 5점 평점, n: 리뷰 수 }]). 여러 예약처 평점을 섞는 건 scripts/ratings.mjs.
 // 자란골프처럼 다른 예약처(라쿠텐 GORA) 골프장에 붙는 경우에도 자란 평점이 따로 남아요.
+// 호텔·리조트 숙박객만 예약할 수 있는 플랜(【宿泊者限定】·【宿泊者用】·【提携ホテル宿泊者】·hotel guest only 등)은
+// 옵션에는 그대로 두고(숙박객이 예약하고 싶을 수 있어요) guest:1 표시만 붙입니다. 최저가·기간 최저·평소가·할인 계산에서는 뺍니다.
+// (사용자 요청 2026-12-16, 모든 예약처 같은 기준.) 숙박이 포함된 패키지(宿泊パック·宿泊付)는 누구나 예약할 수 있어 해당하지 않아요.
+const GUEST_ONLY = /宿泊者(?!特典)|宿泊(客|者)様|ご宿泊の?(方|お客様)|ホテル(ご)?宿泊(の方|者|客)|(hotel|resort|in-?house|staying)\s*guests?(\s*only)?|투숙객|숙박객|住客|入住客|房客/i;
+const guestOnly = (o) => GUEST_ONLY.test([o.plan, o.planJa, o.note].filter(Boolean).join(' '));
 const add = (key, base, offer) => {
+  if (offer && guestOnly(offer)) offer.guest = 1;
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   const c = courses.get(key);
   if (base.rating > 0 && offer?.site) {
@@ -167,9 +173,6 @@ const localOnlyPlan = (name = '') => {
   const s = (name || '').normalize('NFKC');
   if (/国外在住|海外在住|訪日|インバウンド/.test(s)) return false;
   if (/会員限定|メンバー限定|組合員/.test(s)) return true;
-  // 호텔 숙박객만 예약할 수 있는 플랜(【宿泊者限定】·【宿泊者用】 등)은 라운드만 예약하는 일반 손님이 못 써서 뺍니다(2026-12-11, 가누차 ¥18,956 숙박객 플랜이 최저가로 나옴).
-  // 숙박이 포함된 패키지(宿泊パック·宿泊付)는 누구나 예약할 수 있어 여기서는 빼지 않습니다.
-  if (/宿泊者(様)?(限定|用|専用|優待|のみ|特別)|宿泊(客|者)様?限定|ご宿泊の方(限定|のみ|専用)/.test(s)) return true;
   const resident = /[県市町村道府都区]民|在住|在勤|住民/.test(s);
   if (!resident) return false;
   return !(/特典付/.test(s) && !/限定|専用|割|優待|感謝/.test(s));
