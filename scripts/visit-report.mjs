@@ -28,6 +28,10 @@ const fmt = (n) => Math.round(n).toLocaleString('ko-KR');
 const diff = (a, b) => (b ? ` (전날 ${fmt(b)})` : '');
 const COUNTRY = { KR: '대한민국', JP: '일본', TH: '태국', VN: '베트남', PH: '필리핀', MY: '말레이시아', CN: '중국', TW: '대만', ID: '인도네시아', KH: '캄보디아', LA: '라오스', GU: '괌', AU: '호주', NZ: '뉴질랜드', US: '미국' };
 const cn = (k) => COUNTRY[k] || k || '(없음)';
+// 예약처 이름: 사이트가 예약처를 못 알아보면 도메인(golfbooking.com.vn 등)으로 보냈어요(2026-12-11까지). 같은 예약처로 합칩니다.
+const HOST = [[/rakuten/, '라쿠텐 GORA'], [/accordiagolf/, '아코디아 골프'], [/jalan/, '자란골프'], [/baigolf/, '바이골프'], [/golft\.co/, '골프T'], [/golfdigg/, '골프딕'], [/golfpang/, '골팡'], [/itsgolf/, '이츠골프'], [/golfland/, '골프랜드'], [/teeup/, '티업'], [/greenlight/, '그린라이트'], [/golfsavers/, '골프세이버스'], [/kakao/, '카카오골프예약'], [/teescanner/, '티스캐너'], [/golfbooking/, '골프부킹'], [/golface/, '골페이스'], [/golfmon/, '골프몬']];
+const siteName = (s) => (/^[\w.-]+\.[a-z]{2,}$/i.test(s || '') && (HOST.find(([r]) => r.test(s)) || [])[1]) || s;
+const mergeBook = (rows) => { const m = new Map(); for (const [s, c, n] of rows) { const k = `${siteName(s)}|${c}`; m.set(k, (m.get(k) || 0) + Number(n)); } return [...m].map(([k, n]) => [...k.split('|'), n]).sort((a, b) => b[2] - a[2]); };
 const table = (head, rows) => rows.length ? [`| ${head.join(' | ')} |`, `|${head.map(() => '---').join('|')}|`, ...rows.map((r) => `| ${r.join(' | ')} |`)].join('\n') : '없음';
 
 const [tot, totPrev] = await Promise.all([DAY, PREV].map((d) => run({ dateRanges: range(d), metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'averageSessionDuration'].map((name) => ({ name })) })));
@@ -65,7 +69,7 @@ ${table(['국가', '지역', '검색'], search.map(([c, r, n]) => [cn(c), r && r
 ${table(['골프장', '지역', '열기'], views.map(([c, a, n]) => [c, a === '(not set)' ? '' : a, fmt(n)]))}
 
 **예약처로 넘어간 곳**
-${table(['예약처', '골프장', '이동'], book.map(([s, c, n]) => [s, c === '(not set)' ? '' : c, fmt(n)]))}
+${table(['예약처', '골프장', '이동'], mergeBook(book).map(([s, c, n]) => [s, c === '(not set)' ? '' : c, fmt(n)]))}
 
 **결과 0곳이던 검색**: ${noRes.map(([c, r, n]) => `${cn(c)} ${r && r !== '(not set)' ? r : '전체'} ${fmt(n)}번`).join(', ') || '없음'}
 **목록에 없던 골프장 이름 검색**: ${miss.map(([q, n]) => `${q} (${fmt(n)})`).join(', ') || '없음'}
