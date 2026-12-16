@@ -370,7 +370,7 @@ for (const data of raw) {
   {
     const bs = unifyBasis(data.courses, FEES);
     if (data === raw[0]) console.log(`가격 기준 통일(${data.date || ''}): 해외 ${bs.cards}곳 가격 ${bs.offers}개 · 모두 포함 ${bs.allIn} · 카트비 더함 ${bs.addCart} · 캐디피 더함 ${bs.addCad} · 기준 다름(최저가 제외) ${bs.nb}(그린피만 ${bs.nbNoTot})`, JSON.stringify(bs.bySite));
-    basisBad.push(...checkBasis(data.courses));
+    basisBad.push(...checkBasis(data.courses, FEES));
   }
   for (const c of data.courses) {
     if (!okImg(c)) delete c.image;
