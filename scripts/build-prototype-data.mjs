@@ -4,7 +4,7 @@ import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeOverseas } from './overseas-names.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
-import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity } from './jp-ko.mjs';
+import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity, jpGoraMatcher } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
 const GR_EN = JSON.parse(await readFile(new URL('../collectors/rakuten-gora/overseas-names.json', import.meta.url), 'utf8').catch(() => '{}'));
 // 라쿠텐 GORA 해외 골프장 한국어 이름(태국·베트남 밖, 이름이 가타카나로만 오는 하와이·괌 등). 영어 원명은 GR_EN.
@@ -144,7 +144,13 @@ const gsPlan = (n = '') => n.replace(/(\d+)\s*Holes?/gi, '$1홀').replace(/\bSha
 let curRow = null; // 지금 처리 중인 원본 행(해외 골프장 주소를 모아 '지역 > 시·군'을 찾는 데 씁니다)
 // 평점은 예약처별로 따로 남깁니다(rsrc: [{ s: 예약처, r: 5점 평점, n: 리뷰 수 }]). 여러 예약처 평점을 섞는 건 scripts/ratings.mjs.
 // 자란골프처럼 다른 예약처(라쿠텐 GORA) 골프장에 붙는 경우에도 자란 평점이 따로 남아요.
+// 호텔·리조트 숙박객만 예약할 수 있는 플랜(【宿泊者限定】·【宿泊者用】·【提携ホテル宿泊者】·hotel guest only 등)은
+// 옵션에는 그대로 두고(숙박객이 예약하고 싶을 수 있어요) guest:1 표시만 붙입니다. 최저가·기간 최저·평소가·할인 계산에서는 뺍니다.
+// (사용자 요청 2026-12-16, 모든 예약처 같은 기준.) 숙박이 포함된 패키지(宿泊パック·宿泊付)는 누구나 예약할 수 있어 해당하지 않아요.
+const GUEST_ONLY = /宿泊者(?!特典)|宿泊(客|者)様|ご宿泊の?(方|お客様)|ホテル(ご)?宿泊(の方|者|客)|(hotel|resort|in-?house|staying)\s*guests?(\s*only)?|투숙객|숙박객|住客|入住客|房客/i;
+const guestOnly = (o) => GUEST_ONLY.test([o.plan, o.planJa, o.note].filter(Boolean).join(' '));
 const add = (key, base, offer) => {
+  if (offer && guestOnly(offer)) offer.guest = 1;
   if (!courses.has(key)) courses.set(key, { ...base, offers: [] });
   const c = courses.get(key);
   if (base.rating > 0 && offer?.site) {
@@ -383,14 +389,12 @@ for (const f of files) {
 // 아코디아 골프 공식 예약(reserve.accordiagolf.com): 같은 골프장이 라쿠텐 GORA 에 있으면 그 골프장에 예약처로 붙이고,
 // 없으면 아코디아 번호로 따로 만듭니다. 가격은 1인 총액(税込·利用税 포함)입니다.
 {
-  const key = (s = '') => s.normalize('NFKC').replace(/【.*?】|[(（].*?[)）]/g, '').replace(/[\s・·]/g, '');
-  const gora = new Map();
-  for (const [id, c] of courses) if (id.startsWith('jp-gora-')) gora.set(key(c.nameJa || c.name), id);
+  const goraOf = jpGoraMatcher(courses);
   let hit = 0;
   const seen = new Set();
   for (const r of accordia) {
     if (localOnlyPlan(r.planName)) { localOnlySkip['아코디아 골프'] = (localOnlySkip['아코디아 골프'] || 0) + 1; continue; }
-    const gid = gora.get(key(r.courseName));
+    const gid = goraOf(r.courseName, r.pref);
     const id = gid || `jp-ac-${r.courseId}`;
     if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
     add(id, {
@@ -407,14 +411,12 @@ for (const f of files) {
 // じゃらんゴルフ(자란골프): 플랜 금액은 1인 총액(税込·利用税 포함)이에요. 같은 골프장이 라쿠텐 GORA 에 있으면 그 골프장에 붙이고,
 // 없으면 자란 번호로 따로 만듭니다. 현지 주민·회원 등만 쓸 수 있는 한정 플랜은 뺍니다.
 {
-  const key = (s = '') => s.normalize('NFKC').replace(/【.*?】|[(（].*?[)）]/g, '').replace(/[\s・·]/g, '');
-  const gora = new Map();
-  for (const [id, c] of courses) if (id.startsWith('jp-gora-')) gora.set(key(c.nameJa || c.name), id);
+  const goraOf = jpGoraMatcher(courses);
   let hit = 0;
   const seen = new Set();
   for (const r of jalan) {
     if (localOnlyPlan(r.planName)) { localOnlySkip['자란골프'] = (localOnlySkip['자란골프'] || 0) + 1; continue; }
-    const gid = gora.get(key(r.courseName));
+    const gid = goraOf(r.courseName, r.pref);
     const id = gid || `jp-jl-${r.courseId}`;
     if (!seen.has(r.courseId)) { seen.add(r.courseId); if (gid) hit++; }
     add(id, {
