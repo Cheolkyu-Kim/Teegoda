@@ -3,6 +3,7 @@
 // - 지난 수집 기록(baseline-hist.json)과 합쳐 최근 14번 수집의 평균을 기준 가격으로 씁니다.
 // 사용법: node scripts/baseline.mjs <days 폴더> <이전 baseline-hist.json 또는 없음> <출력 폴더(site/days)>
 // 출력: baseline.json(화면용: 골프장 id → {시간대 키: 기준 가격}), baseline-hist.json(다음 날 계산용 기록)
+import { isHalf } from './half.mjs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 const [daysDir, histFile, outDir] = process.argv.slice(2);
@@ -27,7 +28,7 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
       if (!(o.price > 0)) continue;
       if (o.guest) continue; // 숙박객 전용 플랜은 일반 손님 기준 '평소 가격'에서 뺍니다
       if (/양도|조인/.test(o.site || '')) continue; // 양도·조인은 개인이 올린 값(조인은 여러 명 합계도 섞임)이라 '평소 가격'에서 뺍니다
-      const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
+      const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서
       const key = `${dt}:${slotOf(String(o.time || '').split(',')[0], c.country)}${nine ? ':9' : ''}`;
       if (!groups.has(key)) groups.set(key, []);
       groups.get(key).push(o.price);
