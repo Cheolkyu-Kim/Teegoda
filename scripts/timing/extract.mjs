@@ -1,6 +1,7 @@
 // 예약 시점 분석용: 한 번의 수집(collection date)으로 만든 days/real-*.json 에서
 // 골프장 × 예약처마다 그 티 날짜의 최저가·티타임 수·특가 수를 뽑아 한 줄씩 씁니다(JSON lines).
 // 사용법: node scripts/timing/extract.mjs <days 폴더> <수집 날짜 YYYY-MM-DD> >> out.jsonl
+import { isHalf } from '../half.mjs';
 import { readdir, readFile } from 'node:fs/promises';
 const [dir, cdate] = process.argv.slice(2);
 for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$/.test(x)).sort()) {
@@ -10,7 +11,7 @@ for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
       if (o.guest) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
-      const nine = /9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test(`${o.layout || ''} ${o.plan || ''} ${o.round || ''}`);
+      const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서
       if (nine) continue;
       const k = o.site;
       if (!by.has(k)) by.set(k, { s: k, cur: o.cur, p: [], t: new Set(), deal: 0, dmin: null, sl: {}, sn: {} });

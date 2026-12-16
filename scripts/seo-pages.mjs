@@ -93,7 +93,7 @@ export async function buildSeoPages(days, outDir, site) {
   for (const e of entries) {
     const { c, cname } = e;
     const rows = e.days.map((d) => {
-      const pool = d.c.offers.some((o) => !o.guest) ? d.c.offers.filter((o) => !o.guest) : d.c.offers; // 숙박객 전용 플랜은 최저가에서 빼요
+      const pool = [(o) => !o.guest && !o.h9, (o) => !o.guest, () => true].map((f) => d.c.offers.filter(f)).find((a) => a.length); // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
       const best = pool.reduce((a, o) => (a && price(a) <= price(o) ? a : o), null);
       const sites = new Set(d.c.offers.map((o) => o.site));
       return { ...d, best, sites };
@@ -101,7 +101,7 @@ export async function buildSeoPages(days, outDir, site) {
     const first = rows[0];
     // 가장 가까운 날짜의 예약처별 최저가
     const per = new Map();
-    for (const o of first.c.offers) { if (o.guest) continue; const p = per.get(o.site); if (!p || price(o) < price(p)) per.set(o.site, o); }
+    for (const o of first.c.offers) { if (o.guest || o.h9) continue; const p = per.get(o.site); if (!p || price(o) < price(p)) per.set(o.site, o); }
     const perRows = [...per.values()].sort((a, b) => (toKrw(price(a), a.cur, first.fx) ?? price(a)) - (toKrw(price(b), b.cur, first.fx) ?? price(b)));
     const alt = [c.nameEn, c.nameJa].filter(Boolean).join(' · ');
     const areaTxt = (c.area + (c.sub ? ' > ' + c.sub : '')).replace(/ > /g, ' ');

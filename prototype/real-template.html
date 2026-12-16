@@ -443,7 +443,7 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .rtab th.sun,.rtab th.sun small{color:#d6402b}.rtab th.sat,.rtab th.sat small{color:#1f5fbf}
 .rtab th:first-child,.rtab td:first-child{text-align:left;position:sticky;left:0;z-index:1;background:var(--card);min-width:128px;max-width:230px;white-space:normal;font-size:12.5px;font-weight:600;line-height:1.35;padding-right:8px}
 .rtab th:first-child{background:var(--bg);color:var(--sub)}
-.rtab td:first-child i{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;border-radius:5px;padding:0 5px;margin:2px 3px 0 0}.rtab td:first-child i.lim{background:#e11d48;color:#fff}.rtab td:first-child i.lun{background:#fff4e5;color:#9a5b00}
+.rtab td:first-child i{display:inline-block;font-style:normal;font-size:10.5px;font-weight:700;border-radius:5px;padding:0 5px;margin:2px 3px 0 0}.rtab td:first-child i.lim{background:#e11d48;color:#fff}.rtab td:first-child i.lun{background:#fff4e5;color:#9a5b00}.rtab td:first-child i.h9{background:#eef2ff;color:#3730a3}
 .rtab tr.minrow td{background:color-mix(in srgb,var(--soft) 45%,var(--card))}.rtab tr.minrow td:first-child{color:var(--green)}
 .rtab .rc{display:block;min-width:70px;border:1px solid var(--line);border-radius:9px;padding:3px 5px;text-decoration:none;color:var(--ink);background:var(--card);line-height:1.3}
 .rtab .rc:hover{border-color:var(--green)}
@@ -876,8 +876,12 @@ function offersOf(c){return c.offers.filter(o=>{
 // 9홀만 도는 상품과 18홀 상품은 비교하지 않도록 최저가 상품과 같은 종류만 봅니다.
 // 카드 대표 가격: 18홀 상품이 하나라도 있으면 9홀 상품은 대표 최저가로 쓰지 않아요(9홀 반값이 18홀 최저가처럼 보이지 않게).
 // 최저가 후보: 숙박객 전용 플랜(guest)은 옵션에만 두고 최저가에서는 빼요(일반 플랜이 하나도 없을 때만 씀). 그다음 18홀 우선.
-const pick18=o=>{const g=o.filter(x=>!x.guest),b=g.length?g:o;const e=b.filter(x=>kindOf(x).startsWith('18'));return e.length?e:b};
-const kindOf=x=>(/9\s*홀(?!\s*[Xx×]\s*2)|9H\b|ハーフ|9ホール/.test((x.layout||'')+' '+(x.plan||'')+' '+(x.round||''))?'9':'18')+'|'+x.cur;
+// 9홀(하프) 플랜(isH9)도 숙박객 전용처럼 옵션에는 두고 최저가에서는 빼요(사용자 요청 2026-12-16). 규칙은 scripts/half.mjs 와 같아요(하나를 고치면 둘 다).
+const H9A=/0\.5\s*R|ハ[ーｰ-]フ(?!休憩|後|スルー)|하프(?!\s*(?:중간\s*)?휴식)|\bhalf\b|9\s*(?:H|ホール|홀)/i,H9B=/18\s*(?:H|ホール|홀)|\b1\s*R\b|1ラウンド|27\s*(?:H|ホール|홀)|9\s*(?:H|ホール|홀)?\s*[×xX*]\s*(?:2|\S{0,4}9\s*H)|2\s*(?:回|周|회|바퀴)|コンペ|컴페|集計|前日|前泊|追加|ハ[ーｰ-]フ休憩|1\.5\s*R|\b2R\b/i;
+const isH9=x=>{if(x.h9)return true;if(x.round==='0.5R')return true;if(/^(1\.5|2)R$/.test(x.round||''))return false;if(/9\s*홀(?!\s*[×xX*]\s*2)/.test(x.layout||''))return true;const t=(x.planJa||x.plan||'')+' '+(x.planJa?'':x.note||'');return H9A.test(t)&&!H9B.test(t)};
+const nc=x=>!!(x.guest||isH9(x)); // 최저가 비교에서 빼는 플랜(숙박객 전용·9홀 하프)
+const pick18=o=>{const a=o.filter(x=>!nc(x));if(a.length)return a;const g=o.filter(x=>!x.guest);return g.length?g:o};
+const kindOf=x=>(isH9(x)?'9':'18')+'|'+x.cur;
 let BASE=null;fetch('days/baseline.json').then(r=>r.ok?r.json():null).then(j=>{if(j){BASE=j;try{render()}catch(e){}}}).catch(()=>{});
 const dayKind=()=>{const w=new Date((DATA&&DATA.date||'')+'T00:00:00Z').getUTCDay();return w===0||w===6?'we':'wd'};
 // 티타임 하나가 이 골프장의 '평소 최저 판매가'(같은 요일·시간대, 날짜별 가장 싼 값의 평균)보다 몇 % 싼지.
@@ -1195,7 +1199,7 @@ function rangeRes(RD,cap){const part=new Map(),G=new Map();
     const ps=c.id.split('+');let k=ps.map(p=>part.get(p)).find(Boolean);if(!k){k=c.id;G.set(k,{id:k,c,per:[]})}ps.forEach(p=>part.has(p)||part.set(p,k));const g=G.get(k);
     if(!g.c.image&&c.image)g.c=c;const best=pick18(o).reduce((a,x)=>rq(x)<rq(a)?x:a);
     if(!g.per[j]||rq(best)<rq(g.per[j].best))g.per[j]={c,o,best}}});
-  return [...G.values()].map(g=>{let bj=-1;g.per.forEach((p,j)=>{if(p&&(bj<0||rq(p.best)<rq(g.per[bj].best)))bj=j});if(bj<0)return null;
+  return [...G.values()].map(g=>{let bj=-1;const rb=p=>[nc(p.best)?1:0,rq(p.best)];g.per.forEach((p,j)=>{if(p&&(bj<0||(a=>a[0]-rb(g.per[bj])[0]||a[1]-rb(g.per[bj])[1])(rb(p))<0))bj=j}); // 9홀 하프·숙박객 전용만 있는 날은 기간 최저가가 되지 않아요if(bj<0)return null;
     const best=g.per[bj].best,o=g.per.filter(Boolean).flatMap(p=>p.o);
     return{...g,c:{...g.c,id:g.id},o,min:rv(best),minK:rk(best),usual:null,best,bj,avail:g.per.filter(Boolean).length,disc:0,sites:[...new Set(o.map(x=>brandOf(x.site)))],early:Math.min(...o.map(x=>hourOf(x.time)??99)),score:null}}).filter(x=>x&&x.min<=cap)}
 const rUrl=(c,x)=>c.country==='JP'||x.pid?jpUrl(c,x):x.url||(c.urls||{})[x.site]||'#';
@@ -1204,11 +1208,11 @@ function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.
   RD.forEach((d,j)=>{const p=r.per[j];if(!p)return;for(const x of p.o){const k=keyOf(x);let w=rows.get(k);if(!w){w={k,x,cells:[]};rows.set(k,w)}const v=w.cells[j];
     if(!v||rk(x)<rk(v.x))w.cells[j]={x,c:p.c,n:(v?v.n:0)+1};else v.n++}});
   const lo=w=>Math.min(...w.cells.filter(Boolean).map(v=>rk(v.x)));
-  const R=[...rows.values()].sort((a,b)=>lo(a)-lo(b));const gmin=rk(r.best);
-  const sub=(v,kind)=>isOV(r.c.country)?`${kind==='min'?esc(brandOf(v.x.site)):`그린피 ${money(v.x.price,v.x.cur)}`}</small><small class="ri">${esc(v.x.tot==null?'캐디·카트 확인필요':incS(v.x))}`:kind==='min'?(jp?`플랜 ${v.n}개`:esc(brandOf(v.x.site)==='楽天GORA'?'라쿠텐 GORA':brandOf(v.x.site))):jp?(v.x.sc!=null&&v.x.sc<=5?`잔여 ${v.x.sc}팀`:v.x.time?esc(v.x.time.split(',')[0].replace(/時台/,'시대'))+(v.x.time.includes(',')?' 외':''):'시간 자유'):isOV(r.c.country)?(v.x.tot!=null?`그린피 ${money(v.x.price,v.x.cur)}`:'그린피만'):`티타임 ${v.n}개`;
+  const R=[...rows.values()].sort((a,b)=>(nc(a.x)-nc(b.x))||lo(a)-lo(b));const gmin=rk(r.best),gnc=nc(r.best);
+  const sub=(v,kind)=>isOV(r.c.country)?`${kind==='min'?esc(brandOf(v.x.site)):`그린피 ${money(v.x.price,v.x.cur)}`}</small><small class="ri">${esc(v.x.tot==null?'캐디·카트 확인필요':incS(v.x))}`:kind==='min'&&nc(v.x)?(v.x.guest?'숙박객 전용':'9홀 하프만'):kind==='min'?(jp?`플랜 ${v.n}개`:esc(brandOf(v.x.site)==='楽天GORA'?'라쿠텐 GORA':brandOf(v.x.site))):jp?(v.x.sc!=null&&v.x.sc<=5?`잔여 ${v.x.sc}팀`:v.x.time?esc(v.x.time.split(',')[0].replace(/時台/,'시대'))+(v.x.time.includes(',')?' 외':''):'시간 자유'):isOV(r.c.country)?(v.x.tot!=null?`그린피 ${money(v.x.price,v.x.cur)}`:'그린피만'):`티타임 ${v.n}개`;
   const cell=(d,v,kind)=>d.st==='load'?'<span class="st">조회 중</span>':d.st==='na'?'<span class="st na">확인 불가</span>':!v?'<span class="st">—</span>':
-    `<a class="rc${rk(v.x)===gmin?' b':''}" href="${esc(rUrl(v.c,v.x))}" target="_blank" rel="noopener" title="${esc(mdOf(d.ds))}(${dowOf(d.ds)}) ${esc(brandOf(v.x.site))}${isOV(r.c.country)?' · '+esc(incL(v.x)):''} · 예약 페이지로"><b>${fmt(rv(v.x),v.x.cur)}</b><small>${sub(v,kind)}</small></a>`;
-  const lab=w=>jp?`${esc(w.k)}<br>${w.x.pt===3?'<i class="lim">GORA 한정가</i>':''}${w.x.lunch?'<i class="lun">점심</i>':''}`:`${esc(w.k==='楽天GORA'?'라쿠텐 GORA':w.k)}${r.c.country==='KR'?KINDS.filter(k=>w.cells.some(v=>v&&bkOf(v.x)===k)).map(kdChip).join(''):''}`;
+    `<a class="rc${rk(v.x)===gmin&&(gnc||!nc(v.x))?' b':''}" href="${esc(rUrl(v.c,v.x))}" target="_blank" rel="noopener" title="${esc(mdOf(d.ds))}(${dowOf(d.ds)}) ${esc(brandOf(v.x.site))}${isOV(r.c.country)?' · '+esc(incL(v.x)):''} · 예약 페이지로"><b>${fmt(rv(v.x),v.x.cur)}</b><small>${sub(v,kind)}</small></a>`;
+  const lab=w=>jp?`${esc(w.k)}<br>${isH9(w.x)?'<i class="h9">9홀 하프 · 최저가 제외</i>':''}${w.x.pt===3?'<i class="lim">GORA 한정가</i>':''}${w.x.lunch?'<i class="lun">점심</i>':''}`:`${esc(w.k==='楽天GORA'?'라쿠텐 GORA':w.k)}${r.c.country==='KR'?KINDS.filter(k=>w.cells.some(v=>v&&bkOf(v.x)===k)).map(kdChip).join(''):''}`;
   const head=`<tr><th>${open?`${jp?'플랜':'예약처'} (${R.length}개)`:'날짜'}</th>${RD.map(d=>{const w=new Date(d.ds+'T12:00:00').getDay();return `<th class="${w===0?'sun':w===6?'sat':''}">${mdOf(d.ds)}<small>(${DOW[w]})</small>${WX(r.c,d.ds,'mini')}</th>`}).join('')}</tr>`;
   const minrow=`<tr class="minrow"><td>날짜별 최저</td>${RD.map((d,j)=>`<td>${cell(d,r.per[j]?{x:r.per[j].best,c:r.per[j].c,n:r.per[j].o.length}:null,'min')}</td>`).join('')}</tr>`;
   const body=open?R.map(w=>`<tr><td>${lab(w)}</td>${RD.map((d,j)=>`<td>${cell(d,w.cells[j])}</td>`).join('')}</tr>`).join(''):'';
@@ -1234,7 +1238,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   let res=RD?rangeRes(RD,cap):baseCourses().filter(c=>nameHit(c,st.q))
     .map(c=>{const o=offersOf(c);if(!o.length)return null;
       // 한 나라 안에 통화가 섞일 수 있어(예: 뉴질랜드 NZD 와 CNY) 최저가는 원화로 환산해 고릅니다.
-      const best=pick18(o).reduce((a,x)=>rq(x)<rq(a)?x:a);const min=rv(best),minK=rk(best);const dU=o.filter(x=>!x.guest).map(x=>offOf(c,x)).filter(Boolean).reduce((m,u)=>!m||u.r>m.r?u:m,null),disc=dU?dU.r:0,discN=dU?dU.n:0;const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,minK,best,disc,discN,sites,early,score:scoreOf(o,best.price,c),usual:(usualOf(c,best)||{}).r??null}}).filter(x=>x&&(cap===Infinity||x.minK<=krw(cap,curc)));
+      const best=pick18(o).reduce((a,x)=>rq(x)<rq(a)?x:a);const min=rv(best),minK=rk(best);const dU=o.filter(x=>!nc(x)).map(x=>offOf(c,x)).filter(Boolean).reduce((m,u)=>!m||u.r>m.r?u:m,null),disc=dU?dU.r:0,discN=dU?dU.n:0;const sites=[...new Set(o.map(x=>brandOf(x.site)))];const early=Math.min(...o.map(x=>hourOf(x.time)??99));return{c,o,min,minK,best,disc,discN,sites,early,score:scoreOf(o,best.price,c),usual:(usualOf(c,best)||{}).r??null}}).filter(x=>x&&(cap===Infinity||x.minK<=krw(cap,curc)));
   const med=(()=>{const v=res.map(r=>r.minK).sort((a,b)=>a-b);return v[v.length>>1]||1})();
   // 추천 점수(클수록 위): "평소보다 얼마나 싼가"가 중심이에요.
   //  · 이 골프장 최근 2주 같은 요일·시간대 평균가 대비 할인율 (예약처 '정가'는 쓰지 않아요)(연속값, -30%~+60%로 자름) ×0.9
@@ -1249,7 +1253,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   const bayes=r=>r.c.rating>0?r.c.rating:mu;
   const recS=r=>.9*cl(r.usual??0,-.3,.6)-.35*cl(Math.log(r.minK/med),-1,1)+(rated.length?.7*cl(bayes(r)-mu,-1,1):0)+Math.min(.1,(r.sites.length-1)*.03)+Math.min(.05,r.o.length*.005);
   res.forEach(r=>r.rs=recS(r));
-  const K={rec:(a,b)=>b.rs-a.rs||a.minK-b.minK,price:(a,b)=>a.minK-b.minK,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.minK-b.minK,early:(a,b)=>a.early-b.early||a.minK-b.minK};{const k0=K[st.sort]||K.rec;res.sort((a,b)=>st.sort==='rate'||st.sort==='early'?k0(a,b):(!!a.best.nb-!!b.best.nb)||k0(a,b))}
+  const K={rec:(a,b)=>b.rs-a.rs||a.minK-b.minK,price:(a,b)=>a.minK-b.minK,rate:(a,b)=>(b.c.rating||0)-(a.c.rating||0)||a.minK-b.minK,early:(a,b)=>a.early-b.early||a.minK-b.minK};{const k0=K[st.sort]||K.rec;res.sort((a,b)=>st.sort==='rate'||st.sort==='early'?k0(a,b):(!!a.best.nb-!!b.best.nb)||(nc(a.best)-nc(b.best))||k0(a,b))} // 9홀 하프·숙박객 전용 플랜만 있는 골프장은 최저가순에서 뒤로
   const nT=res.reduce((a,r)=>a+r.o.length,0),nS=new Set(res.flatMap(r=>r.sites)).size;
   $('rh').textContent=`${(st.region&&st.rlabel)||st.region||(st.country==='KR'?'대한민국 전체':isOV(st.country)?OV[st.country]+' 전체':'일본 전체')} · ${RD?rangeLabel(st.range.s,st.range.e):dateLabel}`;$('ssum-t').textContent=$('rh').textContent;
   if(st.country==='JP'){$('rpc').hidden=false;$('rpc').textContent=st.party==='g'?'단체 예약':st.party+'인 예약'}else{$('rpc').hidden=st.krp==='all';$('rpc').textContent=st.krp===4?'4인 1팀':st.krp+'인 조인'}
@@ -1268,7 +1272,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
   $('list').innerHTML=shown.length?shown.map(r=>{if(RD)return rangeCard(r,RD);const {c,o,min,best,disc,sites,score}=r;
     const jp=c.country==='JP';
     // 국내는 업체별 한 줄에 부킹·양도·조인 표시를 붙여 구분해요.
-    const bySite=jp||isOV(c.country)?sites.map(s=>{const v=o.filter(x=>x.site===s||brandOf(x.site)===s);if(!v.length)return null;const bx=pick18(v).reduce((a,x)=>rk(x)<rk(a)?x:a);return[s,rk(bx),v.length,'',bx]}).filter(Boolean).sort((a,b)=>(!!a[4].guest-!!b[4].guest)||a[1]-b[1]) // 숙박객 전용 플랜만 있는 예약처는 맨 아래에 '숙박객 전용'으로
+    const bySite=jp||isOV(c.country)?sites.map(s=>{const v=o.filter(x=>x.site===s||brandOf(x.site)===s);if(!v.length)return null;const bx=pick18(v).reduce((a,x)=>rk(x)<rk(a)?x:a);return[s,rk(bx),v.length,'',bx]}).filter(Boolean).sort((a,b)=>(nc(a[4])-nc(b[4]))||a[1]-b[1]) // 숙박객 전용·9홀 하프 플랜만 있는 예약처는 맨 아래에 '숙박객 전용'·'9홀 하프'로
       :[...o.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].map(e=>[e[0],e[1],e[2],KINDS.filter(k=>e[3].has(k))]).sort((a,b)=>a[1]-b[1]);
     const kinds=c.country!=='KR'?[]:KINDS.filter(k=>o.some(x=>bkOf(x)===k));
     const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):'',jp?'':kinds.join(' · ')].filter(Boolean);
@@ -1276,8 +1280,8 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span>${WX(c,DATA.date,'card')}</div>
     <div class="info"><h4>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.score?`<div class="meta">${tgScore(c)}</div>`:''}<div class="meta"><span class="loc"><span class="nw">${esc(areaTxt(c))}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</span></div>
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
-    <div class="prices"><div class="low"><div><small class="inch">${isOV(c.country)?incHead(best).split(' · ').map(t=>`<span class="nw">${t}</span>`).join(' · '):`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">${avgLabel(r.discN)}보다 최대 ${Math.round(disc*100)}% 저렴</span>`:''}</div></div>
-    ${c.country==='KR'?(new Set(o.map(x=>brandOf(x.site))).size>1?krCols(o,min):''):bySite.length>1?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n,k,bx])=>`<div class="pr ${(bx?bx===best:v===min)?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}${bx&&bx.guest?' · 숙박객 전용':''}</small></span><span>${bx?fmt(rv(bx),bx.cur):fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
+    <div class="prices"><div class="low"><div><small class="inch">${isOV(c.country)?incHead(best).split(' · ').map(t=>`<span class="nw">${t}</span>`).join(' · '):`<span class="nw">1인 총액 기준</span>${sites.length>=2?` · <span class="nw">${sites.length}곳 비교</span>`:''}`}${!best.guest&&isH9(best)?' · <span class="nw" style="color:#3730a3;font-weight:700">9홀 하프만</span>':''}</small><span class="big">${fmt(min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(min,best.cur)})</i>`:''}</span>${c.country==='KR'?kdChip(bkOf(best)):''}${disc?`<span class="save">${avgLabel(r.discN)}보다 최대 ${Math.round(disc*100)}% 저렴</span>`:''}</div></div>
+    ${c.country==='KR'?(new Set(o.map(x=>brandOf(x.site))).size>1?krCols(o,min):''):bySite.length>1?`<div class="sitel">${bySite.slice(0,4).map(([s,v,n,k,bx])=>`<div class="pr ${(bx?bx===best:v===min)?'best':''}"><span>${esc(s==='楽天GORA'?'라쿠텐 GORA':s)}${k?k.map(kdChip).join(''):''} <small>${n}${bx&&bx.guest?' · 숙박객 전용':bx&&isH9(bx)?' · 9홀 하프':''}</small></span><span>${bx?fmt(rv(bx),bx.cur):fmt(v,best.cur)}</span></div>`).join('')}${bySite.length>4?`<div class="pr na"><span>외 ${bySite.length-4}곳</span><span></span></div>`:''}</div>`:''}
     <button type="button" class="opener" data-open="${esc(c.id)}" aria-expanded="${open}">${open?'접기':`${jp?'플랜':'티타임'} ${o.length}개`}</button></div>
     ${XFER(c)}${open?`<div class="slots">${slotRows(c,o)}</div>`:''}</article>`}).join(''):RD&&RD.some(d=>d.st==='load')&&!RD.some(d=>d.st==='ok')?`<div class="empty"><span class="rload" aria-hidden="true"></span>기간의 날짜별 가격을 불러오는 중이에요</div>`:`<div class="empty"><div class="cad">${TG.img('oops')}</div><h3>다음 홀로 이동해볼까요?</h3>이 조건으로는 칠 수 있는 코스가 없어요. 날짜나 지역을 바꾸거나 필터를 풀어 보세요.<br><button class="chip" id="reset" type="button">필터 모두 풀기</button></div>`;
   $('more').hidden=res.length<=st.shown;
@@ -1295,12 +1299,12 @@ const PT={3:['lim','GORA 한정가'],2:['deal','특가 플랜']};
 function jpUrl(c,o){return o.pid&&c.urlTpl?c.urlTpl.split('{p}').join(o.pid):(o.url||(c.urls||{})[o.site]||'#')}
 function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;const t=PT[o.pt];
   const ok=instantOK(c,o);const stock=o.ss===5?'리퀘스트 예약':o.ss===6?'취소 대기':o.sc!=null&&o.sc<=5?`남은 예약 ${o.sc}팀`:'';
-  const pills1=[t?`<span class="${t[0]}">${t[1]}</span>`:'<span>통상 요금</span>',o.ag?`<span class="age">${esc(ageLabel(o))}</span>`:'',o.guest?'<span class="warn">리조트 숙박객 전용 · 최저가 비교 제외</span>':'',o.lt?'<span class="warn">기간 한정</span>':'',o.time?`<span>${esc((t=>{const a=t.split(',');return a.length>2?a[0]+' ~ '+a[a.length-1]:a.join(', ')})(o.time.replace(/時台/g,'시대')))}</span>`:'',o.round?`<span>${esc(o.round.replace('R','라운드'))}</span>`:''].join('');
+  const pills1=[t?`<span class="${t[0]}">${t[1]}</span>`:'<span>통상 요금</span>',o.ag?`<span class="age">${esc(ageLabel(o))}</span>`:'',o.guest?'<span class="warn">리조트 숙박객 전용 · 최저가 비교 제외</span>':'',!o.guest&&isH9(o)?'<span class="warn">9홀 하프 · 최저가 비교 제외</span>':'',o.lt?'<span class="warn">기간 한정</span>':'',o.time?`<span>${esc((t=>{const a=t.split(',');return a.length>2?a[0]+' ~ '+a[a.length-1]:a.join(', ')})(o.time.replace(/時台/g,'시대')))}</span>`:'',o.round?`<span>${esc(o.round.replace('R','라운드'))}</span>`:''].join('');
   const pills2=[o.caddie==='caddie'?'<span class="info">캐디 포함</span>':'<span class="info">셀프 플레이 (노캐디)</span>',o.cart?`<span class="ok">✓ ${CART[o.cart]||'카트'}</span>`:'',o.lunch?'<span class="ok">✓ 점심 포함</span>':'<span>점심 별도</span>',o.drink?'<span class="ok">✓ 음료 포함</span>':'',o.stay?'<span class="ok">✓ 숙박 포함</span>':'',o.compe?'<span class="info">컴페(단체) 플랜</span>':'',stock?`<span class="warn">${stock}</span>`:''].join('');
   const pills3=[joinOf(o,st.party)?`<span class="jn ${joinOf(o,st.party)==='단독'?'solo':'join'}">${joinTag(o)}</span>`:'',`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
   const base=o.base??p,ex=p-base;
   const feeT=`<details class="fee"><summary>요금 구성 보기</summary><table><tr><td>플랜 기본 요금 (1인)</td><td>¥${base.toLocaleString()}</td></tr>${ex?`<tr><td>${n}인 플레이 할증 (1인)</td><td>+¥${ex.toLocaleString()}</td></tr>`:''}<tr><td><b>1인 총액</b></td><td><b>¥${p.toLocaleString()}</b> (약 ${won(krw(p,'JPY'))})</td></tr><tr><td>${ppl}인 합계</td><td>¥${(p*ppl).toLocaleString()} (약 ${won(krw(p*ppl,'JPY'))})</td></tr></table>골프장 이용세 등 현장에서 따로 내는 요금이 있을 수 있어요.</details>`;
-  return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)}${ok?'<span class="lo">실시간</span>':''}${p===best&&!o.guest?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&!o.guest&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
+  return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)}${ok?'<span class="lo">실시간</span>':''}${p===best&&!nc(o)?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&!nc(o)&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
   <div class="pills">${pills1}</div><div class="pills">${pills2}</div><div class="pills">${pills3}</div>
   <div class="cx">${ok?'⚡ 즉시 확정':'⏳ 확정까지 시간이 걸릴 수 있음'}${c.cancel&&o.site==='楽天GORA'?` · ${esc(c.cancel)}`:''}${o.site!=='楽天GORA'?' · 취소 규정은 예약 페이지에서 확인':''}</div>
   ${c.cancelJa&&o.site==='楽天GORA'?`<details><summary>취소 규정 원문 보기</summary>${esc(c.cancelJa)}${c.cancelJa.length>=300?'…':''}</details>`:''}${feeT}</div>
@@ -1326,23 +1330,23 @@ let curScore=null;
 function scx(){if(!curScore)return '';const [k,n,t]=curScore;
   return `<div class="scx"><span class="sc ${k}">${n}</span><div><b>${n} 티타임이 있어요.</b> ${esc(t)}이에요.<br><small>티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.</small></div></div>`}
 function drawDetail(){drawPrice();revTab();if(window.TeegodaWx)TeegodaWx.paint($('dbody'))}
-function drawPrice(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo0=(isJP?o.filter(x=>partyOK(x,st.party)):o),oo=oo0.some(x=>!x.guest)?oo0.filter(x=>!x.guest):oo0;curScore=oo.length?scoreOf(oo,Math.min(...oo.map(x=>x.price)),c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];const P=x=>rvc(x,c.country),ovD=isOV(c.country);
+function drawPrice(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo0=(isJP?o.filter(x=>partyOK(x,st.party)):o),oo=pick18(oo0);curScore=oo.length?scoreOf(oo,Math.min(...oo.map(x=>x.price)),c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];const P=x=>rvc(x,c.country),ovD=isOV(c.country);
   const sites=[...new Set(o.map(x=>brandOf(x.site)))];
   // 행: 국내는 티타임(같은 시간을 예약처별 칸에 나란히), 일본은 플랜
   let rows;
   if(isJP){rows=o.map(x=>({key:x.plan,time:x.time,label:x.plan,by:{[x.site]:x}}))}
-  else{const m=new Map();for(const x of o){const rk=x.time+(c.country!=='KR'&&x.sub?'|'+x.sub:'');if(!m.has(rk))m.set(rk,{key:rk,time:x.time,label:x.time||'시간 자유',by:{}});const r=m.get(rk);const b=brandOf(x.site),y=r.by[b];if(!y||(y.guest&&!x.guest)||(!!y.guest===!!x.guest&&P(x)+nbP(x)<P(y)+nbP(y)))r.by[b]=x}rows=[...m.values()]}
+  else{const m=new Map();for(const x of o){const rk=x.time+(c.country!=='KR'&&x.sub?'|'+x.sub:'');if(!m.has(rk))m.set(rk,{key:rk,time:x.time,label:x.time||'시간 자유',by:{}});const r=m.get(rk);const b=brandOf(x.site),y=r.by[b];if(!y||(nc(y)&&!nc(x))||(nc(y)===nc(x)&&P(x)+nbP(x)<P(y)+nbP(y)))r.by[b]=x}rows=[...m.values()]}
   const mixD=new Set(o.map(x=>x.cur)).size>1,KP=x=>mixD?krw(P(x)+nbP(x),x.cur):P(x)+nbP(x); // 통화가 섞이면 원화로 비교
-  rows.forEach(r=>{const v=Object.values(r.by);r.min=Math.min(...v.map(KP));r.gmin=v.some(x=>!x.guest)?Math.min(...v.filter(x=>!x.guest).map(KP)):Infinity});
+  rows.forEach(r=>{const v=Object.values(r.by);r.min=Math.min(...v.map(KP));r.gmin=v.some(x=>!nc(x))?Math.min(...v.filter(x=>!nc(x)).map(KP)):Infinity});
   const tkey=t=>{if(!t)return 99;const mm=t.match(/^(\d\d):(\d\d)/);if(mm)return +mm[1]+ +mm[2]/60;const h=t.match(/(\d{1,2})時/);return h?+h[1]:99};
   rows.sort(detailSort==='price'?(a,b)=>a.min-b.min||tkey(a.time)-tkey(b.time):(a,b)=>tkey(a.time)-tkey(b.time)||a.min-b.min);
   // 최저가 표시는 숙박객 전용 플랜을 뺀 값으로(일반 플랜이 없을 때만 전체).
-  const best=rows.some(r=>r.gmin<Infinity)?Math.min(...rows.map(r=>r.gmin)):Math.min(...rows.map(r=>r.min));const bestP=x=>KP(x)===best&&(!x.guest||rows.every(r=>r.gmin===Infinity));
+  const best=rows.some(r=>r.gmin<Infinity)?Math.min(...rows.map(r=>r.gmin)):Math.min(...rows.map(r=>r.min));const bestP=x=>KP(x)===best&&(!nc(x)||rows.every(r=>r.gmin===Infinity));
   const btn=(v,n)=>`<button class="chip" data-dsort="${v}" aria-pressed="${detailSort===v}">${n}</button>`;
   if(isJP){const fx=DATA.fx||{};const ps=rows.map(r=>Object.values(r.by)[0]);
     $('dbody').innerHTML=`<div class="meta"><span class="loc">일본 · ${esc(c.area)}</span></div><h2>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h2>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.score?`<div class="meta">${tgScore(c,1)}</div>`:''}${dTabs(c)}
     <div class="meta">${dateLabel} · 현지 시간 · ${st.party==='g'?'단체':st.party+'인'} 예약 · 플랜 ${ps.length}개${c.near?` · ${esc(c.near)}`:''} · 정확한 티오프 시각은 예약 페이지에서 선택${WX(c,DATA.date,'detail')}</div>
-    ${greenRead(c,(g=>g.some(x=>!x.guest)?g.filter(x=>!x.guest):g)(o.filter(x=>partyOK(x,st.party))))}${scx()}<div class="bar" style="margin:14px 0 4px"><div class="seg">${btn('time','시간대순')}${btn('price','가격 낮은 순')}</div></div>
+    ${greenRead(c,pick18(o.filter(x=>partyOK(x,st.party))))}${scx()}<div class="bar" style="margin:14px 0 4px"><div class="seg">${btn('time','시간대순')}${btn('price','가격 낮은 순')}</div></div>
     ${ps.length?ps.map(o=>planCard(c,o,best)).join(''):'<div class="empty">이 인원·조건으로 예약할 수 있는 플랜이 없습니다.</div>'}
     <p class="note">표시 금액은 ${fx.date?esc(fx.date)+' ':''}환율 1엔=${JPY_KRW.toFixed(2)}원(${esc(fx.source||'참고 환율')}) 기준으로 환산한 금액이며 실제 결제는 엔화로 진행됩니다. 플랜명·취소 규정 번역은 골프 용어 사전으로 옮긴 참고용이니, 정확한 내용은 원문과 예약 페이지에서 확인해 주세요.<br><a href="https://webservice.rakuten.co.jp/" target="_blank" rel="noopener">Supported by Rakuten Developers</a>${fx.source==='ExchangeRate-API'?' · <a href="https://www.exchangerate-api.com" target="_blank" rel="noopener">Rates By Exchange Rate API</a>':''}</p>`;return}
   $('dbody').innerHTML=`<h2>${esc(c.name)}${c.p3?'<span class="p3b">파3 코스</span>':''}</h2>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}<div class="meta"><span class="loc">${esc(areaTxt(c))}${c.near?` · ${esc(c.near)}`:''}</span>${c.score?` · <span class="nw">티고다 평점 ${c.score.toFixed(1)}</span>`:''} · ${dateLabel} · ${isJP?'플랜':'티타임'} ${rows.length}개${sites.length>1?` · 예약처 ${sites.length}곳 비교`:''}${WX(c,DATA.date,'detail')}</div>${dTabs(c)}
