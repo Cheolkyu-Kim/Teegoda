@@ -1,0 +1,34 @@
+[
+ {
+  "source": "golfpang",
+  "kind": "join",
+  "joinId": "20366975",
+  "courseName": "속리산cc",
+  "region": "충청",
+  "playDate": "2027-01-16",
+  "teeTime": "11:04",
+  "holes": 18,
+  "priceKrw": 45000,
+  "caddie": "일반캐디",
+  "joinType": "부부커플",
+  "seats": 2,
+  "reserveUrl": "https://www.golfpang.com/web/round/join_list.do",
+  "fetchedAt": "2026-12-19T20:49:44.226Z"
+ },
+ {
+  "source": "golfpang",
+  "kind": "join",
+  "joinId": "20378246",
+  "courseName": "아난티남해",
+  "region": "영남",
+  "playDate": "2027-01-16",
+  "teeTime": "11:50",
+  "holes": 36,
+  "priceKrw": 590000,
+  "caddie": "일반캐디",
+  "joinType": "부부커플",
+  "seats": 2,
+  "reserveUrl": "https://www.golfpang.com/web/round/join_list.do",
+  "fetchedAt": "2026-12-19T20:49:44.226Z"
+ }
+]

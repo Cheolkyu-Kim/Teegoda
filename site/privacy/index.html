@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>개인정보 처리방침 | 티고다</title><meta name="description" content="티고다 개인정보 처리방침: 방문 통계(구글 애널리틱스·마이크로소프트 클래리티) 자동 수집 항목, 국외 이전, 거부 방법."><link rel="canonical" href="https://teegoda.com/privacy/">
+<meta property="og:type" content="website"><meta property="og:site_name" content="티고다"><meta property="og:locale" content="ko_KR">
+<meta property="og:url" content="https://teegoda.com/privacy/"><meta property="og:title" content="개인정보 처리방침 | 티고다"><meta property="og:description" content="티고다 개인정보 처리방침: 방문 통계(구글 애널리틱스·마이크로소프트 클래리티) 자동 수집 항목, 국외 이전, 거부 방법.">
+<meta property="og:image" content="https://teegoda.com/og.png"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#0f6b3e">
+
+<script>// 티고다 방문 분석 애드온: 구글 애널리틱스 4(방문자 수·검색·클릭 이벤트) + 마이크로소프트 클래리티(클릭 히트맵·스크롤·화면 녹화).
+// - 아래 두 ID 가 비어 있으면 아무것도 불러오지 않아요. ID 는 공개 값이라 저장소에 둬도 됩니다(비밀번호·키 아님).
+// - teegoda.com 에서만 켜집니다(로컬 미리보기·자동 점검 방문은 세지 않아요).
+// - 개인정보 처리방침(/privacy/)의 '분석 거부'를 누른 브라우저, 또는 브라우저의 GPC(추적 거부 신호)를 켠 방문자는 보내지 않아요.
+// - 주소에 ?tgdebug=1 을 붙이면 보내는 이벤트를 콘솔에 찍어 확인할 수 있어요(window.tgTrack.log 에도 남음).
+// 떼려면 prototype/addons/analytics 폴더를 지우면 됩니다.
+(function () {
+  var GA_ID = 'G-9CPRHN1YQB';       // 구글 애널리틱스 4 측정 ID (예: G-ABC123XYZ)
+  var CLARITY_ID = 'zqrzvl6jjx';  // 마이크로소프트 클래리티 프로젝트 ID (예: abcd1234ef)
+  var OPT = 'tg-analytics-off';
+  var debug = /[?&]tgdebug=1/.test(location.search);
+  var live = /(^|\.)teegoda\.com$/.test(location.hostname);
+  var off = false;
+  try { off = localStorage.getItem(OPT) === '1'; } catch (e) {}
+  if (navigator.globalPrivacyControl === true) off = true;
+  var on = (live || debug) && !off;
+  var lang = 'ko';
+  try { lang = localStorage.getItem('tg-lang') || (navigator.language || 'ko').slice(0, 2); } catch (e) {}
+  var log = [];
+
+  if (on && GA_ID && live) {
+    var s = document.createElement('script'); s.async = true; s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
+    document.head.appendChild(s);
+    window.dataLayer = window.dataLayer || [];
+    window.gtag = function () { window.dataLayer.push(arguments); };
+    window.gtag('js', new Date());
+    window.gtag('set', 'user_properties', { site_lang: lang });
+    window.gtag('config', GA_ID, { site_lang: lang });
+  }
+  if (on && CLARITY_ID && live) {
+    (function (c, l, a, r, i) {
+      c[a] = c[a] || function () { (c[a].q = c[a].q || []).push(arguments); };
+      var t = l.createElement(r); t.async = 1; t.src = 'https://www.clarity.ms/tag/' + i;
+      var y = l.getElementsByTagName(r)[0]; y.parentNode.insertBefore(t, y);
+    })(window, document, 'clarity', 'script', CLARITY_ID);
+    window.clarity('set', 'site_lang', lang);
+  }
+
+  // 화면 코드가 부르는 이벤트 함수: tgTrack('search', { country: 'JP', ... })
+  function tgTrack(name, params) {
+    if (!on) return;
+    var p = {};
+    // 'value' 는 GA4 에서 금액(전환 가치)용 예약 이름이라 'choice' 로 바꿔 보냅니다.
+    for (var k in params || {}) { var v = params[k]; if (v === '' || v == null) continue; p[k === 'value' ? 'choice' : k] = typeof v === 'string' ? v.slice(0, 100) : v; }
+    log.push([name, p]); if (log.length > 200) log.shift();
+    if (debug) try { console.log('[tgTrack]', name, p); } catch (e) {}
+    if (window.gtag && GA_ID && live) window.gtag('event', name, p);
+    if (window.clarity && CLARITY_ID && live) {
+      window.clarity('event', name);
+      if (p.country) window.clarity('set', 'country', p.country);
+      // 예약처로 넘어간 방문은 클래리티가 녹화를 꼭 남기도록 표시
+      if (name === 'booking_click') window.clarity('upgrade', 'booking_click');
+    }
+  }
+  tgTrack.log = log;
+  tgTrack.enabled = on;
+  tgTrack.optOut = function (yes) { try { if (yes) localStorage.setItem(OPT, '1'); else localStorage.removeItem(OPT); } catch (e) {} };
+  tgTrack.isOptedOut = function () { try { return localStorage.getItem(OPT) === '1'; } catch (e) { return false; } };
+  window.tgTrack = tgTrack;
+
+  // 애드온(골프장 왕복 차량)·나중에 붙는 버튼: data-ev="이벤트이름" 을 달면 누를 때 자동으로 셉니다.
+  document.addEventListener('click', function (e) {
+    var t = e.target && e.target.closest ? e.target : null; if (!t) return;
+    var b = t.closest('.tgx-btn[data-tgx]');
+    if (b) { var o = {}; try { o = JSON.parse(b.dataset.tgx); } catch (err) {} tgTrack('transfer_open', { course: o.course || '', course_country: o.country || '', course_area: o.area || '' }); return; }
+    var a = t.closest('.tgx-scrim a[href^="http"]');
+    if (a) { var h = ''; try { h = new URL(a.href).hostname; } catch (err) {} var nm = a.querySelector('b'); tgTrack('transfer_partner_click', { partner: (nm ? nm.textContent : a.textContent).trim().slice(0, 60), host: h }); return; }
+    var d = t.closest('[data-ev]');
+    if (d) tgTrack(d.dataset.ev, { label: (d.dataset.evLabel || d.textContent || '').trim().slice(0, 60) });
+  }, true);
+})();
+</script>
+<style>*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#0f1a14;background:#f4f6f2}
+a{color:#0b5631}header{background:#0b5631}header .w{display:flex;align-items:center;height:56px}
+.logo{color:#fff;text-decoration:none;font-weight:900;font-size:22px;letter-spacing:-.04em;display:flex;gap:8px;align-items:center}.logo svg{width:24px;height:24px}
+.w{max-width:960px;margin:0 auto;padding:0 20px}main{padding:22px 0 48px}
+.bc{font-size:14px;color:#5a6b60;margin:0 0 8px}.bc a{color:#5a6b60;text-decoration:none}.bc a:hover{text-decoration:underline}
+h1{font-size:clamp(24px,4vw,34px);line-height:1.2;letter-spacing:-.03em;margin:0 0 4px}.alt{color:#5a6b60;margin:0 0 16px;font-size:15px}
+.lead{background:#fff;border:1px solid #e1e7e2;border-radius:14px;padding:16px 18px;margin:0 0 22px}.lead b{font-size:20px}
+h2{font-size:20px;letter-spacing:-.02em;margin:28px 0 10px}
+table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e1e7e2;border-radius:12px;overflow:hidden;font-size:15px}
+th,td{padding:10px 12px;border-bottom:1px solid #eef2ef;text-align:left;vertical-align:top}th{background:#f1f5f2;font-weight:700;font-size:14px;color:#3d4d43}
+.n{text-align:right}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}tr.best td{background:#fffbe6}small{color:#5a6b60}
+.cta{display:inline-block;margin:24px 0 0;background:#0f6b3e;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
+.note{font-size:13px;color:#5a6b60;margin:14px 0 0}ul.list{columns:2 220px;padding-left:18px}ul.list li{break-inside:avoid;margin:2px 0}
+footer{border-top:1px solid #e1e7e2;padding:18px 0 28px;font-size:13px;color:#5a6b60}</style></head><body>
+<header><div class="w"><a class="logo" href="https://teegoda.com/"><svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>티고다</a></div></header>
+<main class="w"><p class="bc"><a href="https://teegoda.com/">티고다</a> › 개인정보 처리방침</p>
+<h1>개인정보 처리방침</h1>
+<div class="lead">티고다(teegoda.com, 이하 '티고다')는 회원가입 없이 쓰는 골프장 가격비교 서비스예요. 이름·전화번호·이메일 같은 정보를 입력받지 않고, 서비스를 더 낫게 만들기 위한 방문 통계만 자동으로 모아요. 「개인정보 보호법」 제30조에 따라 아래와 같이 알려드려요.</div>
+<h2>1. 처리 목적</h2>
+<p>방문자 수와 많이 찾는 국가·지역·날짜·골프장, 많이 누르는 버튼과 예약처를 파악해 화면과 비교 범위를 개선하고, 오류를 찾고, 부정 이용을 막는 데 써요. 맞춤형 광고에는 쓰지 않아요.</p>
+<h2>2. 처리하는 항목</h2>
+<ul>
+<li><b>자동으로 모으는 정보</b>: 쿠키와 브라우저별 임의 식별값, 방문한 페이지와 머문 시간, 고른 검색 조건(국가·지역·날짜·인원·정렬·필터), 열어 본 골프장과 누른 예약처, 화면 클릭·스크롤 위치, 접속 기기·브라우저·운영체제·화면 크기·언어, 들어온 경로(검색엔진·링크), 접속 IP로 추정한 국가·도시.</li>
+<li><b>골프장 이름 검색어</b>: 찾는 골프장이 목록에 없을 때 그 검색어(앞 60자, 숫자 6자리 이상·이메일 형태는 지움)를 모아 새 골프장을 더하는 데 써요.</li>
+<li><b>문의 메일</b>: partner@teegoda.com 으로 메일을 보내시면 보낸 주소와 내용을 답변에 써요.</li>
+<li><b>브라우저에만 저장하는 정보</b>: 마지막 검색 조건, 언어 선택, '오늘 하루 보지 않기' 같은 설정은 이용자 기기의 브라우저 저장소에만 두고 티고다로 보내지 않아요.</li>
+</ul>
+<h2>3. 보유 및 이용 기간</h2>
+<p>방문 통계는 수집일로부터 14개월, 화면 녹화는 30일(통계 집계는 최대 13개월) 뒤 각 분석 도구에서 자동으로 지워져요. 문의 메일은 답변을 마친 뒤 1년 안에 지워요. 법령이 따로 보관을 요구하면 그 기간 동안 보관해요.</p>
+<h2>4. 파기 절차와 방법</h2>
+<p>보유 기간이 끝난 정보는 분석 도구의 자동 삭제 기능으로 지우거나, 복구할 수 없는 방법으로 지워요.</p>
+<h2>5. 제3자 제공</h2>
+<p>티고다는 개인정보를 제3자에게 제공하지 않아요. 예약처로 이동한 뒤의 예약·결제 정보는 그 예약처가 처리하며, 각 예약처의 처리방침을 따라요.</p>
+<h2>6. 처리 위탁과 국외 이전</h2>
+<p>아래 업체에 처리를 맡기며, 정보는 서비스를 이용하는 순간 인터넷(암호화 통신)으로 각 업체 서버에 전송·보관돼요. 원하지 않으시면 아래 '9. 거부 방법'으로 언제든 막을 수 있고, 막아도 서비스 이용에는 아무 제한이 없어요.</p>
+<table><thead><tr><th>받는 곳 (국가)</th><th>맡기는 일</th><th>이전 항목</th><th>보유 기간</th></tr></thead><tbody>
+<tr><td>Google LLC (미국) · <a href="https://policies.google.com/privacy?hl=ko" rel="noopener" target="_blank">처리방침</a></td><td>방문 통계 분석 (구글 애널리틱스)</td><td>2번의 자동 수집 정보</td><td>14개월</td></tr>
+<tr><td>Microsoft Corporation (미국) · <a href="https://privacy.microsoft.com/ko-kr/privacystatement" rel="noopener" target="_blank">처리방침</a></td><td>클릭·스크롤 히트맵, 화면 녹화 (마이크로소프트 클래리티, 입력 칸 내용은 가려서 녹화)</td><td>2번의 자동 수집 정보</td><td>녹화 30일, 통계 13개월</td></tr>
+<tr><td>Travelpayouts (해외 제휴 네트워크)</td><td>제휴 링크 변환, 제휴 상품 클릭 확인</td><td>누른 제휴 링크, 접속 기기·브라우저 정보, 쿠키</td><td>업체 기준</td></tr>
+<tr><td>Cloudflare, Inc. (미국)</td><td>웹사이트 전송·보안, 문의 메일 전달</td><td>접속 IP, 접속 기록, 문의 메일</td><td>전송 후 즉시~업체 기준</td></tr>
+</tbody></table>
+<h2>7. 이용자의 권리와 행사 방법</h2>
+<p>이용자는 언제든 자신의 정보에 대해 열람·정정·삭제·처리정지를 요구할 수 있어요. partner@teegoda.com 으로 요청하시면 지체 없이 처리해 드려요. 다만 티고다는 이름 같은 식별 정보를 갖고 있지 않아 특정 개인의 방문 기록을 찾기 어려울 수 있으며, 이때는 아래 거부 방법으로 앞으로의 수집을 막을 수 있어요.</p>
+<h2>8. 안전성 확보 조치</h2>
+<p>모든 통신은 암호화(HTTPS)되고, 분석 도구 관리 화면은 2단계 인증을 쓴 운영자 계정만 접근해요. 분석 도구에 이름·연락처 같은 식별 정보를 보내지 않아요.</p>
+<h2>9. 자동 수집 장치(쿠키 등)의 설치·운영과 거부</h2>
+<p>티고다는 방문 통계를 위해 쿠키와 비슷한 기술을 써요. 아래 방법으로 거부할 수 있고, 거부해도 가격 비교와 예약처 이동은 똑같이 쓸 수 있어요.</p>
+<ul>
+<li>이 브라우저에서 바로 거부: <button type="button" id="optbtn" class="cta" style="margin:6px 0;border:0;cursor:pointer;font-size:15px">방문 분석 거부하기</button> <span id="optst"></span></li>
+<li>브라우저 설정: 크롬 [설정 › 개인정보 보호 및 보안 › 서드 파티 쿠키], 사파리 [설정 › 사파리 › 크로스 사이트 추적 방지], 엣지 [설정 › 쿠키 및 사이트 권한]에서 쿠키를 막을 수 있어요.</li>
+<li>구글 애널리틱스 차단 브라우저 부가 기능: <a href="https://tools.google.com/dlpage/gaoptout?hl=ko" rel="noopener" target="_blank">tools.google.com/dlpage/gaoptout</a></li>
+<li>브라우저의 GPC(Global Privacy Control) 신호를 켜면 티고다는 방문 분석을 하지 않아요.</li>
+</ul>
+<h2>10. 행태정보</h2>
+<p>티고다는 행태정보(검색·클릭 기록)를 방문 통계에만 쓰고, 맞춤형 광고를 위해 수집하거나 다른 곳에 제공하지 않아요. 예약처·차량 상품 일부 링크에는 제휴 표시가 붙어, 이동한 사이트에서 예약하면 티고다가 수수료를 받을 수 있어요. 이동한 뒤 그 사이트가 쓰는 쿠키는 그 사이트의 처리방침을 따라요.</p>
+<h2>11. 개인정보 보호책임자</h2>
+<p>티고다 운영자 · <a href="mailto:partner@teegoda.com">partner@teegoda.com</a></p>
+<h2>12. 권익침해 구제 방법</h2>
+<p>개인정보 침해에 대한 신고·상담은 아래 기관에 문의할 수 있어요. 개인정보분쟁조정위원회 1833-6972 (kopico.go.kr), 개인정보침해신고센터 118 (privacy.kisa.or.kr), 대검찰청 1301 (spo.go.kr), 경찰청 182 (ecrm.police.go.kr).</p>
+<h2>13. 시행일</h2>
+<p>이 처리방침은 2026년 12월 10일부터 적용돼요.</p>
+<script>(function(){var b=document.getElementById('optbtn'),s=document.getElementById('optst');function d(){var o=window.tgTrack&&tgTrack.isOptedOut();b.textContent=o?'방문 분석 다시 허용하기':'방문 분석 거부하기';s.textContent=o?'이 브라우저는 방문 분석을 거부한 상태예요.':''}b.onclick=function(){if(!window.tgTrack)return;var o=tgTrack.isOptedOut();if(!o)tgTrack('analytics_opt_out',{});tgTrack.optOut(!o);d();if(o)location.reload()};d()})()</script></main>
+<footer><div class="w"><a href="https://teegoda.com/about/">티고다 소개</a> · <a href="https://teegoda.com/golf/">골프장 목록</a> · <a href="https://teegoda.com/privacy/">개인정보 처리방침</a><br>티고다 · 당신이 찾는 골프장을 더 좋은 가격에. 가격은 각 예약 사이트에 공개된 값을 조사 시각에 모은 것이며, 예약 시점에 바뀔 수 있어요.</div></footer>
+</body></html>

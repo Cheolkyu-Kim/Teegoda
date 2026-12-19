@@ -1,0 +1,62 @@
+[
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "현대솔라고",
+  "region": "태안권",
+  "playDate": "2027-01-18",
+  "teeTime": "10:00",
+  "priceKrw": 55000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-19T20:49:21.639Z"
+ },
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "백제",
+  "region": "태안권",
+  "playDate": "2027-01-18",
+  "teeTime": "09:56",
+  "priceKrw": 60000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-19T20:49:21.639Z"
+ },
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "현대솔라고",
+  "region": "태안권",
+  "playDate": "2027-01-18",
+  "teeTime": "11:10",
+  "priceKrw": 55000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-19T20:49:21.639Z"
+ },
+ {
+  "source": "itsgolf",
+  "list": "할인부킹",
+  "kind": "booking",
+  "joinType": "양도",
+  "courseName": "백제",
+  "region": "태안권",
+  "playDate": "2027-01-18",
+  "teeTime": "11:00",
+  "priceKrw": 60000,
+  "note": "4인 필수",
+  "phoneOnly": true,
+  "reserveUrl": "https://www.itsgolf.co.kr/time/time.getTimeList",
+  "fetchedAt": "2026-12-19T20:49:21.639Z"
+ }
+]

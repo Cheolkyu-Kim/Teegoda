@@ -1,0 +1,18 @@
+[
+ {
+  "source": "golfpang",
+  "kind": "booking",
+  "joinId": "236124839",
+  "courseName": "강릉(비공개)",
+  "region": "원주/영동",
+  "playDate": "2027-01-18",
+  "teeTime": "10:40",
+  "holes": 18,
+  "priceKrw": 130000,
+  "caddie": "일반캐디",
+  "joinType": "양도",
+  "seats": null,
+  "reserveUrl": "https://www.golfpang.com/web/round/booking_list.do",
+  "fetchedAt": "2026-12-19T20:49:21.634Z"
+ }
+]

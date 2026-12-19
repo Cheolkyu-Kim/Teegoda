@@ -1,0 +1,18 @@
+[
+ {
+  "source": "golfpang",
+  "kind": "join",
+  "joinId": "20399849",
+  "courseName": "양양(비공개)",
+  "region": "원주/영동",
+  "playDate": "2027-01-18",
+  "teeTime": "10:08",
+  "holes": 18,
+  "priceKrw": 189000,
+  "caddie": "일반캐디",
+  "joinType": "남녀무관",
+  "seats": 2,
+  "reserveUrl": "https://www.golfpang.com/web/round/join_list.do",
+  "fetchedAt": "2026-12-19T20:49:26.073Z"
+ }
+]
