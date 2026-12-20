@@ -77,16 +77,20 @@ export function unifyBasis(courses, fees = {}) {
 
 // 빌드 검사: 해외 골프장의 비교 가격은 캐디·카트 기준이 분명하거나(nb 아님) nb 표시가 있어야 해요.
 // 새 예약처가 그린피만 넣거나 카트 선택 가격을 넣어도, 표시 없이 최저가 경쟁에 들어가면 빌드를 멈춥니다.
-export function checkBasis(courses) {
+// 조사한 요금표에 '캐디 없음'·'카트 없음'인 골프장은 unifyBasis 처럼 그 항목을 따지지 않아요
+// (2026-12-17: 달릿 베이는 요금표상 캐디 없음인데, 바이골프에 캐디 포함 상품이 하나 생겨 검사만 실패하고 사이트 올리기가 멈춤).
+export function checkBasis(courses, fees = {}) {
   const bad = [];
   for (const c of courses) {
     if (KR_JP.has(c.country)) continue;
+    const refs = refsOf(c, fees);
     const wantCart = c.offers.some((o) => o.ki || o.xk > 0 || o.ko > 0);
     const wantCad = c.offers.some((o) => o.ci || o.xc > 0);
     for (const o of c.offers) {
       if (o.nb || !(o.price > 0)) continue;
+      const r = refs[o.cur] || {};
       const why = o.tot == null ? '포함가 없음' : o.kx ? '카트비 모름' : o.cx ? '캐디피 모름'
-        : wantCart && !(o.ki || o.xk > 0 || o.ko > 0) ? '다른 예약처는 카트 포함' : wantCad && !(o.ci || o.xc > 0) ? '다른 예약처는 캐디 포함' : '';
+        : wantCart && !r.cartNone && !(o.ki || o.xk > 0 || o.ko > 0) ? '다른 예약처는 카트 포함' : wantCad && !r.cadNone && !(o.ci || o.xc > 0) ? '다른 예약처는 캐디 포함' : '';
       if (why) bad.push(`${c.country} ${c.name} · ${o.site} ${o.price} ${o.cur}: ${why}`);
     }
   }
