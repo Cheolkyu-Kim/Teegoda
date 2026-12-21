@@ -1,23 +1,21 @@
-// 몽키트래블 호치민 골프 공개 화면을 한 번 열어 상품 상세(포함 내역·조건)를 출력합니다(저장 없음, 비교용 1회 확인).
+// 몽키트래블 호치민 골프 상세의 티타임 표(공개 화면)를 한 번 열어 출력합니다(저장 없음, 비교용 1회 확인).
 import { chromium } from 'playwright';
-const d = process.argv[2] || '2026-12-28';
+const ids = { '탄손녓': 1076764997, '빈펄레만': 1076869810, '롱탄': 1076765091, '에메랄드': 1076765100, '트윈도브': 1076765103, '투득': 1076765099, '하모니': 1076784449, '송베': 1076765097, '동나이': 1076765102, '웨스트레이크': 1076837675, '로얄롱안': 1076869339, '로얄아일랜드': 1076867270 };
+const jobs = [];
+for (const [n, id] of Object.entries(ids)) jobs.push([n, id, '2026-12-28']);
+for (const n of ['하모니', '로얄롱안', '웨스트레이크']) jobs.push([n, ids[n], '2026-12-30']);
 const b = await chromium.launch();
-const p = await b.newPage({ locale: 'ko-KR', viewport: { width: 1280, height: 2400 } });
-const url = `https://www.monkeytravel.com/vn/ko/golf/golf/hochiminh/product/product_list.php?checkInDate=${d}`;
-await p.goto(url, { waitUntil: 'networkidle', timeout: 60000 });
-for (let i = 0; i < 6; i++) { await p.mouse.wheel(0, 3000); await p.waitForTimeout(600); }
-const items = await p.evaluate(() => [...document.querySelectorAll('a,[onclick]')].filter(e => /\[호치민\]/.test(e.innerText || '')).map(e => ({ t: (e.innerText || '').split('\n').find(x => x.includes('[호치민]')), h: e.href || e.getAttribute('onclick') || '', html: e.outerHTML.slice(0, 300) })));
-const seen = new Set(); const list = items.filter(x => !seen.has(x.t) && seen.add(x.t));
-console.log(JSON.stringify(list, null, 1));
-for (const it of list) {
-  if (!it.h || !it.h.startsWith('http')) continue;
+for (const [n, id, d] of jobs) {
+  const q = await b.newPage({ locale: 'ko-KR', viewport: { width: 1280, height: 2400 } });
   try {
-    const q = await b.newPage({ locale: 'ko-KR', viewport: { width: 1280, height: 2400 } });
-    await q.goto(it.h, { waitUntil: 'networkidle', timeout: 60000 });
-    for (let i = 0; i < 6; i++) { await q.mouse.wheel(0, 3000); await q.waitForTimeout(500); }
-    const txt = await q.evaluate(() => document.body.innerText);
-    console.log(`\n===== ${it.t} ${q.url()} =====\n${txt.slice(0, 15000)}`);
-    await q.close();
-  } catch (e) { console.log(`\n===== ${it.t} 실패: ${e.message}`); }
+    await q.goto(`https://www.monkeytravel.com/vn/ko/golf/golf/hochiminh/product/product_detail.php?product_id=${id}&checkInDate=${d}`, { waitUntil: 'networkidle', timeout: 60000 });
+    const before = await q.evaluate(() => document.body.innerText);
+    const btn = q.getByText('티타임 검색', { exact: true }).first();
+    if (await btn.count()) { await btn.click().catch(() => {}); await q.waitForLoadState('networkidle').catch(() => {}); await q.waitForTimeout(3000); }
+    const after = await q.evaluate(() => document.body.innerText);
+    const i = after.indexOf('실시간 예약'); const j = after.indexOf('코스 정보');
+    console.log(`\n===== ${n} ${d} =====\n${i >= 0 && j > i ? after.slice(i, j) : after.slice(0, 6000)}`);
+  } catch (e) { console.log(`\n===== ${n} ${d} 실패: ${e.message}`); }
+  await q.close();
 }
 await b.close();
