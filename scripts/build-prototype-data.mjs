@@ -595,8 +595,10 @@ for (const c of courses.values()) {
   let n = 0, unk = 0;
   for (const c of courses.values()) for (const o of c.offers) {
     if (o.fu) unk++;
-    if (!o.sf || ['KR', 'JP'].includes(c.country) || o.tot == null) continue;
-    o.tot = Math.round((o.tot + o.sf) * 100) / 100; n++;
+    if (!o.sf || ['KR', 'JP'].includes(c.country)) continue;
+    // 그린피만 있는 상품(tot 없음)은 그린피 칸에 더해요. 수수료도 결제할 때 내는 돈이라서요.
+    if (o.tot == null) o.price = Math.round((o.price + o.sf) * 100) / 100; else o.tot = Math.round((o.tot + o.sf) * 100) / 100;
+    n++;
   }
   if (n || unk) console.log(`결제 수수료: 더함 ${n}개 · 금액 몰라 최저가 비교 제외 ${unk}개`);
 }

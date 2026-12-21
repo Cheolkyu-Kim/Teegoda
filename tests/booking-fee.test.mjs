@@ -11,4 +11,10 @@ assert.match(feeNote({ unknown: true }), /최저가 비교 제외/);
 assert.match(feeNote({ fee: 400000, cur: 'VND' }), /400,000/);
 // 실제 표에 베트남 골프 앤 컨트리클럽이 들어 있어요.
 assert.deepEqual(baigolfFee({ payOnSite: true, courseId: '9956', currency: 'VND' }), { fee: 400000, cur: 'VND' });
+// 일본 '현장 현금 결제'(data-is-fee=1, 예전 원본은 보증금 없는 일본 현장 결제)는 수수료 없음, 일본 보증금 상품은 수수료 있음
+assert.equal(baigolfFee({ payOnSite: true, isFee: true, country: 'JP', courseId: '1', currency: 'JPY' }, T), null);
+assert.equal(baigolfFee({ payOnSite: true, country: 'JP', courseId: '1', currency: 'JPY' }, T), null);
+assert.deepEqual(baigolfFee({ payOnSite: true, deposit: true, country: 'JP', courseId: '19170', currency: 'JPY' }), { fee: 2000, cur: 'JPY' });
+assert.deepEqual(baigolfFee({ payOnSite: true, isFee: false, country: 'TW', courseId: '10012', currency: 'TWD' }), { fee: 500, cur: 'TWD' });
+assert.deepEqual(baigolfFee({ payOnSite: true, deposit: true, country: 'KR', courseId: '11158', currency: 'KRW' }), { fee: 70000, cur: 'KRW' });
 console.log('booking-fee ok');
