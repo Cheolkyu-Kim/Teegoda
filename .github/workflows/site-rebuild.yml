@@ -64,6 +64,8 @@ jobs:
           if [ "$RST" = "in_progress" ] || ! ls /tmp/raw | grep -qE '^raw-[0-9]{4}-'; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
           # 다 끝난 실행에서 출처 하나가 통째로 없으면(예: 바이골프 시간 초과) 그 전 실행 원본으로 채워요.
           [ "$RST" = "completed" ] && scripts/fill-missing-sources.sh data "$RID"
+          # 일부 골프장만 못 받은 출처는 그 골프장만 지난 가격으로 채워요(collectors 가 남긴 *.failed.txt).
+          node scripts/fill-failed.mjs data || true
       - name: 날짜별로 합치고 화면 만들기
         run: |
           TODAY=$(TZ=Asia/Seoul date +%F)

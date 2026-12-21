@@ -51,6 +51,13 @@ const rows = [];
 // 중간중간 받은 만큼 파일로 써 둡니다. 작업 시간이 끝나 강제로 멈춰도 그때까지 받은 가격은 남아요.
 async function save(last = false) {
   await mkdir('data', { recursive: true });
+  // 못 받은 골프장 목록(날짜<TAB>골프장 주소, 날짜가 *면 모든 날짜). 마지막 올리기에서 scripts/fill-failed.mjs 가
+  // 이 골프장들만 지난번 가격으로 채워요(2026-12-21: 연결 실패로 묶음 2개에서 골프장 절반 이상이 사이트에서 빠짐).
+  if (last) {
+    const left = uniq.slice(pos).map((u) => `*\t${u}`);
+    await writeFile(`data/golfsavers${tag}.failed.txt`, [...failed, ...left].join('\n') + '\n');
+    if (failed.length || left.length) console.log(`못 받은 골프장·날짜 ${failed.length + left.length}건 → data/golfsavers${tag}.failed.txt`);
+  }
   for (const date of dates) {
     const r = rows.filter((x) => x.playDate === date);
     await writeFile(`data/golfsavers${tag}-${date}.json`, JSON.stringify(r, null, 1));
@@ -58,6 +65,8 @@ async function save(last = false) {
   }
 }
 let stopped = null;
+const failed = [];
+let uniq = [], pos = 0; // pos: 아직 손대지 않은 첫 골프장(멈추면 그 뒤는 모두 못 받음)
 const dead = new Set();
 const empty = new Set();
 try {
@@ -66,12 +75,13 @@ try {
     const p = new URL(u).pathname.split('/').filter(Boolean);
     return p.length === 3 && /-golf-courses$/.test(p[1]) && (!want || want.has(SLUG[p[0]] ?? p[0]));
   });
-  const uniq = [...new Set(pages)].filter((_, i) => i % shardN === shardI).slice(0, maxCourses);
+  uniq = [...new Set(pages)].filter((_, i) => i % shardN === shardI).slice(0, maxCourses);
   console.log(`골프장 페이지 ${uniq.length}곳 (묶음 ${shardI}/${shardN}, ${want ? [...want].join(',') : '모든 나라'})`);
   const unknown = [...new Set(uniq.map((u) => new URL(u).pathname.split('/').filter(Boolean)[0]).filter((x) => !SLUG[x]))];
   if (unknown.length) console.log(`나라 코드를 모르는 주소(이름 그대로 저장): ${unknown.join(', ')}`);
   let done = 0;
   for (const url of uniq) {
+    pos = uniq.indexOf(url);
     if (Date.now() > deadline) { stopped = `시간 한도(${args.budget}분)에 닿아 ${done}/${uniq.length}곳까지 받고 멈춤`; console.log(stopped); break; }
     if (++done % 20 === 0) { await save(); console.log(`${done}/${uniq.length}곳 진행, 중간 저장`); }
     const slug = new URL(url).pathname.split('/').filter(Boolean)[0];
@@ -83,14 +93,14 @@ try {
       const agg = (html.match(/itemprop=['"]aggregateRating['"][\s\S]{0,600}?itemprop="reviewCount">\s*\d+/) || [''])[0];
       rating = Number((agg.match(/itemprop="ratingValue">\s*([\d.]+)/) || [])[1]) || null;
       ratingCount = Number((agg.match(/itemprop="reviewCount">\s*(\d+)/) || [])[1]) || null;
-    } catch (e) { if (e instanceof Blocked) throw e; console.log(`건너뜀 ${url}: ${e.message}`); continue; }
+    } catch (e) { if (e instanceof Blocked) throw e; console.log(`건너뜀 ${url}: ${e.message}`); failed.push(`*\t${url}`); continue; }
     if (!id) continue;
     for (const date of dates) {
       if (dead.has(id)) break;
       let j;
       try {
         j = await (await get(`${B}/public/pricing/golfcourse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId: id, date: gsDate(date), players, earliestTime: null, latestTime: null }) })).json();
-      } catch (e) { if (e instanceof Blocked) throw e; console.log(`가격 실패 ${url} ${date}: ${e.message}`); continue; }
+      } catch (e) { if (e instanceof Blocked) throw e; console.log(`가격 실패 ${url} ${date}: ${e.message}`); failed.push(`${date}\t${url}`); continue; }
       const c = j.course || {};
       const cur = j.currency?.from?.code || 'USD';
       const valid = (j.products || []).filter((p) => p.valid && Number(p.perPerson) > 0);
@@ -119,4 +129,5 @@ try {
   console.log(`골프세이버스 수집 중단: ${stopped}`);
 }
 
+pos = stopped ? pos : uniq.length;
 await save(true);
