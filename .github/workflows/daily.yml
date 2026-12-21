@@ -344,6 +344,9 @@ jobs:
     concurrency:
       group: data-branch
       cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read  # 출처 하나가 통째로 못 왔을 때 전 실행 원본을 가져오려고
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -365,6 +368,8 @@ jobs:
           for f in data/*.json; do [ "$(tr -d ' \n\r' < "$f" | head -c 3)" = "[]" ] || basename "$f"; done > /tmp/fresh.txt
           # 한 출처만 다시 받을 때는 나머지 출처를 모두 지난 수집분(data 브랜치)으로 채웁니다.
           if [ -n "$ONLY" ]; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
+          # 출처 하나가 통째로 못 왔으면(시간 초과 등) 전 매일 수집 실행의 원본으로 채워 사이트에서 빠지지 않게 합니다.
+          GH_TOKEN=${{ github.token }} R=${{ github.repository }} scripts/fill-missing-sources.sh data ${{ github.run_id }}
       - name: 누락 검사 (지난번 사이트 원본과 출처·날짜·나라별 비교)
         env:
           ONLY: ${{ inputs.only }}
