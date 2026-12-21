@@ -14,6 +14,10 @@ on:
         description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·Golface·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
+      wait:
+        description: '시작 전에 기다릴 분(자동 다시 받기용: 예약처가 잠깐 안 될 때 바로 다시 묻지 않게)'
+        required: false
+        default: '0'
 
 permissions:
   contents: write
@@ -35,6 +39,9 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
+      - name: 기다리기 (자동 다시 받기)
+        if: inputs.wait != '' && inputs.wait != '0'
+        run: echo "예약처가 다시 될 때까지 ${{ inputs.wait }}분 기다려요" && sleep $(( ${{ inputs.wait }} * 60 ))
       - id: d
         run: |
           # 공개 저장소면 GitHub 서버 시간이 무료라 오늘부터 30일을 매일 받고, 비공개면 다가오는 주말 4일만 받습니다.
@@ -344,6 +351,9 @@ jobs:
     concurrency:
       group: data-branch
       cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: write  # 출처 하나가 통째로 못 왔을 때 전 실행 원본을 가져오고, 누락이 있으면 그 출처만 자동으로 다시 받으려고
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -365,12 +375,27 @@ jobs:
           for f in data/*.json; do [ "$(tr -d ' \n\r' < "$f" | head -c 3)" = "[]" ] || basename "$f"; done > /tmp/fresh.txt
           # 한 출처만 다시 받을 때는 나머지 출처를 모두 지난 수집분(data 브랜치)으로 채웁니다.
           if [ -n "$ONLY" ]; then KEEP_ALL=1 scripts/keep-previous.sh data; else scripts/keep-previous.sh data; fi
+          # 출처 하나가 통째로 못 왔으면(시간 초과 등) 전 매일 수집 실행의 원본으로 채워 사이트에서 빠지지 않게 합니다.
+          GH_TOKEN=${{ github.token }} R=${{ github.repository }} scripts/fill-missing-sources.sh data ${{ github.run_id }}
+          # 일부 골프장만 못 받았으면(연결 끊김 등) 그 골프장만 지난 가격으로 채워요. 10곳 이상 못 받은 출처는 /tmp/refill.txt 에 남겨 다시 받아요.
+          node scripts/fill-failed.mjs data --out-src /tmp/refill.txt
       - name: 누락 검사 (지난번 사이트 원본과 출처·날짜·나라별 비교)
         env:
           ONLY: ${{ inputs.only }}
         run: |
           mkdir -p /tmp/prev && git archive origin/data data 2>/dev/null | tar -x -C /tmp/prev || true
-          if [ -n "$ONLY" ]; then node scripts/gap-check.mjs data /tmp/prev/data; else node scripts/gap-check.mjs data /tmp/prev/data --fresh /tmp/fresh.txt; fi
+          if [ -n "$ONLY" ]; then node scripts/gap-check.mjs data /tmp/prev/data; else node scripts/gap-check.mjs data /tmp/prev/data --fresh /tmp/fresh.txt --out /tmp/gap.json; fi
+      - name: 누락이 있으면 그 출처만 1시간 뒤 자동으로 다시 받기 (하루 한 번)
+        # 매일 수집(예약 실행)에서만 합니다. 다시 받기 실행에서는 또 부르지 않아요(끝없이 돌지 않게).
+        if: inputs.only == '' && github.event_name == 'schedule'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ONLY=$(node scripts/refill-sources.mjs /tmp/gap.json /tmp/refill.txt)
+          if [ -z "$ONLY" ]; then echo "다시 받을 출처 없음"; exit 0; fi
+          echo "다시 받기: $ONLY (1시간 뒤 시작)"
+          gh api -X POST "repos/${{ github.repository }}/actions/workflows/daily.yml/dispatches" -f ref=main -f "inputs[only]=$ONLY" -f "inputs[wait]=60" || echo "다시 받기 요청 실패"
+          [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "자동 다시 받기 요청: **$ONLY** (1시간 뒤)" >> "$GITHUB_STEP_SUMMARY" || true
       - name: 날짜별로 합치고 화면 만들기
         run: |
           ls -la data
