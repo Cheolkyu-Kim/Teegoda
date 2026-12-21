@@ -402,14 +402,14 @@ for (const data of raw) {
     // 연령 조건 플랜(시니어·39세 이하 등)은 연령 필터가 쓸 수 있도록 몇 개 더 남깁니다.
     priced.filter((o) => o.ag).slice(0, 6).forEach((o) => keep.add(o));
     // 숙박객 전용·9홀(하프) 플랜은 옵션으로 보여 주되, 일반 18홀 플랜 자리를 다 차지하지 않게 일반 플랜을 예약처마다 3개 더 챙겨요.
-    for (const sk of new Set(priced.map((o) => `${o.site}|${crsOf(o)}`))) priced.filter((o) => !o.guest && !o.h9 && `${o.site}|${crsOf(o)}` === sk).slice(0, 3).forEach((o) => keep.add(o));
+    for (const sk of new Set(priced.map((o) => `${o.site}|${crsOf(o)}`))) priced.filter((o) => !o.guest && !o.fu && !o.h9 && `${o.site}|${crsOf(o)}` === sk).slice(0, 3).forEach((o) => keep.add(o));
     for (const o of priced) { if (keep.size >= Math.max(maxOffers * crsN, keep.size)) break; keep.add(o); }
     c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
     // 예약처마다 링크가 같으면 골프장 단위로 한 번만 저장해 파일 크기를 줄입니다.
     c.urls = {};
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
-    c.minPrice = (c.offers.find((o) => !o.guest && !o.h9) || c.offers.find((o) => !o.guest) || c.offers[0])?.price ?? null; // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
+    c.minPrice = (c.offers.find((o) => !o.guest && !o.fu && !o.h9) || c.offers.find((o) => !o.guest && !o.fu) || c.offers[0])?.price ?? null; // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
     // 위치 지도(addons/map)용 좌표: 소수 4자리(약 10m)만 남깁니다.
     if (hasXY(c)) c.ll = [+(+c.lat).toFixed(4), +(+c.lng).toFixed(4)];
     delete c.lat; delete c.lng;

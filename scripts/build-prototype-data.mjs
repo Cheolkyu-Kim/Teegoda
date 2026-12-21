@@ -3,6 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeOverseas } from './overseas-names.mjs';
+import { baigolfFee, feeNote } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity, jpGoraMatcher } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
@@ -274,9 +275,14 @@ for (const f of files) {
       if (r.country === 'KR' && r.currency !== 'KRW') { bgSkip.push(r.courseName); continue; } // 국내 화면은 원화 기준이라, 원화가 아닌 국내 가격은 확인 후 넣습니다.
       const area = r.country === 'VN' ? vnArea(`${r.address} ${r.courseNameEn || ''}`) : r.country === 'TH' ? seaArea({ location: r.address, courseName: r.courseNameEn })
         : r.country === 'KR' ? toTsArea(r.region || '') : r.country === 'JP' ? (r.region || '') : `${CNAME[r.country] || r.country} > ${r.region || '기타 지역'}`;
+      // 현장 결제 상품은 바이골프가 결제 단계에서 1인 서비스 수수료를 따로 받아요(2026-12-21 사용자 확인). 아는 금액은 더하고, 모르면 fx 로 최저가 비교에서 뺍니다.
+      const bf = baigolfFee(r);
+      const fee = bf && !bf.unknown ? bf.fee : 0;
+      const ov = !['KR', 'JP'].includes(r.country); // 해외는 tot(캐디·카트 포함 1인)로, 국내·일본은 price(1인 총액)로 비교해요
       const bgFix = r.country === 'JP' ? BG_JP_NAMES[r.courseId] : null; // 깨진 바이골프 일본 이름 바로잡기(collectors/geo/jp-bg-names.json)
       add(r.country === 'KR' ? `kr-bg-${r.courseName}` : r.country === 'JP' ? `jp-bg-${r.courseId}` : `sea-bg-${r.courseId}`, { country: r.country, ...(r.country === 'KR' ? { loose: true } : {}), name: bgFix ? bgFix[0] : r.courseName, ...(bgFix ? { nameEn: bgFix[1] } : r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(BG_RATE[r.courseId] ? { rating: BG_RATE[r.courseId].r, ratingCount: BG_RATE[r.courseId].n } : {}) }, {
-        site: '바이골프', time: r.teeTime, price: r.price, cur: r.currency, url: r.reserveUrl,
+        site: '바이골프', time: r.teeTime, price: ov ? r.price : r.price + fee, cur: r.currency, url: r.reserveUrl,
+        ...(fee ? { sf: fee } : {}), ...(bf?.unknown ? { fu: 1 } : {}),
         ...(r.listPrice ? { list: r.listPrice } : {}),
         // 바이골프 가격표의 서비스 아이콘(캐디·카트)은 그 가격에 포함된 항목이에요. 둘 다 있으면 이 가격이 캐디·카트 포함 1인 금액입니다.
         ...(r.caddie && r.cart ? { tot: r.price, xc: 0, ci: 1, ki: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1 } : {}),
@@ -288,7 +294,7 @@ for (const f of files) {
         // 아이콘이 있는 행은 포함 항목이 확정이에요(없는 아이콘 = 그 가격에 포함 안 됨). 아래 '바이골프 아이콘 기준' 보정에 씁니다.
         ...(Array.isArray(r.services) && r.services.length ? { _sv: 1 } : {}),
         // 바이골프 특가는 같은 포함 항목의 정가 상품과 나란히 나오는 하루 한정 수량 상품이고, 예약은 결제 후 골프장 확인을 거쳐 확정돼요(바이골프 이용 안내).
-        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가(한정 수량)' : ''].filter(Boolean).join(' · '),
+        note: [r.window ? `${r.window} 중 배정` : '', r.payOnSite ? '현장 결제' : '사전 결제', r.deposit ? '보증금' : '', r.listPrice ? '바이골프 특가(한정 수량)' : '', ov ? '' : feeNote(bf)].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'rakuten-gora-overseas') {
       if (!r.country) continue; // 나라를 못 읽은 골프장(수집 로그에 이름이 남아요)
@@ -583,6 +589,18 @@ for (const c of courses.values()) {
     n++;
   }
   if (n) console.log(`바이골프 아이콘 기준 포함 항목 확정: 티타임 ${n}개`);
+}
+// 결제 단계 수수료(sf, 1인): 해외는 캐디·카트 포함가(tot)를 다 만든 뒤 마지막에 더해요(국내·일본은 위에서 price 에 이미 더함).
+{
+  let n = 0, unk = 0;
+  for (const c of courses.values()) for (const o of c.offers) {
+    if (o.fu) unk++;
+    if (!o.sf || ['KR', 'JP'].includes(c.country)) continue;
+    // 그린피만 있는 상품(tot 없음)은 그린피 칸에 더해요. 수수료도 결제할 때 내는 돈이라서요.
+    if (o.tot == null) o.price = Math.round((o.price + o.sf) * 100) / 100; else o.tot = Math.round((o.tot + o.sf) * 100) / 100;
+    n++;
+  }
+  if (n || unk) console.log(`결제 수수료: 더함 ${n}개 · 금액 몰라 최저가 비교 제외 ${unk}개`);
 }
 // 한 골프장에 통화가 다른 예약처가 섞일 수 있어요(골프세이버스 달러 + 골프부킹 동). 정렬·검사는 원화로 바꾼 값으로 합니다.
 const krwOf = (o) => (o.price == null ? null : o.price * (o.cur && o.cur !== 'KRW' ? fx.krw[o.cur] ?? NaN : 1));

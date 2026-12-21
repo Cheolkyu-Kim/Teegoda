@@ -10,7 +10,7 @@ for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$
     const by = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
-      if (o.guest) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
+      if (o.guest || o.fu) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
       const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서
       if (nine) continue;
       const k = o.site;

@@ -85,13 +85,15 @@ function parse(html, area, region, seen) {
       const holes = Number((services.find((s) => /홀$/.test(s)) || '').replace(/\D/g, '')) || null;
       const minP = Number((services.find((s) => /인 이상$/.test(s)) || '').replace(/\D/g, '')) || null;
       const country = countryOf(area, region, local[0], address);
+      // 예약 버튼의 data-is-fee="1" = 일본 '현장 현금 결제' 상품(결제 단계 서비스 수수료 없음). 그 밖의 현장 결제 상품은 수수료가 붙어요(scripts/booking-fee.mjs).
+      const isFee = (tr.match(/data-is-fee="(\d)"/) || [])[1];
       courseRows.push({
         _tagged: tagged,
         source: 'baigolf', country, areaGroup: area, region, courseId: id, courseName: name || nameEn, courseNameEn: nameEn || null, address, imageUrl: image, rating,
         playDate: date, teeTime: `${m[1].padStart(2, '0')}:${m[2]}`, window: m[3] ? `${m[1].padStart(2, '0')}:${m[2]}~${m[3].padStart(5, '0')}` : null,
         // services: 그 행에 붙은 서비스 아이콘 전체(예: ['18홀','캐디','2인 카트']). 빈 배열이면 아이콘이 아예 없는 행이에요.
         holes, minPlayers: minP, services, caddie: services.includes('캐디') || undefined, cart: services.some((s) => /카트/.test(s)) || undefined,
-        payOnSite: /현지 결제|현장 결제/.test(clause) || undefined, deposit: /보증금/.test(clause) || undefined,
+        payOnSite: /현지 결제|현장 결제/.test(clause) || undefined, deposit: /보증금/.test(clause) || undefined, ...(isFee != null ? { isFee: isFee === '1' } : {}),
         price: local[1], currency: local[0], ...(cny && local[0] !== 'CNY' ? { cny } : {}), reserveUrl: `${B}/course.php?id=${id}&date=${date}`, fetchedAt: new Date().toISOString(),
       });
     }
