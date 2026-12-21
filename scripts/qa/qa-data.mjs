@@ -50,7 +50,7 @@ for (const f of files) {
 
   // 카드 1장 = 골프장 1곳. 카드에 보이는 대표 가격(1인 총액)을 원화로.
   const cardKrw = c => {
-    const v = c.offers.filter(o => !o.join && !o.guest).map(o => toKrw(o.tot ?? o.price, o.cur)).filter(Number.isFinite);
+    const v = c.offers.filter(o => !o.join && !o.guest && !o.fu).map(o => toKrw(o.tot ?? o.price, o.cur)).filter(Number.isFinite);
     return v.length ? Math.min(...v) : NaN;
   };
   const byCountry = {};
@@ -78,14 +78,14 @@ for (const f of files) {
       }
       // 같은 골프장 안에서 예약처끼리 가격 차이가 너무 크면 (기준·통화가 다를 가능성)
       const siteMin = {};
-      for (const o of c.offers) { if (o.join || o.guest) continue; const v = toKrw(o.tot ?? o.price, o.cur); if (Number.isFinite(v)) siteMin[o.site] = Math.min(siteMin[o.site] ?? Infinity, v); }
+      for (const o of c.offers) { if (o.join || o.guest || o.fu) continue; const v = toKrw(o.tot ?? o.price, o.cur); if (Number.isFinite(v)) siteMin[o.site] = Math.min(siteMin[o.site] ?? Infinity, v); }
       const sv = Object.entries(siteMin);
       if (sv.length >= 2) {
         const lo = sv.reduce((a, b) => a[1] < b[1] ? a : b), hi = sv.reduce((a, b) => a[1] > b[1] ? a : b);
         if (hi[1] > lo[1] * 3) add('확인', '가격', 'spread' + c.id, `예약처 간 가격이 3배 넘게 달라요: ${lo[0]} ₩${Math.round(lo[1]).toLocaleString()} ↔ ${hi[0]} ₩${Math.round(hi[1]).toLocaleString()} (포함 내역·9홀·통화 확인)`, { c, date });
       }
       // 9홀만 카드 대표 가격이 되는 경우
-      const minO = c.offers.filter(o => !o.join && !o.guest).reduce((a, o) => { const v = toKrw(o.tot ?? o.price, o.cur); return v < a[0] ? [v, o] : a; }, [Infinity, null])[1];
+      const minO = c.offers.filter(o => !o.join && !o.guest && !o.fu).reduce((a, o) => { const v = toKrw(o.tot ?? o.price, o.cur); return v < a[0] ? [v, o] : a; }, [Infinity, null])[1];
       if (k !== 'JP' && minO && /9\s*홀/.test(String(minO.layout || '') + (minO.plan || '')) && c.offers.some(o => !/9\s*홀/.test(String(o.layout || '') + (o.plan || ''))))
         add('확인', '가격', '9h' + c.id, `9홀 상품이 카드 최저가로 보여요 (${minO.site} ${minO.cur} ${minO.price}) — 18홀과 같은 기준이 아님`, { c, date });
       // ── 1인 총액 기준 (해외: 캐디·카트 포함) ──
