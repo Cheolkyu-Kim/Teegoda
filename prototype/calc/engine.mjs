@@ -49,8 +49,9 @@ export function findCourses(text, catalog) {
   cands.sort((a, b) => b[0].length - a[0].length);
   const seen = new Set();
   for (const [k, c] of cands) {
-    if (seen.has(c.id) || k.length < 3 && !/[a-z]/.test(k)) continue;
-    if (CITY.has(k)) { if (!cityRe(k).test(text)) continue; } else if (!flat.includes(k)) continue;
+    if (seen.has(c.id) || k.length < 2) continue;
+    // 두 글자 이름(타이 컨트리클럽 → '타이')과 도시 이름과 같은 이름은 'CC·컨트리클럽'이 바로 붙은 경우만 골프장으로 봐요.
+    if (CITY.has(k) || (k.length < 3 && !/[a-z]/.test(k))) { if (!cityRe(k).test(text)) continue; } else if (!flat.includes(k)) continue;
     seen.add(c.id); hits.push(c);
   }
   // 여러 나라·지역 골프장이 걸리면 가장 많이 걸린 지역(국가 > 지역)만 남겨요(다른 나라·도시 같은 이름 오인 방지).
@@ -70,9 +71,11 @@ export function parsePackage(text, catalog, today = new Date()) {
   const holes = Math.max(0, ...[...t.matchAll(/(\d{2,3})\s*홀/g)].map((m) => +m[1]).filter((h) => h % 18 === 0 && h <= 180));
   const roundM = t.match(/(\d{1,2})\s*(?:회|라운드|라운딩|R\b)/);
   const timesM = t.match(/18\s*홀\s*[*x×X]\s*(\d{1,2})/);
-  const rounds = timesM ? +timesM[1] : holes > 18 ? holes / 18 : roundM ? +roundM[1] : holes ? 1 : 0;
+  // '1일 18홀'은 하루 한 라운드라는 뜻이라 박 수만큼 칩니다.
+  const daily = /1\s*일\s*18\s*홀/.test(t) && nights;
+  const rounds = timesM ? +timesM[1] : daily ? +nights : holes > 18 ? holes / 18 : roundM ? +roundM[1] : holes ? 1 : 0;
   // 상품 본문 가격(기본상품·성인 1인·판매가)을 먼저 둡니다. 페이지의 추천·최근 본 상품 가격이 앞에 오지 않게요.
-  const main = [...t.matchAll(/(?:기본\s*상품|성인\s*1\s*인|판매가|상품\s*가격?|1인\s*요금)[^\d\n]{0,24}(\d{1,3}(?:,\d{3}){2,})\s*원/g)].map((m) => num(m[1]));
+  const main = [...t.matchAll(/(?:기본\s*상품|성인\s*1\s*인|판매가|상품\s*가격?|1인\s*요금|1인\s*기준)[^\d]{0,24}(\d{1,3}(?:,\d{3}){2,})\s*원/g)].map((m) => num(m[1]));
   const prices0 = [...new Set([...t.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{6,8})\s*원/g)].map((m) => num(m[1])).filter((n) => n >= 100000 && n <= 20000000))].sort((a, b) => a - b);
   const prices = [...new Set([...main.filter((n) => n >= 100000 && n <= 20000000), ...prices0])];
   // 날짜: 2026.12.14 / 12/14 / 12월 14일. 연도가 없으면 오늘 이후 가장 가까운 날로 봅니다.
@@ -86,7 +89,14 @@ export function parsePackage(text, catalog, today = new Date()) {
   const depM = t.match(/출발(?:일)?\s*[:：]?\s*(20\d{2})[.\-/년]\s*(\d{1,2})[.\-/월]\s*(\d{1,2})/);
   if (depM) { const d = `${depM[1]}-${depM[2].padStart(2, '0')}-${depM[3].padStart(2, '0')}`; dates.splice(dates.indexOf(d), dates.includes(d) ? 1 : 0); dates.unshift(d); }
   const lines = t.split(/\n|·|\|/).map((s) => s.trim()).filter(Boolean);
-  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 40 && !/(예약|니다|해요|세요|[.!?]$)/.test(l)).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
+  const hotels0 = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 40 && !/(예약|니다|해요|세요|[.!?]$)/.test(l)).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
+  // 줄 안에 섞인 호텔 이름도 뽑아요: '방콕 시내 5성 JC 케빈 사톤 호텔 + 명문골프장 …' → 'JC 케빈 사톤 호텔'.
+  const GEN = /^(방콕|파타야|시내|전일정|5성급?|4성급?|특급|최고급|명문|프리미엄|숙박|숙소|\d+박|[가-힣]*\d+성급?)$/;
+  const inl = [...t.matchAll(/((?:[A-Za-z가-힣0-9&'.-]+\s){1,5})(호텔|리조트|hotel|resort)(?![가-힣])/gi)].map((m) => {
+    const ws = m[1].trim().split(/\s+/); while (ws.length && (GEN.test(ws[0]) || /(\d|원$)/.test(ws[0]))) ws.shift();
+    return ws.length ? `${ws.join(' ')} ${m[2]}` : '';
+  }).filter((h) => h && !/(골프|golf|예약|포함|항공)/i.test(h));
+  const hotels = [...new Set([...hotels0, ...inl])].slice(0, 12);
   const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
   const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
   const courses = catalog ? findCourses(t, catalog) : [];
@@ -106,8 +116,14 @@ export function parsePackage(text, catalog, today = new Date()) {
   for (const m of t.matchAll(/((?:[가-힣A-Za-z]{2,10}\s*\/\s*)+[가-힣A-Za-z]{2,10})\s*(?:CC|GC|C\.C|골프클럽|컨트리클럽)/gi)) for (const n of m[1].split('/')) named.add(n.trim());
   for (const m of t.matchAll(/([가-힣]{2,10})\s*(?:CC|GC|C\.C)(?![a-z])/gi)) named.add(m[1]);
   const unmatched = [...named].filter((n) => n.length >= 2 && !findCourses(n + ' CC', courses).length && !/^(골프|명문|프리미엄|다색)$/.test(n));
+  // 출발일별 가격표('1,550,000원 2026/12/22 예약가능' 꼴)가 있으면 날짜 → 가장 싼 1인 가격으로 모아요.
+  const datePrices = {};
+  for (const m of t.matchAll(/(\d{1,3}(?:,\d{3}){2,})\s*원\s*(20\d{2})[./-](\d{1,2})[./-](\d{1,2})/g)) {
+    const d = `${m[2]}-${m[3].padStart(2, '0')}-${m[4].padStart(2, '0')}`, v = num(m[1]);
+    if (!datePrices[d] || v < datePrices[d]) datePrices[d] = v;
+  }
   return {
-    tiers, unmatched,
+    tiers, unmatched, datePrices,
     nights: nights ? +nights : 0, days: days ? +days : 0, rounds, holes, prices, dates, hotels,
     flights: [...new Set(flight)],
     includes: {

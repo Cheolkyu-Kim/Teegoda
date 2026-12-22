@@ -52,7 +52,7 @@ $('#im').onchange=async(ev)=>{const fs=[...ev.target.files];if(!fs.length)return
 
 function start(text,url){const p=E.parsePackage(text,CAT);const today=new Date().toISOString().slice(0,10);
   const dep=p.dates.find(d=>d>=today)||IDX.dates[Math.min(7,IDX.dates.length-1)];
-  const tiers=p.tiers.length?p.tiers:[{label:'이 상품',price:p.prices[0]||null,courses:p.courses.map(c=>c.id)}];
+  const tiers=p.tiers.length?p.tiers:[{label:'이 상품',price:p.datePrices?.[dep]||p.prices[0]||null,courses:p.courses.map(c=>c.id)}];
   S={url,p,dep,nights:p.nights||3,rounds:p.rounds||Math.min(3,p.nights||3),group:4,flight:null,room:null,bag:null,courses:p.courses,tiers:tiers.map(t=>({...t,on:new Set(t.courses)}))};
   form();calc()}
 
@@ -75,7 +75,7 @@ function form(){const p=S.p,region=p.region,ap=FEES.airports[region]||'';
   $('#form').oninput=(ev)=>{const t=ev.target;
     if(t.dataset.tl)S.tiers[+t.dataset.tl].label=t.value;else if(t.dataset.tp)S.tiers[+t.dataset.tp].price=t.value===''?null:+t.value;
     else if(t.dataset.tc){const s=S.tiers[+t.dataset.tc].on;t.checked?s.add(t.value):s.delete(t.value)}
-    else{S.dep=$('#f-dep').value||S.dep;S.nights=v('#f-n')||S.nights;S.rounds=v('#f-r')||S.rounds;S.group=v('#f-g')||S.group;S.flight=v('#f-fl');S.room=v('#f-ho');S.bag=v('#f-bg');if(t.id==='f-dep'||t.id==='f-n'){form()}}
+    else{S.dep=$('#f-dep').value||S.dep;if(t.id==='f-dep'&&S.p.datePrices?.[S.dep]&&S.tiers.length===1){S.tiers[0].price=S.p.datePrices[S.dep]}S.nights=v('#f-n')||S.nights;S.rounds=v('#f-r')||S.rounds;S.group=v('#f-g')||S.group;S.flight=v('#f-fl');S.room=v('#f-ho');S.bag=v('#f-bg');if(t.id==='f-dep'||t.id==='f-n'){form()}}
     calc()};
   $('#edit').hidden=false}
 
