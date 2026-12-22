@@ -312,7 +312,8 @@ const needRef = [];
 const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
 // 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
 let FXK = {};
-const krwKey = (o) => (o.price == null ? 1e15 : o.price * (o.cur && o.cur !== 'KRW' ? FXK[o.cur] ?? 1 : 1));
+// 환율을 모르는 통화는 원화로 보면(×1) 터무니없이 싸 보여 맨 앞에 올 수 있어, 맨 뒤로 보냅니다.
+const krwKey = (o) => (o.price == null ? 1e15 : o.cur && o.cur !== 'KRW' ? (FXK[o.cur] ? o.price * FXK[o.cur] : 1e15) : o.price);
 const basisBad = [];
 const days = [];
 for (const data of raw) {
