@@ -18,14 +18,26 @@ const dayType = (date) => { const w = new Date(`${date}T00:00:00Z`).getUTCDay();
 const median = (a) => { const v = [...a].sort((x, y) => x - y); return v[v.length >> 1]; };
 
 // 오늘 값: 골프장·키별로 티 날짜마다 중간값을 구하고, 날짜들의 평균을 냅니다.
+// 한 예약처가 같은 골프장을 날짜에 따라 다른 통화로 팔기도 해서(바이골프: 태국 골프장인데 일부만 위안화),
+// 골프장(id)마다 가장 많이 쓰인 통화 하나만 평소 가격에 씁니다. 다른 통화 가격을 섞으면 숫자 크기가 달라 평균이 엉터리가 돼요.
+const files = (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$/.test(x));
+const days = [];
+for (const f of files) days.push(JSON.parse(await readFile(`${daysDir}/${f}`, 'utf8')));
+const curCount = new Map(); // id -> Map(cur -> n)
+for (const d of days) for (const c of d.courses) for (const o of c.offers || []) {
+  if (!(o.price > 0)) continue;
+  const m = curCount.get(c.id) ?? new Map(); curCount.set(c.id, m);
+  const k = o.cur || 'KRW'; m.set(k, (m.get(k) || 0) + 1);
+}
+const mainCur = new Map([...curCount].map(([id, m]) => [id, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
 const per = new Map(); // id -> key -> [medians]
-for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$/.test(x))) {
-  const d = JSON.parse(await readFile(`${daysDir}/${f}`, 'utf8'));
+for (const d of days) {
   const dt = dayType(d.date);
   for (const c of d.courses) {
     const groups = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      if ((o.cur || 'KRW') !== mainCur.get(c.id)) continue; // 다른 통화 가격은 평소 가격에서 뺍니다
       if (o.guest || o.fu) continue; // 결제 수수료 금액을 모르는 가격(fu)도 뺍니다
        // 숙박객 전용 플랜은 일반 손님 기준 '평소 가격'에서 뺍니다
       if (/양도|조인/.test(o.site || '')) continue; // 양도·조인은 개인이 올린 값(조인은 여러 명 합계도 섞임)이라 '평소 가격'에서 뺍니다
@@ -49,6 +61,13 @@ for (const f of (await readdir(daysDir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.j
 let hist = { h: {} };
 if (histFile && histFile !== '-') { try { hist = JSON.parse(await readFile(histFile, 'utf8')); } catch { console.log('이전 기록 없음: 오늘 값으로 시작'); } }
 if (!hist || typeof hist.h !== 'object') hist = { h: {} };
+// 골프장 통화가 바뀌면(예약처가 표시 통화를 바꿈) 그 골프장의 지난 기록은 다른 통화라 버리고 새로 쌓습니다.
+// 통화 기록이 없던 예전 기록은 오늘 통화와 같다고 봅니다.
+hist.cur ??= {};
+for (const [id, cur] of mainCur) {
+  if (hist.cur[id] && hist.cur[id] !== cur) { delete hist.h[id]; if (hist.l) delete hist.l[id]; }
+  hist.cur[id] = cur;
+}
 for (const [id, m] of per) {
   hist.h[id] ??= {};
   for (const [key, meds] of m) {
@@ -69,6 +88,7 @@ for (const [id, m] of per) {
 // 오래된 기록 정리(최근 30일 안에 한 번도 안 보인 골프장은 지움)
 const cut = new Date(Date.now() - 30 * 864e5).toISOString().slice(0, 10);
 for (const id of Object.keys(hist.h)) { for (const k of Object.keys(hist.h[id])) if (!hist.h[id][k].some(([d]) => d >= cut)) delete hist.h[id][k]; if (!Object.keys(hist.h[id]).length) delete hist.h[id]; }
+for (const id of Object.keys(hist.cur)) if (!hist.h[id] && !(hist.l || {})[id]) delete hist.cur[id];
 hist.asof = today;
 
 const base = {};
@@ -97,5 +117,5 @@ for (const id of new Set([...Object.keys(base), ...Object.keys(low)])) {
   }
 }
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
-await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, min: MIN, b: base, l: low, u: use, n: cnt }));
+await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, min: MIN, b: base, l: low, u: use, n: cnt, cur: Object.fromEntries(Object.keys(use).map((id) => [id, hist.cur[id] || 'KRW'])) }));
 console.log(`기준 가격: 골프장 ${Object.keys(base).length}곳 (${today}, 최근 ${KEEP}번 수집 평균)`);
