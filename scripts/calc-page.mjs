@@ -48,14 +48,23 @@ $('#go2').onclick=async()=>{await load();start($('#tx').value,$('#u').value.trim
 $('#im').onchange=(ev)=>ocr([...ev.target.files]);
 // 캡처한 이미지를 그대로 Ctrl+V 해도 읽어요.
 document.addEventListener('paste',(ev)=>{const fs=[...(ev.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){ev.preventDefault();$('#alt').open=true;ocr(fs)}});
-async function ocr(fs){if(!fs.length)return;$('#ocr').textContent='이미지 글자를 읽는 중… (처음엔 30초쯤 걸려요)';
-  if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=window.TG_OCR_BASE?window.TG_OCR_BASE+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  // window.TG_OCR_BASE 가 있으면 글자 읽기 엔진·언어 파일을 그 폴더에서 받아요(바깥 접속이 막힌 미리보기용).
-  const B=window.TG_OCR_BASE?new URL(window.TG_OCR_BASE,location.href).href:'';
-  let w;try{w=await Tesseract.createWorker('kor+eng',1,B?{workerPath:B+'worker.min.js',corePath:B,langPath:B.replace(/\\/$/,''),workerBlobURL:false}:{})}catch(e){$('#ocr').textContent='글자 읽기 엔진을 불러오지 못했어요. 상품 설명을 복사해 붙여넣어 주세요.';return}
-  let all='';for(const [i,f] of fs.entries()){$('#ocr').textContent=\`이미지 \${i+1}/\${fs.length} 읽는 중…\`;const r=await w.recognize(f);all+=r.data.text+'\\n'}
-  await w.terminate();
-  $('#tx').value=($('#tx').value+'\\n'+all).trim();$('#ocr').textContent='다 읽었어요. 틀린 글자는 고친 뒤 계산해 주세요.'}
+// 글자 읽기 엔진(한국어 모델 하나, 약 5MB)은 페이지를 열면 바로 뒤에서 미리 불러 둬요. 이미지를 넣을 때 기다리지 않게요.
+// window.TG_OCR_BASE 가 있으면 엔진·언어 파일을 그 폴더에서 받아요(바깥 접속이 막힌 미리보기용).
+let OCRW=null,pct='';
+const OB=()=>window.TG_OCR_BASE?new URL(window.TG_OCR_BASE,location.href).href:'';
+function engine(){if(OCRW)return OCRW;OCRW=(async()=>{
+  if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=OB()?OB()+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  const B=OB(),logger=(m)=>{if(m.progress!=null)pct=\`\${m.status==='recognizing text'?'읽는 중':'엔진 준비 중'} \${Math.round(m.progress*100)}%\`;if(busy)$('#ocr').textContent=pre+pct};
+  return Tesseract.createWorker('kor',1,{logger,...(B?{workerPath:B+'worker.min.js',corePath:B,langPath:B.replace(/\\/$/,''),workerBlobURL:false}:{})})})();
+  OCRW.catch(()=>{OCRW=null});return OCRW}
+let busy=false,pre='';
+setTimeout(()=>engine().catch(()=>{}),1500);
+// 한국어 모델은 골프장 이름 뒤 'CC'를 '00'으로 읽곤 해요. 한글 바로 뒤의 00·0C·C0 는 CC 로 고쳐요.
+const fixOcr=(t)=>t.replace(/([가-힣])\s*(?:00|0C|C0|cc|CO|OC)(?![0-9A-Za-z])/g,'$1CC');
+async function ocr(fs){if(!fs.length)return;busy=true;pre='';$('#ocr').textContent='글자 읽기 엔진 준비 중…';
+  let w;try{w=await engine()}catch(e){busy=false;$('#ocr').textContent='글자 읽기 엔진을 불러오지 못했어요. 상품 설명을 복사해 붙여넣어 주세요.';return}
+  let all='';for(const [i,f] of fs.entries()){pre=fs.length>1?\`이미지 \${i+1}/\${fs.length} · \`:'';$('#ocr').textContent=pre+'읽는 중…';const r=await w.recognize(f);all+=fixOcr(r.data.text)+'\\n'}
+  busy=false;$('#tx').value=($('#tx').value+'\\n'+all).trim();$('#ocr').textContent='다 읽었어요. 틀린 글자는 고친 뒤 계산해 주세요.'}
 
 function start(text,url){const p=E.parsePackage(text,CAT);const today=new Date().toISOString().slice(0,10);
   const dep=p.dates.find(d=>d>=today)||IDX.dates[Math.min(7,IDX.dates.length-1)];
@@ -76,7 +85,7 @@ function form(){const p=S.p,region=p.region,ap=FEES.airports[region]||'';
   \${p.unmatched?.length?\`<p class="msg warn">티고다 가격표에서 못 찾은 골프장: <b>\${esc(p.unmatched.join(', '))}</b>. 아래 '다른 골프장 더하기'에서 같은 곳을 고르거나, 이 골프장은 빼고 계산해요.</p>\`:''}
   \${S.tiers.map((t,i)=>\`<div class="tier"><div class="row"><div><label>등급</label><input type="text" data-tl="\${i}" value="\${esc(t.label)}"></div><div><label>상품가 (1인)</label><input type="number" data-tp="\${i}" value="\${t.price||''}"></div></div><label>고를 수 있는 골프장</label><div class="chips">\${pool.filter(c=>t.on.has(c.id)).map(chip(i,t)).join('')}</div><details><summary class="msg">다른 골프장 더하기</summary><div class="chips">\${pool.filter(c=>!t.on.has(c.id)).map(chip(i,t)).join('')}</div></details></div>\`).join('')}
   <div class="row"><div><label>항공 1인 왕복 (원)</label><input type="number" id="f-fl" placeholder="링크에서 확인한 금액" value="\${S.flight??''}"><div class="lk">\${gf?\`<a target="_blank" rel="noopener" href="\${gf}">구글 플라이트</a><a target="_blank" rel="noopener" href="\${sk}">스카이스캐너</a>\`:''}</div></div>
-  <div><label>호텔 1박 객실 요금 (2인 1실, 원)</label><input type="number" id="f-ho" placeholder="링크에서 확인한 금액" value="\${S.room??''}"><div class="lk">\${(p.hotels.length?p.hotels:['']).slice(0,3).map(h=>h?hl(h):'').join(' ')}</div></div>
+  <div><label>호텔 1박 객실 요금 (2인 1실, 원)</label><input type="number" id="f-ho" placeholder="링크에서 확인한 금액" value="\${S.room??''}"><div class="lk">\${p.hotels.slice(0,3).map(h=>\`<div><small>\${esc(h)}</small> \${hl(h)}</div>\`).join('')}</div></div>
   <div><label>위탁 수하물·골프백 1인 왕복 (원)</label><input type="number" id="f-bg" placeholder="\${p.includes.baggage?'패키지 포함 · 항공사 요금 입력':'필요하면 입력'}" value="\${S.bag??''}"></div></div>\`;
   const v=(id)=>{const x=$(id).value;return x===''?null:+x};
   $('#form').oninput=(ev)=>{const t=ev.target;
