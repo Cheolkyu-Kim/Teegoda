@@ -114,6 +114,7 @@ const fxOf = (fx = {}) => (cur) => (cur === 'KRW' ? 1 : cur === 'JPY' ? fx.jpyKr
 const usable = (o) => o.price > 0 && o.tot != null && !o.nb && !o.guest && !o.fu && !o.h9 && o.round !== '0.5R';
 
 // 그 날짜 파일에서 골프장 하나의 최저가(캐디·카트 포함 1인, 원). 없으면 null.
+// 통화가 섞여 있으니 반드시 원으로 바꾼 값끼리 비교해요. 환율을 모르는 통화는 숫자 그대로 쓰지 않고 뺍니다(2026-12-22 환전 실수 재발 방지).
 export function bestOffer(day, id) {
   const c = (day.courses || []).find((x) => x.id === id || String(x.id).split('+').some((p) => String(id).split('+').includes(p)));
   if (!c) return null;

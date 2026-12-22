@@ -41,4 +41,13 @@ const fees = JSON.parse(readFileSync(new URL('../prototype/calc/fees.json', impo
 const tr = E.transferCost(fees, 'TH', 'pattaya', 3, 4);
 assert.equal(tr.car, 22300 * 2 + 104000 * 3); assert.equal(tr.perPerson, Math.round(tr.car / 4));
 assert.deepEqual(E.totalOf({ a: 1, b: null, c: 2 }), { sum: 3, missing: ['b'] });
+// 통화 섞인 예약처(사용자 요청 2026-12-22: 환전 실수 재발 금지): 숫자 그대로가 아니라 원으로 바꾼 뒤 최저가를 고릅니다.
+// 1,000위안(약 20만원)이 1,500바트(6만원)보다 숫자는 작아도 최저가가 되면 안 되고, 환율을 모르는 통화는 아예 쓰지 않아요.
+const mix = { fx: { thbKrw: 40, krw: { CNY: 200 } }, courses: [{ id: 'm', offers: [
+  { site: 'CN', price: 1000, cur: 'CNY', tot: 1000 }, { site: 'TH', price: 1500, cur: 'THB', tot: 1500 }, { site: 'XX', price: 10, cur: 'ZZZ', tot: 10 }] }] };
+assert.deepEqual([E.bestOffer(mix, 'm').site, E.bestOffer(mix, 'm').krw], ['TH', 60000]);
+const cnOnly = { fx: { krw: { CNY: 200 } }, courses: [{ id: 'm', offers: [{ site: 'CN', price: 300, cur: 'CNY', tot: 300 }, { site: 'TH', price: 100, cur: 'THB', tot: 100 }] }] };
+assert.deepEqual([E.bestOffer(cnOnly, 'm').site, E.bestOffer(cnOnly, 'm').krw], ['CN', 60000], '환율 없는 바트 100은 원 환산 못 하니 쓰지 않음');
+const ix = E.buildCalcIndex([{ date: '2027-01-14', ...mix }]);
+assert.equal(ix.courses[0].p['2027-01-14'][0], 60000, '요약표도 원 기준');
 console.log('calc engine ok');
