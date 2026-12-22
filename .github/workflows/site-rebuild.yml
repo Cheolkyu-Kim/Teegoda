@@ -71,10 +71,12 @@ jobs:
           TODAY=$(TZ=Asia/Seoul date +%F)
           DATES=$(ls data | grep -v '^doubleeagle' | grep -oE '[0-9]{4}-[0-9]{2}-[0-9]{2}' | sort -u | awk -v t="$TODAY" '$0>=t')
           echo "날짜: $DATES"
-          for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days; done
+          for d in $DATES; do node scripts/build-prototype-data.mjs --date $d --in data --out days --fx /tmp/fx.json; done
           N=$(ls days/real-*.json | wc -l)
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
-          node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
+          # 31일 이후 먼 날짜(far.yml 이 모은 가격)도 함께 넣습니다. 할인 기준·예약 타이밍 계산에는 섞이지 않게 폴더를 따로 둬요.
+          node scripts/far/build.mjs days days-far
+          node --max-old-space-size=12000 scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json $(ls days-far/real-*.json 2>/dev/null)
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
           node scripts/baseline.mjs days /tmp/hist.json site/days

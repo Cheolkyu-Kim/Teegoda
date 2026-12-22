@@ -370,7 +370,11 @@ for (const data of raw) {
   {
     const bs = unifyBasis(data.courses, FEES);
     if (data === raw[0]) console.log(`가격 기준 통일(${data.date || ''}): 해외 ${bs.cards}곳 가격 ${bs.offers}개 · 모두 포함 ${bs.allIn} · 카트비 더함 ${bs.addCart} · 캐디피 더함 ${bs.addCad} · 기준 다름(최저가 제외) ${bs.nb}(그린피만 ${bs.nbNoTot})`, JSON.stringify(bs.bySite));
-    basisBad.push(...checkBasis(data.courses, FEES));
+    // 먼 날짜(far)는 일주일에 한 번 받는 덤이라, 기준이 안 맞는 골프장만 그날에서 빼고 사이트 전체는 멈추지 않습니다.
+    if (data.far) {
+      const drop = new Set(data.courses.filter((c) => checkBasis([c], FEES).length));
+      if (drop.size) { console.log(`${data.date}(먼 날짜): 가격 기준이 분명하지 않아 뺀 골프장 ${drop.size}곳: ${[...drop].slice(0, 5).map((c) => c.name).join(', ')}`); data.courses = data.courses.filter((c) => !drop.has(c)); }
+    } else basisBad.push(...checkBasis(data.courses, FEES));
   }
   for (const c of data.courses) {
     if (!okImg(c)) delete c.image;
@@ -503,7 +507,7 @@ if (split) {
   await mkdir(`${split}/days`, { recursive: true });
   for (const d of days) await writeFile(`${split}/days/real-${d.date}.json`, JSON.stringify(d));
   // ctry: 그날 티타임(가격)이 하나라도 있는 국가. 화면의 국가 목록은 어느 날짜에도 없는 국가를 숨깁니다.
-  const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
+  const index = days.map((d) => ({ date: d.date, builtAt: d.builtAt, ...(d.far ? { far: 1 } : {}), sites: [...new Set(d.courses.flatMap((c) => c.offers.map((o) => o.site)))], ctry: [...new Set(d.courses.filter((c) => c.offers.length).map((c) => c.country))] }));
   await writeFile(`${split}/days/index.json`, JSON.stringify({ days: index }));
   // 티고다 평점 API: 골프장별 점수·리뷰 수·출처별 내역 (/days/ratings.json)
   await writeFile(`${split}/days/ratings.json`, JSON.stringify(ratingApi));

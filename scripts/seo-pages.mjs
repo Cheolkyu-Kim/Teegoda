@@ -76,9 +76,12 @@ export async function buildSeoPages(days, outDir, site) {
       if (!byKey.has(key)) byKey.set(key, { c, days: [] });
       const e = byKey.get(key);
       if (!e.c.nameEn && c.nameEn) e.c = { ...e.c, nameEn: c.nameEn };
-      e.days.push({ date: d.date, builtAt: d.builtAt, fx: d.fx || {}, c });
+      e.days.push({ date: d.date, builtAt: d.builtAt, far: d.far, fx: d.fx || {}, c });
     }
   }
+  // 날짜별 최저가 표는 매일 새로 받는 가까운 날짜만 싣습니다(먼 날짜까지 넣으면 페이지가 서너 배로 커져요).
+  // 가까운 날짜가 하나도 없는 골프장은 먼 날짜로 페이지를 만듭니다.
+  for (const e of byKey.values()) { const nearDays = e.days.filter((d) => !d.far); if (nearDays.length) e.days = nearDays; }
   const used = new Set();
   const entries = [];
   for (const e of byKey.values()) {

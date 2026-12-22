@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
     inputs:
       dates:
-        description: '날짜 직접 지정 (공백 구분, 비우면 사이트에 있는 모든 날짜)'
+        description: '날짜 직접 지정 (공백 구분, 비우면 가까운 30일 모두)'
         required: false
 
 permissions:
@@ -33,7 +33,7 @@ jobs:
       - name: 골프딕 수집 (골프장 페이지는 한 번, 날짜별 티타임)
         run: |
           DATES="${{ inputs.dates }}"
-          [ -z "$DATES" ] && DATES=$(python3 -c "import json;print(' '.join(d['date'] for d in json.load(open('/tmp/cur/site/days/index.json'))['days']))")
+          [ -z "$DATES" ] && DATES=$(python3 -c "import json;print(' '.join(d['date'] for d in json.load(open('/tmp/cur/site/days/index.json'))['days'] if not d.get('far')))")
           echo "날짜: $DATES"
           echo "DATES=$DATES" >> "$GITHUB_ENV"
           node collectors/golfdigg/fetch.mjs --dates "$DATES" --delay 700
