@@ -2,7 +2,8 @@
 // 글자 수와 골프 관련 단어가 보이는지 비교합니다. 사용: node collectors/pkgprobe/probe.mjs "<url> <url> ..."
 import { execSync } from 'node:child_process';
 import { readPackage } from '../../server/pkg.mjs';
-const urls = process.argv.slice(2).join(' ').split(/\s+/).filter(Boolean);
+// 셸에서 &가 끊기지 않게 'b64:<base64>' 로도 받습니다.
+const urls = process.argv.slice(2).join(' ').split(/\s+/).filter(Boolean).map((a) => (a.startsWith('b64:') ? Buffer.from(a.slice(4), 'base64').toString('utf8') : a));
 const kw = (t) => ['박', '홀', '골프', '호텔', '포함', '원'].map((k) => `${k}:${(t.match(new RegExp(k, 'g')) || []).length}`).join(' ');
 for (const u of urls) {
   const r = await readPackage(u);
