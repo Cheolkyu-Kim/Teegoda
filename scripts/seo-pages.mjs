@@ -15,7 +15,9 @@ const slugify = (s) => s.normalize('NFC').replace(/[\s/\\?#%&+·.,:;'"()[\]{}<>|
 const WD = ['일', '월', '화', '수', '목', '금', '토'];
 const dlabel = (d) => { const t = new Date(`${d}T00:00:00Z`); return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일(${WD[t.getUTCDay()]})`; };
 const won = (n) => `${Math.round(n).toLocaleString('ko-KR')}원`;
-const toKrw = (n, cur, fx = {}) => (cur === 'KRW' ? n : cur === 'JPY' && fx.jpyKrw ? n * fx.jpyKrw : cur === 'THB' && fx.thbKrw ? n * fx.thbKrw : cur === 'VND' && fx.vndKrw ? n * fx.vndKrw : null);
+const OLD_FX = { JPY: 'jpyKrw', THB: 'thbKrw', VND: 'vndKrw', USD: 'usdKrw', CNY: 'cnyKrw' };
+// 원화로 바꾼 값. 환율을 모르는 통화는 null.
+export const toKrw = (n, cur, fx = {}) => { if (!cur || cur === 'KRW') return n; const r = fx.krw?.[cur] ?? fx[OLD_FX[cur]]; return r > 0 ? n * r : null; };
 const money = (n, cur, fx) => {
   if (cur === 'KRW') return won(n);
   const sym = { JPY: '¥', THB: '฿', VND: '₫' }[cur] ?? `${cur} `;
@@ -29,6 +31,9 @@ const kstStamp = (iso) => {
 };
 const offerUrl = (c, o) => (c.urlTpl && o.pid ? c.urlTpl.split('{p}').join(o.pid) : o.url || (c.urls || {})[o.site] || '');
 const price = (o) => o.tot ?? o.price;
+// 한 골프장에 달러·바트·위안 가격이 섞여 있어서, 비교는 꼭 원화로 바꾼 값으로 합니다. 환율을 모르는 통화는 맨 뒤로 보내요.
+export const krwPrice = (o, fx) => toKrw(price(o), o.cur, fx) ?? 1e15;
+export const cheapest = (offers, fx) => offers.reduce((a, o) => (a && krwPrice(a, fx) <= krwPrice(o, fx) ? a : o), null);
 
 const CSS = `*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#0f1a14;background:#f4f6f2}
 a{color:#0b5631}header{background:#0b5631}header .w{display:flex;align-items:center;height:56px}
@@ -97,15 +102,15 @@ export async function buildSeoPages(days, outDir, site) {
     const { c, cname } = e;
     const rows = e.days.map((d) => {
       const pool = [(o) => !o.guest && !o.fu && !o.h9, (o) => !o.guest && !o.fu, () => true].map((f) => d.c.offers.filter(f)).find((a) => a.length); // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
-      const best = pool.reduce((a, o) => (a && price(a) <= price(o) ? a : o), null);
+      const best = cheapest(pool, d.fx);
       const sites = new Set(d.c.offers.map((o) => o.site));
       return { ...d, best, sites };
     });
     const first = rows[0];
     // 가장 가까운 날짜의 예약처별 최저가
     const per = new Map();
-    for (const o of first.c.offers) { if (o.guest || o.fu || o.h9) continue; const p = per.get(o.site); if (!p || price(o) < price(p)) per.set(o.site, o); }
-    const perRows = [...per.values()].sort((a, b) => (toKrw(price(a), a.cur, first.fx) ?? price(a)) - (toKrw(price(b), b.cur, first.fx) ?? price(b)));
+    for (const o of first.c.offers) { if (o.guest || o.fu || o.h9) continue; const p = per.get(o.site); if (!p || krwPrice(o, first.fx) < krwPrice(p, first.fx)) per.set(o.site, o); }
+    const perRows = [...per.values()].sort((a, b) => krwPrice(a, first.fx) - krwPrice(b, first.fx));
     const alt = [c.nameEn, c.nameJa].filter(Boolean).join(' · ');
     const areaTxt = (c.area + (c.sub ? ' > ' + c.sub : '')).replace(/ > /g, ' ');
     const bestTxt = `${dlabel(first.date)} 최저 ${money(price(first.best), first.best.cur, first.fx).replace(/<[^>]+>/g, '')}`;

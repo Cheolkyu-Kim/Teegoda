@@ -194,7 +194,7 @@ for (const f of files) {
   for (const r of rows) {
     if (r.source !== 'baigolf') continue;
     if (localOnlyService(r.services)) { localOnlySkip['바이골프'] = (localOnlySkip['바이골프'] || 0) + 1; continue; }
-    const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit].join('|');
+    const k = [r.courseId, r.window || r.teeTime, !!r.caddie, !!r.cart, r.holes, r.minPlayers, !!r.payOnSite, !!r.deposit, r.currency].join('|'); // 통화가 다르면 숫자로 견줄 수 없어 따로 둡니다
     if (!bgBest.has(k) || r.price < bgBest.get(k).price) bgBest.set(k, r);
     if (!bgMax.has(k) || r.price > bgMax.get(k)) bgMax.set(k, r.price);
   }
