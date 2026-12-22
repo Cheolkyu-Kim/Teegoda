@@ -7,6 +7,7 @@
 // 차단 응답(403/429)을 받으면 우회하지 않고 멈춥니다.
 // 사용법: node collectors/baigolf/fetch.mjs --date 2026-12-10 [--country TH,VN] [--delay 2000] [--max-ms 3000000]
 //        --country 는 시험용 거르개예요(기본은 전부).
+import { regionCountry } from '../../scripts/bg-country.mjs';
 import { writeFile, mkdir } from 'node:fs/promises';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
@@ -44,7 +45,7 @@ const REGION_CC = { 부산: 'KR', 서울: 'KR', 제주도: 'KR', 대만: 'TW', �
   태국: 'TH', 참빠삭: 'LA', 루앙프라방: 'LA', 비엔티안: 'LA', 씨엠립: 'KH', 프놈펜: 'KH', 만달레이: 'MM', 양곤: 'MM', 마닐라: 'PH' };
 const AREA_CC = { 중국: 'CN', 일본: 'JP', 한국: 'KR' };
 const ADDR_CC = [[/thailand|泰国|태국/i, 'TH'], [/viet ?nam|越南|베트남/i, 'VN'], [/malaysia|马来西亚|말레이시아/i, 'MY'], [/singapore|新加坡|싱가포르/i, 'SG'], [/indonesia|印尼|印度尼西亚|bali|인도네시아/i, 'ID'], [/philippines|菲律宾|필리핀/i, 'PH'], [/cambodia|柬埔寨|캄보디아/i, 'KH'], [/laos|老挝|라오스/i, 'LA'], [/myanmar|缅甸|미얀마/i, 'MM'], [/australia|澳大利亚|호주/i, 'AU'], [/new zealand|新西兰|뉴질랜드/i, 'NZ'], [/austria|奥地利|오스트리아/i, 'AT'], [/czech|捷克|체코/i, 'CZ'], [/hungary|匈牙利|헝가리/i, 'HU'], [/slovakia|斯洛伐克|슬로바키아/i, 'SK']];
-const countryOf = (area, region, cur, address) => REGION_CC[region] || (ADDR_CC.find(([re]) => re.test(address || '')) || [])[1] || CUR_CC[cur] || AREA_CC[area] || null;
+const countryOf = (area, region, cur, address) => REGION_CC[region] || regionCountry(region) || (ADDR_CC.find(([re]) => re.test(address || '')) || [])[1] || CUR_CC[cur] || AREA_CC[area] || null;
 
 // 골프장 한 곳 = <div class="course_list_x"> … 골프장 정보 + 가격표(table_project)
 let charteredSkip = 0;

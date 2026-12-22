@@ -1,5 +1,6 @@
 // 수집기 결과(data/*.json)를 프로토타입이 읽는 하나의 가벼운 JSON으로 합칩니다.
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
+import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeOverseas } from './overseas-names.mjs';
@@ -198,6 +199,8 @@ for (const f of files) {
   // 바이골프는 같은 골프장·같은 시간대·같은 서비스(캐디·카트·홀·최소 인원)·같은 결제 방식으로 정가 상품과 바이골프 특가 상품을
   // 함께 올려요(로터스밸리 12/14: 정가 2,199바트, 특가 990바트. 공개 상품 조회상 조건 문구는 같고 특가는 원래 가격 2,199, 포인트·당일 예약 불가).
   // 가장 싼 것 하나만 두고, 같은 조건의 더 비싼 가격은 정가(list)로 붙여 할인으로 보여 줍니다.
+  const bgCc = fixBgCountry(rows);
+  if (bgCc.length) console.log(`바이골프 위안화 가격 때문에 중국으로 잡힌 해외 골프장 ${bgCc.length}곳을 제 나라로 고쳤어요: ${bgCc.slice(0, 15).join(', ')}`);
   const bgBest = new Map(), bgMax = new Map();
   for (const r of rows) {
     if (r.source !== 'baigolf') continue;
