@@ -5,7 +5,7 @@ export const localOnlyPlan = (name = '') => {
   const s = (name || '').normalize('NFKC');
   if (/国外在住|海外在住|訪日|インバウンド|inbound|non-?\s?residents?|foreign/i.test(s)) return false;
   // 영어로만 적힌 일본 거주자·일본인 전용(예: 'Japan Residents Only', 'Residents In Japan', 'Japanese only'). 2026-12-22 라쿠텐 5곳에서 새어 나왔어요.
-  if (/japan(ese)?\s+residents?|residents?\s+(in|of)\s+japan|residents?\s+only|(living|live)\s+in\s+japan|japanese\s+only/i.test(s)) return true;
+  if (/japan(ese)?\s*residents?|residents?\s*(in|of)\s*japan|residents?\s*only|(living|live)\s*in\s*japan|japanese\s*only/i.test(s)) return true;
   if (/会員限定|メンバー限定|組合員/.test(s)) return true;
   const resident = /[県市町村道府都区]民|在住|在勤|住民/.test(s);
   if (!resident) return false;
