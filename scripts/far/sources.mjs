@@ -6,7 +6,7 @@
 const each = (c) => `for d in $D; do ${c} || echo "$d 실패"; done`;
 export const SOURCES = {
   // 라쿠텐 국내·해외는 앱 ID 하나로 초당 1회 한도를 나눠 쓰니 반드시 한 작업에서 차례로 받습니다.
-  gora: { days: 90, files: ['rakuten-gora-D-japan.json', 'rakuten-gora-overseas-D.json'], cmd: 'node collectors/rakuten-gora/fetch.mjs --dates "$D" --area all --pages all; node collectors/rakuten-gora/overseas.mjs --dates "$D"' },
+  gora: { days: 120, files: ['rakuten-gora-D-japan.json', 'rakuten-gora-overseas-D.json'], cmd: 'node collectors/rakuten-gora/fetch.mjs --dates "$D" --area all --pages all; node collectors/rakuten-gora/overseas.mjs --dates "$D"' },
   accordia: { days: 120, files: ['accordia-D.json'], cmd: 'node collectors/accordia/fetch.mjs --dates "$D"' },
   baigolf: { days: 120, parts: 2, files: ['baigolf-D.json'], cmd: each('node collectors/baigolf/fetch.mjs --date $d') },
   golfdigg: { days: 120, files: ['golfdigg-D.json'], cmd: 'node collectors/golfdigg/fetch.mjs --dates "$D"' },
