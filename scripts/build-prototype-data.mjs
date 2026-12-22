@@ -1,5 +1,6 @@
 // 수집기 결과(data/*.json)를 프로토타입이 읽는 하나의 가벼운 JSON으로 합칩니다.
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
+import { localOnlyPlan } from './local-only.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -179,16 +180,6 @@ const add = (key, base, offer) => {
 const accordia = [];
 const jalan = [];
 // 현지 주민·현지인 전용 요금 거르기(2026-12-10). 티고다 손님은 한국인(외국인)이라, 같은 기준(외국인이 예약할 수 있는 1인 요금)으로만 비교합니다.
-// 일본 플랜: 県民·市民·府民 등 한정, 国内在住者 전용, 회원·조합원 한정은 뺍니다. 国外在住者 전용(외국인 플랜)은 남깁니다.
-// '○○県民特典付'처럼 주민에게 덤만 주는 플랜(한정이 아님)은 누구나 예약할 수 있어 남깁니다.
-const localOnlyPlan = (name = '') => {
-  const s = (name || '').normalize('NFKC');
-  if (/国外在住|海外在住|訪日|インバウンド/.test(s)) return false;
-  if (/会員限定|メンバー限定|組合員/.test(s)) return true;
-  const resident = /[県市町村道府都区]民|在住|在勤|住民/.test(s);
-  if (!resident) return false;
-  return !(/特典付/.test(s) && !/限定|専用|割|優待|感謝/.test(s));
-};
 // 바이골프 서비스 아이콘 중 현지인 전용(예: '태국인 전용').
 const localOnlyService = (sv) => Array.isArray(sv) && sv.some((x) => /인 전용|국인 전용|현지인|거주자|居民|本地人|国人专享|國人/.test(x || ''));
 const localOnlySkip = {};
