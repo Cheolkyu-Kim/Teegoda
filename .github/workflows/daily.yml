@@ -320,7 +320,9 @@ jobs:
           # 날짜가 6개 이하일 때만 한 파일짜리 real.html 도 만듭니다(그보다 많으면 너무 커서 site/ 폴더만).
           N=$(ls days/real-*.json | wc -l)
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
-          node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
+          # 31일 이후 먼 날짜(far.yml 이 모은 가격)도 함께 넣습니다. 할인 기준·예약 타이밍 계산에는 섞이지 않게 폴더를 따로 둬요.
+          node scripts/far/build.mjs days days-far
+          node --max-old-space-size=12000 scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json $(ls days-far/real-*.json 2>/dev/null)
           # 이글·버디 기준 가격: 어제까지의 기록(data 브랜치)에 오늘 값을 더해 최근 14번 수집 평균을 만듭니다.
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
@@ -405,7 +407,9 @@ jobs:
           # 날짜가 6개 이하일 때만 한 파일짜리 real.html 도 만듭니다(그보다 많으면 너무 커서 site/ 폴더만).
           N=$(ls days/real-*.json | wc -l)
           [ "$N" -le 6 ] && node scripts/embed-data.mjs --max-offers 30 days/real-*.json
-          node scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json
+          # 31일 이후 먼 날짜(far.yml 이 모은 가격)도 함께 넣습니다. 할인 기준·예약 타이밍 계산에는 섞이지 않게 폴더를 따로 둬요.
+          node scripts/far/build.mjs days days-far
+          node --max-old-space-size=12000 scripts/embed-data.mjs --max-offers 30 --split site days/real-*.json $(ls days-far/real-*.json 2>/dev/null)
           # 이글·버디 기준 가격: 어제까지의 기록(data 브랜치)에 오늘 값을 더해 최근 14번 수집 평균을 만듭니다.
           git fetch -q origin +data:refs/remotes/origin/data || true
           git show origin/data:site/days/baseline-hist.json > /tmp/hist.json 2>/dev/null || echo '{}' > /tmp/hist.json
@@ -423,6 +427,8 @@ jobs:
         run: |
           [ -f /tmp/fresh.txt ] && F="--fresh /tmp/fresh.txt" || F=""
           node scripts/collect-report.mjs data $F --out-md site/days/collect-report.md --out-json site/days/collect-report.json || echo "리포트 실패"
+          # 31일 이후 먼 날짜(far.yml 이 어제 낮에 모은 것) 현황도 리포트 끝에 붙입니다.
+          git show origin/far-data:far-report.md > /tmp/far.md 2>/dev/null && { echo; cat /tmp/far.md; } >> site/days/collect-report.md || true
       - name: data 브랜치에 올리기
         run: |
           mkdir -p /tmp/pub && cp -r site /tmp/pub/site && { [ "$(ls days/real-*.json | wc -l)" -le 6 ] && cp prototype/real.html /tmp/pub/ || true; }

@@ -32,7 +32,9 @@ const inDir = args.in ?? 'data';
 const outDir = args.out ?? 'prototype/data';
 const date = args.date;
 
-const files = (await readdir(inDir, { recursive: true })).filter((f) => f.endsWith('.json') && !/raw-sample/.test(f));
+// 파일 이름에 다른 날짜가 적힌 원본은 읽지 않습니다(어차피 아래에서 건너뛰는 행이라 결과는 같고 훨씬 빨라요). 더블이글 파일 이름의 날짜는 받은 날이라 그대로 읽어요.
+const otherDay = (f) => { const m = path.basename(f).match(/\d{4}-\d{2}-\d{2}/); return date && m && m[0] !== date && !/^doubleeagle/.test(path.basename(f)); };
+const files = (await readdir(inDir, { recursive: true })).filter((f) => f.endsWith('.json') && !/raw-sample/.test(f) && !otherDay(f));
 const courses = new Map();
 // 더블이글 지역명(예: "경기 파주시")을 티스캐너 지역 체계(예: "경기북부 > 파주")로 맞춥니다.
 const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포|철원/;
@@ -439,8 +441,10 @@ for (const f of files) {
 // 엔→원 환율(ExchangeRate-API 무료 공개 주소). 실패하면 참고 환율을 씁니다.
 let fx = { jpyKrw: 9.3, thbKrw: 42, vndKrw: 0.055, usdKrw: 1400, source: '참고 환율', date: null };
 try {
-  const res = await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) });
-  const j = await res.json();
+  // --fx 파일: 날짜를 여러 개 만들 때 환율을 한 번만 받아 같이 씁니다(먼 날짜까지 백 번 가까이 부르지 않게).
+  const cached = args.fx ? await readFile(args.fx, 'utf8').catch(() => null) : null;
+  const j = cached ? JSON.parse(cached) : await (await fetch('https://open.er-api.com/v6/latest/JPY', { signal: AbortSignal.timeout(8000) })).json();
+  if (args.fx && !cached && j?.rates?.KRW) await writeFile(args.fx, JSON.stringify(j));
   if (j?.rates?.KRW) fx = { jpyKrw: j.rates.KRW, thbKrw: j.rates.THB ? j.rates.KRW / j.rates.THB : 42, vndKrw: j.rates.VND ? j.rates.KRW / j.rates.VND : 0.055, usdKrw: j.rates.USD ? j.rates.KRW / j.rates.USD : undefined, cnyKrw: j.rates.CNY ? j.rates.KRW / j.rates.CNY : undefined, source: 'ExchangeRate-API', date: (j.time_last_update_utc || '').slice(5, 16) };
   // 모든 통화의 원화 환율(1단위 = 몇 원). 바이골프 중국·유럽처럼 새 통화가 들어와도 원화로 바꿀 수 있게 통째로 둡니다.
   if (j?.rates?.KRW) fx.krw = Object.fromEntries(Object.entries(j.rates).filter(([, v]) => v > 0).map(([k, v]) => [k, +(j.rates.KRW / v).toPrecision(6)]));
@@ -640,6 +644,6 @@ const list = [...courses.entries()].map(([id, c]) => {
 });
 await mkdir(outDir, { recursive: true });
 const out = path.join(outDir, `real-${date ?? 'all'}.json`);
-await writeFile(out, JSON.stringify({ date, builtAt: new Date().toISOString(), fx, courses: list }));
+await writeFile(out, JSON.stringify({ date, builtAt: new Date().toISOString(), ...(args.far ? { far: 1 } : {}), fx, courses: list }));
 const by = list.reduce((m, c) => ((m[c.country] = (m[c.country] ?? 0) + 1), m), {});
 console.log(`골프장 ${list.length}곳 (${JSON.stringify(by)}), 상품 ${list.reduce((s, c) => s + c.offerCount, 0)}건 → ${out}`);

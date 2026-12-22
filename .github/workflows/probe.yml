@@ -1,63 +1,25 @@
 name: 출처 구조 확인
-# 예약처마다 며칠 뒤 날짜까지 가격이 열려 있는지 확인합니다(로그 출력만, 저장 없음).
+# 새 출처의 공개 데이터 구조를 한 번 확인합니다(로그 출력만, 저장 없음).
 on:
   workflow_dispatch:
     inputs:
       source:
-        description: '안 씀'
-        required: false
-      arg:
-        description: '날짜들(공백 구분)'
+        description: 'collectors/<source>/probe.mjs'
         required: true
+      arg:
+        description: '인자 (예 날짜)'
+        required: false
 permissions:
   contents: read
 jobs:
   probe:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - { n: gora-jp, c: 'node collectors/rakuten-gora/fetch.mjs --dates "$D" --area 12 --pages 2; node collectors/rakuten-gora/fetch.mjs --dates "$D" --area 47 --pages 2; node collectors/rakuten-gora/overseas.mjs --dates "$D"' }
-          - { n: accordia, c: 'node collectors/accordia/fetch.mjs --dates "$D" --max-courses 12' }
-          - { n: golfdigg, c: 'node collectors/golfdigg/fetch.mjs --dates "$D" --max-courses 25' }
-          - { n: golfbooking-vn, c: 'node collectors/golfbooking-vn/fetch.mjs --dates "$D" --max-courses 10' }
-          - { n: golft, c: 'node collectors/golft/fetch.mjs --dates "$D" --max-id 50' }
-          - { n: golfsavers, c: 'node collectors/golfsavers/fetch.mjs --dates "$D" --max-courses 25' }
-          - { n: jalan, c: 'node collectors/jalan/fetch.mjs --dates "$D" --max-pages 4' }
-          - { n: golface, c: 'node collectors/golface/fetch.mjs --dates "$D"' }
-          - { n: greenlight, c: 'node collectors/greenlight/fetch.mjs' }
-          - { n: teeup, c: 'for d in $D; do node collectors/teeup/fetch.mjs --date $d --max-clubs 25; done' }
-          - { n: golfpang, c: 'for d in $D; do node collectors/golfpang/fetch.mjs --date $d --kind booking --max-pages 2; node collectors/golfpang/fetch.mjs --date $d --kind join --max-pages 2; done' }
-          - { n: golfland, c: 'for d in $D; do node collectors/golfland/fetch.mjs --date $d; done' }
-          - { n: itsgolf, c: 'for d in $D; do node collectors/itsgolf/fetch.mjs --date $d; done' }
-          - { n: official, c: 'npm i --no-save playwright@1 >/dev/null; npx playwright install --with-deps chromium >/dev/null; for d in $D; do node collectors/official/fetch.mjs --date $d; done' }
-          - { n: baigolf, c: 'node collectors/horizon/baigolf.mjs "$D"' }
-    name: ${{ matrix.n }}
-    env:
-      D: ${{ inputs.arg }}
-      RAKUTEN_APP_ID: ${{ secrets.RAKUTEN_APP_ID || secrets.RAKUTEN_APPLICATION_ID || vars.RAKUTEN_APP_ID }}
-      RAKUTEN_ACCESS_KEY: ${{ secrets.RAKUTEN_ACCESS_KEY || vars.RAKUTEN_ACCESS_KEY }}
-      RAKUTEN_AFFILIATE_ID: ${{ secrets.RAKUTEN_AFFILIATE_ID || vars.RAKUTEN_AFFILIATE_ID }}
-      RAKUTEN_REFERER: ${{ secrets.RAKUTEN_REFERER || vars.RAKUTEN_REFERER }}
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: ${{ matrix.c }}
-        continue-on-error: true
-      - name: 요약
-        if: always()
-        run: |
-          python3 - <<'P'
-          import json,glob,collections
-          t=collections.defaultdict(lambda:[0,set()])
-          for f in glob.glob('data/*.json'):
-            r=json.load(open(f))
-            if not isinstance(r,list): continue
-            for x in r:
-              k=x.get('playDate'); t[k][0]+=1; t[k][1].add(str(x.get('courseId') or x.get('courseName')))
-          for k in sorted(t,key=str): print('@@',k,t[k][0],'건',len(t[k][1]),'곳')
-          P
+      - if: inputs.source == 'teescanner' || inputs.source == 'official' || inputs.source == 'seasia'
+        run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
+      - run: node "collectors/${{ inputs.source }}/probe.mjs" ${{ inputs.arg }}
