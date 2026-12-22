@@ -47,3 +47,16 @@ function splitCourse(cc, [en, ko]) {
   const course = body.slice(-n).join(' ') + (paren && !(base && base[1].includes(paren)) ? ` ${paren}` : '');
   return { base: [m[1], baseKo], course };
 }
+
+// 한 골프장 안 코스 이름(offer.sub, 예: '마운틴 코스')의 영어 이름 표. 외국어 화면이 한국어 대신 씁니다.
+export function overseasCourseEn(courses) {
+  const all = new Map();
+  for (const [k, hit] of Object.entries(T.names)) {
+    const sp = splitCourse(k.split('|')[0], hit);
+    if (sp) all.set(sp.course, hit[0].slice(hit[0].indexOf(' - ') + 3));
+    all.set(hit[1], hit[0]);
+  }
+  const out = {};
+  for (const c of courses) if (c.country !== 'KR' && c.country !== 'JP') for (const o of c.offers) if (o.sub && all.has(o.sub)) out[o.sub] = all.get(o.sub);
+  return out;
+}
