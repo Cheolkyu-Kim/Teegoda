@@ -25,9 +25,10 @@
     if (c.country === 'KR') {
       const reg = (area[area.length - 1] || '').replace(/\(.*?\)/g, '').trim();
       // 이름을 감춘 골프장(비공개·가명)은 그 동네만 보여 줍니다(다른 골프장을 찍지 않도록).
-      if (/비공개|가명/.test(c.name)) return reg;
+      const ko = c.nameKo || c.name; // 외국어 화면에서도 지도는 한국어 정식 이름으로 찾습니다
+      if (/비공개|가명/.test(ko)) return reg;
       // 정식 이름(예: '수원CC') + 시·군으로 찾습니다. '(9홀)' 같은 표시는 검색어에서 뺍니다.
-      return `${c.name.replace(/\s*\(9홀\)$/, '')} ${reg}`.trim();
+      return `${ko.replace(/\s*\(9홀\)$/, '')} ${reg}`.trim();
     }
     return `${c.nameEn || c.name}, ${CTRY[c.country] || ''}`.replace(/, $/, '');
   }
@@ -53,7 +54,7 @@ dialog.tgm::backdrop{background:#0009}
 @media(max-width:600px){dialog.tgm{margin:auto 0 0;width:100%;border-radius:18px 18px 0 0}.tgm-f{height:58vh}}
 .loc{cursor:pointer}.loc::after{content:'지도';display:inline-block;margin-left:6px;padding:0 6px;border:1px solid var(--line,#ccd);border-radius:999px;font-size:11px;line-height:17px;color:var(--green,#0b7a45);vertical-align:1px;white-space:nowrap}
 .loc:hover{text-decoration:underline;text-decoration-style:dotted}
-:root[lang=en] .loc::after{content:'Map'}:root[lang=ja] .loc::after,:root[lang^=zh] .loc::after{content:'地图'}.loc2::after{display:none}`;
+:root[lang=en] .loc::after{content:'Map'}:root[lang=ja] .loc::after{content:'地図'}:root[lang^=zh] .loc::after{content:'地图'}.loc2::after{display:none}`;
 
   let dlg = null;
   function ensure() {

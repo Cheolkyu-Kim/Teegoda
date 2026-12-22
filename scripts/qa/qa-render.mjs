@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 사이트 화면 자동 점검 (QA): 실제 브라우저로 주요 화면을 열어 보고 깨짐·오류를 찾습니다.
 //   node scripts/qa/qa-render.mjs http://localhost:8080/ --out qa-render.md --shots qa-shots [--date 2026-12-12] [--strict]
-// 모바일(375px)과 PC(1280px), 국가별 결과, 상세 표, 다른 언어(영어·일본어) 화면을 봅니다.
+// 모바일(375px)과 PC(1280px), 국가별 결과, 상세 표, 다른 언어(영어·일본어·중국어) 화면을 봅니다.
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
@@ -84,15 +84,17 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
         if (ix > 6 && iy > Math.min(a.r.height, b.r.height) * 0.4) { overlaps.push(`"${a.s}" ↔ "${b.s}"`); break; }
       }
     }
+    // 검색창: 글자가 긴 언어에서 날짜 칸 글자가 칸을 넘어 검색 버튼과 겹치던 문제(2026-12-22 영어 PC 화면)
+    const tight = [...document.querySelectorAll('.search .f, .search .go, .search .dmode, .search .dmode button')].filter(e => vis(e) && e.scrollWidth > e.clientWidth + 1).map(e => `${e.className || e.textContent.trim()} (${e.scrollWidth}/${e.clientWidth}px)`).slice(0, 4);
     const body = document.body.innerText;
     // 화면 글자 중 겉으로 보이는 이상한 값
     const bad = (body.match(/\b(undefined|NaN|null|\[object Object\])\b/g) || []).slice(0, 5);
     // 언어 섞임: 한국어 화면에 일본어 가나, 다른 언어 화면에 한글
     const kana = lang === 'ko' ? [...document.querySelectorAll('#list .card h4, #list .card .loc, #list .card .feats, .rhead, header')].map(e => e.innerText).filter(t => /[぀-ヿ]/.test(t)).slice(0, 5) : [];
-    const hangul = lang !== 'ko' ? [...document.querySelectorAll('body *')].filter(e => vis(e) && e.children.length === 0 && /[가-힣]{2,}/.test(e.textContent) && !e.closest('#list .card h4, .ja, option, select')).map(e => e.textContent.trim().slice(0, 40)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 12) : [];
+    const hangul = lang !== 'ko' ? [...document.querySelectorAll('body *')].filter(e => (vis(e) || e.tagName === 'OPTION') && ![...e.childNodes].every(n => n.nodeType !== 3 || !/[가-힣]{2,}/.test(n.textContent)) && /[가-힣]{2,}/.test(e.textContent) && !e.closest('.ja, .langsel')).map(e => [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent).join('').trim().slice(0, 40)).filter((v, i, a) => a.indexOf(v) === i).slice(0, 12) : [];
     const empties = [...document.querySelectorAll('section, .sec, .box, .rec, .card')].filter(e => vis(e) && e.getBoundingClientRect().height > 40 && !e.innerText.trim() && !e.querySelector('img,svg,canvas,iframe')).length;
     const tables = [...document.querySelectorAll('.rtab, .dtab, .slots')].filter(vis).map(t => ({ sw: t.scrollWidth, cw: t.clientWidth }));
-    return { overlaps: [...new Set(overlaps)].slice(0, 6), W, sw: document.documentElement.scrollWidth, over: over.slice(0, 6), cards, nCards: document.querySelectorAll('#list .card').length, empty: !!document.querySelector('#list .empty'), bad, kana, hangul, empties, tables, head: document.querySelector('#ssum')?.innerText?.replace(/\s+/g, ' ') || '' };
+    return { tight, overlaps: [...new Set(overlaps)].slice(0, 6), W, sw: document.documentElement.scrollWidth, over: over.slice(0, 6), cards, nCards: document.querySelectorAll('#list .card').length, empty: !!document.querySelector('#list .empty'), bad, kana, hangul, empties, tables, head: document.querySelector('#ssum')?.innerText?.replace(/\s+/g, ' ') || '' };
   }, { lang });
   if (shot) await p.screenshot({ path: shot });
   // 시간 칸의 '○○ 외 N곳'이 그 골프장의 실제 예약처 수보다 많으면 안 돼요(2026-12-08 선 밸리: 예약처 1곳인데 '골프세이버스 외 1개').
@@ -129,6 +131,7 @@ async function check(ctx, tag, name, hash, { open = false, lang = 'ko' } = {}) {
   if (r.sw > r.W + 2) add('중요', where, `가로로 넘쳐 옆으로 밀려요 (화면 ${r.W}px, 내용 ${r.sw}px)`, shot);
   if (r.over.length) add('중요', where, `화면 밖으로 삐져나간 요소: ${r.over.join(', ')}`, shot);
   if (r.overlaps.length) add('중요', where, `글자가 서로 겹쳐 보여요: ${r.overlaps.join(', ')}`, shot);
+  if (r.tight.length) add('중요', where, `검색창 글자가 칸을 넘쳐요: ${r.tight.join(', ')}`, shot);
   if (r.bad.length) add('치명', where, `화면에 이상한 값이 보여요: ${r.bad.join(', ')}`, shot);
   if (r.kana.length) add('중요', where, `한국어 화면에 일본어 원문: ${r.kana.map(s => s.split('\n')[0].slice(0, 40)).join(' / ')}`, shot);
   if (r.hangul.length) add('중요', where, `${lang} 화면에 번역 안 된 한국어: ${r.hangul.join(' / ')}`, shot);
@@ -164,13 +167,16 @@ const runs = [
   { tag: 'PC', vw: 1280, vh: 900, lang: 'ko' },
   { tag: '모바일-영어', vw: 375, vh: 812, lang: 'en' },
   { tag: '모바일-일본어', vw: 375, vh: 812, lang: 'ja' },
+  { tag: '모바일-중국어', vw: 375, vh: 812, lang: 'zh' },
+  { tag: 'PC-영어', vw: 1280, vh: 900, lang: 'en' },
+  { tag: '좁은PC-영어', vw: 1000, vh: 800, lang: 'en' },
 ];
 for (const run of runs) {
-  const ctx = await b.newContext({ viewport: { width: run.vw, height: run.vh }, locale: run.lang === 'ko' ? 'ko-KR' : run.lang === 'ja' ? 'ja-JP' : 'en-US' });
+  const ctx = await b.newContext({ viewport: { width: run.vw, height: run.vh }, locale: run.lang === 'ko' ? 'ko-KR' : run.lang === 'ja' ? 'ja-JP' : run.lang === 'zh' ? 'zh-CN' : 'en-US' });
   ctx._vw = run.vw;
   await ctx.addInitScript(l => { try { localStorage.setItem('tg-lang', l); localStorage.setItem('tg-leave-skip', String(Date.now())); } catch (e) {} }, run.lang);
   await check(ctx, run.tag, '홈', '', { lang: run.lang });
-  const list = run.tag === '모바일' ? COUNTRIES : ['KR', 'JP', 'TH', 'VN'].filter(k => COUNTRIES.includes(k));
+  const list = run.tag === '모바일' ? COUNTRIES : run.tag === '좁은PC-영어' ? [] : ['KR', 'JP', 'TH', 'VN'].filter(k => COUNTRIES.includes(k));
   for (const k of list) {
     await check(ctx, run.tag, CTRY[k], `#results?c=${k}&d=${date}&p=4`, { lang: run.lang });
     if (run.tag === '모바일' && ['KR', 'JP', 'TH', 'VN', 'PH', 'CN'].includes(k)) await check(ctx, run.tag, CTRY[k] + '-상세', `#results?c=${k}&d=${date}&p=4`, { open: true, lang: run.lang });
@@ -185,7 +191,7 @@ await b.close();
 const LV = ['치명', '중요', '확인'];
 issues.sort((x, y) => LV.indexOf(x.level) - LV.indexOf(y.level));
 const n = lv => issues.filter(i => i.level === lv).length;
-const lines = [`# 티고다 화면 자동 점검`, '', `${date} 기준 · 모바일 375px / PC 1280px / 영어·일본어 화면 · 치명 ${n('치명')} · 중요 ${n('중요')} · 확인 ${n('확인')}`, ''];
+const lines = [`# 티고다 화면 자동 점검`, '', `${date} 기준 · 모바일 375px / PC 1280px / 영어·일본어·중국어 화면 · 치명 ${n('치명')} · 중요 ${n('중요')} · 확인 ${n('확인')}`, ''];
 for (const lv of LV) {
   const L = issues.filter(i => i.level === lv); if (!L.length) continue;
   // 같은 화면의 같은 종류 문제는 한 줄로 묶고 예시 3개만 보여 줍니다.

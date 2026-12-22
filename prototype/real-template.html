@@ -51,7 +51,7 @@ header nav a:hover{background:#ffffff1a;color:#fff}
 .hero{background:var(--green);color:#fff;padding:26px 0 30px}
 .hero h1{font-size:clamp(26px,4vw,40px);line-height:1.1;letter-spacing:-.03em;margin:0 0 6px;font-weight:900;text-wrap:balance}
 .hero p{margin:0 0 18px;color:#cfe8da;font-size:16px}
-form.search{display:grid;grid-template-columns:1.2fr 1.2fr 1fr auto;gap:8px;background:#fff;color:#0f1a14;border-radius:14px;padding:8px;box-shadow:0 8px 24px #0003}
+form.search{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1.2fr) minmax(max-content,1fr) auto;gap:8px;background:#fff;color:#0f1a14;border-radius:14px;padding:8px;box-shadow:0 8px 24px #0003}
 .f{display:flex;flex-direction:column;padding:6px 12px;border-radius:10px;border:1px solid transparent}
 .f:hover{background:#f1f5f2}
 .f label{font-size:13px;color:#5a6b60;font-weight:500}
@@ -175,7 +175,7 @@ td .bk{border:0;background:var(--green);color:#fff;border-radius:8px;padding:6px
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%) translateY(120px);background:var(--ink);color:var(--card);padding:12px 18px;border-radius:12px;font-size:14px;transition:transform .25s;z-index:9;max-width:calc(100% - 32px)}
 .toast.on{transform:translateX(-50%) translateY(0)}
 footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:22px 0}
-@media(max-width:900px){form.search{grid-template-columns:1fr 1fr}#tabs{display:none}#mbar{display:flex}.mchips{display:none!important}.rhead{margin-bottom:0}.rhead h2{display:none}.rhead .sub{font-size:13px}.credit{font-size:11.5px;margin:2px 0 8px}.fp .acl{left:0;right:0;width:auto;max-width:calc(100vw - 32px)}.acl li{flex-direction:column;align-items:flex-start;gap:2px;word-break:keep-all}.acl li small{white-space:normal}.go{grid-column:1/-1}main .wrap{grid-template-columns:minmax(0,1fr)}aside{display:block}aside>:not(.namebox){display:none}.namebox{margin:0}aside{padding:10px}.namebox h3{display:none}.mchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.mchips .chip{flex:none}.card{grid-template-columns:150px minmax(0,1fr)}.prices{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:900px){form.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}#tabs{display:none}#mbar{display:flex}.mchips{display:none!important}.rhead{margin-bottom:0}.rhead h2{display:none}.rhead .sub{font-size:13px}.credit{font-size:11.5px;margin:2px 0 8px}.fp .acl{left:0;right:0;width:auto;max-width:calc(100vw - 32px)}.acl li{flex-direction:column;align-items:flex-start;gap:2px;word-break:keep-all}.acl li small{white-space:normal}.go{grid-column:1/-1}main .wrap{grid-template-columns:minmax(0,1fr)}aside{display:block}aside>:not(.namebox){display:none}.namebox{margin:0}aside{padding:10px}.namebox h3{display:none}.mchips{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:4px}.mchips .chip{flex:none}.card{grid-template-columns:150px minmax(0,1fr)}.prices{grid-column:1/-1;border-left:0;border-top:1px solid var(--line)}}
 @media(max-width:600px){header nav a:not(.keep){display:none}.card{grid-template-columns:minmax(0,1fr)}.thumb{min-height:120px}.stats{gap:12px}.bar select{margin-left:0}}
 @media(prefers-reduced-motion:reduce){.toast,.card{transition:none}}
 .bk{border:0;background:var(--green);color:#fff;border-radius:8px;padding:6px 12px;font-weight:700;font-size:14px}
@@ -417,7 +417,10 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 }
 @media(prefers-reduced-motion:reduce){.go::after{animation:none;display:none}.card,.qc .chips button,.go{transition:none}.card:hover{transform:none}}
 /* 기간 검색(최대 7일): 날짜 칸의 하루/기간 토글, 두 달 달력에서 범위 고르기, 골프장별 플랜(예약처)×날짜 표 */
-.fd .lr{display:flex;align-items:center;gap:6px}.fd .lr label{flex:none}
+.fd .lr{display:flex;align-items:center;gap:6px}.fd .lr label,.fd .dmode,.dmode button{flex:none}
+/* 영어·일본어처럼 글자가 긴 언어에서도 날짜 칸이 글자만큼 넓어져 검색 버튼과 겹치지 않게 합니다. 좁은 PC·태블릿에서는 '(최대 7일)'을 숨겨요. */
+@media(max-width:1180px){.dm7{display:none}}
+@media(max-width:900px){form.search .fd{grid-column:1/-1}}
 .dmode{margin-left:auto;display:inline-flex;background:#e9f1ec;border-radius:8px;padding:2px;box-shadow:inset 0 1px 2px #0b56311a}
 .dmode button{border:0;background:transparent;font-size:12px;font-weight:700;color:#5a6b60;padding:1px 8px;border-radius:6px;cursor:pointer;min-height:24px;white-space:nowrap}
 .dmode button[aria-pressed=true]{background:#fff;color:#0f1a14;box-shadow:0 1px 3px #0b563133}
@@ -435,7 +438,6 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .cal .cf small{font-size:12px;color:#5a6b60}
 .cal .done{border:0;border-radius:10px;padding:9px 24px;font-weight:700;font-size:15px;color:#fff;cursor:pointer;background:linear-gradient(180deg,var(--g3a),var(--g3b));box-shadow:inset 0 1px 0 #ffffff4d,0 4px 10px -4px #0b5631aa}
 .cal .done:disabled{opacity:.4;cursor:default}
-@media(max-width:600px){.dm7{display:none}}
 @media(max-width:700px){.cal.rng{width:min(360px,calc(100vw - 32px));padding:12px}.cal .mm{grid-template-columns:minmax(0,1fr)}}
 .rtab{grid-column:1/-1;border-top:1px solid var(--line);padding:10px 14px 12px;cursor:default;overflow-x:auto;scrollbar-width:thin}
 .rtab table{font-size:13px;width:100%;border-collapse:separate;border-spacing:0}
@@ -577,6 +579,12 @@ form.search .f{border-left:0;padding:6px 12px}
 .rsl{list-style:none;margin:0;padding:0}.rsl li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.rsl .rn{display:flex;flex-direction:column}.rsl a{color:var(--ink);font-weight:600;text-decoration:none}.rsl small{color:var(--sub);font-size:12px;font-weight:400}.rsl b{white-space:nowrap}.rnote{font-size:12px;color:var(--sub);line-height:1.55;margin:8px 0 0}
 .rtabp .vs{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px}.rtabp .v{flex:0 0 200px;color:var(--ink);text-decoration:none}@media(min-width:700px){.rtabp .v{flex:1 1 0;min-width:0}}.rtabp .t{position:relative;display:block;border-radius:10px;overflow:hidden;aspect-ratio:16/9;background:#000}.rtabp .t img{width:100%;height:100%;object-fit:cover;display:block}.rtabp .t i{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:40px;height:28px;border-radius:8px;background:#000a;color:#fff;font-style:normal;font-size:13px;display:grid;place-items:center}.rtabp .t em{position:absolute;right:5px;bottom:5px;background:#000c;color:#fff;font-size:11px;font-style:normal;padding:1px 4px;border-radius:4px}.rtabp .vt{font-size:13px;line-height:1.35;margin-top:6px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:600}.rtabp .vc{display:block;font-size:12px;color:var(--sub);margin-top:2px}
 .rtabp .it{display:block;padding:12px 0;border-bottom:1px solid var(--line);color:var(--ink);text-decoration:none}.rtabp .it b{font-size:14px;line-height:1.4;display:block}.rtabp .it span{display:block;font-size:12px;color:var(--sub);margin-top:3px}.rtabp .it.th{display:grid;grid-template-columns:1fr 72px;column-gap:12px}.rtabp .it.th img{grid-column:2;grid-row:1/span 3;width:72px;height:72px;object-fit:cover;border-radius:10px;background:var(--soft)}.rtabp .it.th>:not(img){grid-column:1}.rtabp .it .ds{font-size:13px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}.rtabp .more{display:block;text-align:center;margin-top:12px;font-weight:700;font-size:14px;color:var(--green)}.rtabp .src{text-align:center;font-size:11px;color:var(--sub);margin-top:6px}
+/* 외국어 화면: 이름·지역이 길어 '…'로 잘리지 않게 두 줄까지 보여 줍니다. 가격은 카드 맨 아래에 맞춰요. */
+:root:not([lang=ko]) .rec .rb{flex:1}:root:not([lang=ko]) .rec .rp{margin-top:auto}
+:root:not([lang=ko]) :is(.rec .rb b,.rec .rb small,.ssum .ss-t){white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+:root:not([lang=ko]) .kcol .pr span:first-child{white-space:normal}:root:not([lang=ko]) .kcol .pr{line-height:16px;padding:4px}
+:root:not([lang=ko]) .ssum .ss-t{font-size:14px;line-height:1.25}
+@media(max-width:900px){.quick .qh{flex-wrap:wrap;row-gap:4px}}
 </style>
 <!--ADDON:analytics-->
 <!-- Travelpayouts Drive: 제휴(클룩 등) 링크 자동 변환과 사이트 확인용. 떼려면 이 블록을 지우면 됩니다. -->
@@ -770,7 +778,7 @@ const slotHit=(o,S)=>{for(const k of slotSet(o.time))if(S.has(k))return true;ret
 const st={country:'KR',region:'',slots:new Set(),sites:new Set(),tgt:new Set(),maxp:100,nocaddy:false,disc:false,p3:false,sort:'rec',q:'',shown:30,party:4,krp:'all',inst:false,cur:'KRW',open:new Set()};
 // 방문 분석(addons/analytics): 어떤 검색·골프장·예약처가 많이 눌리는지 봅니다. 이름·전화 같은 개인 정보는 보내지 않아요.
 const ev=(n,p={})=>{try{if(window.tgTrack){const d=DAYS[typeof curIdx==='undefined'?START:curIdx];tgTrack(n,{country:st.country,region:st.region||'',date:d?d.date:'',days_ahead:d&&d.date?Math.round((Date.parse(d.date)-Date.parse(TODAY))/864e5):'',range_days:st.range?nDays(st.range.s,st.range.e):1,party:String(st.party),sort:st.sort,...p})}}catch(_){}};
-const evC=c=>c?{course:String(c.name||'').slice(0,100),course_id:String(c.id||'').slice(0,100),course_country:c.country||'',course_area:String(c.area||c.region||'').slice(0,100)}:{};
+const evC=c=>c?{course:String(c.nameKo||c.name||'').slice(0,100),course_id:String(c.id||'').slice(0,100),course_country:c.country||'',course_area:String(c.area||c.region||'').slice(0,100)}:{};
 const evT=s=>String(s||'').replace(/\S+@\S+/g,'').replace(/[\d\-\s]{6,}/g,' ').trim().slice(0,60);
 // 표시 통화: 원화(현지 통화는 수집한 날 환율로 환산) 또는 현지 통화
 // 국가별 현지 통화 코드와 이름. 표에 없는 나라는 그 나라 티타임에 실제로 붙은 통화로 정합니다.
@@ -817,7 +825,7 @@ const REV_API=window.TG_REVIEWS_API||'https://live.teegoda.com/reviews';
 const hasRev=c=>true;
 const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>`:'';
 function revLoad(c){if(c._rv)return;c._rv='load';
-  fetch(`${REV_API}?${new URLSearchParams({name:c.name,en:c.nameEn||'',ja:c.nameJa||'',country:c.country})}`).then(r=>r.ok?r.json():null).then(j=>{c._rv='ok';if(j){c.yt=j.yt||[];c.blog=j.blog||[]}}).catch(()=>{c._rv='ok'}).finally(()=>{if(cur===c&&$('dlg').open)drawDetail()})}
+  fetch(`${REV_API}?${new URLSearchParams({name:c.nameKo||c.name,en:c.nameEn||c.nameAlt||'',ja:c.nameJa||'',country:c.country})}`).then(r=>r.ok?r.json():null).then(j=>{c._rv='ok';if(j){c.yt=j.yt||[];c.blog=j.blog||[]}}).catch(()=>{c._rv='ok'}).finally(()=>{if(cur===c&&$('dlg').open)drawDetail()})}
 function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while(t.nextSibling)t.nextSibling.remove();revLoad(c);
   const rs=c.rsrc||[],nT=rs.reduce((a,x)=>a+(x.n||0),0);
   const src=rs.map(x=>{const u=(c.urls||{})[x.s]||((c.offers||[]).find(o=>o.site===x.s&&o.url)||{}).url;const nm=esc(x.s==='楽天GORA'?'라쿠텐 GORA':x.s);
@@ -829,7 +837,7 @@ function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while
   ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${yt?`<h3>영상 후기 ${c.yt.length}<small>YouTube</small></h3><div class="vs">${yt}</div>`:''}
   ${!c.score&&!src&&!yt&&!bl?`<div class="empty">${c._rv==='load'?'영상·블로그 후기를 찾고 있어요':'아직 모은 평점·후기가 없어요'}</div>`:c._rv==='load'&&!yt&&!bl?`<p class="rnote">영상·블로그 후기를 찾고 있어요</p>`:''}
-  ${bl?(kk?`<h3>블로그·카페 후기 ${c.blog.length}<small>다음 검색</small></h3>${bl}<a class="more" href="https://search.daum.net/search?w=blog&q=${encodeURIComponent(c.name+' 후기')}" target="_blank" rel="noopener">다음에서 더 보기 ›</a><div class="src">검색 결과 제공 Daum</div>`:`<h3>블로그 후기 ${c.blog.length}<small>네이버 블로그</small></h3>${bl}<a class="more" href="https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">네이버 블로그에서 더 보기 ›</a><div class="src">검색 결과 제공 NAVER</div>`):''}</div>`)}
+  ${bl?(kk?`<h3>블로그·카페 후기 ${c.blog.length}<small>다음 검색</small></h3>${bl}<a class="more" href="https://search.daum.net/search?w=blog&q=${encodeURIComponent((c.nameKo||c.name)+' 후기')}" target="_blank" rel="noopener">다음에서 더 보기 ›</a><div class="src">검색 결과 제공 Daum</div>`:`<h3>블로그 후기 ${c.blog.length}<small>네이버 블로그</small></h3>${bl}<a class="more" href="https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">네이버 블로그에서 더 보기 ›</a><div class="src">검색 결과 제공 NAVER</div>`):''}</div>`)}
 const kdChip=k=>k?`<span class="kd ${{'부킹':'b','양도':'y','조인':'j'}[k]}">${k}</span>`:'';
 // 국내 카드: 조인(다른 팀과 함께)과 부킹·양도(우리 팀만)를 두 열로 나눠 업체별 최저가를 보여줘요.
 function krCols(o,min){const grp=a=>[...a.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].sort((a,b)=>a[1]-b[1]);
@@ -1044,8 +1052,8 @@ const jamo=s=>[...s].map(ch=>{const k=ch.charCodeAt(0)-0xAC00;return k>=0&&k<111
 // q 가 t 의 어느 부분과 몇 글자 다른지(부분 문자열 편집 거리)
 function subDist(q,t){let prev=new Array(t.length+1).fill(0);for(let i=1;i<=q.length;i++){const cur=[i];for(let j=1;j<=t.length;j++)cur[j]=Math.min(prev[j]+1,cur[j-1]+1,prev[j-1]+(q[i-1]===t[j-1]?0:1));prev=cur}return Math.min(...prev)}
 const nameCache=new WeakMap();
-function nameKeys(c){let k=nameCache.get(c);if(!k){k=[c.name,c.nameJa,c.nameEn,c.nameKo].filter(Boolean).map(n=>{const n2=nk(n);return{n:n2,c:cho(n2),j:jamo(n2)}});nameCache.set(c,k)}return k}
-function nameScore(c,q){if(!nk0(q))return 1;const qn=nk(q);if(!qn){const q0=nk0(q);return [c.name,c.nameJa,c.nameEn].some(n=>nk0(n).includes(q0))?90:0}const qc=/^[ㄱ-ㅎ]+$/.test(qn),qj=jamo(qn);let best=0;
+function nameKeys(c){let k=nameCache.get(c);if(!k){k=[c.name,c.nameJa,c.nameEn,c.nameKo,c.nameAlt].filter(Boolean).map(n=>{const n2=nk(n);return{n:n2,c:cho(n2),j:jamo(n2)}});nameCache.set(c,k)}return k}
+function nameScore(c,q){if(!nk0(q))return 1;const qn=nk(q);if(!qn){const q0=nk0(q);return [c.name,c.nameJa,c.nameEn,c.nameKo,c.nameAlt].some(n=>nk0(n).includes(q0))?90:0}const qc=/^[ㄱ-ㅎ]+$/.test(qn),qj=jamo(qn);let best=0;
   for(const k of nameKeys(c)){
     if(k.n.startsWith(qn))best=Math.max(best,100);else if(k.n.includes(qn))best=Math.max(best,85);
     else if(qc&&k.c.includes(qn))best=Math.max(best,k.c.startsWith(qn)?80:70);
@@ -1067,7 +1075,7 @@ function namePH(){const k=st.country,L=window.TGI18N?TGI18N.lang:'ko',key=k+st.r
   const pop=c=>(c.ratingCount||0)*3+(c.rating||0)*20+new Set((c.offers||[]).map(o=>o.site)).size*30+Math.min(c.offerCount||0,60);
   if(!ex&&cs.length)ex=cs.reduce((a,b)=>pop(b)>pop(a)?b:a).name;
   const base=L==='ko'?'골프장 이름 검색':TGI18N.tr('골프장 이름 검색'),eg=L==='ko'?'예':L==='en'?'e.g.':L==='ja'?'例':'例如';
-  $('q-name').placeholder=ex?`${base} (${eg}: ${ex})`:base}
+  $('q-name').placeholder=ex&&(!(window.TGI18N&&TGI18N.lang!=='ko')||innerWidth<=900)?`${base} (${eg}: ${ex})`:base}
 let ncItems=[],ncIdx=-1;
 function ncShow(on){$('ncl').hidden=!on;$('q-name').setAttribute('aria-expanded',on?'true':'false')}
 function ncRender(){const q=$('q-name').value.trim();if(!q){ncShow(false);return}
@@ -1124,7 +1132,7 @@ function drawQuick(){const pick=[],per={};
   // 예약처가 적은 '정가'는 부풀려진 경우가 있어, 우리가 매일 모은 이 골프장의 평소 판매가보다 싸게 나온 티타임을 고릅니다(10%~70%).
   // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
   // 이름을 숨긴 '비공개' 특가(골팡·골프랜드 등)는 날마다 다른 골프장일 수 있어 평소가 비교가 안 되므로 추천에서 뺍니다.
-  const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+c.name)&&!/비공개/.test(c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
+  const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+(c.nameKo||c.name))&&!/비공개/.test(c.nameKo||c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
     const u=usualOf(c,o);if(!u||u.r<.1||u.r>.7)continue;if(u.r>br+1e-9||(Math.abs(u.r-br)<1e-9&&krw(o.price,o.cur)<krw(bo.price,bo.cur))){br=u.r;bo=o;bb=u.base;bn=u.n}}return bo?{c,o:bo,r:br,base:bb,n:bn,k:krw(bo.price,bo.cur)}:null}).filter(Boolean)
     .sort((x,y)=>y.r-x.r||x.k-y.k);
   for(const x of cand){pick.push(x);if(pick.length>=RECN)break}
@@ -1229,7 +1237,7 @@ function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.
   const note=open?`<p class="rn">${jp?`${st.party==='g'?'단체':st.party+'인'} 1명 기준 1인 총액(할증·세금 포함)이에요. 칸을 누르면 그 날짜·플랜의 예약 페이지로 가요. 정확한 티오프 시각은 예약 페이지에서 고릅니다.`:isOV(r.c.country)?`캐디·카트를 더한 1인 금액이에요(캐디 팁 별도). 예약처가 캐디·카트 포함 여부를 알려주지 않은 칸은 '그린피만 · 확인필요'로 표시했어요. 칸을 누르면 그 날짜 예약처 페이지로 가요.`:`1인 그린피 기준이에요(캐디피·카트비는 보통 현장에서 따로 내요). 칸을 누르면 그 날짜 예약처 페이지로 가요.`}</p>`:'';
   return {html:`<div class="rtab"><table><thead>${head}</thead><tbody>${minrow}${body}</tbody></table>${note}</div>`,n:R.length}}
 function rangeCard(r,RD){const {c,best}=r;const jp=c.country==='JP';const open=st.open.has(c.id);const t=rangeTable(r,RD,open);const N=RD.length;
-  const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):''].filter(Boolean);
+  const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.nameKo||c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):''].filter(Boolean);
   return `<article class="card${c.country==='KR'?' kr':''}" data-id="${esc(c.id)}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.score?`<div class="meta">${tgScore(c)}</div>`:''}<div class="meta"><span class="loc"><span class="nw">${esc(areaTxt(c))}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</span></div>
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
@@ -1285,7 +1293,7 @@ function render(){saveSearch();namePH();$('p3wrap').hidden=!hasP3()&&!st.p3;chip
     const bySite=jp||isOV(c.country)?sites.map(s=>{const v=o.filter(x=>x.site===s||brandOf(x.site)===s);if(!v.length)return null;const bx=pick18(v).reduce((a,x)=>rk(x)<rk(a)?x:a);return[s,rk(bx),v.length,'',bx]}).filter(Boolean).sort((a,b)=>(nc(a[4])-nc(b[4]))||a[1]-b[1]) // 숙박객 전용·9홀 하프 플랜만 있는 예약처는 맨 아래에 '숙박객 전용'·'9홀 하프'로
       :[...o.reduce((m,x)=>{const b=brandOf(x.site);const e=m.get(b)||[b,Infinity,0,new Set()];e[1]=Math.min(e[1],x.price);e[2]++;e[3].add(bkOf(x));return m.set(b,e)},new Map()).values()].map(e=>[e[0],e[1],e[2],KINDS.filter(k=>e[3].has(k))]).sort((a,b)=>a[1]-b[1]);
     const kinds=c.country!=='KR'?[]:KINDS.filter(k=>o.some(x=>bkOf(x)===k));
-    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):'',jp?'':kinds.join(' · ')].filter(Boolean);
+    const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.nameKo||c.name)?'대중제':'',!jp&&best.layout?best.layout+' 코스':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):'',jp?'':kinds.join(' · ')].filter(Boolean);
     const open=st.open.has(c.id);
     return `<article class="card${c.country==='KR'?' kr':''}" data-id="${c.id}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span>${WX(c,DATA.date,'card')}</div>
     <div class="info"><h4>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${c.nameEn||c.nameJa&&c.nameJa!==c.name?`<div class="ja">${[c.nameEn,c.nameJa!==c.name?c.nameJa:''].filter(Boolean).map(esc).join(' · ')}</div>`:''}${c.score?`<div class="meta">${tgScore(c)}</div>`:''}<div class="meta"><span class="loc"><span class="nw">${esc(areaTxt(c))}</span>${c.near?` · <span class="nw">${esc(c.near)}</span>`:''}</span></div>
@@ -1327,7 +1335,7 @@ function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!
   const k=c.country,mix=new Set(o.map(x=>x.cur)).size>1,P=x=>mix?krw(rvc(x,k),x.cur):rvc(x,k),NB=x=>mix?krw(nbP(x),x.cur):nbP(x);const bs=sites.map(s=>{const v=o.filter(x=>brandOf(x.site)===s);const m=v.reduce((a,x)=>P(x)+NB(x)<P(a)+NB(a)?x:a);return{s,m,p:P(m),nb:!!m.nb}}).filter((b,_,A)=>!b.nb||A.every(y=>y.nb)).sort((a,b)=>a.p-b.p);
   const lo=bs[0].p,hi=bs[bs.length-1].p,cur=mix?'KRW':bs[0].m.cur,ov=isOV(k)&&bs.some(b=>b.m.tot!=null);
   const tm=bs[0].m.time&&/^\d\d:/.test(bs[0].m.time)?` ${esc(bs[0].m.time)}`:'';
-  const say=bs.length>1?`${ov?'캐디·카트 포함 1인 기준, ':''}최저가 라인은 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>${tm?tm+' 티타임':''} ${money(lo,cur)}. 예약처 ${bs.length}곳 중 가장 싸고, 가장 비싼 곳보다 ${money(hi-lo,cur)} 아껴요.`:`이 코스는 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>에서 ${k==='JP'?'플랜':'티타임'} ${o.length}개를 읽었어요. 최저가는${tm?tm+' 티타임':''} ${money(lo,cur)}.`;
+  const say=bs.length>1?`${ov?'캐디·카트 포함 1인 기준, ':''}최저가 라인은 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>${tm?tm+' 티타임':''} ${money(lo,cur)}. 예약처 ${bs.length}곳${hi>lo?` 중 가장 싸고, 가장 비싼 곳보다 ${money(hi-lo,cur)} 아껴요.`:'의 최저가가 같아요.'}`:`이 코스는 <b>${esc(bs[0].s==="楽天GORA"?"라쿠텐 GORA":bs[0].s)}</b>에서 ${k==='JP'?'플랜':'티타임'} ${o.length}개를 읽었어요. 최저가는${tm?tm+' 티타임':''} ${money(lo,cur)}.`;
   let g='';if(bs.length>1){const cx=120,cy=78;g=`<svg viewBox="0 0 240 150" aria-hidden="true"><ellipse cx="120" cy="80" rx="116" ry="66" fill="#4fb879"/>${[1,2,3].map(i=>`<ellipse cx="${120+i*3}" cy="${80-i*2}" rx="${116-i*28}" ry="${66-i*16}" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="1.5"/>`).join('')}<ellipse cx="${cx}" cy="${cy}" rx="7" ry="5" fill="#123d27"/><line x1="${cx}" y1="${cy}" x2="${cx}" y2="${cy-46}" stroke="#fff" stroke-width="2"/><path d="M${cx} ${cy-46} l18 6 l-18 6Z" fill="#ffd23f"/>`;
     bs.forEach((b,i)=>{const d=i===0?14:26+(hi>lo?(b.p-lo)/(hi-lo):0)*54;const a=[-.4,.5,2.6,3.6,1.6,4.6][i%6];const x=cx+Math.cos(a)*d*1.2,y=cy+Math.sin(a)*d*.65;
       if(i===0)g+=`<path d="M${x.toFixed(1)} ${y.toFixed(1)} Q${((x+cx)/2+4).toFixed(1)} ${(y-10).toFixed(1)} ${cx+4} ${cy}" fill="none" stroke="#fff" stroke-width="1.6" stroke-dasharray="3 4"/>`;
