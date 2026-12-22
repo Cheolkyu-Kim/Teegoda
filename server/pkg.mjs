@@ -76,7 +76,10 @@ export async function readPackage(raw, hop = 0) {
   if (!/text\/html|application\/xhtml/i.test(r.headers.get('content-type') || '')) return done({ ok: false, reason: 'not-html' });
   const buf = Buffer.from(await r.arrayBuffer());
   if (buf.length > MAX_BYTES) return done({ ok: false, reason: 'too-big' });
-  const html = buf.toString('utf8');
+  // 골프투어처럼 EUC-KR 로 된 옛 페이지가 많아요. 헤더나 <meta charset> 의 문자셋으로 풉니다.
+  const cs = ((r.headers.get('content-type') || '').match(/charset=([\w-]+)/i) || buf.subarray(0, 4096).toString('latin1').match(/<meta[^>]+charset=["']?([\w-]+)/i) || [])[1] || 'utf-8';
+  let html;
+  try { html = new TextDecoder(/^(euc-kr|ks_c_5601-1987|cp949|x-windows-949)$/i.test(cs) ? 'euc-kr' : cs).decode(buf); } catch { html = buf.toString('utf8'); }
   if (/captcha|recaptcha|hcaptcha|cf-challenge|로그인이 필요/i.test(html) && html.length < 60000) return done({ ok: false, reason: 'blocked' });
   const st = htmlToText(html);
   // 하나투어처럼 화면을 띄운 뒤 가격·일정을 채우는 페이지는 HTML 에 빈 틀만 있어요('NaN원', '가격예정').

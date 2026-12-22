@@ -86,7 +86,7 @@ export function parsePackage(text, catalog, today = new Date()) {
   const depM = t.match(/출발(?:일)?\s*[:：]?\s*(20\d{2})[.\-/년]\s*(\d{1,2})[.\-/월]\s*(\d{1,2})/);
   if (depM) { const d = `${depM[1]}-${depM[2].padStart(2, '0')}-${depM[3].padStart(2, '0')}`; dates.splice(dates.indexOf(d), dates.includes(d) ? 1 : 0); dates.unshift(d); }
   const lines = t.split(/\n|·|\|/).map((s) => s.trim()).filter(Boolean);
-  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 60).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
+  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 40 && !/(예약|니다|해요|세요|[.!?]$)/.test(l)).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
   const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
   const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
   const courses = catalog ? findCourses(t, catalog) : [];

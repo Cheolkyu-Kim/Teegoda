@@ -10,7 +10,7 @@ const kw = (t) => ['박', '홀', '골프', '호텔', '포함', '원'].map((k) =>
 for (const u of urls) {
   const r = await readPackage(u);
   const pp = r.text ? parsePackage((r.title || '') + '\n' + r.text, null) : null;
-  if (pp) console.log('[읽은 값]', JSON.stringify({ title: r.title, len: (r.text||'').length, nights: pp.nights, rounds: pp.rounds, dates: pp.dates, flights: pp.flights, prices: pp.prices.slice(0, 5), hotels: pp.hotels.slice(0, 3), unmatched: pp.unmatched }));
+  if (pp) console.log('[읽은 값]', JSON.stringify({ title: r.title, len: (r.text||'').length, body: (r.text||'').slice(Math.max(0,(r.text||'').search(/일정|포함|요금|상품가/)), Math.max(0,(r.text||'').search(/일정|포함|요금|상품가/)) + 3000), nights: pp.nights, rounds: pp.rounds, dates: pp.dates, flights: pp.flights, prices: pp.prices.slice(0, 5), hotels: pp.hotels.slice(0, 3), unmatched: pp.unmatched }));
   console.log(`\n=== ${u}\n[서버] rendered=${!!r.rendered} ok=${r.ok} reason=${r.reason || ''} status=${r.status || ''} title=${(r.title || '').slice(0, 80)} len=${(r.text || '').length} ${kw(r.text || '')}`);
   if (r.text) console.log((r.text || '').slice(0, 600).replace(/\n/g, ' / '));
 }
