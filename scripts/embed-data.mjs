@@ -414,7 +414,10 @@ for (const data of raw) {
     c.urls = {};
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
-    c.minPrice = (c.offers.find((o) => !o.guest && !o.fu && !o.h9) || c.offers.find((o) => !o.guest && !o.fu) || c.offers[0])?.price ?? null; // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
+    // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요. 통화가 섞여 있어 숫자 그대로가 아니라 원화로 가장 싼 가격을 고르고, 통화(minCur)도 함께 남깁니다.
+    { const pool = [c.offers.filter((o) => !o.guest && !o.fu && !o.h9), c.offers.filter((o) => !o.guest && !o.fu), c.offers].find((a) => a.length) || [];
+      const m = pool.reduce((a, o) => (a && krwKey(a) <= krwKey(o) ? a : o), null);
+      c.minPrice = m?.price ?? null; if (m) c.minCur = m.cur || 'KRW'; }
     // 위치 지도(addons/map)용 좌표: 소수 4자리(약 10m)만 남깁니다.
     if (hasXY(c)) c.ll = [+(+c.lat).toFixed(4), +(+c.lng).toFixed(4)];
     delete c.lat; delete c.lng;

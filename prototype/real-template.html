@@ -1125,7 +1125,7 @@ function drawQuick(){const pick=[],per={};
   // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
   // 이름을 숨긴 '비공개' 특가(골팡·골프랜드 등)는 날마다 다른 골프장일 수 있어 평소가 비교가 안 되므로 추천에서 뺍니다.
   const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+c.name)&&!/비공개/.test(c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
-    const u=usualOf(c,o);if(!u||u.r<.1||u.r>.7)continue;if(u.r>br+1e-9||(Math.abs(u.r-br)<1e-9&&o.price<bo.price)){br=u.r;bo=o;bb=u.base;bn=u.n}}return bo?{c,o:bo,r:br,base:bb,n:bn,k:krw(bo.price,bo.cur)}:null}).filter(Boolean)
+    const u=usualOf(c,o);if(!u||u.r<.1||u.r>.7)continue;if(u.r>br+1e-9||(Math.abs(u.r-br)<1e-9&&krw(o.price,o.cur)<krw(bo.price,bo.cur))){br=u.r;bo=o;bb=u.base;bn=u.n}}return bo?{c,o:bo,r:br,base:bb,n:bn,k:krw(bo.price,bo.cur)}:null}).filter(Boolean)
     .sort((x,y)=>y.r-x.r||x.k-y.k);
   for(const x of cand){pick.push(x);if(pick.length>=RECN)break}
   if(!pick.length){$('quick').innerHTML='';return}

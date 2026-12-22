@@ -103,6 +103,12 @@ for (const f of files) {
         const noBasis = c.offers.filter(o => o.tot == null);
         if (noBasis.length) add('확인', '가격 기준', 'basis' + k + '|' + noBasis[0].site, `${cn(k)} · ${noBasis[0].site}: 캐디·카트 포함 1인 총액(tot)이 없는 가격이 있어요 — 다른 예약처와 같은 기준인지 알 수 없음`, { c, date, country: k });
       }
+      // ── 카드 최저가(minPrice)가 원화로 가장 싼 가격인지 (숫자 그대로 고르면 통화가 섞일 때 틀려요) ──
+      if (c.minPrice > 0 && c.minCur) {
+        const pool = [c.offers.filter(o => o.price > 0 && !o.guest && !o.fu && !o.h9), c.offers.filter(o => o.price > 0)].find(a => a.length) || [];
+        const lo = Math.min(...pool.map(o => toKrw(o.price, o.cur || 'KRW')).filter(Number.isFinite)), mk = toKrw(c.minPrice, c.minCur);
+        if (Number.isFinite(lo) && Number.isFinite(mk) && mk > lo * 1.001) add('중요', '가격', 'minp' + c.id, `카드 최저가(${c.minCur} ${c.minPrice}, ₩${Math.round(mk).toLocaleString()})가 원화로 가장 싼 가격(₩${Math.round(lo).toLocaleString()})이 아니에요 — 통화 섞임 의심`, { c, date });
+      }
       // ── 할인 기준 통화 ──
       if (BL && BL.cur) {
         const parts = [...new Set([c.id, ...c.id.split('+')])];
