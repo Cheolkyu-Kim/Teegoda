@@ -62,7 +62,7 @@ let hist = { h: {} };
 if (histFile && histFile !== '-') { try { hist = JSON.parse(await readFile(histFile, 'utf8')); } catch { console.log('이전 기록 없음: 오늘 값으로 시작'); } }
 if (!hist || typeof hist.h !== 'object') hist = { h: {} };
 // 골프장 통화가 바뀌면(예약처가 표시 통화를 바꿈) 그 골프장의 지난 기록은 다른 통화라 버리고 새로 쌓습니다.
-// 통화 기록이 없던 예전 기록은 오늘 통화와 같다고 봅니다.
+// 통화 기록이 없던 예전 기록은 오늘 통화와 같다고 봅니다. 오늘 가격이 없어 통화를 모르는 골프장은 cur 를 비워 두고(화면이 할인을 숨김) 짐작하지 않아요.
 hist.cur ??= {};
 for (const [id, cur] of mainCur) {
   if (hist.cur[id] && hist.cur[id] !== cur) { delete hist.h[id]; if (hist.l) delete hist.l[id]; }
@@ -117,5 +117,5 @@ for (const id of new Set([...Object.keys(base), ...Object.keys(low)])) {
   }
 }
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
-await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, min: MIN, b: base, l: low, u: use, n: cnt, cur: Object.fromEntries(Object.keys(use).map((id) => [id, hist.cur[id] || 'KRW'])) }));
+await writeFile(`${outDir}/baseline.json`, JSON.stringify({ asof: today, days: KEEP, min: MIN, b: base, l: low, u: use, n: cnt, cur: Object.fromEntries(Object.keys(use).filter((id) => hist.cur[id]).map((id) => [id, hist.cur[id]])) }));
 console.log(`기준 가격: 골프장 ${Object.keys(base).length}곳 (${today}, 최근 ${KEEP}번 수집 평균)`);

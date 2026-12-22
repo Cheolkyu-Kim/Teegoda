@@ -8,8 +8,13 @@ for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$
   const d = JSON.parse(await readFile(`${dir}/${f}`, 'utf8'));
   for (const c of d.courses || []) {
     const by = new Map();
+    // 한 예약처가 같은 골프장을 날짜에 따라 다른 통화로 팔기도 해서(바이골프 위안화 등), 그 골프장에서 가장 많이 쓰인 통화 가격만 씁니다.
+    // 통화가 섞이면 '며칠 전보다 몇 % 올랐다'가 환율 차이만큼 엉터리가 돼요.
+    const cc = new Map(); for (const o of c.offers || []) if (o.price > 0) cc.set(o.cur || 'KRW', (cc.get(o.cur || 'KRW') || 0) + 1);
+    const main = [...cc].sort((a, b) => b[1] - a[1])[0]?.[0];
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
+      if ((o.cur || 'KRW') !== main) continue;
       if (o.guest || o.fu) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
       const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서
       if (nine) continue;

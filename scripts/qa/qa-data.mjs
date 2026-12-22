@@ -6,6 +6,7 @@
 // 카드 한두 장의 이상한 가격·이름은 '중요'로 보고만 하고 배포는 막지 않아요.
 import fs from 'node:fs';
 import path from 'node:path';
+import { isHalf } from '../half.mjs';
 
 const args = process.argv.slice(2);
 const dir = args.find(a => !a.startsWith('--')) || 'site/days';
@@ -35,6 +36,15 @@ const nameKey = s => String(s || '').normalize('NFKC').toLowerCase()
   .replace(/\(.*?\)|（.*?）/g, '').replace(/\b(cc|gc)\b|c\.c|g\.c/g, '')
   .replace(/[\s·&.\-_]/g, '');
 
+// ── 할인 기준값(baseline.json) 통화 점검 ──
+// 할인(추천 골프장·이글/버디)은 우리 기준값과 티타임 가격을 비교해요. 기준값은 예약처 통화로 저장돼 있어서
+// 통화가 다른 값끼리 숫자 그대로 비교하면 가짜 할인이 생깁니다(2026-12-22 서밋 윈드밀 -61%). 다시 생기지 않게 매번 확인해요.
+let BL = null;
+try { BL = JSON.parse(fs.readFileSync(path.join(dir, 'baseline.json'), 'utf8')); } catch { BL = null; }
+if (!BL) add('중요', '할인 기준', 'nobl', 'baseline.json 이 없어요 — 할인 표시가 모두 숨겨져요');
+else if (!BL.cur) add('중요', '할인 기준', 'nocur', 'baseline.json 에 통화(cur)가 없어요 — 할인 표시가 모두 숨겨져요(통화를 모르면 보여 주지 않음)');
+const big = []; // 큰 할인 목록(사람이 눈으로 확인)
+const slotOf = (t, k) => { const m = String(t || '').match(/^(\d\d):(\d\d)/); if (!m) return 'f'; const H = +m[1] + +m[2] / 60; return H < 7 ? 'd' : H < 11 ? 'm' : H < (k === 'KR' ? 16 : 14) ? 'a' : 't'; };
 const perDay = []; // 날짜별 국가·예약처 개수 (갑자기 빠진 곳 찾기)
 for (const f of files) {
   const date = f.slice(5, 15);
@@ -93,6 +103,32 @@ for (const f of files) {
         const noBasis = c.offers.filter(o => o.tot == null);
         if (noBasis.length) add('확인', '가격 기준', 'basis' + k + '|' + noBasis[0].site, `${cn(k)} · ${noBasis[0].site}: 캐디·카트 포함 1인 총액(tot)이 없는 가격이 있어요 — 다른 예약처와 같은 기준인지 알 수 없음`, { c, date, country: k });
       }
+      // ── 카드 최저가(minPrice)가 원화로 가장 싼 가격인지 (숫자 그대로 고르면 통화가 섞일 때 틀려요) ──
+      if (c.minPrice > 0 && c.minCur) {
+        const pool = [c.offers.filter(o => o.price > 0 && !o.guest && !o.fu && !o.h9), c.offers.filter(o => o.price > 0)].find(a => a.length) || [];
+        const lo = Math.min(...pool.map(o => toKrw(o.price, o.cur || 'KRW')).filter(Number.isFinite)), mk = toKrw(c.minPrice, c.minCur);
+        if (Number.isFinite(lo) && Number.isFinite(mk) && mk > lo * 1.001) add('중요', '가격', 'minp' + c.id, `카드 최저가(${c.minCur} ${c.minPrice}, ₩${Math.round(mk).toLocaleString()})가 원화로 가장 싼 가격(₩${Math.round(lo).toLocaleString()})이 아니에요 — 통화 섞임 의심`, { c, date });
+      }
+      // ── 할인 기준 통화 ──
+      if (BL && BL.cur) {
+        const parts = [...new Set([c.id, ...c.id.split('+')])];
+        const cc = {}; for (const o of c.offers) if (o.price > 0) cc[o.cur || 'KRW'] = (cc[o.cur || 'KRW'] || 0) + 1;
+        const wk = new Date(date + 'T00:00:00Z').getUTCDay(), dk = wk === 0 || wk === 6 ? 'we' : 'wd';
+        for (const o of c.offers) {
+          if (!(o.price > 0) || o.guest || o.fu || /양도|조인/.test(o.site || '')) continue;
+          const key = `${dk}:${slotOf(String(o.time || '').split(',')[0], k)}${isHalf(o) ? ':9' : ''}`;
+          const vs = parts.map(i => { const v = ((BL.u || {})[i] || {})[key], bc = BL.cur[i]; return { i, v, bc, kv: v > 0 && bc ? toKrw(v, bc) : NaN, n: ((BL.n || {})[i] || {})[key] || 0 }; }).filter(x => Number.isFinite(x.kv));
+          if (!vs.length) continue;
+          const m = vs.reduce((a, x) => (x.kv < a.kv ? x : a));
+          const xc = o.cur || 'KRW', pk = toKrw(o.base ?? o.price, xc), r = 1 - pk / m.kv;
+          // 화면 규칙과 같게: 기준값 통화 ≠ 티타임 통화면 할인을 숨겨요. 그런데 숫자 그대로 비교하면 할인처럼 보이는 경우를 세어 둡니다.
+          if (m.bc !== xc) { const rawR = 1 - (o.base ?? o.price) / m.v; if (rawR >= 0.1 && !(r >= 0.1)) add('확인', '할인 기준', 'xcur' + c.id + o.site + xc, `통화가 다른 기준값(${m.bc} ${m.v})과 티타임(${xc} ${o.base ?? o.price})을 숫자 그대로 비교하면 -${Math.round(rawR * 100)}%로 보여요 — 화면은 숨김 (원화로는 ${Math.round(r * 100)}%)`, { c, date }); continue; }
+          if (m.n >= (BL.min || 5) && r >= 0.4 && r <= 0.7) big.push({ r, date, c, o, m, pk });
+        }
+        // 예약처 하나뿐인 골프장: 기준값 통화와 오늘 가장 많이 쓰인 통화가 다르면, 통화가 바뀐 거라 할인이 숨겨져요.
+        const top = Object.entries(cc).sort((a, b) => b[1] - a[1])[0], bc1 = BL.cur[c.id];
+        if (parts.length === 1 && bc1 && top && top[0] !== bc1) add('확인', '할인 기준', 'blcur' + c.id, `기준값 통화(${bc1})와 오늘 가격 통화(${top[0]})가 달라요 — 이 골프장 할인은 숨겨져요`, { c, date });
+      }
       // ── 이름 ──
       const nm = c.name || '';
       if (!nm.trim()) add('중요', '이름', 'noname' + c.id, '골프장 이름이 비어 있어요', { c, date });
@@ -137,6 +173,11 @@ for (let i = 1; i < perDay.length; i++) {
     if (n >= 20 && m < n * 0.3 && i < perDay.length - 1) { const [k, site] = s.split('|'); add('중요', '수집 누락', 'drop' + s + b.date, `${cn(k)} · ${site}: ${a.date} ${n}개 → ${b.date} ${m}개로 급감`, { date: b.date, country: k }); }
   }
 }
+
+// 큰 할인(40~70%) 상위: 원래 통화와 원화를 같이 적어, 사람이 보고 이상한지 바로 알 수 있게
+{ const seenB = new Set();
+  for (const b of big.sort((x, y) => y.r - x.r)) { if (seenB.has(b.c.id) || seenB.size >= 15) continue; seenB.add(b.c.id);
+    add('확인', '큰 할인', 'big' + b.c.id, `-${Math.round(b.r * 100)}%: 기준값 ${b.m.bc} ${b.m.v.toLocaleString()} (₩${Math.round(b.m.kv).toLocaleString()}, ${b.m.n}일, ${b.m.i}) → ${b.o.site} ${b.o.time || ''} ${b.o.cur || 'KRW'} ${(b.o.base ?? b.o.price).toLocaleString()} (₩${Math.round(b.pk).toLocaleString()})`, { c: b.c, date: b.date }); } }
 
 // ── 보고서 ──
 const LV = ['치명', '중요', '확인'];

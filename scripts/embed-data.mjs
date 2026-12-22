@@ -312,7 +312,8 @@ const needRef = [];
 const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
 // 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
 let FXK = {};
-const krwKey = (o) => (o.price == null ? 1e15 : o.price * (o.cur && o.cur !== 'KRW' ? FXK[o.cur] ?? 1 : 1));
+// 환율을 모르는 통화는 원화로 보면(×1) 터무니없이 싸 보여 맨 앞에 올 수 있어, 맨 뒤로 보냅니다.
+const krwKey = (o) => (o.price == null ? 1e15 : o.cur && o.cur !== 'KRW' ? (FXK[o.cur] ? o.price * FXK[o.cur] : 1e15) : o.price);
 const basisBad = [];
 const days = [];
 for (const data of raw) {
@@ -413,7 +414,10 @@ for (const data of raw) {
     c.urls = {};
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
-    c.minPrice = (c.offers.find((o) => !o.guest && !o.fu && !o.h9) || c.offers.find((o) => !o.guest && !o.fu) || c.offers[0])?.price ?? null; // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
+    // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요. 통화가 섞여 있어 숫자 그대로가 아니라 원화로 가장 싼 가격을 고르고, 통화(minCur)도 함께 남깁니다.
+    { const pool = [c.offers.filter((o) => !o.guest && !o.fu && !o.h9), c.offers.filter((o) => !o.guest && !o.fu), c.offers].find((a) => a.length) || [];
+      const m = pool.reduce((a, o) => (a && krwKey(a) <= krwKey(o) ? a : o), null);
+      c.minPrice = m?.price ?? null; if (m) c.minCur = m.cur || 'KRW'; }
     // 위치 지도(addons/map)용 좌표: 소수 4자리(약 10m)만 남깁니다.
     if (hasXY(c)) c.ll = [+(+c.lat).toFixed(4), +(+c.lng).toFixed(4)];
     delete c.lat; delete c.lng;
