@@ -23,7 +23,7 @@ export function calcBody(site) {
 <p class="msg" id="umsg"></p>
 <details id="alt"><summary class="msg">링크로 못 읽는 상품이면: 상품 설명 붙여넣기 · 상세 이미지 올리기</summary>
 <label for="tx">상품 설명 (일정·골프장·호텔·포함 내역·가격 부분을 복사해 붙여넣기)</label><textarea id="tx"></textarea>
-<label for="im">상세 이미지 (글자를 읽어 위 칸에 채워요. 이미지는 이 기기 안에서만 읽고 어디에도 보내지 않아요)</label><input id="im" type="file" accept="image/*" multiple>
+<label for="im">상세 이미지 (파일을 고르거나 캡처 이미지를 Ctrl+V 로 붙여넣으면 글자를 읽어 위 칸에 채워요. 이미지는 이 기기 안에서만 읽고 어디에도 보내지 않아요)</label><input id="im" type="file" accept="image/*" multiple>
 <p class="msg" id="ocr"></p><button class="sub" id="go2">이 내용으로 계산</button></details>
 </div>
 <div class="card" id="edit" hidden><h2>2. 읽은 내용 확인</h2><p class="msg">틀린 값은 고쳐 주세요. 고치면 바로 다시 계산해요.</p><div id="form"></div></div>
@@ -45,10 +45,17 @@ $('#go').onclick=async()=>{const u=$('#u').value.trim();if(!u)return;$('#umsg').
     if(r.short||!S.courses.length){$('#umsg').textContent='상품 설명이 대부분 이미지라 글자로 읽은 내용이 적어요. 상세 이미지를 올리면 더 정확해요.';$('#umsg').className='msg warn';$('#alt').open=true}else $('#umsg').textContent=''}
   catch(e){$('#umsg').textContent='페이지를 읽지 못했어요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.';$('#umsg').className='msg warn';$('#alt').open=true}};
 $('#go2').onclick=async()=>{await load();start($('#tx').value,$('#u').value.trim())};
-$('#im').onchange=async(ev)=>{const fs=[...ev.target.files];if(!fs.length)return;$('#ocr').textContent='이미지 글자를 읽는 중… (처음엔 30초쯤 걸려요)';
-  if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
-  let all='';for(const [i,f] of fs.entries()){$('#ocr').textContent=\`이미지 \${i+1}/\${fs.length} 읽는 중…\`;const r=await Tesseract.recognize(f,'kor+eng');all+=r.data.text+'\\n'}
-  $('#tx').value=($('#tx').value+'\\n'+all).trim();$('#ocr').textContent='다 읽었어요. 틀린 글자는 고친 뒤 계산해 주세요.'};
+$('#im').onchange=(ev)=>ocr([...ev.target.files]);
+// 캡처한 이미지를 그대로 Ctrl+V 해도 읽어요.
+document.addEventListener('paste',(ev)=>{const fs=[...(ev.clipboardData?.items||[])].filter(i=>i.type.startsWith('image/')).map(i=>i.getAsFile()).filter(Boolean);if(fs.length){ev.preventDefault();$('#alt').open=true;ocr(fs)}});
+async function ocr(fs){if(!fs.length)return;$('#ocr').textContent='이미지 글자를 읽는 중… (처음엔 30초쯤 걸려요)';
+  if(!window.Tesseract)await new Promise((ok,no)=>{const s=document.createElement('script');s.src=window.TG_OCR_BASE?window.TG_OCR_BASE+'tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+  // window.TG_OCR_BASE 가 있으면 글자 읽기 엔진·언어 파일을 그 폴더에서 받아요(바깥 접속이 막힌 미리보기용).
+  const B=window.TG_OCR_BASE?new URL(window.TG_OCR_BASE,location.href).href:'';
+  let w;try{w=await Tesseract.createWorker('kor+eng',1,B?{workerPath:B+'worker.min.js',corePath:B,langPath:B.replace(/\\/$/,''),workerBlobURL:false}:{})}catch(e){$('#ocr').textContent='글자 읽기 엔진을 불러오지 못했어요. 상품 설명을 복사해 붙여넣어 주세요.';return}
+  let all='';for(const [i,f] of fs.entries()){$('#ocr').textContent=\`이미지 \${i+1}/\${fs.length} 읽는 중…\`;const r=await w.recognize(f);all+=r.data.text+'\\n'}
+  await w.terminate();
+  $('#tx').value=($('#tx').value+'\\n'+all).trim();$('#ocr').textContent='다 읽었어요. 틀린 글자는 고친 뒤 계산해 주세요.'}
 
 function start(text,url){const p=E.parsePackage(text,CAT);const today=new Date().toISOString().slice(0,10);
   const dep=p.dates.find(d=>d>=today)||IDX.dates[Math.min(7,IDX.dates.length-1)];
@@ -100,6 +107,7 @@ function calc(){const p=S.p;const plays=E.playDatesOf(S.dep,S.rounds,S.nights);
     </tbody></table></div>
     <p class="msg">가장 싼 곳: \${esc([...new Set(g.picks.min)].join(', '))} · 가장 비싼 곳: \${esc([...new Set(g.picks.max)].join(', '))}\${g.missing?\` · 가격 없는 날 \${g.missing}일\`:''}</p>
     <details><summary class="msg">골프장별 날짜 가격 보기</summary><div class="wrap"><table><thead><tr><th>골프장</th>\${rows.map(r=>\`<th class="n">\${r.date.slice(5).replace('-','/')}</th>\`).join('')}</tr></thead><tbody>\${cs.map(c=>\`<tr><td>\${esc(c.name)}</td>\${rows.map(r=>{const x=r.cells.find(y=>y.id===c.id)?.best;return \`<td class="n">\${x?won(x.krw)+\`<small>\${esc(x.site)}\${x.date!==r.date?' · '+x.date.slice(5).replace('-','/')+' 가격':''}</small>\`:'-'}</td>\`}).join('')}</tr>\`).join('')}</tbody></table></div></details>\`}
+  if(!h)h='<p class="msg warn">상품에서 티고다 가격표에 있는 골프장을 찾지 못했어요. 위 \'다른 골프장 더하기\'에서 골프장을 골라 주세요. 지역도 못 찾았다면 골프장 이름이 들어간 부분을 붙여넣어 주세요.</p>';
   const inc=p.includes,pk=[];
   if(inc.transfer)pk.push('공항·골프장 송영 (위 차량은 티고다 지역 평균값'+(tr?.airportMissing?', 공항 송영 값 없음':'')+')');
   if(inc.breakfast)pk.push('호텔 조식 (넣은 호텔 요금이 조식 포함인지 확인)');
