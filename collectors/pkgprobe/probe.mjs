@@ -16,12 +16,15 @@ const b = await chromium.launch();
 for (const u of urls) {
   const pg = await b.newPage({ userAgent: 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 TeegodaPackageCalc/1.0', locale: 'ko-KR' });
   try {
-    const res = await pg.goto(u, { waitUntil: 'networkidle', timeout: 45e3 });
-    await pg.waitForTimeout(3000);
+    const res = await pg.goto(u, { waitUntil: 'domcontentloaded', timeout: 45e3 });
+    await pg.waitForTimeout(12000);
+    for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 3000); await pg.waitForTimeout(800); }
     const t = await pg.evaluate(() => document.body.innerText);
     const imgs = await pg.evaluate(() => [...document.images].filter((i) => i.naturalHeight > 800).length);
     console.log(`\n=== ${u}\n[브라우저] status=${res?.status()} title=${(await pg.title()).slice(0, 80)} len=${t.length} 큰이미지=${imgs} ${kw(t)}`);
-    console.log(t.slice(0, 1500).replace(/\n+/g, ' / '));
+    const at = Math.max(0, t.search(/일정|포함|가격|상품가/));
+    console.log(t.slice(0, 1200).replace(/\n+/g, ' / '));
+    console.log('--- 중간 ---', t.slice(at, at + 2500).replace(/\n+/g, ' / '));
   } catch (e) { console.log(`\n=== ${u}\n[브라우저] 실패 ${e.message.slice(0, 200)}`); }
   await pg.close();
 }
