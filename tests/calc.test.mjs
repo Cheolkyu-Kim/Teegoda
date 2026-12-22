@@ -50,4 +50,15 @@ const cnOnly = { fx: { krw: { CNY: 200 } }, courses: [{ id: 'm', offers: [{ site
 assert.deepEqual([E.bestOffer(cnOnly, 'm').site, E.bestOffer(cnOnly, 'm').krw], ['CN', 60000], '환율 없는 바트 100은 원 환산 못 하니 쓰지 않음');
 const ix = E.buildCalcIndex([{ date: '2027-01-14', ...mix }]);
 assert.equal(ix.courses[0].p['2027-01-14'][0], 60000, '요약표도 원 기준');
+// 하나투어 상품(화면을 그린 뒤 읽은 글자): 페이지 다른 상품 가격·날짜보다 본문 가격·출발일을 먼저, 18홀*3회 = 3라운드,
+// '동방' = 샤먼 오리엔트 골프(지역 이름 뗀 이름으로 찾기), 가격표에 없는 골프장은 unmatched 로.
+const cn = E.buildCalcIndex([{ date: '2026-12-28', fx: { krw: { CNY: 200 } }, courses: [
+  { id: 'x1', name: '푸젠 샤먼 오리엔트 골프', country: 'CN', area: '중국 > 푸젠(복건) Fujian', sub: '샤먼(하문)', offers: [{ site: 'A', price: 800, cur: 'CNY', tot: 800 }] },
+  { id: 'x2', name: '오리엔트 골프 클럽 주하이', country: 'CN', area: '중국 > 광둥(광동) Guangdong', offers: [{ site: 'A', price: 600, cur: 'CNY', tot: 600 }] }] }]);
+const h = E.parsePackage(readFileSync(new URL('./fixtures/pkg-hanatour-xiamen.txt', import.meta.url), 'utf8'), E.catalogOf(cn), new Date('2026-12-22T00:00:00Z'));
+assert.equal(h.nights, 4); assert.equal(h.rounds, 3); assert.equal(h.dates[0], '2026-12-27'); assert.equal(h.prices[0], 1919000);
+assert.deepEqual(h.flights, ['ZE0891', 'ZE0892']);
+assert.deepEqual(h.courses.map((c) => c.name), ['푸젠 샤먼 오리엔트 골프'], '같은 지역만(주하이 오리엔트는 아님)');
+assert.deepEqual(h.unmatched, ['남태무', '천주']);
+assert.ok(!h.hotels.includes('호텔') && !h.hotels.includes('항공+호텔'));
 console.log('calc engine ok');

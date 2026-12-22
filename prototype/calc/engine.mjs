@@ -71,7 +71,10 @@ export function parsePackage(text, catalog, today = new Date()) {
   const roundM = t.match(/(\d{1,2})\s*(?:회|라운드|라운딩|R\b)/);
   const timesM = t.match(/18\s*홀\s*[*x×X]\s*(\d{1,2})/);
   const rounds = timesM ? +timesM[1] : holes > 18 ? holes / 18 : roundM ? +roundM[1] : holes ? 1 : 0;
-  const prices = [...new Set([...t.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{6,8})\s*원/g)].map((m) => num(m[1])).filter((n) => n >= 100000 && n <= 20000000))].sort((a, b) => a - b);
+  // 상품 본문 가격(기본상품·성인 1인·판매가)을 먼저 둡니다. 페이지의 추천·최근 본 상품 가격이 앞에 오지 않게요.
+  const main = [...t.matchAll(/(?:기본\s*상품|성인\s*1\s*인|판매가|상품\s*가격?|1인\s*요금)[^\d\n]{0,24}(\d{1,3}(?:,\d{3}){2,})\s*원/g)].map((m) => num(m[1]));
+  const prices0 = [...new Set([...t.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{6,8})\s*원/g)].map((m) => num(m[1])).filter((n) => n >= 100000 && n <= 20000000))].sort((a, b) => a - b);
+  const prices = [...new Set([...main.filter((n) => n >= 100000 && n <= 20000000), ...prices0])];
   // 날짜: 2026.12.14 / 12/14 / 12월 14일. 연도가 없으면 오늘 이후 가장 가까운 날로 봅니다.
   const dates = [];
   const pushD = (y, m, d) => { if (m < 1 || m > 12 || d < 1 || d > 31) return; if (!y) { y = today.getFullYear(); if (new Date(Date.UTC(y, m - 1, d)) < new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))) y++; } const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (!dates.includes(s)) dates.push(s); };
@@ -79,8 +82,11 @@ export function parsePackage(text, catalog, today = new Date()) {
   for (const m of t.matchAll(/(?<![\d.])(\d{1,2})\s*월\s*(\d{1,2})\s*일/g)) pushD(0, +m[1], +m[2]);
   for (const m of t.matchAll(/(?<![\d./:])(\d{1,2})\/(\d{1,2})(?![\d/])/g)) pushD(0, +m[1], +m[2]);
   dates.sort();
+  // '출발 : 2026.12.27' 처럼 출발일이 적혀 있으면 그 날을 맨 앞에 둡니다.
+  const depM = t.match(/출발(?:일)?\s*[:：]?\s*(20\d{2})[.\-/년]\s*(\d{1,2})[.\-/월]\s*(\d{1,2})/);
+  if (depM) { const d = `${depM[1]}-${depM[2].padStart(2, '0')}-${depM[3].padStart(2, '0')}`; dates.splice(dates.indexOf(d), dates.includes(d) ? 1 : 0); dates.unshift(d); }
   const lines = t.split(/\n|·|\|/).map((s) => s.trim()).filter(Boolean);
-  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크)/i.test(l) && l.length <= 60).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
+  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 60).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
   const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
   const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
   const courses = catalog ? findCourses(t, catalog) : [];
