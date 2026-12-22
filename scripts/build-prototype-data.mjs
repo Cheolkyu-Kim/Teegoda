@@ -3,7 +3,7 @@
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
 import { localizeOverseas } from './overseas-names.mjs';
-import { baigolfFee, feeNote } from './booking-fee.mjs';
+import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
 import { localizeJP, translatePlan, summarizeCancel, IC_DIST, ageOf, jpAreaWithCity, jpGoraMatcher } from './jp-ko.mjs';
 const GD_SKIP = new Set(['golfdigg-testing-shop', 'topgolf-thailand']);
@@ -39,6 +39,14 @@ const courses = new Map();
 // 더블이글 지역명(예: "경기 파주시")을 티스캐너 지역 체계(예: "경기북부 > 파주")로 맞춥니다.
 const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포|철원/;
 const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '전남', 전라북도: '전북', 전북특별자치도: '전북', 충청남도: '충남', 충청북도: '충북', 강원도: '강원', 강원특별자치도: '강원', 경기도: '경기', 제주특별자치도: '제주', 제주도: '제주' };
+// 골프세이버스는 결제 단계에서 결제 금액의 4% 'Processing Fee'(카드 등 결제 처리 수수료)를 더해 받아요
+// (2026-12-22 확인: 장바구니→고객 정보 화면, 7,900→+316, 11,850→+474, 2,700→+108바트, 로그인 없이). 1인 금액에 같은 비율로 더합니다(sf, sfr).
+const GS_FEE_RATE = BOOKING_FEES.golfsavers?.rate ?? 0.04;
+function gsFee(t, price) {
+  const base = t.tot ?? price;
+  const sf = Math.round(base * GS_FEE_RATE * 100) / 100;
+  return sf > 0 ? { ...t, sf, sfr: Math.round(GS_FEE_RATE * 1000) / 10 } : t;
+}
 // 골프세이버스 1인 최종 금액: 포함된 캐디·카트는 0, 없는 서비스(available false)는 0, 필수인데 별도면 그 요금을 더합니다.
 // 선택(필수 아님) 서비스는 더하지 않고 표시만 합니다. 별도 필수인데 요금을 모르면 합계를 만들지 않아요.
 function gsTotal(r) {
@@ -351,7 +359,7 @@ for (const f of files) {
       add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
         // 골프세이버스는 정확한 티오프 대신 시간 범위(예: 11:30~14:45)를 줘요. 시간순 정렬에서 첫 시간에 맞춰 들어가도록 범위를 시간으로 씁니다.
         site: '골프세이버스', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
-        ...gsTotal(r),
+        ...gsFee(gsTotal(r), r.price),
         note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? '이 시간 범위 안에서 티오프' : null].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golfdigg') {

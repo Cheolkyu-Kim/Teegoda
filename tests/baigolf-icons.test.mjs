@@ -28,6 +28,6 @@ assert.equal(o('아이콘 둘').tot, 877); assert.ok(o('아이콘 둘').ci && o(
 assert.equal(o('캐디만').tot, 2000); assert.ok(o('캐디만').ci && o('캐디만').kx);
 assert.equal(o('호주 걷기').tot, 87); assert.ok(o('호주 걷기').kop && !o('호주 걷기').nb && !o('호주 걷기').cx);
 assert.equal(o('정보 없음').tot, undefined);
-assert.equal(o('GS Batam Test').tot, 72); assert.ok(o('GS Batam Test').ci && o('GS Batam Test').ki);
+assert.equal(o('GS Batam Test').tot, 74.88); assert.equal(o('GS Batam Test').sf, 2.88); // 골프세이버스 결제 처리 수수료 4% 포함(2026-12-22) assert.ok(o('GS Batam Test').ci && o('GS Batam Test').ki);
 for (const c of out) for (const x of c.offers) assert.equal(x._sv, undefined);
 console.log('바이골프 아이콘 테스트 통과');
