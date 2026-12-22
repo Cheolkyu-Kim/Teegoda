@@ -4,6 +4,7 @@
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
 import { reviews } from './reviews.mjs';
+import { readPackage } from './pkg.mjs';
 import https from 'node:https';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -129,6 +130,13 @@ function handle(req, res) {
     if (!q.name) { res.writeHead(400, cors); return res.end(); }
     reviews(q).then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
       .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"yt":[],"blog":[]}'); });
+    return;
+  }
+  // 패키지 원가계산기(/calc/): 사용자가 넣은 상품 링크 한 개의 글자만 읽어 돌려줍니다(server/pkg.mjs).
+  if (u.pathname === '/pkg') {
+    readPackage((u.searchParams.get('url') || '').slice(0, 2000))
+      .then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
+      .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"ok":false,"reason":"error"}'); });
     return;
   }
   if (u.pathname !== '/live') { res.writeHead(404, cors); return res.end(); }

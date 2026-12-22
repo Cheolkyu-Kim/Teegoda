@@ -1,0 +1,201 @@
+// 패키지 원가계산기 엔진: 골프 패키지 상품 설명(텍스트)에서 일정·골프장·호텔·포함 항목을 뽑고,
+// 티고다가 매일 모으는 골프장 가격(days/real-<날짜>.json)으로 "직접 예약하면 얼마"를 계산합니다.
+// 브라우저(/calc/)와 node 테스트(tests/calc.test.mjs)가 같은 파일을 씁니다. 화면·네트워크 코드는 여기 두지 않아요.
+//
+// 원칙
+// - 가격은 수집한 실제 값만 씁니다. 모르는 값은 비워 두고 '직접 입력'으로 남겨요(추측 금지).
+// - 골프 가격은 사이트와 같은 기준: 캐디·카트 포함 1인(tot + 선택 카트비 ko), 기준 다름(nb)·숙박객 전용(guest)·
+//   결제 수수료 모름(fu)·9홀 하프(h9) 플랜은 뺍니다.
+// - 차이를 '여행사 마진'이라고 부르지 않아요. 패키지에만 들어 있는 항목(송영·수하물·가이드 등)을 따로 보여 줍니다.
+
+const GENERIC = /(골프|golf|클럽|club|컨트리|country|리조트|resort|앤|and|&|cc|gc|c\.c|g\.c|인터내셔널|international|링크스|links|코스|course|the|더)/gi;
+// 상품 페이지에서 흔히 쓰는 다른 표기 → 티고다 표기
+const ALIAS = [[/센츄리/g, '센추리'], [/프[레리]젠트/g, '플레전트'], [/플레젠트/g, '플레전트'], [/로얄/g, '로열'], [/방파라/g, '방프라'], [/치찬/g, '치찬'], [/크리스탈/g, '크리스털'], [/피닉스\s*골드/g, '피닉스'], [/이스턴\s*스타/g, '이스턴스타']];
+export const norm = (s = '') => {
+  let t = String(s).normalize('NFC').toLowerCase();
+  for (const [a, b] of ALIAS) t = t.replace(a, b);
+  return t.replace(GENERIC, '').replace(/[^0-9a-z가-힣]/g, '');
+};
+
+// 도시 이름과 골프장 핵심 이름이 같은 경우(파타야 컨트리클럽 → '파타야')는 'CC·컨트리클럽'이 붙은 경우만 골프장으로 봅니다.
+const CITY = new Set(['파타야', '방콕', '후아힌', '치앙마이', '푸켓', '다낭', '나트랑', '하노이', '호치민', '푸꾸옥', '세부', '클락', '마닐라', 'pattaya', 'bangkok', 'huahin', 'phuket', 'danang']);
+export const REGION_KEY = { 파타야: 'pattaya', 방콕: 'bangkok', 후아힌: 'huahin', 치앙마이: 'chiangmai', 푸켓: 'phuket', 다낭: 'danang', 나트랑: 'nhatrang', 호치민: 'hcm', 하노이: 'hanoi', 푸꾸옥: 'phuquoc' };
+export const regionOf = (area = '') => { const a = area.split(' > ')[1] || area; for (const [k, v] of Object.entries(REGION_KEY)) if (a.includes(k)) return v; return ''; };
+
+// 계산기 가격표(buildCalcIndex)로 골프장 목록(이름 → id)을 만듭니다. 국내는 패키지 대상이 아니라 뺍니다.
+export function catalogOf(index) {
+  const out = [];
+  for (const c of index.courses || []) {
+    if (c.country === 'KR') continue;
+    const keys = new Set();
+    for (const n of [c.name, c.nameEn]) { const k = norm(n); if (k.length >= 2) keys.add(k); }
+    out.push({ id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', keys: [...keys] });
+  }
+  return out;
+}
+
+const cityRe = (k) => new RegExp(k + '\\s*(?:c\\.?c\\b|컨트리|country)', 'i');
+
+// 상품 설명에서 골프장을 찾습니다. 긴 이름부터 맞춰서 '파타야 컨트리클럽'과 '파타야'가 겹치지 않게 해요.
+export function findCourses(text, catalog) {
+  const flat = norm(text);
+  const hits = [];
+  const cands = [];
+  for (const c of catalog) for (const k of c.keys) cands.push([k, c]);
+  cands.sort((a, b) => b[0].length - a[0].length);
+  const seen = new Set();
+  for (const [k, c] of cands) {
+    if (seen.has(c.id) || k.length < 3 && !/[a-z]/.test(k)) continue;
+    if (CITY.has(k)) { if (!cityRe(k).test(text)) continue; } else if (!flat.includes(k)) continue;
+    seen.add(c.id); hits.push(c);
+  }
+  // 여러 나라·지역 골프장이 걸리면 가장 많이 걸린 지역만 남겨요(다른 나라 같은 이름 오인 방지).
+  const cnt = new Map();
+  for (const h of hits) { const r = h.country + '|' + regionOf(h.area); cnt.set(r, (cnt.get(r) || 0) + 1); }
+  const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return hits.filter((h) => h.country + '|' + regionOf(h.area) === top);
+}
+
+const num = (s) => Number(String(s).replace(/[^0-9]/g, ''));
+
+// 상품 설명 → 일정·라운드·가격·포함 항목. 찾은 값은 화면에서 고칠 수 있어요.
+export function parsePackage(text, catalog, today = new Date()) {
+  const t = String(text || '').replace(/\u00a0/g, ' ');
+  const nights = (t.match(/(\d{1,2})\s*박\s*(\d{1,2})?\s*일?/) || [])[1];
+  const days = (t.match(/\d{1,2}\s*박\s*(\d{1,2})\s*일/) || [])[1];
+  const holes = Math.max(0, ...[...t.matchAll(/(\d{2,3})\s*홀/g)].map((m) => +m[1]).filter((h) => h % 18 === 0 && h <= 180));
+  const roundM = t.match(/(\d{1,2})\s*(?:회|라운드|라운딩|R\b)/);
+  const rounds = holes ? holes / 18 : roundM ? +roundM[1] : 0;
+  const prices = [...new Set([...t.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{6,8})\s*원/g)].map((m) => num(m[1])).filter((n) => n >= 100000 && n <= 20000000))].sort((a, b) => a - b);
+  // 날짜: 2026.12.14 / 12/14 / 12월 14일. 연도가 없으면 오늘 이후 가장 가까운 날로 봅니다.
+  const dates = [];
+  const pushD = (y, m, d) => { if (m < 1 || m > 12 || d < 1 || d > 31) return; if (!y) { y = today.getFullYear(); if (new Date(Date.UTC(y, m - 1, d)) < new Date(Date.UTC(today.getFullYear(), today.getMonth(), today.getDate()))) y++; } const s = `${y}-${String(m).padStart(2, '0')}-${String(d).padStart(2, '0')}`; if (!dates.includes(s)) dates.push(s); };
+  for (const m of t.matchAll(/(20\d{2})[.\-/년]\s*(\d{1,2})[.\-/월]\s*(\d{1,2})/g)) pushD(+m[1], +m[2], +m[3]);
+  for (const m of t.matchAll(/(?<![\d.])(\d{1,2})\s*월\s*(\d{1,2})\s*일/g)) pushD(0, +m[1], +m[2]);
+  for (const m of t.matchAll(/(?<![\d./:])(\d{1,2})\/(\d{1,2})(?![\d/])/g)) pushD(0, +m[1], +m[2]);
+  dates.sort();
+  const lines = t.split(/\n|·|\|/).map((s) => s.trim()).filter(Boolean);
+  const hotels = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크)/i.test(l) && l.length <= 60).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
+  const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
+  const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
+  const courses = catalog ? findCourses(t, catalog) : [];
+  // 등급(가성비·실속 등)마다 고를 수 있는 골프장이 따로 있으면 줄 단위로 묶어요. 'A: 골프장1 / 골프장2 중 택' 꼴.
+  const tiers = [];
+  if (catalog) for (const l of t.split('\n')) {
+    const m = l.match(/^\s*[\[(]?([^:：\])]{1,12})[\])]?\s*[:：]/);
+    if (!m) continue;
+    const cs = findCourses(l, courses);
+    if (cs.length < 2) continue;
+    const label = m[1].trim();
+    const pm = t.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\d\\n]{0,10}(\\d{1,3}(?:,\\d{3}){2,}|\\d{6,8})\\s*원'));
+    tiers.push({ label, price: pm ? num(pm[1]) : null, courses: cs.map((c) => c.id) });
+  }
+  return {
+    tiers,
+    nights: nights ? +nights : 0, days: days ? +days : 0, rounds, holes, prices, dates, hotels,
+    flights: [...new Set(flight)],
+    includes: {
+      flight: inc(/(항공|왕복\s*항공|항공권)/), hotel: inc(/(숙박|호텔)/), breakfast: inc(/조식/),
+      baggage: inc(/(수하물|골프백|위탁)/), transfer: inc(/(송영|픽업|샌딩|차량|전용\s*차)/),
+      caddieTip: inc(/(캐디\s*팁|캐디팁)/), guide: inc(/(가이드|인솔)/), lunch: inc(/(중식|점심)/),
+    },
+    courses: courses.map((c) => ({ id: c.id, name: c.name, area: c.area, country: c.country })),
+    region: courses[0] ? regionOf(courses[0].area) : '',
+    country: courses[0]?.country || '',
+  };
+}
+
+const plus = (d, n) => { const t = new Date(`${d}T00:00:00Z`); t.setUTCDate(t.getUTCDate() + n); return t.toISOString().slice(0, 10); };
+export const addDays = plus;
+// 출발일 다음 날부터 라운드 수만큼 하루 한 번(마지막 밤을 넘지 않게).
+export const playDatesOf = (dep, rounds, nights) => Array.from({ length: Math.max(0, Math.min(rounds, nights || rounds)) }, (_, i) => plus(dep, i + 1));
+
+const fxOf = (fx = {}) => (cur) => (cur === 'KRW' ? 1 : cur === 'JPY' ? fx.jpyKrw : cur === 'THB' ? fx.thbKrw : cur === 'VND' ? fx.vndKrw : cur === 'USD' ? fx.usdKrw : fx.krw?.[cur]) || null;
+const usable = (o) => o.price > 0 && o.tot != null && !o.nb && !o.guest && !o.fu && !o.h9 && o.round !== '0.5R';
+
+// 그 날짜 파일에서 골프장 하나의 최저가(캐디·카트 포함 1인, 원). 없으면 null.
+export function bestOffer(day, id) {
+  const c = (day.courses || []).find((x) => x.id === id || String(x.id).split('+').some((p) => String(id).split('+').includes(p)));
+  if (!c) return null;
+  const k = fxOf(day.fx);
+  let best = null;
+  for (const o of c.offers || []) {
+    if (!usable(o)) continue;
+    const r = k(o.cur); if (!r) continue;
+    const v = (o.tot + (o.ko || 0)) * r;
+    if (!best || v < best.krw) best = { krw: Math.round(v), site: o.site, cur: o.cur, local: o.tot + (o.ko || 0), time: o.time || '', url: o.url || c.urls?.[o.site] || '' };
+  }
+  return best;
+}
+
+// 계산기용 작은 가격표: 사이트에 올라간 날짜 파일 전체(하루 7MB)를 받지 않도록, 빌드할 때 해외 골프장만
+// "골프장 → 날짜 → 최저가(원·예약처·현지 통화 금액)"로 줄여 calc/prices.json 으로 씁니다(scripts/seo-pages.mjs).
+export function buildCalcIndex(days) {
+  const by = new Map();
+  for (const d of days) {
+    for (const c of d.courses || []) {
+      if (c.country === 'KR' || !c.offers?.length) continue;
+      const key = `${c.country}|${c.name}|${c.area}`;
+      if (!by.has(key)) by.set(key, { id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', p: {} });
+      const e = by.get(key);
+      e.id = c.id; if (!e.nameEn && c.nameEn) e.nameEn = c.nameEn;
+      const b = bestOffer({ fx: d.fx, courses: [c] }, c.id);
+      if (b) e.p[d.date] = [b.krw, b.site, b.cur, b.local];
+    }
+  }
+  return { builtAt: new Date().toISOString(), dates: days.map((d) => d.date).sort(), courses: [...by.values()].filter((e) => Object.keys(e.p).length) };
+}
+
+// 골프장 × 라운드 날짜 가격표. 그 날짜 가격이 아직 없으면(수집 범위 밖) 같은 요일의 가장 가까운 날짜 가격을 쓰고 sub 로 표시해요.
+export function golfTable({ courses, playDates, index }) {
+  const byId = new Map(index.courses.map((c) => [c.id, c]));
+  const avail = index.dates;
+  const near = (d) => {
+    const dow = new Date(`${d}T00:00:00Z`).getUTCDay();
+    return avail.filter((x) => new Date(`${x}T00:00:00Z`).getUTCDay() === dow)
+      .sort((a, b) => Math.abs(new Date(a) - new Date(d)) - Math.abs(new Date(b) - new Date(d)));
+  };
+  return playDates.map((d) => {
+    let sub = false;
+    const cells = courses.map((c) => {
+      const e = byId.get(c.id); if (!e) return { id: c.id, name: c.name, best: null };
+      let used = d, v = e.p[d];
+      if (!v) { for (const x of near(d)) if (e.p[x]) { used = x; v = e.p[x]; break; } if (v) sub = true; }
+      return { id: c.id, name: c.name, best: v ? { krw: v[0], site: v[1], cur: v[2], local: v[3], date: used } : null };
+    });
+    return { date: d, sub, cells };
+  });
+}
+
+const median = (a) => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2)) : null; };
+// 라운드 날마다 고를 수 있는 골프장 중 가장 싼 곳 / 중간값 / 가장 비싼 곳을 골랐을 때의 1인 골프 합계.
+export function golfScenarios(rows) {
+  const out = { min: 0, mid: 0, max: 0, missing: 0, picks: { min: [], max: [] } };
+  for (const r of rows) {
+    const v = r.cells.filter((c) => c.best).map((c) => c.best.krw);
+    if (!v.length) { out.missing++; continue; }
+    out.min += Math.min(...v); out.mid += median(v); out.max += Math.max(...v);
+    out.picks.min.push(r.cells.filter((c) => c.best).reduce((a, b) => (b.best.krw < a.best.krw ? b : a)).name);
+    out.picks.max.push(r.cells.filter((c) => c.best).reduce((a, b) => (b.best.krw > a.best.krw ? b : a)).name);
+  }
+  return out;
+}
+
+// 차량 1인 금액: 공항 왕복 + 라운드 날 골프장 왕복, 차량은 일행(group)이 나눠 냅니다.
+export function transferCost(fees, country, region, rounds, group) {
+  const T = fees?.transfer?.[country];
+  if (!T) return null;
+  const air = T.regions?.[region]?.airport;
+  const items = [];
+  if (air) items.push({ label: '공항↔숙소 왕복', krw: air.krw * 2, src: air.src, from: air.from, url: air.url });
+  if (T.golfDay && rounds) items.push({ label: `숙소↔골프장 왕복 ${rounds}일 (${T.golfDay.car})`, krw: T.golfDay.krw * rounds, src: T.golfDay.src });
+  const car = items.reduce((a, b) => a + b.krw, 0);
+  return { items, car, perPerson: Math.round(car / Math.max(1, group || 4)), group: group || 4, airportMissing: !air };
+}
+
+// 모든 항목을 더해 1인 원가를 냅니다. 비어 있는 항목(null)은 합계에 넣지 않고 missing 으로 알려요.
+export function totalOf(parts) {
+  let sum = 0; const missing = [];
+  for (const [k, v] of Object.entries(parts)) { if (v == null || Number.isNaN(v)) missing.push(k); else sum += v; }
+  return { sum: Math.round(sum), missing };
+}

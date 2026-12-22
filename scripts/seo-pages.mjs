@@ -46,7 +46,7 @@ th,td{padding:10px 12px;border-bottom:1px solid #eef2ef;text-align:left;vertical
 footer{border-top:1px solid #e1e7e2;padding:18px 0 28px;font-size:13px;color:#5a6b60}`;
 const LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="12" fill="#fff"/><path d="M11 19V6l7 3-7 3" fill="#ffd23f" stroke="#0b5631" stroke-width="1.6" stroke-linejoin="round"/><ellipse cx="13" cy="20" rx="6" ry="1.6" fill="#0f6b3e"/></svg>';
 
-function page({ site, path, title, desc, body, ld }) {
+export function page({ site, path, title, desc, body, ld }) {
   const url = `${site}${path}`;
   return `<!DOCTYPE html>
 <html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
