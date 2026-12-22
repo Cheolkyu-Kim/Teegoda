@@ -78,7 +78,42 @@ export async function readPackage(raw, hop = 0) {
   if (buf.length > MAX_BYTES) return done({ ok: false, reason: 'too-big' });
   const html = buf.toString('utf8');
   if (/captcha|recaptcha|hcaptcha|cf-challenge|로그인이 필요/i.test(html) && html.length < 60000) return done({ ok: false, reason: 'blocked' });
-  const { title, text } = htmlToText(html);
-  return done({ ok: true, url: u.href, title, text, short: text.length < 400 });
+  const st = htmlToText(html);
+  // 하나투어처럼 화면을 띄운 뒤 가격·일정을 채우는 페이지는 HTML 에 빈 틀만 있어요('NaN원', '가격예정').
+  // 그럴 때만 서버의 헤드리스 브라우저로 한 번 그려서 글자를 읽습니다(같은 robots 규칙, 저장 없음).
+  if (looksEmpty(st.text)) {
+    const r2 = await render(u.href).catch((e) => ({ err: String(e.message || e).slice(0, 120) }));
+    if (r2?.text && r2.text.length > st.text.length * 0.8) return done({ ok: true, url: u.href, title: r2.title || st.title, text: r2.text.slice(0, 40000), rendered: true, short: r2.text.length < 400 });
+  }
+  return done({ ok: true, url: u.href, title: st.title, text: st.text, short: st.text.length < 400 });
+}
+
+export const looksEmpty = (t) => t.length < 1500 || /NaN\s*원|가격\s*예정|월\s*NaN|\{\{\s*\w+/.test(t) || !/\d{1,3}(,\d{3})+\s*원/.test(t);
+
+// 헤드리스 브라우저(playwright, 서버에 설치돼 있어요)를 하나 띄워 두고 한 번에 한 페이지만 그립니다. 20초 안에 끝내요.
+let browser = null, busy = Promise.resolve();
+async function render(url) {
+  const run = async () => {
+    if (!browser) { const { chromium } = await import('playwright'); browser = await chromium.launch({ args: ['--no-sandbox'] }); }
+    const ctx = await browser.newContext({ userAgent: `Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36 ${UA}`, locale: 'ko-KR' });
+    // 이미지·영상·글꼴은 받지 않아요(글자만 필요). 내부망 주소로 가는 요청은 막아요.
+    await ctx.route('**/*', async (rt) => {
+      const rq = rt.request();
+      if (['image', 'media', 'font'].includes(rq.resourceType())) return rt.abort();
+      try { const h = new URL(rq.url()).hostname; if (!(await safeHost(h).catch(() => false))) return rt.abort(); } catch { return rt.abort(); }
+      return rt.continue();
+    });
+    const pg = await ctx.newPage();
+    try {
+      await pg.goto(url, { waitUntil: 'domcontentloaded', timeout: 15e3 });
+      const t0 = Date.now();
+      while (Date.now() - t0 < 12e3) { await pg.waitForTimeout(1000); const t = await pg.evaluate(() => document.body?.innerText || ''); if (!looksEmpty(t)) break; }
+      for (let i = 0; i < 4; i++) { await pg.mouse.wheel(0, 3000); await pg.waitForTimeout(400); }
+      return { title: await pg.title(), text: (await pg.evaluate(() => document.body?.innerText || '')).split('\n').map((l) => l.trim()).filter(Boolean).join('\n') };
+    } finally { await ctx.close(); }
+  };
+  const p = busy.then(run, run);
+  busy = p.catch(() => {});
+  return p;
 }
 setInterval(() => { for (const [k, v] of cache) if (Date.now() - v.at > 10 * 60e3) cache.delete(k); }, 60e3).unref();

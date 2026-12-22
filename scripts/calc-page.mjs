@@ -58,14 +58,15 @@ function start(text,url){const p=E.parsePackage(text,CAT);const today=new Date()
 
 const chip=(i,t)=>(c)=>\`<label><input type="checkbox" data-tc="\${i}" value="\${esc(c.id)}" \${t.on.has(c.id)?'checked':''}>\${esc(c.name)}</label>\`;
 function form(){const p=S.p,region=p.region,ap=FEES.airports[region]||'';
-  const pool=CAT.filter(c=>p.country&&c.country===p.country&&E.regionOf(c.area)===region);
+  const area=p.courses[0]?.area||'';const pool=CAT.filter(c=>area&&c.area===area);
   const ret=E.addDays(S.dep,S.nights+1);
   const gf=ap?\`https://www.google.com/travel/flights?q=\${encodeURIComponent(\`Flights from ICN to \${ap} on \${S.dep} through \${ret}\`)}&hl=ko&curr=KRW\`:'';
   const sk=ap?\`https://www.skyscanner.co.kr/transport/flights/icn/\${ap.toLowerCase()}/\${S.dep.replace(/-/g,'').slice(2)}/\${ret.replace(/-/g,'').slice(2)}/\`:'';
   const out=E.addDays(S.dep,S.nights);
   const hl=(h)=>\`<a target="_blank" rel="noopener" href="https://www.google.com/travel/search?q=\${encodeURIComponent(h)}&qs=&hl=ko&curr=KRW&ts=&checkin=\${S.dep}&checkout=\${out}">구글 호텔</a><a target="_blank" rel="noopener" href="https://www.agoda.com/ko-kr/search?q=\${encodeURIComponent(h)}&checkIn=\${S.dep}&checkOut=\${out}&rooms=1&adults=2">아고다</a>\`;
   $('#form').innerHTML=\`<div class="row"><div><label>출발일</label><input type="date" id="f-dep" value="\${S.dep}"></div><div><label>박 수</label><input type="number" id="f-n" min="1" max="14" value="\${S.nights}"></div><div><label>라운드 수 (18홀)</label><input type="number" id="f-r" min="1" max="10" value="\${S.rounds}"></div><div><label>일행 인원 (차량 나눔)</label><input type="number" id="f-g" min="1" max="12" value="\${S.group}"></div></div>
-  <p class="msg">찾은 지역: <b>\${esc(pool[0]?.area||'모름')}</b>\${p.flights.length?' · 항공편 '+esc(p.flights.join(', ')):''}\${p.hotels.length?' · 호텔 '+esc(p.hotels.join(', ')):''}</p>
+  <p class="msg">찾은 지역: <b>\${esc(area||'모름')}</b>\${p.flights.length?' · 항공편 '+esc(p.flights.join(', ')):''}\${p.hotels.length?' · 호텔 '+esc(p.hotels.join(', ')):''}</p>
+  \${p.unmatched?.length?\`<p class="msg warn">티고다 가격표에서 못 찾은 골프장: <b>\${esc(p.unmatched.join(', '))}</b>. 아래 '다른 골프장 더하기'에서 같은 곳을 고르거나, 이 골프장은 빼고 계산해요.</p>\`:''}
   \${S.tiers.map((t,i)=>\`<div class="tier"><div class="row"><div><label>등급</label><input type="text" data-tl="\${i}" value="\${esc(t.label)}"></div><div><label>상품가 (1인)</label><input type="number" data-tp="\${i}" value="\${t.price||''}"></div></div><label>고를 수 있는 골프장</label><div class="chips">\${pool.filter(c=>t.on.has(c.id)).map(chip(i,t)).join('')}</div><details><summary class="msg">다른 골프장 더하기</summary><div class="chips">\${pool.filter(c=>!t.on.has(c.id)).map(chip(i,t)).join('')}</div></details></div>\`).join('')}
   <div class="row"><div><label>항공 1인 왕복 (원)</label><input type="number" id="f-fl" placeholder="링크에서 확인한 금액" value="\${S.flight??''}"><div class="lk">\${gf?\`<a target="_blank" rel="noopener" href="\${gf}">구글 플라이트</a><a target="_blank" rel="noopener" href="\${sk}">스카이스캐너</a>\`:''}</div></div>
   <div><label>호텔 1박 객실 요금 (2인 1실, 원)</label><input type="number" id="f-ho" placeholder="링크에서 확인한 금액" value="\${S.room??''}"><div class="lk">\${(p.hotels.length?p.hotels:['']).slice(0,3).map(h=>h?hl(h):'').join(' ')}</div></div>

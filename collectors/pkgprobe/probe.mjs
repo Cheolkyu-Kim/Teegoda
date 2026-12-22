@@ -1,15 +1,20 @@
 // 원가계산기 링크 읽기 점검(로그만): 패키지 상품 페이지를 (1) 서버 방식(HTML 그대로)과 (2) 브라우저로 그린 뒤 두 가지로 읽어
 // 글자 수와 골프 관련 단어가 보이는지 비교합니다. 사용: node collectors/pkgprobe/probe.mjs "<url> <url> ..."
 import { execSync } from 'node:child_process';
-import { readPackage } from '../../server/pkg.mjs';
+import { parsePackage } from '../../prototype/calc/engine.mjs';
+execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'inherit' });
+const { readPackage } = await import('../../server/pkg.mjs');
 // 셸에서 &가 끊기지 않게 'b64:<base64>' 로도 받습니다.
 const urls = process.argv.slice(2).join(' ').split(/\s+/).filter(Boolean).map((a) => (a.startsWith('b64:') ? Buffer.from(a.slice(4), 'base64').toString('utf8') : a));
 const kw = (t) => ['박', '홀', '골프', '호텔', '포함', '원'].map((k) => `${k}:${(t.match(new RegExp(k, 'g')) || []).length}`).join(' ');
 for (const u of urls) {
   const r = await readPackage(u);
-  console.log(`\n=== ${u}\n[서버] ok=${r.ok} reason=${r.reason || ''} status=${r.status || ''} title=${(r.title || '').slice(0, 80)} len=${(r.text || '').length} ${kw(r.text || '')}`);
+  const pp = r.text ? parsePackage((r.title || '') + '\n' + r.text, null) : null;
+  if (pp) console.log('[읽은 값]', JSON.stringify({ nights: pp.nights, rounds: pp.rounds, dates: pp.dates, flights: pp.flights, prices: pp.prices.slice(0, 5), hotels: pp.hotels.slice(0, 3), unmatched: pp.unmatched }));
+  console.log(`\n=== ${u}\n[서버] rendered=${!!r.rendered} ok=${r.ok} reason=${r.reason || ''} status=${r.status || ''} title=${(r.title || '').slice(0, 80)} len=${(r.text || '').length} ${kw(r.text || '')}`);
   if (r.text) console.log((r.text || '').slice(0, 600).replace(/\n/g, ' / '));
 }
+process.exit(0);
 execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'inherit' });
 const { chromium } = await import('playwright');
 const b = await chromium.launch();

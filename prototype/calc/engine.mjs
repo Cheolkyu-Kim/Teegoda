@@ -10,7 +10,7 @@
 
 const GENERIC = /(골프|golf|클럽|club|컨트리|country|리조트|resort|앤|and|&|cc|gc|c\.c|g\.c|인터내셔널|international|링크스|links|코스|course|the|더)/gi;
 // 상품 페이지에서 흔히 쓰는 다른 표기 → 티고다 표기
-const ALIAS = [[/센츄리/g, '센추리'], [/프[레리]젠트/g, '플레전트'], [/플레젠트/g, '플레전트'], [/로얄/g, '로열'], [/방파라/g, '방프라'], [/치찬/g, '치찬'], [/크리스탈/g, '크리스털'], [/피닉스\s*골드/g, '피닉스'], [/이스턴\s*스타/g, '이스턴스타']];
+const ALIAS = [[/센츄리/g, '센추리'], [/프[레리]젠트/g, '플레전트'], [/플레젠트/g, '플레전트'], [/로얄/g, '로열'], [/방파라/g, '방프라'], [/치찬/g, '치찬'], [/크리스탈/g, '크리스털'], [/피닉스\s*골드/g, '피닉스'], [/이스턴\s*스타/g, '이스턴스타'], [/동방/g, '오리엔트']]; // 동방(東方) = Orient: 샤먼 오리엔트 골프
 export const norm = (s = '') => {
   let t = String(s).normalize('NFC').toLowerCase();
   for (const [a, b] of ALIAS) t = t.replace(a, b);
@@ -29,7 +29,11 @@ export function catalogOf(index) {
     if (c.country === 'KR') continue;
     const keys = new Set();
     for (const n of [c.name, c.nameEn]) { const k = norm(n); if (k.length >= 2) keys.add(k); }
-    out.push({ id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', keys: [...keys] });
+    // '푸젠 샤먼 오리엔트 골프'처럼 앞에 성·도시 이름이 붙은 이름은 지역 말을 뗀 이름('오리엔트')으로도 찾아요.
+    const place = `${c.area} ${c.sub || ''}`;
+    const core = String(c.name).split(/\s+/).filter((w) => !(w.length >= 2 && place.includes(w))).join(' ');
+    const kc = norm(core); if (kc.length >= 3 && core !== c.name) keys.add(kc);
+    out.push({ id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', sub: c.sub || '', keys: [...keys] });
   }
   return out;
 }
@@ -49,11 +53,11 @@ export function findCourses(text, catalog) {
     if (CITY.has(k)) { if (!cityRe(k).test(text)) continue; } else if (!flat.includes(k)) continue;
     seen.add(c.id); hits.push(c);
   }
-  // 여러 나라·지역 골프장이 걸리면 가장 많이 걸린 지역만 남겨요(다른 나라 같은 이름 오인 방지).
+  // 여러 나라·지역 골프장이 걸리면 가장 많이 걸린 지역(국가 > 지역)만 남겨요(다른 나라·도시 같은 이름 오인 방지).
   const cnt = new Map();
-  for (const h of hits) { const r = h.country + '|' + regionOf(h.area); cnt.set(r, (cnt.get(r) || 0) + 1); }
+  for (const h of hits) { const r = h.country + '|' + h.area; cnt.set(r, (cnt.get(r) || 0) + 1); }
   const top = [...cnt.entries()].sort((a, b) => b[1] - a[1])[0]?.[0];
-  return hits.filter((h) => h.country + '|' + regionOf(h.area) === top);
+  return hits.filter((h) => h.country + '|' + h.area === top);
 }
 
 const num = (s) => Number(String(s).replace(/[^0-9]/g, ''));
@@ -65,7 +69,8 @@ export function parsePackage(text, catalog, today = new Date()) {
   const days = (t.match(/\d{1,2}\s*박\s*(\d{1,2})\s*일/) || [])[1];
   const holes = Math.max(0, ...[...t.matchAll(/(\d{2,3})\s*홀/g)].map((m) => +m[1]).filter((h) => h % 18 === 0 && h <= 180));
   const roundM = t.match(/(\d{1,2})\s*(?:회|라운드|라운딩|R\b)/);
-  const rounds = holes ? holes / 18 : roundM ? +roundM[1] : 0;
+  const timesM = t.match(/18\s*홀\s*[*x×X]\s*(\d{1,2})/);
+  const rounds = timesM ? +timesM[1] : holes > 18 ? holes / 18 : roundM ? +roundM[1] : holes ? 1 : 0;
   const prices = [...new Set([...t.matchAll(/(\d{1,3}(?:,\d{3}){2,}|\d{6,8})\s*원/g)].map((m) => num(m[1])).filter((n) => n >= 100000 && n <= 20000000))].sort((a, b) => a - b);
   // 날짜: 2026.12.14 / 12/14 / 12월 14일. 연도가 없으면 오늘 이후 가장 가까운 날로 봅니다.
   const dates = [];
@@ -90,8 +95,13 @@ export function parsePackage(text, catalog, today = new Date()) {
     const pm = t.match(new RegExp(label.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '[^\\d\\n]{0,10}(\\d{1,3}(?:,\\d{3}){2,}|\\d{6,8})\\s*원'));
     tiers.push({ label, price: pm ? num(pm[1]) : null, courses: cs.map((c) => c.id) });
   }
+  // 상품에 적힌 골프장 이름 중 티고다 가격표에서 못 찾은 것('동방/남태무/천주CC' 꼴)을 따로 알려요.
+  const named = new Set();
+  for (const m of t.matchAll(/((?:[가-힣A-Za-z]{2,10}\s*\/\s*)+[가-힣A-Za-z]{2,10})\s*(?:CC|GC|C\.C|골프클럽|컨트리클럽)/gi)) for (const n of m[1].split('/')) named.add(n.trim());
+  for (const m of t.matchAll(/([가-힣]{2,10})\s*(?:CC|GC|C\.C)(?![a-z])/gi)) named.add(m[1]);
+  const unmatched = [...named].filter((n) => n.length >= 2 && !findCourses(n + ' CC', courses).length && !/^(골프|명문|프리미엄|다색)$/.test(n));
   return {
-    tiers,
+    tiers, unmatched,
     nights: nights ? +nights : 0, days: days ? +days : 0, rounds, holes, prices, dates, hotels,
     flights: [...new Set(flight)],
     includes: {
@@ -137,7 +147,7 @@ export function buildCalcIndex(days) {
     for (const c of d.courses || []) {
       if (c.country === 'KR' || !c.offers?.length) continue;
       const key = `${c.country}|${c.name}|${c.area}`;
-      if (!by.has(key)) by.set(key, { id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', p: {} });
+      if (!by.has(key)) by.set(key, { id: c.id, name: c.name, nameEn: c.nameEn || '', country: c.country, area: c.area || '', sub: c.sub || '', p: {} });
       const e = by.get(key);
       e.id = c.id; if (!e.nameEn && c.nameEn) e.nameEn = c.nameEn;
       const b = bestOffer({ fx: d.fx, courses: [c] }, c.id);
