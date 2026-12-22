@@ -237,7 +237,7 @@ footer{border-top:1px solid var(--line);color:var(--sub);font-size:13px;padding:
 .quick h2{grid-column:1/-1;font-size:20px;margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px}.quick h2 small{font-size:13px;color:var(--sub);font-weight:400}
 .qc{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px}
 .qc h3{margin:0 0 10px;font-size:16px;display:flex;align-items:center;gap:8px}.qc h3 small{font-weight:400;color:var(--sub);font-size:13px}
-.flag{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;font-size:12px;font-weight:900;color:#fff}.flag.kr{background:#1d4fa0}.flag.jp{background:#e11d48}.big .oc{font-style:normal;font-size:14px;font-weight:600;color:var(--sub);margin-left:6px;letter-spacing:0}
+.flag{display:inline-grid;place-items:center;width:30px;height:24px;border-radius:6px;font-size:12px;font-weight:900;color:#fff;background:#475569}.flag.kr{background:#1d4fa0}.flag.jp{background:#e11d48}.big .oc{font-style:normal;font-size:14px;font-weight:600;color:var(--sub);margin-left:6px;letter-spacing:0}
 .flag.th,.flag.vn,.flag.my,.flag.ph,.flag.kh,.flag.id,.flag.la{background:#0f8a6a}
 .qc .chips{display:flex;flex-wrap:wrap;gap:6px}.qc .chips button{border:0;background:var(--soft);border-radius:8px;padding:5px 9px;font-size:13px;cursor:pointer;color:var(--ink)}.qc .chips button:hover{background:#cfe8d9}.qc .chips small{color:var(--sub)}
 .rhead{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin-bottom:4px}
@@ -891,10 +891,13 @@ const dayKind=()=>{const w=new Date((DATA&&DATA.date||'')+'T00:00:00Z').getUTCDa
 // 여러 예약처를 합친 골프장(id 'a+b')은 날마다 묶이는 예약처가 달라질 수 있어, 조각 id 들의 기준값 중 가장 낮은 값을 씁니다.
 // 기준값이 몇 번 수집으로 만들어졌는지(n)도 함께 돌려줘서 화면에 'N일 평균'으로 적고, BASE.min 번(5번) 미만이면 할인으로 보지 않습니다.
 // 묶인 예약처 중 한 곳이라도 평소 더 싸게 팔면(예: 다른 예약처는 매일 15만 원) 그 값이 기준이 되고, 그 기록이 짧으면 할인 표시를 하지 않아요.
+// 기준값은 그 예약처 통화로 저장돼 있어서(BASE.cur), 묶인 예약처끼리·티타임 가격과 비교할 때는 모두 원화로 바꿔서 봅니다.
+// (바이골프가 태국 골프장을 위안화로 파는 날, 위안화 가격을 바트 기준값과 그대로 비교해 -61% 같은 가짜 할인이 나왔어요.)
+// 돌려주는 base 는 화면에 쓰기 쉽게 티타임 통화로 바꾼 값입니다.
 // 먼 날짜(far, 31일 이후)는 계절이 달라 최근 2주 평균가와 비교하면 할인율이 부풀 수 있어 할인 표시를 하지 않습니다.
 function usualOf(c,x){if(DATA&&DATA.far)return null;const U=BASE&&(BASE.u||BASE.l);if(!U||!c||!x)return null;const sl=slot4(String(x.time||'').split(',')[0])||'f';const key=`${dayKind()}:${sl}`+(kindOf(x).startsWith('9|')?':9':'');
-  const vs=[...new Set([c.id,...c.id.split('+')])].map(i=>({v:(U[i]||{})[key],n:BASE.n?((BASE.n[i]||{})[key]||0):14})).filter(o=>o.v>0);if(!vs.length)return null;
-  const m=vs.reduce((a,o)=>o.v<a.v?o:a);if(m.n<(BASE.min||5))return null;return {base:m.v,n:m.n,r:1-(x.base??x.price)/m.v}}
+  const xc=x.cur||'KRW',vs=[...new Set([c.id,...c.id.split('+')])].map(i=>{const v=(U[i]||{})[key];return {k:v>0?krw(v,(BASE.cur&&BASE.cur[i])||xc):0,n:BASE.n?((BASE.n[i]||{})[key]||0):14}}).filter(o=>o.k>0);if(!vs.length)return null;
+  const m=vs.reduce((a,o)=>o.k<a.k?o:a);if(m.n<(BASE.min||5))return null;const one=krw(1,xc)||1;return {base:m.k/one,n:m.n,r:1-krw(x.base??x.price,xc)/m.k}}
 const avgDays=n=>n>=14?'2주':n+'일',avgLabel=n=>avgDays(n)+' 평균';
 function scoreOf(o,min,c){if(!BASE||!c)return null;const b=o.find(x=>x.price===min);if(!b)return null;const u=offOf(c,b);if(!u)return null;
   const sl=slot4(String(b.time||'').split(',')[0])||'f';const nm=sl==='f'?'':(SLOTS().find(x=>x[0]===sl)||[])[1]||'';
