@@ -40,13 +40,13 @@ let IDX=null,FEES=null,CAT=null,S=null;
 async function load(){if(IDX)return;[IDX,FEES]=await Promise.all([fetch('./prices.json').then(r=>r.json()),fetch('./fees.json').then(r=>r.json())]);CAT=E.catalogOf(IDX)}
 const REASON={'no-fetch':'이 사이트(네이버 스마트스토어 등)는 자동으로 읽지 않아요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.',robots:'이 사이트는 자동 읽기를 허용하지 않아요(robots.txt). 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.',blocked:'이 사이트가 자동 읽기를 막았어요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.','bad-url':'링크 주소를 확인해 주세요.','not-html':'상품 페이지 링크가 아니에요.'};
 $('#go').onclick=async()=>{const u=$('#u').value.trim();if(!u)return;$('#umsg').textContent='상품 페이지를 읽는 중…';$('#umsg').className='msg';
-// 패키지 모아보기(list.html)에서 '원가 계산'으로 들어오면 그 상품 주소를 바로 읽어요.
-{const qu=new URLSearchParams(location.search).get('url');if(qu){$('#u').value=qu;setTimeout(()=>$('#go').click(),0)}}
   try{await load();const r=await fetch(PKG+'?url='+encodeURIComponent(u)).then(x=>x.json());
     if(!r.ok){$('#umsg').textContent=REASON[r.reason]||'페이지를 읽지 못했어요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.';$('#umsg').className='msg warn';$('#alt').open=true;return}
     const text=(r.title?r.title+'\\n':'')+r.text;start(text,u);
     if(r.short||!S.courses.length){$('#umsg').textContent='상품 설명이 대부분 이미지라 글자로 읽은 내용이 적어요. 상세 이미지를 올리면 더 정확해요.';$('#umsg').className='msg warn';$('#alt').open=true}else $('#umsg').textContent=''}
   catch(e){$('#umsg').textContent='페이지를 읽지 못했어요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.';$('#umsg').className='msg warn';$('#alt').open=true}};
+// 패키지 모아보기(list.html)에서 '원가 계산'으로 들어오면 그 상품 주소를 바로 읽어요.
+{const qu=new URLSearchParams(location.search).get('url');if(qu){$('#u').value=qu;setTimeout(()=>$('#go').click(),0)}}
 $('#go2').onclick=async()=>{await load();start($('#tx').value,$('#u').value.trim())};
 $('#im').onchange=(ev)=>ocr([...ev.target.files]);
 // 캡처한 이미지를 그대로 Ctrl+V 해도 읽어요.
