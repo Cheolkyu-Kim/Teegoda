@@ -44,3 +44,13 @@ const st = m.ytStats();
 assert.equal(st.byCountry.VN.courses, 3); assert.equal(st.byCountry.VN.checked, 2); assert.equal(st.byCountry.VN.withVideos, 0);
 assert.equal(st.searchesUsed, 4);
 console.log('reviews-yt ok');
+
+// 한도가 바닥나면 이용자 요청도 검색하지 않고, '영상 없음'으로 저장하지도 않음
+for (let i = 0; i < 3; i++) await m.prefillOne();
+assert.equal(m.ytLeft(), 1);
+await m.reviews({ name: '없는곳3', country: 'VN' }); // 마지막 1회 사용
+const before = searches.length;
+const r2 = await m.reviews({ name: '처음여는곳', country: 'TH' });
+assert.equal(r2.yt.length, 0); assert.equal(searches.length, before, '한도 0이면 검색 안 함');
+assert.equal(m.ytStats().byCountry.TH.checked, 0, '빈 결과를 저장하지 않음');
+console.log('reviews-yt quota ok');
