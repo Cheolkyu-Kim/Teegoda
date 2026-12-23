@@ -5,6 +5,9 @@ on:
   schedule:
     - cron: '0 16 * * 6'  # 매주 일요일 오전 1시(한국 시간)
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-p8dz2c]
+    paths: ['.github/workflows/drive-times.yml']
 
 permissions:
   contents: write
@@ -107,7 +110,9 @@ jobs:
         run: |
           # 이번에 실패한 나라는 지난번 값을 그대로 둡니다.
           git fetch -q --depth 1 origin drive-times 2>/dev/null && git show FETCH_HEAD:drive.json > /tmp/prev.json || echo '{}' > /tmp/prev.json
-          jq -s 'add' /tmp/prev.json /tmp/a/drive-*.json > /tmp/drive.json
+          # 위치를 버린 골프장(points.json 에 없는 것)의 옛 시간은 지웁니다.
+          jq -s 'add' /tmp/prev.json /tmp/a/drive-*.json > /tmp/all.json
+          jq --slurpfile p /tmp/a/points.json 'with_entries(select(.key as $k | $p[0] | has($k)))' /tmp/all.json > /tmp/drive.json
           jq length /tmp/drive.json
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

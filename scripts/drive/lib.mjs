@@ -6,8 +6,8 @@ export async function loadCourses(dir) {
   for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d{2}-\d{2}\.json$/.test(x)).sort()) for (const c of JSON.parse(await readFile(`${dir}/${f}`, 'utf8')).courses) {
     if (/비공개/.test(c.name)) continue;
     const ps = c.id.split('+'); let e = ps.map((p) => by.get(p)).find(Boolean);
-    if (!e) { e = { country: c.country, name: c.name, nameEn: c.nameEn, nameJa: c.nameJa, area: c.area || '', parts: [] }; out.add(e); }
-    e.ll ??= c.ll; e.nameEn ||= c.nameEn; e.nameJa ||= c.nameJa;
+    if (!e) { e = { country: c.country, name: c.name, nameEn: c.nameEn, nameJa: c.nameJa, area: c.area || '', sub: c.sub || '', parts: [] }; out.add(e); }
+    e.ll ??= c.ll; e.sub ||= c.sub || ''; e.nameEn ||= c.nameEn; e.nameJa ||= c.nameJa;
     for (const p of ps) if (!by.has(p)) { by.set(p, e); e.parts.push(p); }
   }
   return [...out];
@@ -22,7 +22,9 @@ export function addressQueries(cc, raw) {
     push(s); const m = s.match(/^(.{2,3}?[都道府県])?(.*?[市郡].*?[区町村]|.*?[市区町村])/); if (m) push(m[0]); return out;
   }
   if (['CN', 'TW'].includes(cc) && /[\u4e00-\u9fff]/.test(a)) {
-    a = a.replace(/^(中国|台湾|台灣)[,，]?/, '').replace(/香港特别行政区/, '香港').replace(/[\s,，]+/g, '').replace(/\d+鄰|\d+邻/g, '');
+    a = a.replace(/^(中国|台湾|台灣)[,，]?/, '').replace(/香港特别行政区/, '香港')
+      .replace(/^台([南中]|北)[县縣]/, (_, x) => (x === '北' ? '新北市' : `台${x}市`)).replace(/^(高雄|桃园|桃園)[县縣]/, '$1市') // 대만: 시로 바뀐 옛 현 이름
+     .replace(/[\s,，]+/g, '').replace(/\d+鄰|\d+邻/g, '');
     push(a.replace(/[\d１-９一]+(号|號|邻|鄰|米).*$/, ''));
     for (const re of [/^.*?(镇|鎮|乡|鄉|郷|街道)/, /^.*?[市盟州].*?[区區县縣市]/, /^.*?[市区區县縣]/]) { const m = a.match(re); if (m) push(m[0]); }
     return out;
@@ -44,4 +46,13 @@ export function driveOf(table, id) {
   if (!hits.length) return null;
   const v = hits.sort((a, b) => 'xtc'.indexOf(a[0]) - 'xtc'.indexOf(b[0]))[0], step = { x: 5, t: 10, c: 30 }[v[0]] || 30;
   return v.slice(1).map(([h, m]) => [h, Math.max(step, Math.round(m / step) * step)]).sort((a, b) => a[1] - b[1]);
+}
+
+// 위치를 주소로 찾은 곳(t·c)이 같은 지역·시·군 골프장들의 가운데에서 너무 멀면 엉뚱한 곳이 잡힌 것으로 보고 뺍니다.
+// 시·군까지 아는 묶음은 70km, 지역만 아는 묶음은 200km. 호주·미국은 주가 넓어 보지 않아요. list: [{ key, p: [위도, 경도, 정밀도] }]
+export function outliers(list) {
+  const g = new Map(), bad = [], med = (a) => [...a].sort((x, y) => x - y)[a.length >> 1];
+  for (const x of list) if (!/^(AU|US)/.test(x.key)) g.set(x.key, [...(g.get(x.key) || []), x]);
+  for (const [k, l] of g) { if (l.length < 3) continue; const m = [med(l.map((x) => x.p[0])), med(l.map((x) => x.p[1]))]; for (const x of l) if (x.p[2] !== 'x' && km(m, x.p) > (k.endsWith('|') ? 200 : 70)) bad.push(x); }
+  return bad;
 }

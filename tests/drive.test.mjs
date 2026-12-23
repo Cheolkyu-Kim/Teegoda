@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { driveOf, addressQueries } from '../scripts/drive/lib.mjs';
+import { driveOf, addressQueries, outliers } from '../scripts/drive/lib.mjs';
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
 const T = { a: ['x', ['방콕', 52], ['파타야', 78]], b: ['c', ['방콕', 8]], d: ['t', ['방콕', 44]] };
@@ -12,6 +12,9 @@ assert.deepEqual(driveOf(T, 'b+a')[0], ['방콕', 50]);      // 위치를 더 �
 assert.equal(driveOf(T, 'q'), null);
 assert.deepEqual(addressQueries('CN', '烟台市龙口市龙口南山旅游景区'), ['烟台市龙口市龙口南山旅游景区', '烟台市龙口市', '烟台市']);
 assert.deepEqual(addressQueries('JP', '〒402-0045山梨県都留市大幡舟井沢3036'), ['山梨県都留市大幡舟井沢', '山梨県都留市']);
+
+assert.equal(addressQueries('TW', '台湾台南县新化镇知母义1号').pop(), '台南市');
+assert.deepEqual(outliers([[23, 120, 'x'], [23.1, 120.1, 't'], [23, 120.1, 't'], [23.7, 121.4, 't']].map((p) => ({ key: 'TW|a|타이난', p }))).map((x) => x.p[1]), [121.4]);
 
 const H = JSON.parse(read('collectors/geo/city-hubs.json'));
 const hubs = Object.entries(H).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v);

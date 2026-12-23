@@ -8,7 +8,7 @@
 // 실행: node scripts/drive/locate.mjs --days site/days --raw data --prev prev.json --out points.json [--minutes 100] [--check 60]
 //   --check N: 좌표와 주소가 모두 있는 골프장 N곳을 주소로 찾아 보고 얼마나 어긋나는지 로그로만 알려 줍니다.
 import { readFile, writeFile, readdir } from 'node:fs/promises';
-import { loadCourses, km, addressQueries } from './lib.mjs';
+import { loadCourses, km, addressQueries, outliers } from './lib.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, r) => (x.startsWith('--') ? [...a, [x.slice(2), r[i + 1]]] : a), []));
 const HUBS = JSON.parse(await readFile(new URL('../../collectors/geo/city-hubs.json', import.meta.url), 'utf8'));
@@ -74,7 +74,7 @@ async function find(c, { byName = true, address } = {}) {
   return null;
 }
 
-const V = 2; // 찾는 방법을 바꾸면 올립니다(지난번에 찾은 곳도 새로 찾음)
+const V = 3, NEED = { TW: 3 }; // 찾는 방법을 바꾸면 올립니다(NEED 에 적은 나라는 그 버전보다 앞서 찾은 곳도 새로 찾음)
 const points = { _v: V }; let n = { ll: 0, prev: 0, x: 0, t: 0, c: 0, kr: 0, none: 0, late: 0 }; const none = [];
 const save = () => writeFile(args.out, JSON.stringify(points));
 const main = async () => {
@@ -83,14 +83,15 @@ const main = async () => {
     if (c.ll) { p = [...c.ll, 'x']; n.ll++; }
     else if (c.country === 'KR') { const w = WX.courses[`KR|${c.name}`] || WX.areas[`KR|${c.area}`]; if (w && c.area.includes('>')) { p = [w[0], w[1], w[2] === 'n' && WX.courses[`KR|${c.name}`] ? 'x' : 'c']; if (p[2] === 'c' && hubNear('KR', p) < 15) p = null; } p ? n.kr++ : n.none++; }
     else {
-      const old = prev._v === V && c.parts.map((k) => prev[k]).find((v) => v);
+      const old = prev._v >= (NEED[c.country] || 2) && c.parts.map((k) => prev[k]).find((v) => v);
       if (old) { p = old.slice(0, 3); n.prev++; }
       else if (Date.now() > until) { n.late++; continue; }
       else { p = await find(c, { address: c.parts.map((k) => addr.get(k)).find(Boolean) }); if (p) n[p[2]]++; else { n.none++; none.push(`${c.country} ${c.name} | ${c.nameEn || c.nameJa || ''} | ${c.parts.map((k) => addr.get(k)).find(Boolean) || '주소 없음'}`); } }
     }
-    if (p) for (const k of c.parts) points[k] = [...p, c.country];
+    if (p) { c.p = p; for (const k of c.parts) points[k] = [...p, c.country]; }
     if (asked && asked % 200 === 0) await save();
   }
+  for (const x of outliers(courses.filter((c) => c.p && c.country !== 'KR').map((c) => ({ c, p: c.p, key: `${c.country}|${c.area}|${c.sub}` })))) { for (const k of x.c.parts) delete points[k]; console.log(`  같은 지역 골프장들과 너무 멀어 버림: ${x.key} ${x.c.name}`); }
   await save();
   console.log(`골프장 ${courses.length}곳: 예약처 좌표 ${n.ll}, 지난번에 찾은 곳 ${n.prev}, 새로 찾음(골프장 자리 ${n.x} · 동네 ${n.t} · 구군 ${n.c}), 대한민국 시·군 ${n.kr}, 못 찾음 ${n.none}, 시간 부족 ${n.late} (물어본 횟수 ${asked})`);
   if (none.length) console.log(`못 찾은 해외 골프장:\n${none.join('\n')}`);
