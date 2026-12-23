@@ -66,7 +66,7 @@ await seller('골프투어로', async () => {
       await pg.goto(`https://www.golftouro.com/mall/?mode=list&topcode=A&category=${c}${page > 1 ? `&page=${page}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(2500);
       const cards = await pg.$$eval('a', (as) => as.filter((a) => /mode=view/.test(a.href) && /kcode=GF/.test(a.href) && /category=GF/.test(a.href)).map((a) => { let el = a; for (let i = 0; i < 5 && el.parentElement && !/\d원/.test(el.innerText); i++) el = el.parentElement; return [a.href, a.innerText.trim(), el.innerText.trim()]; }));
       let fresh = 0;
-      for (const [href, t, card] of cards) { const id = (href.match(/kcode=([^&]+)/) || [])[1]; if (!id || seen.has(id)) continue; seen.add(id); fresh++;
+      for (const [href, t, card] of cards) { const id = (href.match(/kcode=([^&]+)/) || [])[1]; if (!id || seen.has(id) || t.length < 6) continue; seen.add(id); fresh++;
         const title = t.split('\n').find((l) => /\[/.test(l)) || t.split('\n')[0];
         add('골프투어로', { id, title, url: `https://www.golftouro.com/mall/index.html?mode=view&topcode=A&category=${(href.match(/category=([^&]+)/) || [])[1]}&kcode=${id}`, price: won(card), cat: label + ' ' + (title.match(/^\[([^\]]+)\]/) || [])[1], region: (title.match(/^\[([^\]]+)\]/) || [])[1] || label }); }
       const more = await pg.$$eval('a', (as, p) => as.some((a) => new RegExp(`page=${p + 1}(?!\\d)`).test(a.href)), page);
@@ -93,7 +93,7 @@ await seller('하나투어', async () => {
       await pg.waitForTimeout(2500);
       const url = np ? np.url() : pg.url();
       if (np) await np.close();
-      if (url !== before && /hanatour\.com\/(package|trp)/.test(url)) { seen.add(info[0]); add('하나투어', { id: (url.match(/(?:rprsProdCds|pkgCd)=([^&]+)/) || [])[1] || info[0], title: info[0], url, price: won(info[1]), cat: tab, country: countryOf(tab, info[0]) }); }
+      if (url !== before && /hanatour\.com\/(package|trp)/.test(url)) { seen.add(info[0]); add('하나투어', { id: (url.match(/(?:rprsProdCds|pkgCd)=([^&]+)/) || [])[1] || info[0], title: info[0], url, price: won(info[1]), cat: tab, country: countryOf(info[0], tab) }); }
       if (!np && pg.url() !== before) { await pg.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {}); await pg.waitForTimeout(4000); await pg.locator(`text="${tab}"`).first().click({ force: true }).catch(() => {}); await pg.waitForTimeout(3000); await pg.evaluate(() => { window.__tg = [...document.querySelectorAll('strong,p,span,div')].filter((e) => e.children.length === 0 && /골프\s*\d+(,\d+)?일/.test(e.textContent) && e.textContent.length < 120); }); }
     }
   }
