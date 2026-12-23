@@ -94,3 +94,11 @@ console.log('나라 힌트 ok');
   assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '').map((c) => c.id).join(), 'o');
 }
 console.log('도시 힌트 ok');
+
+// 상품명 도시(가고시마)의 골프장이 가격표에 없으면 다른 도시 골프장을 쓰지 않아요.
+{
+  const jp = [{ id: 'o', name: 'x', country: 'JP', area: '오키나와현 (나하)', keys: ['슈리노모리'] }];
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '가고시마 다색골프 3,4일').length, 0);
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '다색골프 3,4일').length, 1);
+}
+console.log('없는 도시 ok');
