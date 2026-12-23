@@ -50,10 +50,10 @@ await seller('노랑풍선', async () => {
     if (SKIP.test(label)) continue;
     await pg.goto(h, { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(6000);
     for (let i = 0; i < 6; i++) { await pg.mouse.wheel(0, 4000); await pg.waitForTimeout(900); }
-    const cards = await pg.$$eval('a', (as) => as.filter((a) => /goodsCd=/.test(a.href) && /menu=GLF/.test(a.href)).map((a) => { let el = a; for (let i = 0; i < 4 && el.parentElement && el.innerText.length < 60; i++) el = el.parentElement; return [a.href, a.innerText.trim(), el.innerText.trim()]; }));
-    for (const [href, t, card] of cards) { const id = (href.match(/goodsCd=([^&]+)/) || [])[1]; if (!id || seen.has(id)) continue; seen.add(id);
-      const title = (t.length > 8 ? t : card).split('\n').find((l) => l.length > 8) || t;
-      add('노랑풍선', { id, title, url: `https://prdt.ybtour.co.kr/product/detailPackage?menu=GLF&goodsCd=${id}`, price: won(card), cat: label, region: label }); }
+    // 목록 카드: <a href="#" data-tag-goods-cd="ATG1150"> 안에 h3 상품명과 가격이 있어요.
+    const cards = await pg.$$eval('a[data-tag-goods-cd]', (as) => as.map((a) => { const li = a.closest('li') || a; return [a.getAttribute('data-tag-goods-cd'), (li.querySelector('h3') || {}).textContent || a.getAttribute('aria-label') || '', li.innerText]; }));
+    for (const [id, t, card] of cards) { if (!id || seen.has(id)) continue; seen.add(id);
+      add('노랑풍선', { id, title: t.replace(/\s*출발일보기$/, ''), url: `https://prdt.ybtour.co.kr/product/detailPackage?menu=GLF&goodsCd=${id}`, price: won(card), cat: label, region: label }); }
     await pg.waitForTimeout(500);
   }
   await pg.close();
@@ -81,11 +81,12 @@ await seller('하나투어', async () => {
   const pg = await ctx.newPage(); await pg.goto('https://www.hanatour.com/package/international-golf', { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(8000);
   const seen = new Set();
   const tabs = await pg.$$eval('a,button,li', (es) => [...new Set(es.map((e) => e.innerText.trim()).filter((t) => /^(일본|대만|태국|필리핀|베트남|말레이시아\/브루나이|인도네시아|라오스|캄보디아|중국\/홍콩\/중앙아시아|괌|사이판)$/.test(t)))]);
-  for (const tab of tabs) {
+  // 나라 탭을 눌러도 목록이 바뀌지 않아서(2026-12-23 확인) 첫 화면 목록만 읽고, 나라는 상품명으로 정해요.
+  for (const tab of tabs.slice(0, 1)) {
     await pg.goto('https://www.hanatour.com/package/international-golf', { waitUntil: 'domcontentloaded' }); await pg.waitForTimeout(6000);
     await pg.locator(`text="${tab}"`).first().click({ force: true }).catch(() => {}); await pg.waitForTimeout(4000);
     const n = await pg.evaluate(() => { const els = [...document.querySelectorAll('strong,p,span,div')].filter((e) => e.children.length === 0 && /골프\s*\d+(,\d+)?일/.test(e.textContent) && e.textContent.length < 120); window.__tg = els; return els.length; });
-    for (let i = 0; i < Math.min(n, 30); i++) {
+    for (let i = 0; i < Math.min(n, 90); i++) {
       const info = await pg.evaluate((k) => { const e = window.__tg[k]; let c = e; for (let j = 0; j < 6 && c.parentElement && !/\d원/.test(c.innerText); j++) c = c.parentElement; return [e.textContent.trim(), c.innerText]; }, i);
       if (seen.has(info[0])) continue;
       const before = pg.url();
@@ -93,7 +94,7 @@ await seller('하나투어', async () => {
       await pg.waitForTimeout(2500);
       const url = np ? np.url() : pg.url();
       if (np) await np.close();
-      if (url !== before && /hanatour\.com\/(package|trp)/.test(url)) { seen.add(info[0]); add('하나투어', { id: (url.match(/(?:rprsProdCds|pkgCd)=([^&]+)/) || [])[1] || info[0], title: info[0], url, price: won(info[1]), cat: tab, country: countryOf(info[0], tab) }); }
+      if (url !== before && /hanatour\.com\/(package|trp)/.test(url)) { seen.add(info[0]); add('하나투어', { id: (url.match(/(?:rprsProdCds|pkgCd)=([^&]+)/) || [])[1] || info[0], title: info[0], url, price: won(info[1]), cat: '', country: countryOf(info[0]) }); }
       if (!np && pg.url() !== before) { await pg.goBack({ waitUntil: 'domcontentloaded' }).catch(() => {}); await pg.waitForTimeout(4000); await pg.locator(`text="${tab}"`).first().click({ force: true }).catch(() => {}); await pg.waitForTimeout(3000); await pg.evaluate(() => { window.__tg = [...document.querySelectorAll('strong,p,span,div')].filter((e) => e.children.length === 0 && /골프\s*\d+(,\d+)?일/.test(e.textContent) && e.textContent.length < 120); }); }
     }
   }
