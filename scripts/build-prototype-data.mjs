@@ -383,6 +383,7 @@ for (const f of files) {
     } else if (r.source === 'accordia') {
       accordia.push(r); // 아래에서 라쿠텐 GORA 같은 골프장에 붙입니다.
     } else if (r.source === 'rakuten-gora') {
+      if (/シ\|?ス\|?テ\|?ム\|?テ\|?ス\|?ト/.test(r.courseName || '')) continue; // 라쿠텐이 시험용으로 만든 가짜 골프장('システムテスト用GC_test')
       // 예약 링크는 플랜마다 plan_id 만 달라서, 골프장 단위 틀(urlTpl)과 플랜 번호(pid)로 나눠 저장합니다.
       const tpl = r.planUrl && r.planId ? r.planUrl.split(String(r.planId)).join('{p}') : null;
       add(`jp-gora-${r.courseId}`, {

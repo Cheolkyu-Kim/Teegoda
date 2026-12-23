@@ -1,0 +1,119 @@
+name: 도심에서 골프장까지 차로 걸리는 시간
+# 골프장 위치(예약처 좌표, 없으면 주소로 찾기)와 OpenStreetMap 도로로 도심 → 골프장 운전 시간을 계산해 drive-times 브랜치의 drive.json 에 올립니다.
+# 사이트를 만들 때(scripts/embed-data.mjs) 이 파일을 읽어 카드와 추천순에 씁니다. 새 골프장이 들어오니 주 1회 다시 계산해요.
+on:
+  schedule:
+    - cron: '0 16 * * 6'  # 매주 일요일 오전 1시(한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: drive-times
+  cancel-in-progress: false
+
+jobs:
+  locate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 골프장 위치 찾기
+        run: |
+          git fetch -q --depth 1 origin data && mkdir -p /tmp/d && git archive FETCH_HEAD site/days data | tar x -C /tmp/d
+          git fetch -q --depth 1 origin drive-times 2>/dev/null && git show FETCH_HEAD:points.json > /tmp/prev.json || echo '{}' > /tmp/prev.json
+          node scripts/drive/locate.mjs --days /tmp/d/site/days --raw /tmp/d/data --prev /tmp/prev.json --out points.json --minutes 120 --check 60
+      - uses: actions/upload-artifact@v4
+        with:
+          name: points
+          path: points.json
+  routes:
+    needs: locate
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { cc: JP, pbf: asia/japan, lean: 1 }
+          - { cc: KR, pbf: asia/south-korea }
+          - { cc: TH, pbf: asia/thailand }
+          - { cc: VN, pbf: asia/vietnam }
+          - { cc: PH, pbf: asia/philippines }
+          - { cc: 'MY,SG', pbf: asia/malaysia-singapore-brunei }
+          - { cc: ID, pbf: asia/indonesia, lean: 1 }
+          - { cc: KH, pbf: asia/cambodia }
+          - { cc: LA, pbf: asia/laos }
+          - { cc: CN, pbf: asia/china, lean: 1 }
+          - { cc: TW, pbf: asia/taiwan }
+          - { cc: AU, pbf: australia-oceania/australia, lean: 1 }
+          - { cc: NZ, pbf: australia-oceania/new-zealand }
+          - { cc: 'AE,OM', pbf: asia/gcc-states }
+          - { cc: MU, pbf: africa/mauritius }
+          - { cc: LK, pbf: asia/sri-lanka }
+          - { cc: US, pbf: north-america/us/hawaii }
+          - { cc: GU, pbf: australia-oceania/american-oceania }
+          - { cc: GB, pbf: europe/united-kingdom/scotland }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/download-artifact@v4
+        with:
+          name: points
+      - name: 도로 지도 받아 운전 시간 계산
+        env:
+          CC: ${{ matrix.cc }}
+          PBF: ${{ matrix.pbf }}
+          LEAN: ${{ matrix.lean }}
+        run: |
+          sudo apt-get install -qq -y osmium-tool >/dev/null
+          mkdir -p /tmp/m && cd /tmp/m
+          curl -fsSL --retry 12 --retry-all-errors --retry-delay 45 -o all.pbf "https://download.geofabrik.de/$PBF-latest.osm.pbf"
+          # 차가 다니는 길과 배편만 남겨 크기를 줄입니다(중국·일본도 메모리 안에서 끝나게).
+          # 지도가 아주 큰 나라는 집 앞 골목·구내 도로도 빼요(도심 → 골프장 시간은 몇 분 차이). 메모리가 모자라지 않게 스왑도 늘립니다.
+          sudo fallocate -l 14G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap -q /mnt/swap2 && sudo swapon /mnt/swap2 || true
+          W=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,road
+          [ -n "$LEAN" ] || W=$W,residential,living_street,service
+          osmium tags-filter all.pbf w/highway=$W w/route=ferry r/type=restriction -o r.osm.pbf && rm all.pbf && ls -lh
+          D="docker run --rm -v /tmp/m:/m ghcr.io/project-osrm/osrm-backend:v5.27.1"
+          $D osrm-extract -p /opt/car.lua /m/r.osm.pbf | tail -3
+          $D osrm-partition /m/r.osrm | tail -1
+          $D osrm-customize /m/r.osrm | tail -1
+          docker run -d --name osrm -p 5000:5000 -v /tmp/m:/m ghcr.io/project-osrm/osrm-backend:v5.27.1 osrm-routed --algorithm mld --max-table-size 100 /m/r.osrm
+          for i in $(seq 60); do curl -s "http://127.0.0.1:5000/" >/dev/null && break; sleep 1; done
+          cd "$GITHUB_WORKSPACE" && node scripts/drive/routes.mjs --cc "$CC" --points points.json --out "drive-${CC/,/-}.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: drive-${{ matrix.cc }}
+          path: drive-*.json
+  publish:
+    needs: [locate, routes]
+    if: ${{ !cancelled() && needs.locate.result == 'success' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          path: /tmp/a
+          merge-multiple: true
+      - name: drive-times 브랜치에 올리기
+        run: |
+          # 이번에 실패한 나라는 지난번 값을 그대로 둡니다.
+          git fetch -q --depth 1 origin drive-times 2>/dev/null && git show FETCH_HEAD:drive.json > /tmp/prev.json || echo '{}' > /tmp/prev.json
+          # 위치를 버린 골프장(points.json 에 없는 것)의 옛 시간은 지웁니다.
+          jq -s 'add' /tmp/prev.json /tmp/a/drive-*.json > /tmp/all.json
+          jq --slurpfile p /tmp/a/points.json 'with_entries(select(.key as $k | $p[0] | has($k)))' /tmp/all.json > /tmp/drive.json
+          jq length /tmp/drive.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --orphan drive-times-tmp
+          git rm -rfq . || true
+          cp /tmp/drive.json drive.json && cp /tmp/a/points.json points.json
+          git add drive.json points.json && git commit -qm "drive times $(TZ=Asia/Seoul date +%F)" && git push -f origin HEAD:drive-times
