@@ -38,3 +38,6 @@ assert.equal(roundsOf('치앙마이 골프 5일# 가싼레가시+파노라마C.C
 // 라운드 수를 모르면 18홀마다 원화만
 assert.equal(localTotal(parseLocalFees('불포함사항\n■ 캐디피 : 400바트/18홀/1인\n■ 캐디팁 : 250바트/18홀/1인'), null, fx).per18, 27000);
 console.log('localfee 2 ok');
+// 1인 금액인지 안 적힌 캐디피는 버리지 않고 '일부 미확인'으로 남겨요(합계를 낮게 보이지 않게)
+{ const p = parseLocalFees('불포함사항\n■ 미팅샌딩비 1인 $20\n■ 캐디피 : 400바트/18홀'); assert.deepEqual(p.unpriced, ['caddie']); assert.equal(localTotal(p, { rounds: 3, holes: 18 }, fx).state, 'partial'); }
+console.log('localfee 3 ok');
