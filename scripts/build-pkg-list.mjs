@@ -22,7 +22,7 @@ h2{font-size:17px;margin:20px 0 8px}ul{list-style:none;margin:0;padding:0}li{bac
 .p{font-weight:700;color:#0f6b3e}.s{background:#eef3ef;border-radius:6px;padding:1px 6px}.m a{color:#0f6b3e}
 .fl{display:flex;gap:6px;margin:8px 0}.fl select,.fl input{padding:6px;border:1px solid #ccc;border-radius:6px;font-size:13px}</style></head><body><div class="w">
 <h1>골프 패키지 모아보기 <small style="font-size:12px;color:#888">알파</small></h1>
-<p class="msg">${esc(sellers)} · ${esc(kst)} 기준. 가격은 각 업체 목록에 적힌 1인 최저 출발가라서 날짜·인원에 따라 달라요. '원가 계산'을 누르면 같은 일정을 직접 예약했을 때 비용을 계산해요.</p>
+<p class="msg">${esc(sellers)} · ${esc(kst)} 기준. 가격은 각 업체 목록에 적힌 1인 최저 출발가(항공 유류할증료·세금 포함)라서 날짜·인원에 따라 달라요. <b>캐디피·카트비·캐디팁·가이드 경비처럼 현지에서 따로 내는 비용은 빠져 있는 상품이 많아요.</b> '상품 보기'의 불포함 사항을 꼭 확인해 주세요. '원가 계산'을 누르면 같은 일정을 직접 예약했을 때 비용을 계산해요.</p>
 <div class="fl"><select id="sl"><option value="">모든 업체</option>${Object.keys(j.sellers || {}).map((s) => `<option>${esc(s)}</option>`).join('')}</select><input id="q" placeholder="지역·골프장 검색 (예: 파타야)"></div>
 <nav>${cs.map((c) => `<a href="#c-${encodeURIComponent(c)}">${esc(c)} ${by[c].length}</a>`).join('')}</nav>
 ${cs.map((c) => `<h2 id="c-${encodeURIComponent(c)}">${esc(c)} <span class="msg">${by[c].length}개</span></h2><ul>${by[c].map((x) => `<li data-s="${esc(x.seller)}" data-k="${esc((x.title + ' ' + (x.region || '')).toLowerCase())}"><div class="t">${esc(x.title)}</div><div class="m"><span class="p">${won(x.price)}</span>${x.nights ? `<span>${x.nights}박${x.days ? ' ' + x.days + '일' : ''}</span>` : ''}<span class="s">${esc(x.seller)}</span><a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer">상품 보기</a><a href="./?url=${encodeURIComponent(x.url)}">원가 계산</a></div></li>`).join('')}</ul>`).join('')}
