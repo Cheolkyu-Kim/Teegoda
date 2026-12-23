@@ -402,11 +402,11 @@ dialog{box-shadow:var(--hi),0 30px 80px -20px #000b}
 .rec .rt{position:relative;display:block;height:104px}.rec .rt svg,.rec .rt img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .rec .rt::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#ffffff2b,transparent 40%,#0000002e)}
 .rec em{position:absolute;z-index:1;left:8px;top:8px;font-style:normal;font-weight:900;font-size:13px;color:#fff;border-radius:8px;padding:2px 8px;background:linear-gradient(180deg,#ff6a55,#d6402b);box-shadow:inset 0 1px 0 #fff6,0 2px 6px #0004}
-.rec .rt .flag{position:absolute;z-index:1;right:8px;top:8px;width:auto;height:20px;padding:0 6px;font-size:11px;white-space:nowrap}
-.rec .rb{display:flex;flex-direction:column;gap:2px;padding:10px 12px 12px}
+.rec .rb{display:flex;flex:1;flex-direction:column;gap:2px;padding:10px 12px 12px}
 .rec .rb b{font-size:15px;line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rec .rb small{font-size:12px;color:var(--sub);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rec .rp{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;row-gap:0;margin-top:4px}.rec .rp s{white-space:nowrap}.rec .rp s{font-size:12px;color:var(--sub)}.rec .rp strong{font-size:18px;font-weight:900;letter-spacing:-.02em}
+.rec .rb small.ri{white-space:normal}
+.rec .rp{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:flex-end;column-gap:6px;row-gap:0;margin-top:auto;padding-top:4px}.rec .rp s{white-space:nowrap}.rec .rp s{font-size:12px;color:var(--sub)}.rec .rp strong{font-size:18px;font-weight:900;letter-spacing:-.02em}
 @media(max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rec .rt{height:84px}.rec .rb{padding:8px 10px 10px}.rec .rb b{font-size:14px}.rec .rp strong{font-size:16px}}
 /* PC도 모바일과 같은 구성: 한 줄 제목, 지역별 바로 검색 먼저, 안내 3가지는 아래 한 카드로 */
 @media(min-width:901px){
@@ -533,7 +533,7 @@ body.res .hero{padding:12px 0 14px}
 /* 일본어·중국어는 낱말 사이 띄어쓰기가 없어 keep-all 이면 줄이 안 바뀌고 화면 밖으로 밀려요(2026-12-08 QA: 일본어 홈 700px). */
 html[lang=ja] *,html[lang^=zh] *{word-break:normal!important;line-break:strict}
 .feat{display:none!important}
-/* 추천 골프장: 흰 띠 위 카드 (오늘 고를 티타임이 없으면 띠째 숨김) */
+/* 추천 골프장: 흰 띠 위 카드 (고른 국가에 보여 줄 티타임이 없으면 띠째 숨김) */
 #land .quick:empty{display:none}
 #land .quick{order:0;margin:0;padding:64px 0 72px;background:var(--card);box-shadow:0 0 0 100vmax var(--card);clip-path:inset(0 -100vmax)}
 .quick .qh{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin-bottom:24px}.quick .qh small{font-size:13px;color:var(--sub);white-space:nowrap}
@@ -1139,20 +1139,32 @@ function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$
     $('party').innerHTML=KRP.map(([n,l,d])=>{const k=base.filter(c=>c.offers.some(o=>krOK(o,n))).length;return `<button type="button" data-krp="${n}" aria-pressed="${st.krp==n}" ${k?'':'disabled'}>${PSVG(n==='all'?4:n)}${l}<small><span class="pd">${d} · </span>${k.toLocaleString()}곳</small></button>`}).join('');return}
   const base=baseCourses();
   $('party').innerHTML=PARTY.map(([n,l])=>{const k=base.filter(c=>c.offers.some(o=>partyOK(o,n))).length;return `<button type="button" data-party="${n}" aria-pressed="${st.party==n}" ${k?'':'disabled'}>${n==='g'?PSVG(3):PSVG(n)}${l}<small>${k.toLocaleString()}곳</small></button>`}).join('')}
-// 첫 화면: 추천 골프장. 고른 날짜에 최근 2주 평균가보다 싸게 나온 티타임이 있는 골프장을 할인율 큰 순으로 고릅니다.
+// 첫 화면: 추천 골프장. 위 검색창에서 고른 국가의 골프장만 보여 줍니다(사용자 요청 2026-12-23).
+// 먼저 최근 2주 평균가보다 싸게 나온 티타임을 할인율 큰 순으로 고르고, 그런 골프장이 8곳이 안 되는 나라는 남은 자리를 그 날짜 최저가 순으로 채웁니다(할인 표시 없이).
 const RECN=8;
-function drawQuick(){const pick=[],per={};
-  // 예약처가 적은 '정가'는 부풀려진 경우가 있어, 우리가 매일 모은 이 골프장의 평소 판매가보다 싸게 나온 티타임을 고릅니다(10%~70%).
-  // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
-  // 이름을 숨긴 '비공개' 특가(골팡·골프랜드 등)는 날마다 다른 골프장일 수 있어 평소가 비교가 안 되므로 추천에서 뺍니다.
-  const cand=C.filter(c=>kindOK(c)&&!/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+(c.nameKo||c.name))&&!/비공개/.test(c.nameKo||c.name)).map(c=>{let bo=null,br=0,bb=0,bn=0;for(const o of c.offers||[]){if(/양도|조인/.test(o.site||''))continue; // 양도·조인은 개인이 올린 가격이라 '평소보다 싼 티타임' 추천에서 뺍니다
-    const u=usualOf(c,o);if(!u||u.r<.1||u.r>.7)continue;if(u.r>br+1e-9||(Math.abs(u.r-br)<1e-9&&krw(o.price,o.cur)<krw(bo.price,bo.cur))){br=u.r;bo=o;bb=u.base;bn=u.n}}return bo?{c,o:bo,r:br,base:bb,n:bn,k:krw(bo.price,bo.cur)}:null}).filter(Boolean)
-    .sort((x,y)=>y.r-x.r||x.k-y.k);
-  for(const x of cand){pick.push(x);if(pick.length>=RECN)break}
+// 카드에 적는 1인 금액: 해외는 캐디·카트까지 더한 금액, 일본은 고른 인원의 할증까지 더한 금액. 더한 금액을 모르거나 기준이 다르면 null(추천에서 뺌).
+function recTotal(o,party){if(!(o.price>0))return null;if(o.cur==='JPY'&&!isOV(st.country))return o.price+partyExtra(o,party);if(!isOV(st.country))return o.price;return o.tot==null||o.nb||o.cx||o.kx?null:o.tot+(o.ko||0)}
+function recPick(cs){const party=st.party==='g'?4:st.party,deals=[],rest=[];
+  for(const c of cs){
+    // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
+    // 이름을 숨긴 '비공개' 특가(골팡·골프랜드 등)는 날마다 다른 골프장일 수 있어 평소가 비교가 안 되므로 추천에서 뺍니다.
+    if(c.country!==st.country||c.p3||/\(P9\)|\bP9\b|퍼9|9\s*홀/i.test(c.id+' '+(c.nameKo||c.name))||/비공개/.test(c.nameKo||c.name))continue;
+    let d=null,l=null;
+    for(const o of c.offers||[]){
+      // 양도·조인은 개인이 올린 가격이라, 숙박객 전용·수수료 모름·9홀(nc)·나이/성별 한정·단체 플랜은 누구나 예약할 수 있는 가격이 아니라서 뺍니다.
+      if(/양도|조인/.test(o.site||'')||o.join||nc(o)||hasAge(o)||o.compe||!partyOK(o,party))continue;
+      const t=recTotal(o,party);if(t==null)continue;const k=krw(t,o.cur);
+      if(!l||k<l.k)l={c,o,t,k,r:0};
+      // 할인율은 화면에 적는 두 금액(1인 금액과 평소 1인 금액)으로 다시 계산해, 적힌 숫자끼리 항상 맞게 합니다.
+      const u=offOf(c,o);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<.1||r>.7)continue;
+      if(!d||r>d.r+1e-9||(Math.abs(r-d.r)<1e-9&&k<d.k))d={c,o,t,k,r,base,n:u.n}}
+    if(d)deals.push(d);else if(l)rest.push(l)}
+  deals.sort((x,y)=>y.r-x.r||x.k-y.k);rest.sort((x,y)=>x.k-y.k);return [...deals,...rest].slice(0,RECN)}
+function drawQuick(){const pick=recPick(C);
   if(!pick.length){$('quick').innerHTML='';return}
-  const nm=x=>OV[x.c.country]||(x.c.country==='JP'?'일본':'대한민국');
-  $('quick').innerHTML=`<div class="qh"><div><span class="eb">추천 골프장</span><h2 class="sech">평소보다 싸게 나온 티타임</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,pc=Math.round(x.r*100),area=(c.area||c.region||'').split('>').pop().trim();
-    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}<em>-${pc}%</em><span class="flag ${c.country.toLowerCase()}">${esc(nm(x))}</span></span><span class="rb"><b>${esc(c.name)}</b><small>${esc([o.time&&/^\d\d:/.test(o.time)?o.time.split(',')[0]:'',area].filter(Boolean).join(' · '))}</small><span class="rp"><s title="티고다가 모은 이 골프장 최근 같은 요일·시간대 평균 판매가">${avgLabel(x.n)} ${won(krw(x.base*(o.price/(o.base??o.price)),o.cur))}</s><strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
+  const nm=OV[st.country]||(st.country==='JP'?'일본':'대한민국'),nd=pick.filter(x=>x.r).length;
+  $('quick').innerHTML=`<div class="qh"><div><span class="eb"><span>${esc(nm)}</span> · <span>추천 골프장</span></span><h2 class="sech">${nd===pick.length?'평소보다 싸게 나온 티타임':nd?'평소보다 싸거나 가격이 낮은 티타임':'가격이 낮은 티타임'}</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,area=(c.area||c.region||'').split('>').pop().trim();
+    return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}${x.r?`<em>-${Math.round(x.r*100)}%</em>`:''}</span><span class="rb"><b>${esc(c.name)}</b><small>${esc([o.time&&/^\d\d:/.test(o.time)?o.time.split(',')[0]:'',area].filter(Boolean).join(' · '))}</small>${isOV(c.country)?`<small class="ri">${esc(incHead(o))}</small>`:''}<span class="rp">${x.r?`<s title="티고다가 모은 이 골프장 최근 같은 요일·시간대 평균 판매가">${avgLabel(x.n)} ${won(krw(x.base,o.cur))}</s>`:''}<strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
 // 골프장 왕복 차량(제휴 상품) 버튼. addons/transfer 애드온이 빌드에 들어갔을 때만 보이고, 없으면 아무것도 안 그림.

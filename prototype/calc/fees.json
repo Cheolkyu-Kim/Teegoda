@@ -1,0 +1,27 @@
+{
+  "_note": "패키지 원가계산기 참고값. 출처와 확인일을 꼭 남기고, 모르는 값은 비워 둡니다(추측 금지).",
+  "transfer": {
+    "_note": "차량 1대 금액(KRW). 인원수로 나눠 1인 금액을 만듭니다. golfDay = 숙소↔골프장 왕복(대기 포함), airport = 공항↔숙소 편도.",
+    "TH": {
+      "golfDay": { "krw": 104000, "car": "밴(8인)", "src": "티고다 차량 요금표 태국 B구간(75km 이내) · 공개 판매가 기준 2026-12-02" },
+      "regions": {
+        "pattaya": { "airport": { "krw": 22300, "from": true, "src": "와그 방콕 공항↔파타야 숙소 픽업 (부터 가격)", "url": "https://www.waug.com/en/activities/141600" } },
+        "bangkok": { "airport": { "krw": 22300, "from": true, "src": "와그 방콕 공항↔숙소 픽업 (부터 가격)", "url": "https://www.waug.com/en/activities/141600" } },
+        "huahin": { "airport": { "krw": 22300, "from": true, "src": "와그 방콕 공항↔후아힌 숙소 픽업 (부터 가격)", "url": "https://www.waug.com/en/activities/141600" } },
+        "phuket": { "airport": { "krw": 26600, "from": true, "src": "클룩 푸켓 공항 전용차 (부터 가격)", "url": "https://www.klook.com/ko/airport-transfers/service/hkt-phuket-international-airport/" } }
+      }
+    },
+    "VN": {
+      "golfDay": { "krw": 76000, "car": "미니밴(16인승)", "src": "티고다 차량 요금표 베트남 B구간 · 공개 판매가 기준 2026-12-02" },
+      "regions": {}
+    }
+  },
+  "airports": {
+    "pattaya": "BKK", "bangkok": "BKK", "huahin": "BKK", "chiangmai": "CNX", "phuket": "HKT",
+    "danang": "DAD", "nhatrang": "CXR", "hcm": "SGN", "hanoi": "HAN", "phuquoc": "PQC", "xiamen": "XMN"
+  },
+  "baggage": {
+    "_note": "항공사별 위탁 수하물·골프백 요금. 공식 페이지에서 확인한 값만 넣습니다. 아직 비어 있으면 계산기가 '직접 입력'으로 둡니다.",
+    "airlines": []
+  }
+}

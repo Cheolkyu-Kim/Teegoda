@@ -4,6 +4,8 @@
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
 import { reviews } from './reviews.mjs';
+import { readPackage } from './pkg.mjs';
+import { flightQuote } from './flight.mjs';
 import https from 'node:https';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -122,6 +124,19 @@ setInterval(() => { for (const [k, j] of jobs) if (Date.now() - j.at > TTL) jobs
 function handle(req, res) {
   const u = new URL(req.url, 'http://x');
   const cors = { 'access-control-allow-origin': ORIGIN, vary: 'origin' };
+  // 원가계산기 알파(비밀 주소, 2026-12-23 사용자 요청): /a/<CALC_ALPHA_KEY>/ 아래에서만 /opt/teegoda/alpha/calc 파일을 보여줘요.
+  // 키는 GitHub Secrets → 서버 env 파일로만 오고, 코드·로그·공개 사이트에는 남기지 않아요. 키가 없거나 틀리면 그냥 404 예요.
+  const AK = process.env.CALC_ALPHA_KEY || '';
+  if (AK.length >= 20 && u.pathname.startsWith(`/a/${AK}`)) {
+    const rest = u.pathname.slice(`/a/${AK}`.length);
+    if (rest === '') { res.writeHead(301, { location: `/a/${AK}/` }); return res.end(); }
+    const name = rest === '/' ? 'index.html' : rest.slice(1);
+    const TYPE = { 'index.html': 'text/html; charset=utf-8', 'engine.mjs': 'text/javascript; charset=utf-8', 'fees.json': 'application/json', 'prices.json': 'application/json' };
+    const file = path.join(ROOT, 'alpha', 'calc', name);
+    if (!TYPE[name] || !existsSync(file)) { res.writeHead(404); return res.end(); }
+    res.writeHead(200, { 'content-type': TYPE[name], 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' });
+    return res.end(readFileSync(file));
+  }
   if (u.pathname === '/health') { res.writeHead(200, cors); return res.end('ok'); }
   // 상세 화면 '평점·후기' 탭: 유튜브 영상·네이버 블로그 후기 (server/reviews.mjs)
   if (u.pathname === '/reviews') {
@@ -129,6 +144,21 @@ function handle(req, res) {
     if (!q.name) { res.writeHead(400, cors); return res.end(); }
     reviews(q).then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
       .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"yt":[],"blog":[]}'); });
+    return;
+  }
+  // 패키지 원가계산기(/calc/): 사용자가 넣은 상품 링크 한 개의 글자만 읽어 돌려줍니다(server/pkg.mjs).
+  if (u.pathname === '/pkg') {
+    readPackage((u.searchParams.get('url') || '').slice(0, 2000))
+      .then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
+      .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"ok":false,"reason":"error"}'); });
+    return;
+  }
+  // 원가계산기 항공 참고가(server/flight.mjs): 직항 우선 최근 검색가, 가는 편 + 오는 편.
+  if (u.pathname === '/flight') {
+    const p = u.searchParams;
+    flightQuote({ from: (p.get('from') || 'ICN').toUpperCase(), to: (p.get('to') || '').toUpperCase(), dep: p.get('dep') || '', ret: p.get('ret') || '' })
+      .then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
+      .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"ok":false,"reason":"error"}'); });
     return;
   }
   if (u.pathname !== '/live') { res.writeHead(404, cors); return res.end(); }

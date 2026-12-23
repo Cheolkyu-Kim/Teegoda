@@ -1,0 +1,49 @@
+name: 원가계산기 알파 올리기 (비밀 주소)
+
+# 원가계산기(/calc/)는 공개 사이트에 넣지 않고(2026-12-23 사용자 요청), 실시간 서버의 비밀 주소로만 올립니다.
+# 매일 아침 수집이 끝난 뒤 최신 골프 가격으로 다시 만들어요. 서버 재시작은 없어요(파일만 바꿔요).
+# 필요한 Secrets: LIVE_HOST, LIVE_SSH_KEY, CALC_ALPHA_KEY(주소 키, 서버 env 파일에는 live-deploy 가 넣어요).
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '30 23 * * *'   # 08:30 KST
+  push:
+    branches: [main]
+    paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', '.github/workflows/calc-alpha.yml']
+
+concurrency:
+  group: calc-alpha
+  cancel-in-progress: true
+
+jobs:
+  alpha:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: 최신 가격 받기 (data 브랜치)
+        run: |
+          git fetch -q --depth 1 origin data
+          mkdir -p days
+          T=$(date -u +%F)
+          for f in $(git ls-tree --name-only origin/data site/days/ | grep -E 'real-[0-9-]+\.json$' | sort); do
+            d=$(basename "$f" .json); d=${d#real-}
+            [[ "$d" < "$T" ]] && continue
+            git show "origin/data:$f" > "days/$(basename "$f")"
+            [ "$(ls days | wc -l)" -ge 45 ] && break
+          done
+          ls days | head -3; ls days | wc -l
+      - run: node --max-old-space-size=6000 scripts/build-calc-alpha.mjs alpha days/real-*.json
+      - name: 서버에 올리기
+        env:
+          KEY: ${{ secrets.LIVE_SSH_KEY }}
+          HOST: ${{ secrets.LIVE_HOST }}
+        run: |
+          if [ -z "$KEY" ] || [ -z "$HOST" ]; then echo "LIVE_SSH_KEY / LIVE_HOST 없음"; exit 1; fi
+          mkdir -p ~/.ssh && printf '%s\n' "$KEY" | tr -d '\r' | sed 's/^[[:space:]]*//;s/[[:space:]]*$//' | grep -v '^$' > ~/.ssh/live && chmod 600 ~/.ssh/live
+          grep -q -- '-----BEGIN' ~/.ssh/live || sed -i '1i -----BEGIN RSA PRIVATE KEY-----' ~/.ssh/live
+          grep -q -- '-----END' ~/.ssh/live || echo '-----END RSA PRIVATE KEY-----' >> ~/.ssh/live
+          ssh-keyscan -H "$HOST" >> ~/.ssh/known_hosts 2>/dev/null
+          tar czf /tmp/alpha.tgz -C alpha calc
+          scp -i ~/.ssh/live /tmp/alpha.tgz ubuntu@"$HOST":/tmp/alpha.tgz
+          ssh -i ~/.ssh/live ubuntu@"$HOST" 'set -e; mkdir -p /opt/teegoda/alpha.new && tar xzf /tmp/alpha.tgz -C /opt/teegoda/alpha.new && rm -rf /opt/teegoda/alpha && mv /opt/teegoda/alpha.new /opt/teegoda/alpha && rm -f /tmp/alpha.tgz && ls /opt/teegoda/alpha/calc'
