@@ -5,9 +5,13 @@ on:
   schedule:
     - cron: '0 16 * * 6'  # 매주 일요일 오전 1시(한국 시간)
   workflow_dispatch:
+  push:
+    branches: [claude/project-thread-p8dz2c]
+    paths: ['.github/workflows/drive-times.yml']
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: drive-times
@@ -26,7 +30,8 @@ jobs:
         run: |
           git fetch -q --depth 1 origin data && mkdir -p /tmp/d && git archive FETCH_HEAD site/days data | tar x -C /tmp/d
           git fetch -q --depth 1 origin drive-times 2>/dev/null && git show FETCH_HEAD:points.json > /tmp/prev.json || echo '{}' > /tmp/prev.json
-          node scripts/drive/locate.mjs --days /tmp/d/site/days --raw /tmp/d/data --prev /tmp/prev.json --out points.json --minutes 120 --check 60
+          GH_TOKEN=${{ github.token }} gh api repos/${{ github.repository }}/actions/artifacts/17625700114/zip > /tmp/p.zip && unzip -oq /tmp/p.zip -d /tmp/pp && cp /tmp/pp/points.json /tmp/prev.json
+          node scripts/drive/locate.mjs --days /tmp/d/site/days --raw /tmp/d/data --prev /tmp/prev.json --out points.json --minutes 120 --check 0
       - uses: actions/upload-artifact@v4
         with:
           name: points

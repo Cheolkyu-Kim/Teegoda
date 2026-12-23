@@ -7,8 +7,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, r) => (x.
 const HUBS = JSON.parse(await readFile(new URL('../../collectors/geo/city-hubs.json', import.meta.url), 'utf8'));
 const O = args.osrm || 'http://127.0.0.1:5000', pts = JSON.parse(await readFile(args.points, 'utf8'));
 const out = {}, cache = new Map(); let ok = 0, far = 0, bad = 0, all = 0;
-for (const [k, [lat, lon, prec, cc]] of Object.entries(pts)) {
-  if (k === '_v') continue;
+for (const [k, [lat, lon, prec, cc]] of Object.entries(pts).filter(([k]) => k !== '_v')) {
   if (!args.cc.split(',').includes(cc)) continue; all++;
   const key = `${lat},${lon}`;
   if (!cache.has(key)) {
