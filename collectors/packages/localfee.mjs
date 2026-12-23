@@ -5,7 +5,7 @@ const CUR = [[/\$|US\$|USD|달러|불(?![포가])/i, 'USD'], [/바트|밧|THB|�
 const BYGROUP = /\d\s*인\s*(~\s*\d\s*인\s*)?(이상|미만|이하)?\s*(출발|진행|일\s*경우|시)|\d\s*인\s*,\s*\d\s*인/;
 const KIND = [[/캐디\s*팁|캐디팁/, 'tip'], [/캐디\s*(피|비|fee)/i, 'caddie'], [/카트\s*(피|비|fee)|전동\s*카트|카트\s*\(/i, 'cart'], [/미팅|샌딩|송영|픽업/, 'transfer']];
 // 선택·추가·혼자 이용할 때만 내는 돈은 기본 비용이 아니라서 뺍니다.
-const OPTIONAL = /추가(?!\s*경비\s*$)|9\s*홀|싱글|1인\s*(1)?카트\s*(이용|사용)?\s*시|추가\s*(시|라운드|라운딩|홀)|이용\s*시|선택|옵션|희망|원하시|별도\s*문의|미만\s*시|야간|연장|업그레이드|컨슈머블/;
+const OPTIONAL = /그린피|추가(?!\s*경비\s*$)|9\s*홀|싱글|1인\s*(1)?카트\s*(이용|사용)?\s*시|추가\s*(시|라운드|라운딩|홀)|이용\s*시|선택|옵션|희망|원하시|별도\s*문의|미만\s*시|야간|연장|업그레이드|컨슈머블/;
 
 export function notIncludedSection(text) {
   const t = String(text || '');
@@ -49,6 +49,8 @@ export function parseLocalFees(text) {
   for (let line of lines) {
     line = line.trim(); if (line.length < 4 || line.length > 160) continue;
     if (OPTIONAL.test(line)) continue;
+    // '(… 카트피 포함)'처럼 포함된 것을 설명하는 줄은 빼요('캐디팁 불포함 ($20…)'은 남겨요).
+    if (/포함/.test(line.replace(/불\s*포\s*함|미\s*포\s*함/g, '')) && !/불\s*포\s*함|미\s*포\s*함/.test(line)) continue;
     const kinds = KIND.filter(([re]) => re.test(line)).map(([, k]) => k);
     if (!kinds.length) continue;
     if (BYGROUP.test(line) && !/^[^\d]*(1\s*인|인당)/.test(line.replace(/\(.*$/, ''))) { kinds.forEach((k) => unpriced.add(k)); continue; }
@@ -73,7 +75,8 @@ export function roundsOf(title, text = '') {
   const s = title + '\n' + String(text).slice(0, 4000);
   let m = s.match(/(18|27|36)\s*홀\s*[*xX×]\s*(\d)\s*(?:회|R)?/); if (m) return { rounds: +m[2], holes: +m[1] };
   m = s.match(/(\d)\s*회\s*(?:라운드|라운딩)/) || s.match(/(?:라운드|라운딩)\s*(\d)\s*회/); if (m) return { rounds: +m[1], holes: 18 };
-  m = title.match(/(\d{2,3})\s*홀/); if (m && +m[1] % 18 === 0 && +m[1] >= 36 && +m[1] <= 126) return { rounds: +m[1] / 18, holes: 18 };
+  // '54홀'은 라운드 합계일 때만: '골프 리조트(108홀)'처럼 골프장 크기를 말하는 괄호 속 숫자는 쓰지 않아요.
+  m = title.match(/(?<![(\d])(\d{2})\s*홀(?!\s*\))(?!\s*(규모|리조트|코스))/); if (m && +m[1] % 18 === 0 && +m[1] >= 36 && +m[1] <= 90) return { rounds: +m[1] / 18, holes: 18 };
   return null;
 }
 
@@ -86,7 +89,7 @@ export function localTotal(p, r, fx = {}) {
   for (const f of p.fees) {
     const k = rate(f.cur); if (!k) return { state: 'unknown', why: f.cur + ' 환율 없음' };
     let times = 1;
-    if (f.per === 'round') { if (!r) return { state: 'perRound', fees: p.fees }; times = r.rounds * (r.holes / f.holes); if (!Number.isInteger(times)) times = r.rounds; }
+    if (f.per === 'round') { if (!r) { const pr = p.fees.filter((x) => x.per === 'round').reduce((a, x) => (a == null || !rate(x.cur) ? null : a + x.n * rate(x.cur) * (18 / x.holes)), 0); return { state: 'perRound', fees: p.fees, per18: pr == null ? null : Math.round(pr / 1000) * 1000 }; } times = r.rounds * (r.holes / f.holes); if (!Number.isInteger(times)) times = r.rounds; }
     const krw = f.n * k * times; sum += krw; parts.push({ ...f, times, krw: Math.round(krw) });
   }
   // 금액이 안 적힌 비용(예: '캐디팁 별도')이 있으면 아는 만큼만 더하고 '일부 미확인'이에요.

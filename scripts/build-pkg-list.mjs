@@ -26,7 +26,7 @@ function feeCell(x) {
   if (L.state === 'none') return '<div class="f u">불포함 사항에서 골프 현지 비용을 못 찾았어요 (상품 보기에서 확인)</div>';
   if (L.state === 'ok') return `<div class="f">현지 지불 약 ${L.krw.toLocaleString('ko-KR')}원 (${esc([...new Set(L.parts.map((f) => kn(f.kind)))].join('·'))}) · <b>합계 약 ${(r1k((x.price || 0) + L.krw)).toLocaleString('ko-KR')}원~</b>${more}</div>`;
   if (L.state === 'partial') return `<div class="f">현지 지불 약 ${L.krw.toLocaleString('ko-KR')}원 + ${esc(L.unpriced.map(kn).join('·'))} 금액 미확인(금액이 없거나 인원에 따라 다름) · <b>합계 약 ${(r1k((x.price || 0) + L.krw)).toLocaleString('ko-KR')}원 이상</b>${more}</div>`;
-  if (L.state === 'perRound') { const per = x.fees.filter((f) => f.per === 'round'); return `<div class="f u">현지 지불 있음 (${esc(per.map((f) => kn(f.kind) + ' ' + amt(f) + '/' + f.holes + '홀').join(', '))}) · 라운드 수를 못 읽어 합계 미확인${more}</div>`; }
+  if (L.state === 'perRound') { const per = x.fees.filter((f) => f.per === 'round'); return `<div class="f">현지 지불 ${L.per18 ? `18홀마다 약 ${L.per18.toLocaleString('ko-KR')}원` : ''} (${esc(per.map((f) => kn(f.kind) + ' ' + amt(f) + '/' + f.holes + '홀').join(', '))}) · <span class="o">라운드 수를 못 읽어 합계는 미확인</span>${more}</div>`; }
   return `<div class="f u">현지 비용 미확인${L.why ? ' (' + esc(L.why) + ')' : ''}</div>`;
 }
 const won = (n) => (n ? n.toLocaleString('ko-KR') + '원~' : '가격 확인 필요');

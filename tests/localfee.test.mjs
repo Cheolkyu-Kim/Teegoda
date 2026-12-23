@@ -30,3 +30,11 @@ assert.equal(localTotal(parseLocalFees('불포함사항\n■ 캐디피 : 400바�
 // 라운드 수
 assert.deepEqual(roundsOf('[클락 5일] #18홀*3회'), { rounds: 3, holes: 18 }); assert.deepEqual(roundsOf('하롱베이 골프 5일 #54홀'), { rounds: 3, holes: 18 }); assert.equal(roundsOf('방콕 7일 무제한'), null);
 console.log('localfee ok');
+// 그린피가 들어간 줄(추가 라운드 요금), '(… 포함)' 설명 줄은 현지 비용이 아니에요
+assert.equal(parseLocalFees('불포함사항\n- 평일 2,750엔  / 주말 및 연휴 6,950엔 ( 1인당 그린피+카트피 포함)').fees.length, 0);
+assert.deepEqual(f('불포함\n- 캐디팁 불포함 ($20/18홀/1인)'), ['tip:20:USD:round:18']);
+// '골프 리조트(108홀)'은 라운드 수가 아니에요
+assert.equal(roundsOf('치앙마이 골프 5일# 가싼레가시+파노라마C.C 2색 라운드# 골프 리조트(108홀)'), null);
+// 라운드 수를 모르면 18홀마다 원화만
+assert.equal(localTotal(parseLocalFees('불포함사항\n■ 캐디피 : 400바트/18홀/1인\n■ 캐디팁 : 250바트/18홀/1인'), null, fx).per18, 27000);
+console.log('localfee 2 ok');
