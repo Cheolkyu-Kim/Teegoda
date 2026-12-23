@@ -84,3 +84,13 @@ console.log('calc engine ok');
   assert.deepEqual(E.GROUP_CODES['중국·홍콩·마카오'], ['CN', 'HK', 'MO']);
 }
 console.log('나라 힌트 ok');
+
+// 상품명의 도시로 지역을 좁혀요: 기타큐슈 → 후쿠오카현. 상품명 지역에 맞는 골프장이 없으면 틀린 지역 대신 빈 값.
+{
+  const jp = [{ id: 'o', name: '오키나와 컨트리클럽', country: 'JP', area: '오키나와현 (나하)', keys: ['슈리노모리'] }, { id: 'f', name: '모지 골프클럽', country: 'JP', area: '후쿠오카현 (후쿠오카)', keys: ['모지가오카'] }];
+  const txt = '슈리노모리 모지가오카';
+  assert.equal(E.findCourses(txt, jp, ['JP'], '[기타큐슈] 시내 호텔 다색 골프').map((c) => c.id).join(), 'f');
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '[기타큐슈] 다색 골프').length, 0);
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '').map((c) => c.id).join(), 'o');
+}
+console.log('도시 힌트 ok');
