@@ -1,15 +1,17 @@
 // 패키지 상세의 '불포함' 사항에서 현지에서 따로 내는 골프 비용(캐디피·카트비·캐디팁·미팅/샌딩비)을 읽어요.
 // 읽은 금액만 쓰고 추측하지 않아요. 금액·통화·단위(18홀당·1회)를 못 읽으면 그 줄은 버리고, 불포함 사항 자체를 못 찾으면 '미확인'이에요.
 const CUR = [[/\$|US\$|USD|달러|불(?![포가])/i, 'USD'], [/바트|밧|THB|฿/i, 'THB'], [/위안|위엔|元|CNY|RMB/i, 'CNY'], [/페소|PHP|₱/i, 'PHP'], [/동(?!안|일|행|반)|VND|₫/i, 'VND'], [/엔(?!진)|JPY|¥|円/i, 'JPY'], [/링깃|MYR|RM(?=\s*\d)/i, 'MYR'], [/대만달러|NT\$|TWD/i, 'TWD'], [/원/, 'KRW']];
+// 인원에 따라 달라지는 금액('4인 진행 시 1인 $50, 3인 시 $70')은 합계에 넣지 않고 '인원별로 다름'으로 남겨요.
+const BYGROUP = /\d\s*인\s*(~\s*\d\s*인\s*)?(이상|미만|이하)?\s*(출발|진행|일\s*경우|시)|\d\s*인\s*,\s*\d\s*인/;
 const KIND = [[/캐디\s*팁|캐디팁/, 'tip'], [/캐디\s*(피|비|fee)/i, 'caddie'], [/카트\s*(피|비|fee)|전동\s*카트|카트\s*\(/i, 'cart'], [/미팅|샌딩|송영|픽업/, 'transfer']];
 // 선택·추가·혼자 이용할 때만 내는 돈은 기본 비용이 아니라서 뺍니다.
-const OPTIONAL = /싱글|1인\s*(1)?카트\s*(이용|사용)?\s*시|추가\s*(시|라운드|라운딩|홀)|이용\s*시|선택|옵션|희망|원하시|별도\s*문의|미만\s*시|야간|연장|업그레이드|컨슈머블/;
+const OPTIONAL = /추가(?!\s*경비\s*$)|9\s*홀|싱글|1인\s*(1)?카트\s*(이용|사용)?\s*시|추가\s*(시|라운드|라운딩|홀)|이용\s*시|선택|옵션|희망|원하시|별도\s*문의|미만\s*시|야간|연장|업그레이드|컨슈머블/;
 
 export function notIncludedSection(text) {
   const t = String(text || '');
   // '가이드불포함' 같은 상품 꼬리표가 아니라 '불포함 사항' 제목을 찾아요.
   let i = t.search(/불\s*포\s*함\s*(사항|내역|내용)/);
-  if (i < 0) { const m = t.match(/(^|\n)[ \t■●]*불\s*포\s*함[ \t]*(:|\n)/); if (m) i = m.index; }
+  if (i < 0) { const m = t.match(/(^|\n)[ \t■●\[]*(불\s*포\s*함|미\s*포\s*함|현지\s*(지불|경비)|별도\s*경비)[ \t\]]*(:|\n)/); if (m) i = m.index; }
   if (i < 0) return null;
   const rest = t.slice(i, i + 2500);
   const end = rest.slice(10).search(/\n\s*(선택\s*관광|쇼핑|예약\s*(시|안내|유의)|취소|여행\s*일정|상세\s*일정|일정표|유의\s*사항|참고\s*사항|호텔\s*정보|여권|특별\s*약관)/);
@@ -29,9 +31,13 @@ const amountOf = (s) => {
 };
 
 // 반환: null(불포함 사항 못 찾음 = 미확인) 또는 { fees: [{kind, n, cur, per: 'round'|'trip', holes, line}], section }
+// 불포함 표에 없고 상세 설명에만 '캐디피 : 300~400바트/18홀/1인'처럼 적힌 경우를 위해, 화면 전체에서 '비용 이름 + 금액 + 1인 + 18/27홀'이 다 있는 줄만 더 찾아요.
+const STRICT = (l) => KIND.some(([re]) => re.test(l)) && /(1\s*인|\/\s*인|인당)/.test(l) && /(18|27)\s*(홀|H)/i.test(l) && !/포함(?!\s*사항)/.test(l.replace(/불\s*포\s*함|미\s*포\s*함/g, ''));
 export function parseLocalFees(text) {
-  const sec = notIncludedSection(text);
-  if (!sec) return null;
+  const sec0 = notIncludedSection(text);
+  const extra = String(text || '').split('\n').map((l) => l.trim()).filter((l) => l.length < 160 && STRICT(l) && amountOf(l.replace(/\d+\s*홀|\d+\s*인/g, ' ')));
+  if (!sec0 && !extra.length) return null;
+  const sec = (sec0 || '') + '\n' + extra.join('\n');
   const fees = []; const unpriced = new Set();
   const lines = [];
   for (let l of sec.split(/\n|(?<=\))\s*[■●○·▶-]\s*|\s+[■●○▶]\s*/)) {
@@ -45,6 +51,7 @@ export function parseLocalFees(text) {
     if (OPTIONAL.test(line)) continue;
     const kinds = KIND.filter(([re]) => re.test(line)).map(([, k]) => k);
     if (!kinds.length) continue;
+    if (BYGROUP.test(line) && !/^[^\d]*(1\s*인|인당)/.test(line.replace(/\(.*$/, ''))) { kinds.forEach((k) => unpriced.add(k)); continue; }
     const a = amountOf(line.replace(/\d+\s*홀|\d+\s*인|\d+\s*카트|\d+\s*캐디|18H|27H/gi, ' '));
     if (!a) { if (!/포함(?!\s*사항)/.test(line.replace(/불\s*포\s*함/g, ''))) kinds.forEach((k) => unpriced.add(k)); continue; }
     const holes = +((line.match(/(\d{2})\s*(?:홀|H\b)/i) || [])[1] || 0);
@@ -58,7 +65,7 @@ export function parseLocalFees(text) {
   const seen = new Set();
   const out = fees.filter((f) => (seen.has(f.kind) ? false : seen.add(f.kind)));
   const priced = new Set(out.flatMap((f) => f.kind.split('+')));
-  return { fees: out, unpriced: [...unpriced].filter((k) => !priced.has(k)), section: sec.slice(0, 600) };
+  return { fees: out, unpriced: [...unpriced].filter((k) => !priced.has(k)), section: sec.slice(0, 600), fromSection: !!sec0 };
 }
 
 // 라운드 수: 상품명·상세에서 '18홀*3회', '54홀', '3회 라운드'를 읽어요. 못 읽으면 null.
