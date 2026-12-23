@@ -20,7 +20,7 @@ for (const h of hubs) { assert.ok(/^\S+$/.test(h[0]) && Math.abs(h[1]) <= 90 && 
 const src = read('prototype/addons/i18n/i18n.js');
 const tr = (lang, s) => { const window = { TG_HUBS: Object.fromEntries(hubs.map((h) => [h[0], [h[4], h[5], h[3]]])) };
   vm.runInNewContext(src, { window, localStorage: { getItem: () => lang }, navigator: { language: lang }, document: { documentElement: {} }, MutationObserver: class {} }); return window.TGI18N.tr(s); };
-assert.equal(tr('en', '방콕 도심에서 차로 약 1시간 20분'), 'About 1 hr 20 min by car from central Bangkok');
+assert.equal(tr('en', '방콕 도심에서 차로 약 1시간 20분'), '~1 hr 20 min drive from central Bangkok');
 assert.equal(tr('ja', '방콕 도심에서 차로 약 50분'), 'バンコク中心部から車で約50分');
 assert.equal(tr('zh', '방콕 도심에서 차로 약 2시간'), '距曼谷市中心车程约2小时');
 for (const l of ['en', 'ja', 'zh']) assert.ok(!/[가-힣]/.test(tr(l, '길이 막히지 않을 때 기준이에요')));

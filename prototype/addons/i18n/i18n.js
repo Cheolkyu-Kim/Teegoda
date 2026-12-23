@@ -713,7 +713,7 @@
     // '방콕 도심에서 차로 약 1시간 20분' (도심 이름표: collectors/geo/city-hubs.json → TG_HUBS)
     { const m = s.match(/^(\S+) 도심에서 차로 약 (?:(\d+)시간)? ?(?:(\d+)분)?$/);
       if (m) { const h = ((window.TG_HUBS || {})[m[1]] || [])[IDX[L]] || tr(m[1]), a = m[2], b = m[3];
-        return lead + pre + (L === 'en' ? `About ${[a && `${a} hr`, b && `${b} min`].filter(Boolean).join(' ')} by car from central ${h}` : L === 'ja' ? `${h}中心部から車で約${a ? `${a}時間` : ''}${b ? `${b}分` : ''}` : `距${h}市中心车程约${a ? `${a}小时` : ''}${b ? `${b}分钟` : ''}`) + post + tail; } }
+        return lead + pre + (L === 'en' ? `~${[a && `${a} hr`, b && `${b} min`].filter(Boolean).join(' ')} drive from central ${h}` : L === 'ja' ? `${h}中心部から車で約${a ? `${a}時間` : ''}${b ? `${b}分` : ''}` : `距${h}市中心车程约${a ? `${a}小时` : ''}${b ? `${b}分钟` : ''}`) + post + tail; } }
     const dates = [], times = [];
     s = s.replace(/(\d{1,2})\. (\d{1,2})\. (오전|오후) (\d{1,2}:\d{2})/g, (_, a, b, c, d) => { times.push(fmtTime(+a, +b, c, d)); return '§T'; });
     s = s.replace(/(\d{1,2})월 (\d{1,2})일(?:\(([일월화수목금토])\))?/g, (_, a, b, c) => { dates.push(fmtDate(+a, +b, c)); return '§D'; });

@@ -5,9 +5,6 @@ on:
   schedule:
     - cron: '0 16 * * 6'  # 매주 일요일 오전 1시(한국 시간)
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-p8dz2c]
-    paths: ['scripts/drive/**', 'collectors/geo/city-hubs.json', '.github/workflows/drive-times.yml']
 
 permissions:
   contents: write
