@@ -36,3 +36,12 @@ export function addressQueries(cc, raw) {
   return out;
 }
 
+
+// drive.json 의 시간을 골프장 카드에 붙일 값으로 바꿉니다: [[도심, 분], …] (가까운 순).
+// 위치를 얼마나 정확히 아는지에 맞춰 반올림해요: 골프장 자리 5분, 동네 10분, 구·군 중심 30분 단위.
+export function driveOf(table, id) {
+  const hits = String(id).split('+').map((k) => table[k]).filter(Boolean);
+  if (!hits.length) return null;
+  const v = hits.sort((a, b) => 'xtc'.indexOf(a[0]) - 'xtc'.indexOf(b[0]))[0], step = { x: 5, t: 10, c: 30 }[v[0]] || 30;
+  return v.slice(1).map(([h, m]) => [h, Math.max(step, Math.round(m / step) * step)]).sort((a, b) => a[1] - b[1]);
+}

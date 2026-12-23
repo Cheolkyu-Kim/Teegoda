@@ -1,6 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
+import { driveOf } from './drive/lib.mjs';
 import { overseasCourseEn } from './overseas-names.mjs';
 import { krNamesI18n } from './kr-names-i18n.mjs';
 import { subRank, subEnglish } from './overseas-sub.mjs';
@@ -470,6 +471,23 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   }
   if (n) console.log(`날씨 지점: 좌표 없는 카드 ${n}개에 대략 위치를 붙였어요`);
 }
+// 도심에서 골프장까지 차로 걸리는 시간(dt): 주 1회 .github/workflows/drive-times.yml 이 계산해 drive-times 브랜치에 올린 표를 붙입니다.
+// 못 읽으면(오프라인 등) 시간 없이 만들고, 시간을 모르는 골프장은 화면에 아무것도 적지 않아요. --drive 로 파일을 직접 줄 수도 있습니다.
+const HUBS = JSON.parse(await readFile(new URL('../collectors/geo/city-hubs.json', import.meta.url), 'utf8'));
+{
+  const di = process.argv.indexOf('--drive');
+  const T = await (async () => {
+    try {
+      if (di > 0) return JSON.parse(await readFile(process.argv[di + 1], 'utf8'));
+      const r = await fetch('https://raw.githubusercontent.com/cheolkyu-kim/teegoda/drive-times/drive.json', { signal: AbortSignal.timeout(20000) });
+      return r.ok ? await r.json() : {};
+    } catch { return {}; }
+  })();
+  const miss = new Set(), all = new Set();
+  for (const d of days) for (const c of d.courses) { const k = `${c.country} ${c.name}`; all.add(k); const v = driveOf(T, c.id); if (v) c.dt = v; else miss.add(k); }
+  console.log(`도심에서 걸리는 시간: 골프장 ${all.size}곳 중 ${all.size - miss.size}곳에 붙임`);
+  const ov = [...miss].filter((k) => !k.startsWith('KR ')); if (ov.length) console.log(`시간을 모르는 해외 골프장 ${ov.length}곳: ${ov.slice(0, 80).join(', ')}`);
+}
 // 참고 이미지 나눠 주기: 사진 없는 골프장 이름을 가나다순으로 세운 뒤 사진을 차례로 돌려 씁니다.
 // 같은 골프장은 날짜가 달라도 같은 사진이고, 사진이 골고루 쓰여 이웃 카드끼리 잘 겹치지 않아요. 그 골프장 사진이 아니라서 화면에 '참고 이미지'를 표시합니다.
 {
@@ -497,7 +515,7 @@ const subEn = { ...overseasCourseEn(days.flatMap((d) => d.courses)), ...subEngli
 // 대한민국 골프장 이름·시군의 외국어 표기(collectors/geo/kr-names-i18n.json). 표에 없는 새 골프장은 소리대로 적히니 아래 목록을 보고 표에 넣어 주세요.
 const krI18n = krNamesI18n(days.flatMap((d) => d.courses));
 if (krI18n.missing.length) console.log(`외국어 이름표에 없는 대한민국 골프장 ${krI18n.missing.length}곳: ${krI18n.missing.join(', ')}`);
-tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>window.TG_PLACES=${JSON.stringify(subEn).replace(/</g, '\\u003c')};window.TG_KR=${JSON.stringify(krI18n.data).replace(/</g, '\\u003c')};</script><script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
+tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>window.TG_PLACES=${JSON.stringify(subEn).replace(/</g, '\\u003c')};window.TG_KR=${JSON.stringify(krI18n.data).replace(/</g, '\\u003c')};window.TG_HUBS=${JSON.stringify(Object.fromEntries(Object.entries(HUBS).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v.map((h) => [h[0], [h[4], h[5], h[3]]]))))};</script><script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
 // 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
 // 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
 const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
