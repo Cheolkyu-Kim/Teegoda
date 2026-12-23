@@ -24,4 +24,4 @@ jobs:
         run: npm i --no-save playwright@1 && npx playwright install --with-deps chromium
       - run: node "collectors/${{ inputs.source }}/probe.mjs" ${{ inputs.arg }}
         env:
-          TRAVELPAYOUTS_TOKEN: ${{ inputs.source == 'flightcmp' && secrets.TRAVELPAYOUTS_TOKEN || '' }}
+          TRAVELPAYOUTS_TOKEN: ${{ startsWith(inputs.source, 'flightcmp') && secrets.TRAVELPAYOUTS_TOKEN || '' }}
