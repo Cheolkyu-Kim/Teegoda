@@ -21,12 +21,13 @@ pg.on('pageerror', (e) => console.log('페이지 오류', e.message));
   console.log('업체:', (lh.match(/<p class="msg">([^<]+?) · /) || [])[1]);
   const firsts = {}; for (const m of lh.matchAll(/data-s="([^"]+)"[\s\S]*?<a href="\.\/\?url=([^"]+)">원가 계산/g)) if (!firsts[m[1]]) firsts[m[1]] = decodeURIComponent(m[2]);
   for (const [s, u] of Object.entries(firsts)) {
-    await pg.goto(`${B}/a/${K}/?url=${encodeURIComponent(u)}`, { waitUntil: 'domcontentloaded' });
+    await pg.goto(`${B}/a/${K}/?${u}`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('#f-fl', { timeout: 90e3 }).catch(() => {}); await pg.waitForTimeout(6000);
+    const lh2 = lh.match(/현지에서 따로[^<]*/); if (s === Object.keys(firsts)[0]) console.log('목록 안내:', lh2 && lh2[0]);
     const msg = await pg.evaluate(() => [...document.querySelectorAll('.msg')].map((e) => e.innerText).join(' / ')).catch(() => '');
     const res = await pg.$eval('#result', (e) => e.innerText).catch(() => '(결과 없음)');
     const um = await pg.$eval('#umsg', (e) => e.innerText).catch(() => '');
-    console.log(`\n[${s}] ${u.slice(0, 110)}\n 출발일 ${await pg.$eval('#f-dep', (e) => e.value).catch(() => '-')} 박 ${await pg.$eval('#f-n', (e) => e.value).catch(() => '-')} 항공 ${await pg.$eval('#f-fl', (e) => e.value).catch(() => '-')} | ${um}\n ${msg.slice(0, 260)}\n ${res.slice(0, 260).replace(/\n/g, ' ')}`);
+    console.log(`\n[${s}] ${decodeURIComponent(u).slice(0, 140)}\n 출발일 ${await pg.$eval('#f-dep', (e) => e.value).catch(() => '-')} 박 ${await pg.$eval('#f-n', (e) => e.value).catch(() => '-')} 항공 ${await pg.$eval('#f-fl', (e) => e.value).catch(() => '-')} | ${um}\n ${msg.slice(0, 260)}\n ${res.slice(0, 260).replace(/\n/g, ' ')}`);
   }
 }
 const urls = [].concat([
@@ -45,7 +46,8 @@ for (const url of urls) {
   const info = await pg.$eval('#fl-info', (e) => e.innerText).catch(() => '(항공 안내 없음)');
   const fl = await pg.$eval('#f-fl', (e) => e.value).catch(() => '-');
   const res = await pg.$eval('#result', (e) => e.innerText).catch(() => '(결과 없음)');
-  const msg = await pg.evaluate(() => [...document.querySelectorAll('.msg')].map((e) => e.innerText).join(' / ')).catch(() => '');
+  const lh2 = lh.match(/현지에서 따로[^<]*/); if (s === Object.keys(firsts)[0]) console.log('목록 안내:', lh2 && lh2[0]);
+    const msg = await pg.evaluate(() => [...document.querySelectorAll('.msg')].map((e) => e.innerText).join(' / ')).catch(() => '');
   console.log(`\n=== ${new URL(url).host}\n항공 칸: ${fl}\n${info}\n${msg.slice(0, 300)}\n${res.slice(0, 700)}`);
 }
 await br.close();
