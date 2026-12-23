@@ -3,7 +3,7 @@
 // 같은 지역 골프장만 흘려보냅니다. 결과는 임시 폴더에서 바로 지우고, 같은 요청을 묶으려고 메모리에 10분만 둡니다.
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
-import { reviews } from './reviews.mjs';
+import { reviews, setCourses, prefillOne, ytStats } from './reviews.mjs';
 import { readPackage } from './pkg.mjs';
 import { flightQuote } from './flight.mjs';
 import https from 'node:https';
@@ -67,6 +67,20 @@ async function regionMap(date) {
 const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남양주|구리|김포/;
 const guess = (a = '') => (/^강북\/경춘/.test(a) ? '경기북부' : /^한강이남/.test(a) ? '경기남부' : /^경기/.test(a) ? (NORTH.test(a) ? '경기북부' : '경기남부') : a);
 const areaOf = (c, m) => (KR_REGIONS.includes((c.area || '').split(' > ')[0]) ? c.area : m.area.get(loose(c.name)) || guess(c.area));
+
+// 영상 미리 채우기: 사이트 최신 데이터의 골프장 목록을 하루 한 번 받고, 1분에 한 곳씩 찾습니다(server/reviews.mjs).
+async function loadCourses() {
+  try {
+    const idx = await (await fetch(new URL('days/index.json', SITE), { signal: AbortSignal.timeout(10e3) })).json();
+    const d = idx.days.map((x) => x.date).sort()[0];
+    const day = await (await fetch(new URL(`days/real-${d}.json`, SITE), { signal: AbortSignal.timeout(60e3) })).json();
+    setCourses(day.courses || []); console.log('prefill courses', (day.courses || []).length);
+  } catch (e) { console.log('prefill courses:', e.message); }
+}
+if (process.env.YT_PREFILL !== '0') {
+  setTimeout(loadCourses, 5e3); setInterval(loadCourses, 864e5).unref();
+  setInterval(() => { prefillOne(); }, 60e3).unref();
+}
 
 const run = (cmd, args, cwd, ms) => new Promise((ok) => {
   const p = spawn(cmd, args, { cwd, stdio: ['ignore', 'pipe', 'pipe'] });
@@ -139,6 +153,7 @@ function handle(req, res) {
   }
   if (u.pathname === '/health') { res.writeHead(200, cors); return res.end('ok'); }
   // 상세 화면 '평점·후기' 탭: 유튜브 영상·네이버 블로그 후기 (server/reviews.mjs)
+  if (u.pathname === '/reviews/stats') { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify(ytStats())); }
   if (u.pathname === '/reviews') {
     const p = u.searchParams, q = { name: (p.get('name') || '').slice(0, 80), en: (p.get('en') || '').slice(0, 120), ja: (p.get('ja') || '').slice(0, 80), country: (p.get('country') || '').slice(0, 4) };
     if (!q.name) { res.writeHead(400, cors); return res.end(); }
