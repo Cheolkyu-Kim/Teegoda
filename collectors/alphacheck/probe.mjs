@@ -14,10 +14,10 @@ const { chromium } = await import('playwright');
 const br = await chromium.launch();
 const pg = await br.newPage({ viewport: { width: 420, height: 1800 } });
 pg.on('pageerror', (e) => console.log('페이지 오류', e.message));
-const urls = [
+const urls = [].concat(process.env.ONLY ? [] : []).concat([
   'https://www.golftouro.com/mall/index.html?mode=view&topcode=A&category=GF0604&kcode=GFTHA238288&cate1_cd=GF&cate2_id=54&nat_cd=THA&city_cd=BKK&adpath=GB&bannerID=GF&adaction=Y',
   'https://www.hanatour.com/trp/pkg/CHPC0PKG0200M200?pkgCd=CXG170261227ZEK&depDay=20261227&allSearchKeyword=%EA%B3%A8%ED%94%84&allSearchTab=package&newWin=true',
-];
+]);
 for (const url of urls) {
   await pg.goto(`${B}/a/${K}/`, { waitUntil: 'domcontentloaded' });
   const inp = await pg.$('input[type=url], #url, input#u');
@@ -25,6 +25,8 @@ for (const url of urls) {
   await inp.fill(url); await pg.click('#go');
   await pg.waitForSelector('#f-fl', { timeout: 90e3 }).catch(() => {});
   await pg.waitForTimeout(8000);
+  const dep = await pg.$eval('#f-dep', (e) => e.value).catch(() => '-'); const nights = await pg.$eval('#f-n', (e) => e.value).catch(() => '-');
+  console.log('출발일', dep, '박', nights);
   const info = await pg.$eval('#fl-info', (e) => e.innerText).catch(() => '(항공 안내 없음)');
   const fl = await pg.$eval('#f-fl', (e) => e.value).catch(() => '-');
   const res = await pg.$eval('#result', (e) => e.innerText).catch(() => '(결과 없음)');
