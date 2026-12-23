@@ -1,0 +1,35 @@
+name: 유튜브 후기 채움 현황
+# 실시간 서버(live.teegoda.com/reviews/stats)의 나라별 "영상 있는 골프장 / 전체" 숫자를 매일 아침 받아
+# reviews-stats 브랜치의 stats.json(최신)과 history.jsonl(날짜별)에 남깁니다. 아침 보고가 이 파일을 읽습니다.
+on:
+  schedule:
+    - cron: '30 23 * * *'  # 매일 오전 8시 30분(한국 시간)
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: reviews-stats
+  cancel-in-progress: false
+
+jobs:
+  stats:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: 숫자 받기
+        run: |
+          curl -sf --retry 3 https://live.teegoda.com/reviews/stats -o /tmp/stats.json
+          jq -c '{at, searchesUsed, VN: .byCountry.VN, TH: .byCountry.TH}' /tmp/stats.json
+      - name: reviews-stats 브랜치에 올리기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git fetch -q origin +reviews-stats:refs/remotes/origin/reviews-stats 2>/dev/null && git show origin/reviews-stats:history.jsonl > /tmp/h.jsonl || : > /tmp/h.jsonl
+          jq -c '{date: (now + 9*3600 | strftime("%Y-%m-%d")), at, searchesUsed, byCountry}' /tmp/stats.json >> /tmp/h.jsonl
+          git switch -q --orphan reviews-stats-tmp
+          git rm -rfq . || true
+          cp /tmp/stats.json stats.json && cp /tmp/h.jsonl history.jsonl
+          git add stats.json history.jsonl && git commit -qm "reviews stats $(TZ=Asia/Seoul date +%F)" && git push -f origin HEAD:reviews-stats
