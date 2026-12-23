@@ -45,13 +45,16 @@ const cityRe = (k) => new RegExp(k + '\\s*(?:c\\.?c\\b|컨트리|country)', 'i')
 export const GROUP_CODES = { 일본: ['JP'], 태국: ['TH'], 베트남: ['VN'], 필리핀: ['PH'], 말레이시아: ['MY'], '인도네시아·싱가포르': ['ID', 'SG'], 라오스: ['LA'], 캄보디아: ['KH'], 대만: ['TW'], '중국·홍콩·마카오': ['CN', 'HK', 'MO'], '괌·사이판': ['GU', 'MP'], '하와이·미주': ['US'], '호주·뉴질랜드': ['AU', 'NZ'] };
 // 상품명에 적힌 도시가 골프장 목록의 지역 이름과 다를 때(기타큐슈는 후쿠오카현) 쓰는 별칭.
 const CITY_ALIAS = { 기타큐슈: '후쿠오카', 하카타: '후쿠오카', 벳푸: '오이타', 유후인: '오이타', 우베: '야마구치', 나하: '오키나와', 미야코: '오키나와', 이시가키: '오키나와', 시라하마: '와카야마', 다카마츠: '가가와', 다카마쓰: '가가와', 마쓰야마: '에히메', 삿포로: '홋카이도', 하코다테: '홋카이도', 센다이: '미야기', 나고야: '아이치', 고베: '효고' };
+const PLACE = /가고시마|미야자키|나가사키|구마모토|오이타|사가현|후쿠오카|기타큐슈|오키나와|오사카|고베|교토|나고야|도쿄|홋카이도|북해도|삿포로|시즈오카|우베|야마구치|도쿠시마|다카마츠|다카마쓰|마쓰야마|시라하마|와카야마|니가타|센다이|아오모리|히로시마|오카야마|미야코|이시가키|하이난|하이커우|해구|싼야|산야|하문|샤먼|심천|선전|광저우|청도|칭다오|위해|웨이하이|연태|옌타이|상해|상하이|곤명|쿤밍|계림|구이린|방콕|파타야|후아힌|치앙마이|치앙라이|푸켓|카오야이|우돈타니|칸차나부리|다낭|호치민|하노이|하롱|나트랑|달랏|푸꾸옥|판티엣|클락|마닐라|세부|보홀|따가이따이|바기오|코타키나발루|쿠알라룸푸르|조호르|랑카위|발리|바탐|빈탄|마나도|비엔티안|방비엥|씨엠립|프놈펜|타이베이|타이중|가오슝|괌|사이판|하와이|오아후/;
 const areaKeys = (c) => [...String(c.area || '').split(/[^가-힣a-zA-Z]+/), ...String(c.sub || '').split(/[^가-힣a-zA-Z]+/)].map((w) => w.replace(/(현|부|도)$/, '')).filter((w) => w.length >= 2 && !/^(태국|베트남|필리핀|일본|중국|대만|말레이시아|인도네시아|라오스|캄보디아)$/.test(w));
 export function findCourses(text, catalog, countries, hint = '') {
   if (countries && countries.length) catalog = catalog.filter((c) => countries.includes(c.country));
   // 상품명(목록에서 넘어온 제목)에 도시·지역이 적혀 있으면 그 지역 골프장만 남겨요. 못 찾으면 틀린 지역을 보여 주는 대신 비워 둬요.
   let hintAreas = null;
   if (hint) { let h = hint; for (const [k, v] of Object.entries(CITY_ALIAS)) if (h.includes(k)) h += ' ' + v;
-    const a = new Set(catalog.filter((c) => areaKeys(c).some((w) => h.includes(w))).map((c) => c.country + '|' + c.area)); if (a.size) hintAreas = a; }
+    const a = new Set(catalog.filter((c) => areaKeys(c).some((w) => h.includes(w))).map((c) => c.country + '|' + c.area)); if (a.size) hintAreas = a;
+    // 상품명에 도시가 있는데 그 도시 골프장이 가격표에 없으면(예: 가고시마) 다른 도시 골프장을 대신 쓰지 않아요.
+    else if (PLACE.test(h)) return []; }
   const flat = norm(text);
   const hits = [];
   const cands = [];
