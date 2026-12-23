@@ -19,7 +19,7 @@ pg.on('pageerror', (e) => console.log('페이지 오류', e.message));
   const lh = await (await fetch(`${B}/a/${K}/list.html`)).text();
   console.log('list.html', lh.length, '자 | 나라:', [...lh.matchAll(/<h2 id="c-[^"]+">([^<]+) <span class="msg">(\d+)개/g)].map((m) => m[1] + ' ' + m[2]).join(', '));
   console.log('업체:', (lh.match(/<p class="msg">([^<]+?) · /) || [])[1]);
-  const firsts = {}; for (const m of lh.matchAll(/data-s="([^"]+)"[\s\S]*?<a href="\.\/\?url=([^"]+)">원가 계산/g)) if (!firsts[m[1]]) firsts[m[1]] = decodeURIComponent(m[2]);
+  const firsts = {}; for (const m of lh.matchAll(/data-s="([^"]+)"[\s\S]*?<a href="\.\/\?(url=[^"]+)">원가 계산/g)) if (!firsts[m[1]]) firsts[m[1]] = m[2];
   for (const [s, u] of Object.entries(firsts)) {
     await pg.goto(`${B}/a/${K}/?${u}`, { waitUntil: 'domcontentloaded' });
     await pg.waitForSelector('#f-fl', { timeout: 90e3 }).catch(() => {}); await pg.waitForTimeout(6000);
@@ -46,7 +46,6 @@ for (const url of urls) {
   const info = await pg.$eval('#fl-info', (e) => e.innerText).catch(() => '(항공 안내 없음)');
   const fl = await pg.$eval('#f-fl', (e) => e.value).catch(() => '-');
   const res = await pg.$eval('#result', (e) => e.innerText).catch(() => '(결과 없음)');
-  const lh2 = lh.match(/현지에서 따로[^<]*/); if (s === Object.keys(firsts)[0]) console.log('목록 안내:', lh2 && lh2[0]);
     const msg = await pg.evaluate(() => [...document.querySelectorAll('.msg')].map((e) => e.innerText).join(' / ')).catch(() => '');
   console.log(`\n=== ${new URL(url).host}\n항공 칸: ${fl}\n${info}\n${msg.slice(0, 300)}\n${res.slice(0, 700)}`);
 }
