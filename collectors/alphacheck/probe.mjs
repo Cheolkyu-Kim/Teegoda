@@ -1,0 +1,34 @@
+// 알파 계산기 라이브 점검(로그만). 주소 키는 env CALC_ALPHA_KEY 로만 받고 출력하지 않아요.
+import { execSync } from 'node:child_process';
+const K = process.env.CALC_ALPHA_KEY || '';
+if (K.length < 20) { console.log('키 없음'); process.exit(1); }
+const B = 'https://live.teegoda.com';
+const st = async (u) => { try { return (await fetch(u, { redirect: 'manual' })).status; } catch (e) { return 'ERR ' + e.message; } };
+console.log('틀린 키 /a/xxxx/ →', await st(`${B}/a/wrongwrongwrongwrongwrong/`));
+console.log('공개 사이트 teegoda.com/calc/ →', await st('https://teegoda.com/calc/'));
+console.log('알파 주소 →', await st(`${B}/a/${K}/`));
+const h = await (await fetch(`${B}/a/${K}/`)).text();
+console.log('noindex', /noindex/.test(h), '| 분석 스크립트', /googletagmanager|clarity/i.test(h));
+execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'ignore' });
+const { chromium } = await import('playwright');
+const br = await chromium.launch();
+const pg = await br.newPage({ viewport: { width: 420, height: 1800 } });
+pg.on('pageerror', (e) => console.log('페이지 오류', e.message));
+const urls = [
+  'https://www.golftouro.com/mall/index.html?mode=view&topcode=A&category=GF0604&kcode=GFTHA238288&cate1_cd=GF&cate2_id=54&nat_cd=THA&city_cd=BKK&adpath=GB&bannerID=GF&adaction=Y',
+  'https://www.hanatour.com/trp/pkg/CHPC0PKG0200M200?pkgCd=CXG170261227ZEK&depDay=20261227&allSearchKeyword=%EA%B3%A8%ED%94%84&allSearchTab=package&newWin=true',
+];
+for (const url of urls) {
+  await pg.goto(`${B}/a/${K}/`, { waitUntil: 'domcontentloaded' });
+  const inp = await pg.$('input[type=url], #url, input#u');
+  if (!inp) { console.log('링크 입력칸 없음'); break; }
+  await inp.fill(url); await pg.click('#go');
+  await pg.waitForSelector('#f-fl', { timeout: 90e3 }).catch(() => {});
+  await pg.waitForTimeout(8000);
+  const info = await pg.$eval('#fl-info', (e) => e.innerText).catch(() => '(항공 안내 없음)');
+  const fl = await pg.$eval('#f-fl', (e) => e.value).catch(() => '-');
+  const res = await pg.$eval('#result', (e) => e.innerText).catch(() => '(결과 없음)');
+  const msg = await pg.evaluate(() => [...document.querySelectorAll('.msg')].map((e) => e.innerText).join(' / ')).catch(() => '');
+  console.log(`\n=== ${new URL(url).host}\n항공 칸: ${fl}\n${info}\n${msg.slice(0, 300)}\n${res.slice(0, 700)}`);
+}
+await br.close();
