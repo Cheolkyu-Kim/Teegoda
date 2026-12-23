@@ -1,23 +1,18 @@
-// 1회 점검(로그만) 3: 참좋은여행 골프 나라별 목록 카드 구조, 온라인투어 골프 화면의 탭·전체 목록.
+// 1회 점검(로그만) 4: 참좋은여행 골프 목록 데이터 필드, 상품 주소 후보.
 import { execSync } from 'node:child_process';
 execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'ignore' });
 const { chromium } = await import('playwright');
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1280, height: 1800 } });
-const cards = (pg) => pg.evaluate(() => { const out = []; for (const el of document.querySelectorAll('a,li,div,tr')) { const x = el.innerText || ''; if (x.length < 400 && x.length > 15 && /[\d,]{6,}\s*원/.test(x) && ![...el.children].some((c) => /[\d,]{6,}\s*원/.test(c.innerText || '') && (c.innerText || '').length > 15)) { const a = el.closest('a,[onclick]') || el.querySelector('a,[onclick]'); out.push([el.tagName, el.className.toString().slice(0, 30), a ? (a.getAttribute('href') || '') + ' ' + (a.getAttribute('onclick') || '') : '', el.outerHTML.match(/(?:onclick|href)="[^"]{0,140}"/g)?.slice(0, 3).join(' ') || '', x.replace(/\s+/g, ' ').slice(0, 170)]); } } return out; });
-const api = []; ctx.on('response', async (r) => { if (/json/.test(r.headers()['content-type'] || '')) { const t = await r.text().catch(() => ''); if (/골프/.test(t)) api.push(`${r.request().method()} ${r.url().slice(0, 160)} | ${(r.request().postData() || '').slice(0, 300)} | ${t.length}자 ${t.slice(0, 250).replace(/\s+/g, ' ')}`); } });
-for (const mc of ['120020101', '120020102']) { const pg = await ctx.newPage(); await pg.goto(`https://www.verygoodtour.com/Product/PackageList?menuCode=${mc}`, { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {}); await pg.waitForTimeout(5000);
-  for (let i = 0; i < 4; i++) { await pg.mouse.wheel(0, 3000); await pg.waitForTimeout(1000); }
-  const c = await cards(pg); console.log(`\n### 참좋은 ${mc} 카드 ${c.length}`); for (const x of c.slice(0, 8)) console.log('  ', JSON.stringify(x));
-  const more = await pg.$$eval('a,button', (as) => as.filter((a) => /더보기|다음|more/i.test(a.innerText)).map((a) => a.innerText.trim() + ' ' + (a.getAttribute('onclick') || a.getAttribute('href') || '')).slice(0, 5)); console.log(' 더보기', more.join(' | '));
-  await pg.close(); }
-console.log('\n참좋은 데이터 요청', api.length); for (const a of api.slice(0, 6)) console.log('  ', a); api.length = 0;
-{ const pg = await ctx.newPage(); await pg.goto('https://www.onlinetour.co.kr/tour/w/main/golf', { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {}); await pg.waitForTimeout(4000);
-  const L = await pg.evaluate(() => [...document.querySelectorAll('a,[onclick],li,button')].map((a) => [a.innerText.trim().replace(/\s+/g, ' ').slice(0, 30), a.getAttribute('href') || '', a.getAttribute('onclick') || '']).filter(([t, h, o]) => /골프|golf|tab|Tab/i.test(t + h + o) && (h + o).length > 3));
-  console.log('\n### 온라인투어 골프 관련', L.length); for (const l of L.slice(0, 40)) console.log('  ', JSON.stringify(l));
-  const tabs = await pg.$$eval('[class*=tab] a, [class*=tab] li, [role=tab]', (as) => as.map((a) => a.innerText.trim()).filter(Boolean).slice(0, 30)); console.log(' 탭', tabs.join(' | '));
-  const c = await cards(pg); console.log(' 카드', c.length); for (const x of c.slice(0, 20)) console.log('  ', JSON.stringify(x).slice(0, 260));
-  console.log(' 데이터 요청', api.length); for (const a of api.slice(0, 6)) console.log('  ', a);
-  await pg.close(); }
+const pg = await ctx.newPage(); await pg.goto('https://www.verygoodtour.com/Product/PackageList?menuCode=120020102', { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {}); await pg.waitForTimeout(3000);
+const get = (mc, p) => pg.evaluate(async ([mc, p]) => (await fetch(`/Product/GetPackageList?pageIndex=${p}&pageSize=50`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', 'x-requested-with': 'XMLHttpRequest' }, body: `keyword=&menuCode=${mc}&regionCode=&orderby=1&CfmYN=&depdate=&weekday=&day=&price=` })).json(), [mc, p]);
+const j = await get('120020102', 1);
+console.log('최상위 키', Object.keys(j).join(','));
+const x = j.packageList[0]; console.log('상품 키', Object.keys(x).join(',')); console.log('첫 상품', JSON.stringify(x).slice(0, 2500));
+let tot = 0; for (const mc of ['120020101', '120020102', '120020103', '120020104', '120020105', '120020106', '120020107', '120020109', '120020113']) { const r = await get(mc, 1); const L = r.packageList || []; tot += L.length; console.log(mc, L.length, '개 |', L.slice(0, 3).map((y) => JSON.stringify(Object.fromEntries(Object.entries(y).filter(([k, v]) => /name|Name|price|Price|code|Code|day|Day/.test(k) && typeof v !== 'object')))).join(' ## ').slice(0, 700)); }
+console.log('합계', tot);
+// 대표 상품 화면
+const html = await pg.content(); console.log('startDayChange 함수', (html.match(/function startDayChange[\s\S]{0,600}/) || [''])[0].replace(/\s+/g, ' '));
+const js = await pg.evaluate(() => typeof startDayChange === 'function' ? startDayChange.toString().slice(0, 800) : 'none'); console.log('startDayChange 본문', js.replace(/\s+/g, ' '));
 await b.close();
