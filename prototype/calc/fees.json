@@ -18,7 +18,7 @@
   },
   "airports": {
     "pattaya": "BKK", "bangkok": "BKK", "huahin": "BKK", "chiangmai": "CNX", "phuket": "HKT",
-    "danang": "DAD", "nhatrang": "CXR", "hcm": "SGN", "hanoi": "HAN", "phuquoc": "PQC"
+    "danang": "DAD", "nhatrang": "CXR", "hcm": "SGN", "hanoi": "HAN", "phuquoc": "PQC", "xiamen": "XMN"
   },
   "baggage": {
     "_note": "항공사별 위탁 수하물·골프백 요금. 공식 페이지에서 확인한 값만 넣습니다. 아직 비어 있으면 계산기가 '직접 입력'으로 둡니다.",

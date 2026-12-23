@@ -61,6 +61,7 @@ assert.deepEqual(h.flights, ['ZE0891', 'ZE0892']);
 assert.deepEqual(h.courses.map((c) => c.name), ['푸젠 샤먼 오리엔트 골프'], '같은 지역만(주하이 오리엔트는 아님)');
 assert.deepEqual(h.unmatched, ['남태무', '천주']);
 assert.ok(!h.hotels.includes('호텔') && !h.hotels.includes('항공+호텔'));
+assert.equal(h.region, 'xiamen', '샤먼(하문)은 시·군 이름으로 찾아요 → XMN 항공');
 // 골프투어로(EUC-KR 옛 페이지): '1일 18홀' = 박 수만큼 라운드, '타이CC'(두 글자 이름) 찾기, 줄 안 호텔 이름, 날짜별 가격표.
 const bk = E.buildCalcIndex([{ date: '2026-12-23', fx, courses: [['니칸티 골프 클럽', 'Nikanti Golf Club'], ['나바타니 골프 코스', 'Navatanee Golf Course'], ['타이 컨트리클럽', 'Thai Country Club']]
   .map(([name, nameEn], i) => ({ id: `b${i}`, name, nameEn, country: 'TH', area: '태국 > 방콕', offers: [{ site: 'A', price: 2000, cur: 'THB', tot: 2500 }] })) }]);
@@ -71,4 +72,7 @@ assert.ok(g2.hotels.includes('JC 케빈 사톤 호텔'));
 assert.equal(g2.prices[0], 1520000);
 assert.deepEqual(g2.datePrices, { '2026-12-22': 1550000, '2026-12-25': 1650000 });
 assert.equal(g2.includes.baggage, true);
+// 실제 골프투어로 화면에 섞인 후기·안내 줄은 호텔로 잡지 않아요(2026-12-23 알파 점검).
+const junk = E.parsePackage(['#5성급원베드룸호텔, 구장도 좋았지만 호텔 근처에서 관광하니 재밌었어요!... [more]', '■ 시내 특급 호텔 (2인1실)', '라운드 후에는 호텔 수영장', '시내 호텔에 머물며 라운드 후 야시장', '숙박 호텔 자세히 보기', '숙박 호텔', 'JC 케빈 사톤 방콕 호텔 JC Kevin Sathorn Ban', 'JC 케빈 사톤 호텔', '3박5일 18홀*3회 1,520,000원'].join('\n'), E.catalogOf(bk), new Date('2026-12-22T00:00:00Z'));
+assert.deepEqual(junk.hotels, ['JC 케빈 사톤 호텔']);
 console.log('calc engine ok');

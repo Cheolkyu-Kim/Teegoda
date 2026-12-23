@@ -19,8 +19,8 @@ export const norm = (s = '') => {
 
 // 도시 이름과 골프장 핵심 이름이 같은 경우(파타야 컨트리클럽 → '파타야')는 'CC·컨트리클럽'이 붙은 경우만 골프장으로 봅니다.
 const CITY = new Set(['파타야', '방콕', '후아힌', '치앙마이', '푸켓', '다낭', '나트랑', '하노이', '호치민', '푸꾸옥', '세부', '클락', '마닐라', 'pattaya', 'bangkok', 'huahin', 'phuket', 'danang']);
-export const REGION_KEY = { 파타야: 'pattaya', 방콕: 'bangkok', 후아힌: 'huahin', 치앙마이: 'chiangmai', 푸켓: 'phuket', 다낭: 'danang', 나트랑: 'nhatrang', 호치민: 'hcm', 하노이: 'hanoi', 푸꾸옥: 'phuquoc' };
-export const regionOf = (area = '') => { const a = area.split(' > ')[1] || area; for (const [k, v] of Object.entries(REGION_KEY)) if (a.includes(k)) return v; return ''; };
+export const REGION_KEY = { 샤먼: 'xiamen', 파타야: 'pattaya', 방콕: 'bangkok', 후아힌: 'huahin', 치앙마이: 'chiangmai', 푸켓: 'phuket', 다낭: 'danang', 나트랑: 'nhatrang', 호치민: 'hcm', 하노이: 'hanoi', 푸꾸옥: 'phuquoc' };
+export const regionOf = (area = '', sub = '') => { const a = (area.split(' > ')[1] || area) + ' ' + (sub || ''); for (const [k, v] of Object.entries(REGION_KEY)) if (a.includes(k)) return v; return ''; };
 
 // 계산기 가격표(buildCalcIndex)로 골프장 목록(이름 → id)을 만듭니다. 국내는 패키지 대상이 아니라 뺍니다.
 export function catalogOf(index) {
@@ -92,11 +92,18 @@ export function parsePackage(text, catalog, today = new Date()) {
   const hotels0 = [...new Set(lines.filter((l) => /(호텔|hotel|리조트|resort|인스파이어드|레지던스|residence)/i.test(l) && !/(골프|golf|조식|포함|불포함|체크|예정|\+|라인업|기획전|특가)/i.test(l) && l.length >= 5 && l.length <= 40 && !/(예약|니다|해요|세요|[.!?]$)/.test(l)).map((l) => l.replace(/^[\s\-•*·\d.)]+/, '').replace(/^(숙박|호텔|숙소)\s*[:：]\s*/, '')))].slice(0, 12);
   // 줄 안에 섞인 호텔 이름도 뽑아요: '방콕 시내 5성 JC 케빈 사톤 호텔 + 명문골프장 …' → 'JC 케빈 사톤 호텔'.
   const GEN = /^(방콕|파타야|시내|전일정|5성급?|4성급?|특급|최고급|명문|프리미엄|숙박|숙소|\d+박|[가-힣]*\d+성급?)$/;
-  const inl = [...t.matchAll(/((?:[A-Za-z가-힣0-9&'.-]+\s){1,5})(호텔|리조트|hotel|resort)(?![가-힣])/gi)].map((m) => {
+  const inl = [...t.matchAll(/((?:[A-Za-z가-힣0-9&'.-]+[ \t]){1,5})(호텔|리조트|hotel|resort)(?![가-힣])/gi)].map((m) => {
     const ws = m[1].trim().split(/\s+/); while (ws.length && (GEN.test(ws[0]) || /(\d|원$)/.test(ws[0]))) ws.shift();
     return ws.length ? `${ws.join(' ')} ${m[2]}` : '';
   }).filter((h) => h && !/(골프|golf|예약|포함|항공)/i.test(h));
-  const hotels = [...new Set([...hotels0, ...inl])].slice(0, 12);
+  // 후기·안내 문장(# ■ … [more], '자세히 보기', '라운드 후에는 호텔 수영장')과 '시내 특급 호텔'처럼 이름 없는 호텔은 빼요.
+  const JUNK = /[#■□▶…\[\],]|자세히|보기|머물|수영장|후에는|좋았|재밌|있어요|라운드|관광|2인\s*1실/;
+  const hasName = (h) => { const ws = h.replace(/\(.*?\)/g, ' ').trim().split(/\s+/).filter((w) => !GEN.test(w) && !/^(호텔|리조트|hotel|resort|특급|고급|시내|숙박)$/i.test(w)); return ws.length > 0; };
+  const cand = [...new Set([...hotels0, ...inl])].map((h) => h.trim()).filter((h) => h && !JUNK.test(h) && hasName(h));
+  // 같은 호텔이 여러 번 적히면(앞 두 단어가 같으면) 가장 짧은 이름 하나만 남겨요.
+  const byHead = new Map();
+  for (const h of cand) { const k = h.split(/\s+/).slice(0, 2).join(' '); if (!byHead.has(k) || h.length < byHead.get(k).length) byHead.set(k, h); }
+  const hotels = [...byHead.values()].slice(0, 12);
   const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
   const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
   const courses = catalog ? findCourses(t, catalog) : [];
@@ -132,7 +139,7 @@ export function parsePackage(text, catalog, today = new Date()) {
       caddieTip: inc(/(캐디\s*팁|캐디팁)/), guide: inc(/(가이드|인솔)/), lunch: inc(/(중식|점심)/),
     },
     courses: courses.map((c) => ({ id: c.id, name: c.name, area: c.area, country: c.country })),
-    region: courses[0] ? regionOf(courses[0].area) : '',
+    region: courses[0] ? regionOf(courses[0].area, courses[0].sub) : '',
     country: courses[0]?.country || '',
   };
 }
