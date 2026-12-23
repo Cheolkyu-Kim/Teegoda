@@ -17,14 +17,14 @@ export function addressQueries(cc, raw) {
   let a = String(raw).normalize('NFKC').replace(/\s+/g, ' ').trim(); const out = [];
   const push = (s) => { s = s.replace(/[\s,.·-]+$/, '').trim(); if (s.length >= 2 && !out.includes(s)) out.push(s); };
   if (cc === 'JP') {
-    a = a.replace(/^日本/, '').replace(/〒?\s*\d{3}-?\d{4}/, '').replace(/\s+/g, '').replace(/\(.*?\)/g, '');
+    a = a.replace(/^日本/, '').replace(/宫/g, '宮').replace(/〒?\s*\d{3}-?\d{4}/, '').replace(/\s+/g, '').replace(/\(.*?\)/g, '');
     const s = a.replace(/[0-9０-９一二三四五六七八九十]+(番|丁目|-).*$/, '').replace(/[0-9].*$/, '').replace(/大?字/g, '');
     push(s); const m = s.match(/^(.{2,3}?[都道府県])?(.*?[市郡].*?[区町村]|.*?[市区町村])/); if (m) push(m[0]); return out;
   }
   if (['CN', 'TW'].includes(cc) && /[\u4e00-\u9fff]/.test(a)) {
     a = a.replace(/^(中国|台湾|台灣)[,，]?/, '').replace(/香港特别行政区/, '香港').replace(/[\s,，]+/g, '').replace(/\d+鄰|\d+邻/g, '');
     push(a.replace(/[\d１-９一]+(号|號|邻|鄰|米).*$/, ''));
-    for (const re of [/^.*?(镇|鎮|乡|鄉|郷|街道)/, /^.*[市盟州县縣].*?[区區县縣市]/, /^.*?[市区區县縣]/]) { const m = a.match(re); if (m) push(m[0]); }
+    for (const re of [/^.*?(镇|鎮|乡|鄉|郷|街道)/, /^.*?[市盟州].*?[区區县縣市]/, /^.*?[市区區县縣]/]) { const m = a.match(re); if (m) push(m[0]); }
     return out;
   }
   // 영어식 주소: 앞(번지·길)부터 쉼표 단위로 떼어 냅니다. 쉼표가 없으면 앞 낱말부터.
