@@ -79,6 +79,40 @@ await seller('골프투어로', async () => {
   await pg.close();
 });
 
+// 참좋은여행: 골프 메뉴 나라별 목록 데이터(사이트가 목록 화면에서 부르는 것과 같은 요청). robots 허용(/Temporary/만 막음).
+await seller('참좋은여행', async () => {
+  const pg = await ctx.newPage(); await pg.goto('https://www.verygoodtour.com/Home/SubMain?MenuCode=1200201', { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(2500);
+  const MENU = [['120020101', '중국'], ['120020102', '태국'], ['120020103', '베트남'], ['120020104', '필리핀'], ['120020105', '말레이시아·인도네시아'], ['120020106', '괌·사이판·호주'], ['120020107', '미국·하와이·캐나다'], ['120020109', '일본'], ['120020113', '유럽']];
+  const seen = new Set();
+  for (const [mc, label] of MENU) {
+    for (let p = 1; p <= 5; p++) {
+      const j = await pg.evaluate(async ([mc, p]) => (await fetch(`/Product/GetPackageList?pageIndex=${p}&pageSize=50`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded; charset=UTF-8', 'x-requested-with': 'XMLHttpRequest' }, body: `keyword=&menuCode=${mc}&regionCode=&orderby=1&CfmYN=&depdate=&weekday=&day=&price=` })).json(), [mc, p]);
+      const L = j.packageList || [];
+      for (const x of L) { if (!x.masterCode || seen.has(x.masterCode)) continue; seen.add(x.masterCode);
+        const code = x.deptProcode || x.proCode; if (!code) continue;
+        const nd2 = String(x.tourNightDay || '').match(/(\d+)\s*박\s*(\d+)\s*일/);
+        add('참좋은여행', { id: x.masterCode, title: x.masterName, url: `https://www.verygoodtour.com/Product/PackageDetail?ProCode=${encodeURIComponent(code)}&PriceSeq=1`, price: x.lowPrice > 0 ? x.lowPrice : null, nights: nd2 ? +nd2[1] : null, days: nd2 ? +nd2[2] : null, cat: label, country: countryOf(x.masterName, label) }); }
+      if (L.length < 50) break; await pg.waitForTimeout(400);
+    }
+  }
+  await pg.close();
+});
+
+// 온라인투어: 골프 화면(/tour/w/main/golf)에 걸린 상품만 있어요(골프 전용 목록이 따로 없음). robots: 일반 수집기 제한 없음.
+await seller('온라인투어', async () => {
+  const pg = await ctx.newPage(); await pg.goto('https://www.onlinetour.co.kr/tour/w/main/golf', { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {}); await pg.waitForTimeout(3000);
+  for (let i = 0; i < 4; i++) { await pg.mouse.wheel(0, 2500); await pg.waitForTimeout(800); }
+  const cards = await pg.evaluate(() => [...document.querySelectorAll('[onclick*="tourClick"]')].map((el) => [el.getAttribute('onclick'), el.innerText]));
+  const seen = new Set();
+  for (const [oc, t] of cards) { const path = (oc.match(/tourClick\('([^']+)'\)/) || [])[1]; if (!path || !/goods\/view|event\/view/.test(path)) continue;
+    const id = (path.match(/(?:goodCode|eventCode)=([A-Z0-9]+)/) || [])[1]; if (!id || seen.has(id)) continue;
+    const lines = String(t).split('\n').map((l) => l.trim()).filter(Boolean); const title = lines.find((l) => /\[/.test(l) && /골프/.test(l)) || lines.find((l) => /골프/.test(l)); if (!title) continue; seen.add(id);
+    // 카드에 원래 가격과 할인 가격이 함께 있으면 실제로 내는 낮은 가격만 써요.
+    const ps = [...String(t).matchAll(/(\d{1,3}(?:,\d{3}){1,2})\s*원/g)].map((m) => +m[1].replace(/,/g, '')); const dep = (String(t).match(/(\d{2}\/\d{2})\s*출발/) || [])[1];
+    add('온라인투어', { id, title: title.replace(/^\d{2}\/\d{2}\s*출발\s*/, ''), url: 'https://www.onlinetour.co.kr' + path, price: ps.length ? Math.min(...ps) : null, cat: dep ? dep + ' 출발' : '' }); }
+  await pg.close();
+});
+
 await seller('하나투어', async () => {
   // 해외골프 화면은 상품 카드를 눌러야 주소가 생겨요. 나라 탭마다 카드 글자와, 누르면 열리는 대표상품 주소를 모아요.
   const pg = await ctx.newPage(); await pg.goto('https://www.hanatour.com/package/international-golf', { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(8000);
