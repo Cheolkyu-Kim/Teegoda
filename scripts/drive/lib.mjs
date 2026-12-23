@@ -41,11 +41,22 @@ export function addressQueries(cc, raw) {
 
 // drive.json 의 시간을 골프장 카드에 붙일 값으로 바꿉니다: [[도심, 분], …] (가까운 순).
 // 위치를 얼마나 정확히 아는지에 맞춰 반올림해요: 골프장 자리 5분, 동네 10분, 구·군 중심 30분 단위.
-export function driveOf(table, id) {
-  const hits = String(id).split('+').map((k) => table[k]).filter(Boolean);
-  if (!hits.length) return null;
+// traffic 을 주면 막히지 않을 때 시간에 평소 정체를 더한 추정치를 냅니다(withTraffic).
+export function driveOf(table, id, cc, traffic) {
+  const ks = String(id).split('+'), hits = ks.map((k) => table[k]).filter(Boolean);
+  if (!hits.length || ks.some((k) => WRONG_POINT.has(k))) return null;
   const v = hits.sort((a, b) => 'xtc'.indexOf(a[0]) - 'xtc'.indexOf(b[0]))[0], step = { x: 5, t: 10, c: 30 }[v[0]] || 30;
-  return v.slice(1).map(([h, m]) => [h, Math.max(step, Math.round(m / step) * step)]).sort((a, b) => a[1] - b[1]);
+  // 주소로 찾은 자리가 도심에서 15분 안이면 골프장이 아니라 시내 한가운데가 잡힌 경우가 많아(주소에 도시 이름뿐) 쓰지 않아요.
+  if (v[0] === 't' && v[1]?.[1] < 15) return null;
+  return v.slice(1).map(([h, m]) => [h, traffic ? withTraffic(cc, h, m, traffic) : m]).map(([h, m]) => [h, Math.max(step, Math.round(m / step) * step)]).sort((a, b) => a[1] - b[1]);
+}
+// 예약처가 준 좌표가 실제와 다른 곳(동나이 골프 리조트: 짱봄에 있는데 빈즈엉 좌표). 시간을 적지 않아요.
+const WRONG_POINT = new Set(['sea-bg-9950', 'sea-gk-28', 'sea-gs-97aefd4c-86b4-43ec-bdad-12061d40054c']);
+/** 평소 교통 추정: 도심을 빠져나가는 처음 15분(막히지 않을 때 기준)이 그 도시 연평균 정체율만큼 늦어진다고 봅니다. 정체율을 모르는 도심은 40%, 10분으로 작게 잡아요.
+ *  동남아 골프장 약 80곳의 여행사 안내 시간과 견줘 정한 값이에요(어긋남 가운데값 약 11분, 80%가 약 20분 안). */
+export function withTraffic(cc, hub, min, traffic) {
+  const c = traffic[cc]?.[hub];
+  return min + (c ? (c / 100) * Math.min(min, 15) : 0.4 * Math.min(min, 10));
 }
 
 // 위치를 주소로 찾은 곳(t·c)이 같은 지역·시·군 골프장들의 가운데에서 너무 멀면 엉뚱한 곳이 잡힌 것으로 보고 뺍니다.

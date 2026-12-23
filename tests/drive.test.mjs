@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
-import { driveOf, addressQueries, outliers } from '../scripts/drive/lib.mjs';
+import { driveOf, addressQueries, outliers, withTraffic } from '../scripts/drive/lib.mjs';
 const read = (p) => fs.readFileSync(new URL('../' + p, import.meta.url), 'utf8');
 
-const T = { a: ['x', ['방콕', 52], ['파타야', 78]], b: ['c', ['방콕', 8]], d: ['t', ['방콕', 44]] };
+const T = { a: ['x', ['방콕', 52], ['파타야', 78]], b: ['c', ['방콕', 8]], d: ['t', ['방콕', 44]], e: ['t', ['방콕', 9]] };
 assert.deepEqual(driveOf(T, 'zz+a'), [['방콕', 50], ['파타야', 80]]);
 assert.deepEqual(driveOf(T, 'b'), [['방콕', 30]]);         // 구·군 중심만 아는 곳은 '5분'처럼 적지 않아요
 assert.deepEqual(driveOf(T, 'b+a')[0], ['방콕', 50]);      // 위치를 더 정확히 아는 예약처 값을 씁니다
@@ -16,9 +16,19 @@ assert.deepEqual(addressQueries('JP', '〒402-0045山梨県都留市大幡舟井
 assert.equal(addressQueries('TW', '台湾台南县新化镇知母义1号').pop(), '台南市');
 assert.deepEqual(outliers([[23, 120, 'x'], [23.1, 120.1, 't'], [23, 120.1, 't'], [23.7, 121.4, 't']].map((p) => ({ key: 'TW|a|타이난', p }))).map((x) => x.p[1]), [121.4]);
 
+// 평소 교통 추정: 정체율을 아는 도심은 처음 15분, 모르는 도심은 처음 10분에만 더해요
+const TR = JSON.parse(read('collectors/geo/city-traffic.json'));
+assert.equal(Math.round(withTraffic('TH', '방콕', 52, TR)), 62);
+assert.equal(withTraffic('KH', '프놈펜', 40, TR), 44);
+assert.deepEqual(driveOf(T, 'a', 'TH', TR), [['방콕', 60], ['파타야', 80]]);
+assert.equal(driveOf(T, 'e'), null);                       // 주소로 찾은 자리가 시내 한가운데면 적지 않아요
+assert.equal(driveOf({ 'sea-gk-28': ['x', ['호치민', 23]] }, 'x+sea-gk-28'), null);
+
 const H = JSON.parse(read('collectors/geo/city-hubs.json'));
 const hubs = Object.entries(H).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v);
 for (const h of hubs) { assert.ok(/^\S+$/.test(h[0]) && Math.abs(h[1]) <= 90 && Math.abs(h[2]) <= 180, h[0]); assert.ok(h.slice(3).length === 3 && !h.slice(3).some((x) => !x || /[가-힣]/.test(x)), `${h[0]} 외국어 이름`); }
+
+for (const cc in TR) if (cc !== '_note') for (const h in TR[cc]) assert.ok(H[cc].some((x) => x[0] === h), `${cc} ${h} 도심 이름`);
 
 const src = read('prototype/addons/i18n/i18n.js');
 const tr = (lang, s) => { const window = { TG_HUBS: Object.fromEntries(hubs.map((h) => [h[0], [h[4], h[5], h[3]]])) };
@@ -26,7 +36,7 @@ const tr = (lang, s) => { const window = { TG_HUBS: Object.fromEntries(hubs.map(
 assert.equal(tr('en', '방콕 도심에서 차로 약 1시간 20분'), '~1 hr 20 min drive from central Bangkok');
 assert.equal(tr('ja', '방콕 도심에서 차로 약 50분'), 'バンコク中心部から車で約50分');
 assert.equal(tr('zh', '방콕 도심에서 차로 약 2시간'), '距曼谷市中心车程约2小时');
-for (const l of ['en', 'ja', 'zh']) assert.ok(!/[가-힣]/.test(tr(l, '길이 막히지 않을 때 기준이에요')));
+for (const l of ['en', 'ja', 'zh']) assert.ok(!/[가-힣]/.test(tr(l, '(추정)' + '') + tr(l, '평소 교통을 더해 추정한 시간이라 실제와 다를 수 있어요')));
 
 const tpl = read('prototype/real-template.html');
 const code = tpl.slice(tpl.indexOf('const HOME='), tpl.indexOf('const areaTxt='));

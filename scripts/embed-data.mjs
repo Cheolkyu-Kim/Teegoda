@@ -474,6 +474,7 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
 }
 // 도심에서 골프장까지 차로 걸리는 시간(dt): 주 1회 .github/workflows/drive-times.yml 이 계산해 drive-times 브랜치에 올린 표를 붙입니다.
 // 못 읽으면(오프라인 등) 시간 없이 만들고, 시간을 모르는 골프장은 화면에 아무것도 적지 않아요. 환경변수 DRIVE_FILE 로 파일을 직접 줄 수도 있습니다.
+const TRAFFIC = JSON.parse(await readFile(new URL('../collectors/geo/city-traffic.json', import.meta.url), 'utf8'));   // 도심별 평소 정체율
 const HUBS = JSON.parse(await readFile(new URL('../collectors/geo/city-hubs.json', import.meta.url), 'utf8'));
 {
   const T = await (async () => {
@@ -484,7 +485,7 @@ const HUBS = JSON.parse(await readFile(new URL('../collectors/geo/city-hubs.json
     } catch { return {}; }
   })();
   const miss = new Set(), all = new Set();
-  for (const d of days) for (const c of d.courses) { const k = `${c.country} ${c.name}`; all.add(k); const v = driveOf(T, c.id); if (v) c.dt = v; else miss.add(k); }
+  for (const d of days) for (const c of d.courses) { const k = `${c.country} ${c.name}`; all.add(k); const v = driveOf(T, c.id, c.country, TRAFFIC); if (v) c.dt = v; else miss.add(k); }
   console.log(`도심에서 걸리는 시간: 골프장 ${all.size}곳 중 ${all.size - miss.size}곳에 붙임`);
   const ov = [...miss].filter((k) => !k.startsWith('KR ')); if (ov.length) console.log(`시간을 모르는 해외 골프장 ${ov.length}곳: ${ov.slice(0, 80).join(', ')}`);
 }
