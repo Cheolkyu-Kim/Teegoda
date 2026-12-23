@@ -1,6 +1,6 @@
-const H={ 'User-Agent': 'Mozilla/5.0', 'Accept-Language': 'en' };
+const H={ 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9' };
 const t = await (await fetch(`https://www.baigolf.com/course.php?id=8881`, { headers: H })).text();
-for (const m of t.matchAll(/.{200}courseData\s*[=:].{200}/gs)) console.log('CD', m[0].replace(/\s+/g, ' ').slice(0,600));
-console.log([...new Set([...t.matchAll(/["'`][^"'`\s]*act=[^"'`\s]*/g)].map((m) => m[0]))].join('\n'));
-for (const m of t.matchAll(/.{0,80}(longitude|LatLng)["':=\s]+["']?-?\d.{60}/gs)) console.log('LL', m[0].replace(/\s+/g, ' '));
-await Promise.all(['https://download.geofabrik.de/asia/thailand-latest.osm.pbf','https://download.openstreetmap.fr/extracts/asia/thailand-latest.osm.pbf','https://overpass-api.de/api/status','https://overpass.kumi.systems/api/status','https://ftp5.gwdg.de/pub/misc/openstreetmap/planet.openstreetmap.org/pbf/','https://download.bbbike.org/osm/bbbike/','https://router.project-osrm.org/nearest/v1/driving/100.5,13.7','https://valhalla1.openstreetmap.de/status'].map(async u=>{ try { const r = await fetch(u, { method: 'HEAD', headers: { 'User-Agent': 'teegoda.com golf price comparison' }, signal: AbortSignal.timeout(20000) }); console.log(u, r.status, r.headers.get('content-length')) } catch (e) { console.log(u, e.message, e.cause?.code, e.cause?.message); } }));
+const i=t.indexOf('_this.courseData = ret.data'); console.log('CTX',t.slice(i-1500,i).replace(/\s+/g,' ').slice(-860));
+for (const u of ['course.php?act=course_info&id=8881','course.php?act=course_detail&id=8881']) { const r=await fetch('https://www.baigolf.com/'+u,{headers:H}); const x=await r.text(); console.log(u,r.status,x.length,(x.match(/course_l\w+itude[^,]{0,40}/g)||[]).slice(0,3)); }
+console.log('URLS',[...new Set([...t.matchAll(/url\s*:\s*[^,\n]{4,140}/g)].map(m=>m[0]))].join(' ## '));
+console.log((await (await fetch('https://www.baigolf.com/robots.txt')).text()).slice(0,300).replace(/\n/g,' / '));
