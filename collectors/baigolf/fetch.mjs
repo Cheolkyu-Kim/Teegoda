@@ -112,7 +112,7 @@ function parse(html, area, region, seen) {
 const all = [];
 const seen = new Set();
 const stat = {};
-let stopped = null;
+let stopped = null, blocked = false;
 try {
   const home = await get(`${B}/list_c.php?lan=ko_kr`);
   const pj = home.match(/PROVINCES_JSON\s*=\s*(\[[\s\S]*?\]);/);
@@ -175,7 +175,7 @@ try {
   }
   if (failed.length) stopped = `빠진 지역 ${failed.length}곳: ${failed.map((r) => `${r.area} > ${r.name}`).join(', ')}`;
 } catch (e) {
-  stopped = e.message;
+  stopped = e.message; blocked = e instanceof Blocked;
   console.log(e instanceof Blocked ? `차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${stopped}` : `오류로 멈추고 받은 것만 저장합니다: ${stopped}`);
 }
 console.log(`골프장 ${seen.size}곳, 가격 ${all.length}개, 국가별 ${JSON.stringify(stat)}`);
@@ -183,3 +183,4 @@ await mkdir('data', { recursive: true });
 console.log(`카드 회원 전용 특가(같은 시간대 일반 상품 옆, 회원가 표시 없는 상품) ${charteredSkip}건은 받지 않았어요.`);
 await writeFile(`data/baigolf-${date}.json`, JSON.stringify(all, null, 1));
 console.log(`바이골프 ${all.length}개 → data/baigolf-${date}.json${stopped ? ` (중단: ${stopped})` : ''}`);
+if (blocked) process.exitCode = 3; // 차단(403 등)이면 부른 쪽이 남은 날짜를 더 묻지 않고 멈출 수 있게 알려요

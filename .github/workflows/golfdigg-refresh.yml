@@ -39,7 +39,7 @@ jobs:
           node collectors/golfdigg/fetch.mjs --dates "$DATES" --delay 700
       - name: 바이골프 수집 (모든 나라, 날짜별 검색 화면)
         continue-on-error: true
-        run: for d in $DATES; do node collectors/baigolf/fetch.mjs --date $d; done
+        run: for d in $DATES; do node collectors/baigolf/fetch.mjs --date $d || { [ $? = 3 ] && break; echo "$d 실패"; }; done
       - name: 라쿠텐 GORA 해외 수집 (해외 전체, 공식 API)
         continue-on-error: true
         env:
