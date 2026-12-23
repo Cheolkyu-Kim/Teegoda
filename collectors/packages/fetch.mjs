@@ -35,8 +35,9 @@ await seller('한진관광', async () => {
     for (let start = 0; start < 400; start += 100) {
       const j = await pg.evaluate(async ([no, st, d]) => (await fetch('/api/v1/dp/display', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dspCtgNo: no, filters: [], startDate: d, endDate: '20281231', siteNo: '1000000010', siteCd: 'SITE_TP_001', realSiteCd: 'SITE_TP_001', minPrice: null, maxPrice: null, startCtyCd: null, orderMthd: 'default', memberGrd: null, size: 100, start: st, ptnNo: '' }) })).json(), [c.dspCtgNo, start, d0]);
       const g = j.goodsList || [];
-      for (const x of g) { if (seen.has(x.gdsNo)) continue; seen.add(x.gdsNo);
-        add('한진관광', { id: x.gdsNo, title: x.gdsNm, url: `https://www.hanjintravel.com/dp/display/displayDetail?gdsNo=${encodeURIComponent(x.gdsNo)}`, price: x.gdsMinPrice > 0 ? x.gdsMinPrice : null, nights: +x.trPrdLodgNody || null, days: +x.trPrdNody || null, cat: c.dspCtgPath.split('골프').pop(), region: c.dspCtgPath.split('>').pop().trim() }); }
+      // 상세 화면은 출발일 번호(evtNo)가 있어야 열려요. 없으면 첫 화면으로 돌아가요.
+      for (const x of g) { if (seen.has(x.gdsNo) || !x.evtNo) continue; seen.add(x.gdsNo);
+        add('한진관광', { id: x.gdsNo, title: x.gdsNm, url: `https://www.hanjintravel.com/dp/display/displayDetail?gdsNo=${encodeURIComponent(x.gdsNo)}` + (x.evtNo ? `&evtNo=${encodeURIComponent(x.evtNo)}` : ''), price: x.gdsMinPrice > 0 ? x.gdsMinPrice : null, nights: +x.trPrdLodgNody || null, days: +x.trPrdNody || null, cat: c.dspCtgPath.split('골프').pop(), region: c.dspCtgPath.split('>').pop().trim() }); }
       if (g.length < 100) break; await pg.waitForTimeout(400);
     }
     await pg.waitForTimeout(300);
