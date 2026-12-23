@@ -145,7 +145,7 @@ function handle(req, res) {
     const rest = u.pathname.slice(`/a/${AK}`.length);
     if (rest === '') { res.writeHead(301, { location: `/a/${AK}/` }); return res.end(); }
     const name = rest === '/' ? 'index.html' : rest.slice(1);
-    const TYPE = { 'index.html': 'text/html; charset=utf-8', 'engine.mjs': 'text/javascript; charset=utf-8', 'fees.json': 'application/json', 'prices.json': 'application/json' };
+    const TYPE = { 'index.html': 'text/html; charset=utf-8', 'engine.mjs': 'text/javascript; charset=utf-8', 'fees.json': 'application/json', 'prices.json': 'application/json', 'list.html': 'text/html; charset=utf-8' };
     const file = path.join(ROOT, 'alpha', 'calc', name);
     if (!TYPE[name] || !existsSync(file)) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPE[name], 'cache-control': 'no-store', 'x-robots-tag': 'noindex, nofollow', 'referrer-policy': 'no-referrer' });

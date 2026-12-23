@@ -9,7 +9,7 @@ on:
     - cron: '30 23 * * *'   # 08:30 KST
   push:
     branches: [main]
-    paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', '.github/workflows/calc-alpha.yml']
+    paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', 'scripts/build-pkg-list.mjs', 'collectors/packages/**', '.github/workflows/calc-alpha.yml']
 
 concurrency:
   group: calc-alpha
@@ -18,7 +18,7 @@ concurrency:
 jobs:
   alpha:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: 최신 가격 받기 (data 브랜치)
@@ -34,6 +34,13 @@ jobs:
           done
           ls days | head -3; ls days | wc -l
       - run: node --max-old-space-size=6000 scripts/build-calc-alpha.mjs alpha days/real-*.json
+      - name: 골프 패키지 목록 모으기 (실패해도 계산기는 올려요)
+        continue-on-error: true
+        timeout-minutes: 40
+        run: |
+          npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          node collectors/packages/fetch.mjs packages.json
+      - run: node scripts/build-pkg-list.mjs packages.json alpha/calc
       - name: 서버에 올리기
         env:
           KEY: ${{ secrets.LIVE_SSH_KEY }}
