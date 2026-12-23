@@ -526,8 +526,9 @@ if (split) {
   const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');
   const n = await buildSeoPages(days, split, site);
   console.log(`${split}/golf/: 골프장 페이지 ${n}개`);
-  // 패키지 원가계산기(/calc/): 해외 골프장 날짜별 최저가 요약(prices.json)과 계산 화면
-  await buildCalcPage(days, split, site, seoPage);
+  // 패키지 원가계산기(/calc/): 사용자 요청(2026-12-23)으로 공개 사이트에는 내보내지 않아요. 알파에서만 봐요.
+  // 알파 빌드에서만 CALC_PAGE=1 을 줘서 만듭니다.
+  if (process.env.CALC_PAGE === '1') await buildCalcPage(days, split, site, seoPage);
   await copyFile('prototype/og.png', `${split}/og.png`).catch(() => {});
   // 티고다 크루 마스코트 그림(로딩·빈 결과·그린 읽기)
   await cp('prototype/crew', `${split}/crew`, { recursive: true }).catch(() => {});
