@@ -60,7 +60,7 @@ export function parseLocalFees(text) {
     // 미팅·샌딩비는 여행 1번, 나머지는 라운드(18·27홀)마다. 라운드 단위가 안 적힌 캐디·카트 비용은 18홀당으로 봐요(현지 관행) — 화면에 '18홀당'으로 적어요.
     const per = kinds.includes('transfer') && !kinds.some((k) => k !== 'transfer') ? 'trip' : 'round';
     // '2인 1캐디'·'2인1카트'처럼 나눠 내는 말이 있어도, 금액에 '/인·1인' 표시가 없으면 1인 금액인지 알 수 없어 버려요.
-    if (per === 'round' && !/(1\s*인|\/\s*인|인당|per\s*person|pp|1명)/i.test(line) && !/캐디\s*팁|캐디팁/.test(line)) continue;
+    if (per === 'round' && !/(1\s*인|\/\s*인|인당|per\s*person|pp|1명)/i.test(line) && !/캐디\s*팁|캐디팁/.test(line)) { kinds.forEach((k) => unpriced.add(k)); continue; }
     fees.push({ kind: kinds.join('+'), n: a.n, cur: a.cur, per, holes: holes === 27 || holes === 36 ? holes : 18, line: line.slice(0, 120) });
   }
   // 같은 종류가 두 번 나오면(요약·상세 중복) 처음 것만.
