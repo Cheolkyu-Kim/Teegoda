@@ -5,6 +5,7 @@
 import http from 'node:http';
 import { reviews } from './reviews.mjs';
 import { readPackage } from './pkg.mjs';
+import { flightQuote } from './flight.mjs';
 import https from 'node:https';
 import { readFileSync, existsSync } from 'node:fs';
 import { spawn } from 'node:child_process';
@@ -135,6 +136,14 @@ function handle(req, res) {
   // 패키지 원가계산기(/calc/): 사용자가 넣은 상품 링크 한 개의 글자만 읽어 돌려줍니다(server/pkg.mjs).
   if (u.pathname === '/pkg') {
     readPackage((u.searchParams.get('url') || '').slice(0, 2000))
+      .then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
+      .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"ok":false,"reason":"error"}'); });
+    return;
+  }
+  // 원가계산기 항공 참고가(server/flight.mjs): 직항 우선 최근 검색가, 가는 편 + 오는 편.
+  if (u.pathname === '/flight') {
+    const p = u.searchParams;
+    flightQuote({ from: (p.get('from') || 'ICN').toUpperCase(), to: (p.get('to') || '').toUpperCase(), dep: p.get('dep') || '', ret: p.get('ret') || '' })
       .then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
       .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"ok":false,"reason":"error"}'); });
     return;

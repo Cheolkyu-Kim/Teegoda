@@ -35,6 +35,7 @@ import * as E from './engine.mjs';
 const $=(s)=>document.querySelector(s), won=(n)=>n==null?'-':Math.round(n).toLocaleString('ko-KR')+'원',nn=(n)=>n==null?'-':Math.round(n).toLocaleString('ko-KR');
 const esc=(s='')=>String(s).replace(/[&<>"']/g,(c)=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
 const PKG=window.TG_PKG_API||'https://live.teegoda.com/pkg';
+const FLT=window.TG_FLIGHT_API||PKG.replace(/\\/pkg$/,'/flight');
 let IDX=null,FEES=null,CAT=null,S=null;
 async function load(){if(IDX)return;[IDX,FEES]=await Promise.all([fetch('./prices.json').then(r=>r.json()),fetch('./fees.json').then(r=>r.json())]);CAT=E.catalogOf(IDX)}
 const REASON={'no-fetch':'이 사이트(네이버 스마트스토어 등)는 자동으로 읽지 않아요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.',robots:'이 사이트는 자동 읽기를 허용하지 않아요(robots.txt). 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.',blocked:'이 사이트가 자동 읽기를 막았어요. 상품 설명을 붙여넣거나 상세 이미지를 올려 주세요.','bad-url':'링크 주소를 확인해 주세요.','not-html':'상품 페이지 링크가 아니에요.'};
@@ -84,16 +85,26 @@ function form(){const p=S.p,region=p.region,ap=FEES.airports[region]||'';
   <p class="msg">찾은 지역: <b>\${esc(area||'모름')}</b>\${p.flights.length?' · 항공편 '+esc(p.flights.join(', ')):''}\${p.hotels.length?' · 호텔 '+esc(p.hotels.join(', ')):''}</p>
   \${p.unmatched?.length?\`<p class="msg warn">티고다 가격표에서 못 찾은 골프장: <b>\${esc(p.unmatched.join(', '))}</b>. 아래 '다른 골프장 더하기'에서 같은 곳을 고르거나, 이 골프장은 빼고 계산해요.</p>\`:''}
   \${S.tiers.map((t,i)=>\`<div class="tier"><div class="row"><div><label>등급</label><input type="text" data-tl="\${i}" value="\${esc(t.label)}"></div><div><label>상품가 (1인)</label><input type="number" data-tp="\${i}" value="\${t.price||''}"></div></div><label>고를 수 있는 골프장</label><div class="chips">\${pool.filter(c=>t.on.has(c.id)).map(chip(i,t)).join('')}</div><details><summary class="msg">다른 골프장 더하기</summary><div class="chips">\${pool.filter(c=>!t.on.has(c.id)).map(chip(i,t)).join('')}</div></details></div>\`).join('')}
-  <div class="row"><div><label>항공 1인 왕복 (원)</label><input type="number" id="f-fl" placeholder="링크에서 확인한 금액" value="\${S.flight??''}"><div class="lk">\${gf?\`<a target="_blank" rel="noopener" href="\${gf}">구글 플라이트</a><a target="_blank" rel="noopener" href="\${sk}">스카이스캐너</a>\`:''}</div></div>
+  <div class="row"><div><label>항공 1인 왕복 (원)</label><input type="number" id="f-fl" placeholder="링크에서 확인한 금액" value="\${S.flight??''}"><div class="msg" id="fl-info">\${flInfo()}</div><div class="lk">\${gf?\`<a target="_blank" rel="noopener" href="\${gf}">구글 플라이트</a><a target="_blank" rel="noopener" href="\${sk}">스카이스캐너</a>\`:''}</div></div>
   <div><label>호텔 1박 객실 요금 (2인 1실, 원)</label><input type="number" id="f-ho" placeholder="링크에서 확인한 금액" value="\${S.room??''}"><div class="lk">\${p.hotels.slice(0,3).map(h=>\`<div><small>\${esc(h)}</small> \${hl(h)}</div>\`).join('')}</div></div>
   <div><label>위탁 수하물·골프백 1인 왕복 (원)</label><input type="number" id="f-bg" placeholder="\${p.includes.baggage?'패키지 포함 · 항공사 요금 입력':'필요하면 입력'}" value="\${S.bag??''}"></div></div>\`;
   const v=(id)=>{const x=$(id).value;return x===''?null:+x};
   $('#form').oninput=(ev)=>{const t=ev.target;
     if(t.dataset.tl)S.tiers[+t.dataset.tl].label=t.value;else if(t.dataset.tp)S.tiers[+t.dataset.tp].price=t.value===''?null:+t.value;
     else if(t.dataset.tc){const s=S.tiers[+t.dataset.tc].on;t.checked?s.add(t.value):s.delete(t.value)}
-    else{S.dep=$('#f-dep').value||S.dep;if(t.id==='f-dep'&&S.p.datePrices?.[S.dep]&&S.tiers.length===1){S.tiers[0].price=S.p.datePrices[S.dep]}S.nights=v('#f-n')||S.nights;S.rounds=v('#f-r')||S.rounds;S.group=v('#f-g')||S.group;S.flight=v('#f-fl');S.room=v('#f-ho');S.bag=v('#f-bg');if(t.id==='f-dep'||t.id==='f-n'){form()}}
+    else{S.dep=$('#f-dep').value||S.dep;if(t.id==='f-dep'&&S.p.datePrices?.[S.dep]&&S.tiers.length===1){S.tiers[0].price=S.p.datePrices[S.dep]}S.nights=v('#f-n')||S.nights;S.rounds=v('#f-r')||S.rounds;S.group=v('#f-g')||S.group;if(t.id==='f-fl'){S.flUser=$('#f-fl').value!=='';if(!S.flUser)S.flKey=null;$('#fl-info').innerHTML=flInfo()}S.flight=v('#f-fl');S.room=v('#f-ho');S.bag=v('#f-bg');if(t.id==='f-dep'||t.id==='f-n'){form()}}
     calc()};
-  $('#edit').hidden=false}
+  $('#edit').hidden=false;autoFlight(ap,ret)}
+
+// 항공 참고가: 직항 우선 '최근 검색가'(아비아세일즈)를 가는 편 + 오는 편으로 채워요. 사용자가 직접 고친 값은 덮어쓰지 않아요.
+function flInfo(){const f=S.fl;if(!f)return'';if(f.loading)return'항공 최근 검색가 찾는 중…';if(!f.ok)return'이 날짜는 최근 검색가가 없어요. 아래 링크에서 확인해 입력해 주세요.';
+  const lg=(x,n)=>\`\${n} \${nn(x.price)}원 (\${esc(x.flight)}\${x.direct?' 직항':' 경유'})\`;
+  return \`\${lg(f.out,'가는 편')} + \${lg(f.back,'오는 편')}<br><small>최근 며칠 안에 검색된 가격(아비아세일즈)이라 실제 가격과 10% 안팎 차이 날 수 있어요.\${S.flUser?' 직접 넣은 금액으로 계산 중이에요.':''}</small>\`}
+async function autoFlight(ap,ret){if(!ap)return;const k=[ap,S.dep,ret].join('|');if(S.flKey===k)return;S.flKey=k;
+  if(S.flUser)return;S.fl={loading:true};S.flight=null;const el=$('#fl-info');if(el)el.innerHTML=flInfo();if($('#f-fl'))$('#f-fl').value='';calc();
+  let r;try{r=await fetch(\`\${FLT}?to=\${ap}&dep=\${S.dep}&ret=\${ret}\`).then(x=>x.json())}catch(e){r={ok:false}}
+  if(S.flKey!==k||S.flUser)return;S.fl=r;if(r.ok&&r.total>0){S.flight=r.total;if($('#f-fl'))$('#f-fl').value=r.total}
+  if($('#fl-info'))$('#fl-info').innerHTML=flInfo();calc()}
 
 function calc(){const p=S.p;const plays=E.playDatesOf(S.dep,S.rounds,S.nights);
   const hotel=S.room==null?null:Math.round(S.room*S.nights/2);
@@ -106,7 +117,7 @@ function calc(){const p=S.p;const plays=E.playDatesOf(S.dep,S.rounds,S.nights);
     const T=[col(g.min),col(g.mid),col(g.max)];
     const gapC=(x)=>t.price&&!x.missing.length?\`<span class="gap \${t.price-x.sum<0?'neg':''}">\${t.price-x.sum>=0?'+':''}\${won(t.price-x.sum)}</span>\`:'-';
     h+=\`<h3>\${esc(t.label)}\${t.price?' · 상품가 '+won(t.price):''}</h3><div class="wrap"><table><thead><tr><th>1인 기준 (원)</th><th class="n">가장 싼 곳</th><th class="n">중간</th><th class="n">가장 비싼 곳</th></tr></thead><tbody>
-    <tr><td>항공 왕복</td>\${[0,1,2].map(()=>\`<td class="n">\${S.flight==null?'<small>입력 필요</small>':nn(S.flight)}</td>\`).join('')}</tr>
+    <tr><td>항공 왕복\${S.fl?.ok&&!S.flUser?'<small>최근 검색가</small>':''}</td>\${[0,1,2].map(()=>\`<td class="n">\${S.flight==null?'<small>입력 필요</small>':nn(S.flight)}</td>\`).join('')}</tr>
     <tr><td>호텔 \${S.nights}박 (2인 1실)</td>\${[0,1,2].map(()=>\`<td class="n">\${hotel==null?'<small>입력 필요</small>':nn(hotel)}</td>\`).join('')}</tr>
     <tr><td>골프 \${plays.length}회<small>캐디·카트 포함</small></td><td class="n">\${nn(g.min)}</td><td class="n">\${nn(g.mid)}</td><td class="n">\${nn(g.max)}</td></tr>
     <tr><td>차량 (\${S.group}명 나눔)</td>\${[0,1,2].map(()=>\`<td class="n">\${tr?nn(tr.perPerson):'<small>지역 평균값 없음</small>'}</td>\`).join('')}</tr>
