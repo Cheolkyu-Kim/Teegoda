@@ -45,10 +45,10 @@ export function rankBlogs(items, cores) {
 
 const iso8601 = (d) => { const m = (d || '').match(/PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?/); if (!m) return ''; const [h, mi, s] = [+m[1] || 0, +m[2] || 0, +m[3] || 0]; return (h ? `${h}:${String(mi).padStart(2, '0')}` : `${mi}`) + `:${String(s).padStart(2, '0')}`; };
 
-// 유튜브 검색 한도: search.list 1회 = 100단위, 하루 1만 단위(태평양 시간 자정에 초기화) → 하루 약 100회.
-// 이용자가 여는 골프장 몫(YT_RESERVE)을 남기고, 나머지는 미리 채우기(prefill)가 씁니다.
+// 유튜브 검색 한도: search.list 1회 = 100단위, 하루 1만 단위(태평양 시간 자정에 초기화) → 하루 약 100회. 전부 미리 채우기에 씁니다(사용자 결정).
+// 한도가 떨어지면 이용자가 연 골프장도 검색하지 않고, "영상 없음"으로 저장하지도 않습니다(다음 날 다시 찾음).
 const YT_DAILY = Number(process.env.YT_DAILY_SEARCH || 100);
-const YT_RESERVE = Number(process.env.YT_RESERVE || 10);
+const YT_RESERVE = Number(process.env.YT_RESERVE || 0);
 const YT_YEARS = 3; // 비교적 최신 영상만(최근 3년)
 const ptDay = () => new Date(Date.now() - 8 * 36e5).toISOString().slice(0, 10);
 const quota = { day: '', used: 0, out: false };
