@@ -8,11 +8,12 @@ import { chromium } from 'playwright';
 const OUT = process.argv[2] || 'packages.json';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
 const won = (s) => { const m = String(s || '').match(/(\d{1,3}(?:,\d{3}){1,2})\s*원/); return m ? +m[1].replace(/,/g, '') : null; };
-const nd = (t) => { const n = t.match(/(\d+)\s*박/); const d = t.match(/(\d+)\s*일(?![본정])/); return { nights: n ? +n[1] : (d ? Math.max(+d[1] - 2, 1) : null), days: d ? +d[1] : null }; };
+// 박 수는 상품명에 'N박'이 있을 때만 써요('5일'만으로 박 수를 짐작하지 않아요: 밤 비행기 여부에 따라 달라서). '1일 18홀'은 일정 일수가 아니에요.
+const nd = (t) => { const n = t.match(/(\d+)\s*박/); const d = t.match(/(\d+)(?:\s*[,/~]\s*\d+)?\s*일(?![본정])(?!\s*\/?\s*(?:18|27|36|무제한))/); return { nights: n ? +n[1] : null, days: d && +d[1] > 2 ? +d[1] : null }; };
 // 업체 메뉴 이름 → 티고다 국가 이름. 모르는 이름은 그대로 두고 '기타'로 묶어요.
-const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|오사카|도쿄|홋카이도|규슈/, '일본'], [/태국|파타야|방콕|치앙마이|후아힌|푸켓/, '태국'], [/베트남|다낭|하노이|나트랑|호치민|푸꾸옥|달랏/, '베트남'], [/필리핀|클락|마닐라|세부|보홀/, '필리핀'],
+const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|오사카|도쿄|홋카이도|규슈|시즈오카|구마모토|나가사키|미야코|우베|도쿠시마|히로시마|오이타|벳푸|고베|시라하마|다카마츠|마쓰야마|니가타|아오모리|센다이|나고야|사가|기타큐슈|요나고|돗토리|이시가키|삿포로|하코다테/, '일본'], [/태국|파타야|방콕|치앙마이|후아힌|푸켓/, '태국'], [/베트남|다낭|하노이|나트랑|호치민|푸꾸옥|달랏/, '베트남'], [/필리핀|클락|마닐라|세부|보홀/, '필리핀'],
   [/말레이|코타키나발루|조호르|브루나이/, '말레이시아'], [/인도네시아|발리|바탐|빈탄|싱가포르/, '인도네시아·싱가포르'], [/라오스|비엔티안/, '라오스'], [/캄보디아|씨엠립|프놈펜/, '캄보디아'], [/대만|타이베이/, '대만'],
-  [/중국|하이난|해남|샤먼|하문|칭다오|청도|연태|웨이하이|위해|상해|광저우|심천|쿤밍|곤명|대련|홍콩|마카오|몽골/, '중국·홍콩·마카오'], [/괌|사이판/, '괌·사이판'], [/하와이|미주|미국|캐나다/, '하와이·미주'], [/호주|뉴질랜드/, '호주·뉴질랜드'], [/유럽|영국|스코틀랜드|프랑스|스위스|스페인|포르투갈|튀르키예|터키|이집트|아이슬란드|두바이/, '유럽·중동']];
+  [/중국|하이난|해남|샤먼|하문|칭다오|청도|연태|웨이하이|위해|상해|광저우|심천|쿤밍|곤명|대련|홍콩|마카오|몽골|푸저우|복주|하이커우|해구|산야|삼아|계림|구이린|장가계|천진|텐진|심양|선양|하얼빈|백두산|연길|옌지|석가장|상하이|베이징|북경/, '중국·홍콩·마카오'], [/괌|사이판/, '괌·사이판'], [/하와이|미주|미국|캐나다/, '하와이·미주'], [/호주|뉴질랜드/, '호주·뉴질랜드'], [/유럽|영국|스코틀랜드|프랑스|스위스|스페인|포르투갈|튀르키예|터키|이집트|아이슬란드|두바이/, '유럽·중동']];
 const countryOf = (...ss) => { for (const s of ss) for (const [re, c] of COUNTRY) if (re.test(s || '')) return c; return '기타'; };
 const SKIP = /국내|파크골프|참관|제주/;
 const items = []; const log = {};
@@ -20,7 +21,8 @@ const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1440, height: 1800 } });
-async function seller(name, fn) { const t0 = Date.now(); const n0 = items.length; try { await fn(); log[name] = { ok: true, n: items.length - n0 }; } catch (e) { log[name] = { ok: false, n: items.length - n0, err: String(e.message).slice(0, 160) }; } console.log(name, JSON.stringify(log[name]), `${Math.round((Date.now() - t0) / 1000)}초`); }
+const ONLY = process.env.PKG_ONLY || '';
+async function seller(name, fn) { if (ONLY && !ONLY.split(',').includes(name)) return; const t0 = Date.now(); const n0 = items.length; try { await fn(); log[name] = { ok: true, n: items.length - n0 }; } catch (e) { log[name] = { ok: false, n: items.length - n0, err: String(e.message).slice(0, 160) }; } console.log(name, JSON.stringify(log[name]), `${Math.round((Date.now() - t0) / 1000)}초`); }
 
 await seller('한진관광', async () => {
   const pg = await ctx.newPage(); await pg.goto('https://www.hanjintravel.com/', { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(3000);
@@ -64,7 +66,7 @@ await seller('골프투어로', async () => {
   for (const [c, label] of [['GF06', '태국'], ['GF08', '베트남'], ['GF07', '필리핀'], ['GF03', '일본'], ['GF02', '중국'], ['GF04', '동남아/기타']]) {
     for (let page = 1; page <= 5; page++) {
       await pg.goto(`https://www.golftouro.com/mall/?mode=list&topcode=A&category=${c}${page > 1 ? `&page=${page}` : ''}`, { waitUntil: 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(2500);
-      const cards = await pg.$$eval('a', (as) => as.filter((a) => /mode=view/.test(a.href) && /kcode=GF/.test(a.href) && /category=GF/.test(a.href)).map((a) => { let el = a; for (let i = 0; i < 5 && el.parentElement && !/\d원/.test(el.innerText); i++) el = el.parentElement; return [a.href, a.innerText.trim(), el.innerText.trim()]; }));
+      const cards = await pg.$$eval('a', (as) => as.filter((a) => /mode=view/.test(a.href) && /kcode=GF/.test(a.href) && /category=GF/.test(a.href)).map((a) => { let el = a; for (let i = 0; i < 9 && el.parentElement && !/\d,\d{3}\s*원/.test(el.innerText); i++) el = el.parentElement; return [a.href, a.innerText.trim(), el.innerText.trim()]; }));
       let fresh = 0;
       for (const [href, t, card] of cards) { const id = (href.match(/kcode=([^&]+)/) || [])[1]; if (!id || seen.has(id) || t.length < 6) continue; seen.add(id); fresh++;
         const title = t.split('\n').find((l) => /\[/.test(l)) || t.split('\n')[0];
