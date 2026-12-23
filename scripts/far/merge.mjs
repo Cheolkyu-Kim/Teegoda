@@ -20,6 +20,7 @@ export async function merge(store, inDir, now = Date.now()) {
   const have = new Set(await readdir(inDir).catch(() => []));
   for (const [src, s] of Object.entries(SOURCES)) {
     const mine = (index[src] ??= {});
+    if (s.never0) for (const [d, v] of Object.entries(mine)) if (!v.n) delete mine[d]; // 못 받은 날짜는 '안 받은 날짜'로 되돌려 맨 앞에서 다시 받아요
     for (let i = NEAR - 1; i < s.days; i++) {
       const d = addDays(today, i);
       const parts = [];
@@ -29,6 +30,7 @@ export async function merge(store, inDir, now = Date.now()) {
       }
       if (!parts.length) continue;
       const rows = parts.flatMap(([, r]) => r), n = coursesOf(rows), old = mine[d];
+      if (s.never0 && !n) { log.push(`${src} ${d}: 받지 못함(차단·끊김), 다음에 다시 받음`); continue; }
       if (old?.n >= 10 && n < old.n * 0.5 && !old.miss) { old.miss = 1; log.push(`${src} ${d}: 골프장 ${old.n}→${n}곳으로 줄어 지난 가격 유지`); continue; }
       await mkdir(`${store}/far/${d}`, { recursive: true });
       for (const [f, r] of parts) {

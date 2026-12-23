@@ -5,9 +5,10 @@ import { existsSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 import { pickDates } from '../scripts/far/plan.mjs';
 import { merge } from '../scripts/far/merge.mjs';
-import { NEAR, addDays, kstToday } from '../scripts/far/sources.mjs';
+import { NEAR, SOURCES, addDays, kstToday } from '../scripts/far/sources.mjs';
 
 const DAY = 864e5, t0 = Date.parse('2026-12-22T03:00:00Z');
 // 1) 날마다 1/7씩 고르면 7일 뒤 모든 날짜를 한 번씩 받고, 그 뒤 어떤 날짜도 7일 넘게 묵지 않는다
@@ -52,5 +53,23 @@ const DAY = 864e5, t0 = Date.parse('2026-12-22T03:00:00Z');
   await put('z1', t0, { 'accordia-2027-04-01.json': rows(12) });
   r = await put('z2', t0 + 22 * DAY, {});
   assert.ok(!r.index.accordia['2027-04-01']); // 21일 넘게 못 받은 가격은 뺌
+}
+// 3) 바이골프: 0개면 못 받은 것 → 기록하지 않아 다음 날 맨 앞에서 다시 받고, 지난 가격은 그대로 둔다. 차단되면 남은 날짜는 묻지 않는다
+{
+  const T = await mkdtemp(path.join(tmpdir(), 'far-bg-')), store = `${T}/s`, d = '2027-02-03', e = '2027-02-04';
+  await mkdir(store); await mkdir(`${T}/a`); await mkdir(`${T}/b`);
+  await writeFile(`${store}/far-index.json`, JSON.stringify({ baigolf: { [d]: { at: new Date(t0).toISOString(), n: 0, r: 0 } } }));
+  await writeFile(`${T}/a/baigolf-${d}.json`, '[]');
+  await writeFile(`${T}/a/baigolf-${e}.json`, JSON.stringify([{ courseId: 1, price: 1 }]));
+  let r = await merge(store, `${T}/a`, t0);
+  assert.ok(!r.index.baigolf[d] && r.index.baigolf[e].n === 1 && r.log.some((l) => l.includes(d)));
+  await writeFile(`${T}/b/baigolf-${e}.json`, '[]');
+  r = await merge(store, `${T}/b`, t0 + DAY);
+  assert.equal(r.index.baigolf[e].n, 1);
+  assert.ok(existsSync(`${store}/far/${e}/baigolf-${e}.json.gz`));
+  const sh = SOURCES.baigolf.cmd.replace(/node \S+ --date \$d/, 'f $d');
+  const out = spawnSync('bash', ['-c', `f() { echo "got $1"; [ $1 = 2 ] && return 3; [ $1 = 1 ] && return 1; return 0; }; ${sh}`], { env: { ...process.env, D: '1 2 3' } });
+  assert.equal(out.status, 0);
+  assert.deepEqual(String(out.stdout).match(/got \d/g), ['got 1', 'got 2']);
 }
 console.log('먼 날짜 규칙 통과');

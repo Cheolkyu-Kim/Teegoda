@@ -8,7 +8,8 @@ export const SOURCES = {
   // 라쿠텐 국내·해외는 앱 ID 하나로 초당 1회 한도를 나눠 쓰니 반드시 한 작업에서 차례로 받습니다.
   gora: { days: 120, files: ['rakuten-gora-D-japan.json', 'rakuten-gora-overseas-D.json'], cmd: 'node collectors/rakuten-gora/fetch.mjs --dates "$D" --area all --pages all; node collectors/rakuten-gora/overseas.mjs --dates "$D"' },
   accordia: { days: 120, files: ['accordia-D.json'], cmd: 'node collectors/accordia/fetch.mjs --dates "$D"' },
-  baigolf: { days: 120, parts: 2, files: ['baigolf-D.json'], cmd: each('node collectors/baigolf/fetch.mjs --date $d') },
+  // 바이골프: 차단 응답(403)을 받으면 그 줄은 거기서 멈추고 남은 날짜를 더 묻지 않아요. never0: 가격이 0개면 '안 열린 날'이 아니라 못 받은 것이라 다음 날 다시 받아요.
+  baigolf: { days: 120, parts: 2, never0: true, files: ['baigolf-D.json'], cmd: 'for d in $D; do node collectors/baigolf/fetch.mjs --date $d; [ $? = 3 ] && { echo "차단 응답이라 남은 날짜는 오늘 받지 않아요 ($d 부터)"; break; }; done; true' },
   golfdigg: { days: 120, files: ['golfdigg-D.json'], cmd: 'node collectors/golfdigg/fetch.mjs --dates "$D"' },
   'golfbooking-vn': { days: 120, files: ['golfbooking-vn-D.json'], cmd: 'node collectors/golfbooking-vn/fetch.mjs --dates "$D"' },
   golft: { days: 100, files: ['golft-D.json'], cmd: 'node collectors/golft/fetch.mjs --dates "$D"' },
