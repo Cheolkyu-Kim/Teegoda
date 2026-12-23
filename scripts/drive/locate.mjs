@@ -48,25 +48,34 @@ const precOf = (h) => (h.type === 'golf_course' ? 'x' : TOO_BIG.has(h.addresstyp
 
 const hubNear = (cc, p) => Math.min(Infinity, ...(HUBS[cc] || []).map((h) => km([h[1], h[2]], p)));
 function anchorOf(c) { const a = WX.areas[`${c.country}|${c.area}`]; return a ? [a[0], a[1]] : null; }
+// 같은 지명이 여러 곳에 있어 엉뚱한 곳(예: 타이난 신화구 → 화롄)이 잡히지 않게, 주소의 가장 큰 단위(시·주)를 따로 찾아 그 범위 안인지 확인합니다.
+const wide = new Map();
+async function inside(cc, address, pt) {
+  const q = address && addressQueries(cc, address).pop(); if (!q) return true;
+  if (!wide.has(q)) wide.set(q, (await nomi({ q, countrycodes: CC[cc] || cc.toLowerCase() })).filter((h) => COARSE.has(h.addresstype) || TOO_BIG.has(h.addresstype) || ['town', 'suburb', 'postcode'].includes(h.addresstype)).map((h) => h.boundingbox?.map(Number)).filter(Boolean));
+  const B = wide.get(q); return !B.length || B.some(([s, n, w, e]) => pt[0] > s - 0.15 && pt[0] < n + 0.15 && pt[1] > w - 0.15 && pt[1] < e + 0.15);
+}
 async function find(c, { byName = true, address } = {}) {
   const anc = anchorOf(c), box = BOX[c.country] ?? 2.5, cc = CC[c.country] || c.country.toLowerCase();
   const ok = (h) => (!anc || km(anc, [+h.lat, +h.lon]) < box * 111 * 1.4);
   if (byName) for (const q of [...new Set([c.nameJa, c.nameEn])].filter(Boolean)) {
     const p = { q, countrycodes: cc }; if (anc) Object.assign(p, { viewbox: `${anc[1] - box},${anc[0] + box},${anc[1] + box},${anc[0] - box}`, bounded: '1' });
-    const h = (await nomi(p)).find((x) => x.type === 'golf_course' && ok(x)); if (h) return [+(+h.lat).toFixed(4), +(+h.lon).toFixed(4), 'x'];
+    const h = (await nomi(p)).find((x) => x.type === 'golf_course' && ok(x)); if (h && await inside(c.country, address, [+h.lat, +h.lon])) return [+(+h.lat).toFixed(4), +(+h.lon).toFixed(4), 'x'];
   }
   if (address) for (const q of addressQueries(c.country, address)) {
     for (const h of await nomi({ q, countrycodes: cc })) {
       const pr = precOf(h); if (!pr || !ok(h)) continue;
       const pt = [+(+h.lat).toFixed(4), +(+h.lon).toFixed(4)];
       if (pr === 'c' && hubNear(c.country, pt) < 15) continue; // 도심이 있는 시·구 중심으로 잡히면 '도심에서 0분'이 되어 버리므로 쓰지 않아요
+      if (!(await inside(c.country, address, pt))) { console.log(`  지역이 달라 버림: ${c.country} ${c.name} | ${q}`); continue; }
       return [...pt, pr];
     }
   }
   return null;
 }
 
-const points = {}; let n = { ll: 0, prev: 0, x: 0, t: 0, c: 0, kr: 0, none: 0, late: 0 }; const none = [];
+const V = 2; // 찾는 방법을 바꾸면 올립니다(지난번에 찾은 곳도 새로 찾음)
+const points = { _v: V }; let n = { ll: 0, prev: 0, x: 0, t: 0, c: 0, kr: 0, none: 0, late: 0 }; const none = [];
 const save = () => writeFile(args.out, JSON.stringify(points));
 const main = async () => {
   for (const c of courses) {
@@ -74,8 +83,8 @@ const main = async () => {
     if (c.ll) { p = [...c.ll, 'x']; n.ll++; }
     else if (c.country === 'KR') { const w = WX.courses[`KR|${c.name}`] || WX.areas[`KR|${c.area}`]; if (w && c.area.includes('>')) { p = [w[0], w[1], w[2] === 'n' && WX.courses[`KR|${c.name}`] ? 'x' : 'c']; if (p[2] === 'c' && hubNear('KR', p) < 15) p = null; } p ? n.kr++ : n.none++; }
     else {
-      const old = c.parts.map((k) => prev[k]).find((v) => v && v.length === 3 && v[2] !== '-');
-      if (old) { p = old; n.prev++; }
+      const old = prev._v === V && c.parts.map((k) => prev[k]).find((v) => v);
+      if (old) { p = old.slice(0, 3); n.prev++; }
       else if (Date.now() > until) { n.late++; continue; }
       else { p = await find(c, { address: c.parts.map((k) => addr.get(k)).find(Boolean) }); if (p) n[p[2]]++; else { n.none++; none.push(`${c.country} ${c.name} | ${c.nameEn || c.nameJa || ''} | ${c.parts.map((k) => addr.get(k)).find(Boolean) || '주소 없음'}`); } }
     }

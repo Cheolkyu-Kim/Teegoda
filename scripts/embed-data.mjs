@@ -472,13 +472,12 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   if (n) console.log(`날씨 지점: 좌표 없는 카드 ${n}개에 대략 위치를 붙였어요`);
 }
 // 도심에서 골프장까지 차로 걸리는 시간(dt): 주 1회 .github/workflows/drive-times.yml 이 계산해 drive-times 브랜치에 올린 표를 붙입니다.
-// 못 읽으면(오프라인 등) 시간 없이 만들고, 시간을 모르는 골프장은 화면에 아무것도 적지 않아요. --drive 로 파일을 직접 줄 수도 있습니다.
+// 못 읽으면(오프라인 등) 시간 없이 만들고, 시간을 모르는 골프장은 화면에 아무것도 적지 않아요. 환경변수 DRIVE_FILE 로 파일을 직접 줄 수도 있습니다.
 const HUBS = JSON.parse(await readFile(new URL('../collectors/geo/city-hubs.json', import.meta.url), 'utf8'));
 {
-  const di = process.argv.indexOf('--drive');
   const T = await (async () => {
     try {
-      if (di > 0) return JSON.parse(await readFile(process.argv[di + 1], 'utf8'));
+      if (process.env.DRIVE_FILE) return JSON.parse(await readFile(process.env.DRIVE_FILE, 'utf8'));
       const r = await fetch('https://raw.githubusercontent.com/cheolkyu-kim/teegoda/drive-times/drive.json', { signal: AbortSignal.timeout(20000) });
       return r.ok ? await r.json() : {};
     } catch { return {}; }

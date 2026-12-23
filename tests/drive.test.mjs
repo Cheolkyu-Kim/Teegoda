@@ -34,4 +34,6 @@ assert.equal(run(['ko-KR'], { country: 'JP', region: '오사카부|효고현', r
 assert.equal(run(['ja-JP'], { country: 'JP', region: '', rlabel: '' }, hyogo)[1], '');   // 일본 사람에게 일본 골프장은 해외가 아니에요
 assert.equal(run(['ko'], { country: 'JP' }, hyogo, 'Asia/Tokyo')[0], 'KR');              // 일본 여행 중에 열어도 한국 이용자
 assert.equal(run(['en-US'], { country: 'KR' }, { country: 'KR' }, 'Asia/Seoul')[0], 'KR');
+assert.equal(run(['ko'], { country: 'VN' }, { country: 'VN', dt: [] })[1], '');              // 4시간 안에 도심이 없는 곳은 시간을 적지 않아요
+assert.equal(run(['ko'], { country: 'VN' }, { country: 'VN' })[1], '');
 console.log(`도심 시간: 도심 ${hubs.length}곳, 문구·도심 고르기 통과`);
