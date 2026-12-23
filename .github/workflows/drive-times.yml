@@ -5,9 +5,6 @@ on:
   schedule:
     - cron: '0 16 * * 6'  # 매주 일요일 오전 1시(한국 시간)
   workflow_dispatch:
-  push:
-    branches: [claude/project-thread-p8dz2c]
-    paths: ['.github/workflows/drive-times.yml']
 
 permissions:
   contents: write
@@ -97,7 +94,7 @@ jobs:
           name: drive-${{ matrix.cc }}
           path: drive-*.json
   publish:
-    needs: routes
+    needs: [locate, routes]
     if: ${{ !cancelled() && needs.locate.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
