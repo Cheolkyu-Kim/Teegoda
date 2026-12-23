@@ -41,7 +41,10 @@ export function catalogOf(index) {
 const cityRe = (k) => new RegExp(k + '\\s*(?:c\\.?c\\b|컨트리|country)', 'i');
 
 // 상품 설명에서 골프장을 찾습니다. 긴 이름부터 맞춰서 '파타야 컨트리클럽'과 '파타야'가 겹치지 않게 해요.
-export function findCourses(text, catalog) {
+// 패키지 모아보기의 나라 묶음 → 골프장 목록의 나라 코드. 목록에서 '원가 계산'으로 들어오면 그 나라 골프장만 찾아요(사이트 메뉴에 적힌 다른 나라 지명 오인 방지).
+export const GROUP_CODES = { 일본: ['JP'], 태국: ['TH'], 베트남: ['VN'], 필리핀: ['PH'], 말레이시아: ['MY'], '인도네시아·싱가포르': ['ID', 'SG'], 라오스: ['LA'], 캄보디아: ['KH'], 대만: ['TW'], '중국·홍콩·마카오': ['CN', 'HK', 'MO'], '괌·사이판': ['GU', 'MP'], '하와이·미주': ['US'], '호주·뉴질랜드': ['AU', 'NZ'] };
+export function findCourses(text, catalog, countries) {
+  if (countries && countries.length) catalog = catalog.filter((c) => countries.includes(c.country));
   const flat = norm(text);
   const hits = [];
   const cands = [];
@@ -64,7 +67,7 @@ export function findCourses(text, catalog) {
 const num = (s) => Number(String(s).replace(/[^0-9]/g, ''));
 
 // 상품 설명 → 일정·라운드·가격·포함 항목. 찾은 값은 화면에서 고칠 수 있어요.
-export function parsePackage(text, catalog, today = new Date()) {
+export function parsePackage(text, catalog, today = new Date(), opts = {}) {
   const t = String(text || '').replace(/\u00a0/g, ' ');
   const nights = (t.match(/(\d{1,2})\s*박\s*(\d{1,2})?\s*일?/) || [])[1];
   const days = (t.match(/\d{1,2}\s*박\s*(\d{1,2})\s*일/) || [])[1];
@@ -106,7 +109,7 @@ export function parsePackage(text, catalog, today = new Date()) {
   const hotels = [...byHead.values()].slice(0, 12);
   const inc = (re) => { const l = lines.find((x) => re.test(x)); if (!l) return null; return /(불포함|미포함|별도|제외|not\s*incl)/i.test(l) ? false : true; };
   const flight = (t.match(/\b(VZ|VJ|7C|LJ|TW|BX|ZE|RS|KE|OZ|TG|VN|5J|PR|Z2)\s?\d{2,4}\b/g) || []).map((s) => s.replace(/\s/, ''));
-  const courses = catalog ? findCourses(t, catalog) : [];
+  const courses = catalog ? findCourses(t, catalog, opts.countries) : [];
   // 등급(가성비·실속 등)마다 고를 수 있는 골프장이 따로 있으면 줄 단위로 묶어요. 'A: 골프장1 / 골프장2 중 택' 꼴.
   const tiers = [];
   if (catalog) for (const l of t.split('\n')) {
