@@ -43,12 +43,16 @@ const NORTH = /파주|고양|의정부|양주|포천|동두천|연천|가평|남
 const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '전남', 전라북도: '전북', 전북특별자치도: '전북', 충청남도: '충남', 충청북도: '충북', 강원도: '강원', 강원특별자치도: '강원', 경기도: '경기', 제주특별자치도: '제주', 제주도: '제주' };
 // 골프세이버스는 결제 단계에서 결제 금액의 4% 'Processing Fee'(카드 등 결제 처리 수수료)를 더해 받아요
 // (2026-12-22 확인: 장바구니→고객 정보 화면, 7,900→+316, 11,850→+474, 2,700→+108바트, 로그인 없이). 1인 금액에 같은 비율로 더합니다(sf, sfr).
+// 골프부킹(베트남)도 결제 단계에서 결제 수단별 수수료를 더해요: 해외 카드·Apple/Google/Samsung Pay 3.4%, 베트남 국내 ATM 카드·QR 1.2%
+// (2026-12-23 사용자 결제 화면: 9,500,000동 주문에 323,000 / 114,000동). 한국 손님은 해외 카드로 내므로 3.4%를 씁니다.
 const GS_FEE_RATE = BOOKING_FEES.golfsavers?.rate ?? 0.04;
-function gsFee(t, price) {
+const GK_FEE_RATE = BOOKING_FEES['golfbooking-vn']?.rate ?? 0.034;
+function rateFee(t, price, rate) {
   const base = t.tot ?? price;
-  const sf = Math.round(base * GS_FEE_RATE * 100) / 100;
-  return sf > 0 ? { ...t, sf, sfr: Math.round(GS_FEE_RATE * 1000) / 10 } : t;
+  const sf = Math.round(base * rate * 100) / 100;
+  return sf > 0 ? { ...t, sf, sfr: Math.round(rate * 1000) / 10 } : t;
 }
+const gsFee = (t, price) => rateFee(t, price, GS_FEE_RATE);
 // 골프세이버스 1인 최종 금액: 포함된 캐디·카트는 0, 없는 서비스(available false)는 0, 필수인데 별도면 그 요금을 더합니다.
 // 선택(필수 아님) 서비스는 더하지 않고 표시만 합니다. 별도 필수인데 요금을 모르면 합계를 만들지 않아요.
 function gsTotal(r) {
@@ -329,7 +333,7 @@ for (const f of files) {
       const both = r.caddie && r.cart;
       add(`sea-gk-${r.courseId}`, { country: 'VN', name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area: gkArea(r.addressAscii || '') }, {
         site: '골프부킹', time: r.teeTime, price: r.price, cur: 'VND', url: r.reserveUrl, ...(r.listPrice ? { list: r.listPrice } : {}),
-        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        ...rateFee(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}, r.price, GK_FEE_RATE),
         note: [gkInc(r.includes), r.meal ? '식사 포함' : null, '외국인 요금'].filter(Boolean).join(' · '),
       });
     } else if (r.source === 'golface') {
@@ -341,7 +345,7 @@ for (const f of files) {
       const both = r.caddie && r.cart;
       add(gf?.id || `sea-gf-${[...r.courseName].map((ch) => ch.codePointAt(0).toString(36)).join('').slice(0, 24)}`, { country: 'TW', name: gf?.ko || r.courseName, area: '대만 > 대만' }, {
         site: '골페이스', time: r.teeTime, price: r.price, cur: 'TWD', url: r.reserveUrl, ...(r.listPrice > r.price ? { list: r.listPrice } : {}),
-        ...(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}),
+        ...rateFee(both ? { tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1 } : r.caddie ? { ci: 1 } : r.cart ? { ki: 1, cart: 1 } : {}, r.price, GK_FEE_RATE),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         note: [gfPlan(r.planName), r.caddie ? '캐디 포함' : '노캐디', r.smartCart ? '스마트 카트' : r.cart ? '카트 포함' : null].filter(Boolean).join(' · '),
       });
