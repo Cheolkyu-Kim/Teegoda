@@ -43,18 +43,18 @@ jobs:
       max-parallel: 6
       matrix:
         include:
-          - { cc: JP, pbf: asia/japan }
+          - { cc: JP, pbf: asia/japan, lean: 1 }
           - { cc: KR, pbf: asia/south-korea }
           - { cc: TH, pbf: asia/thailand }
           - { cc: VN, pbf: asia/vietnam }
           - { cc: PH, pbf: asia/philippines }
           - { cc: 'MY,SG', pbf: asia/malaysia-singapore-brunei }
-          - { cc: ID, pbf: asia/indonesia }
+          - { cc: ID, pbf: asia/indonesia, lean: 1 }
           - { cc: KH, pbf: asia/cambodia }
           - { cc: LA, pbf: asia/laos }
-          - { cc: CN, pbf: asia/china }
+          - { cc: CN, pbf: asia/china, lean: 1 }
           - { cc: TW, pbf: asia/taiwan }
-          - { cc: AU, pbf: australia-oceania/australia }
+          - { cc: AU, pbf: australia-oceania/australia, lean: 1 }
           - { cc: NZ, pbf: australia-oceania/new-zealand }
           - { cc: 'AE,OM', pbf: asia/gcc-states }
           - { cc: MU, pbf: africa/mauritius }
@@ -74,12 +74,17 @@ jobs:
         env:
           CC: ${{ matrix.cc }}
           PBF: ${{ matrix.pbf }}
+          LEAN: ${{ matrix.lean }}
         run: |
           sudo apt-get install -qq -y osmium-tool >/dev/null
           mkdir -p /tmp/m && cd /tmp/m
           curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o all.pbf "https://download.geofabrik.de/$PBF-latest.osm.pbf"
           # 차가 다니는 길과 배편만 남겨 크기를 줄입니다(중국·일본도 메모리 안에서 끝나게).
-          osmium tags-filter all.pbf w/highway=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,residential,living_street,service,road w/route=ferry r/type=restriction -o r.osm.pbf && rm all.pbf && ls -lh
+          # 지도가 아주 큰 나라는 집 앞 골목·구내 도로도 빼요(도심 → 골프장 시간은 몇 분 차이). 메모리가 모자라지 않게 스왑도 늘립니다.
+          sudo fallocate -l 14G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap -q /mnt/swap2 && sudo swapon /mnt/swap2 || true
+          W=motorway,motorway_link,trunk,trunk_link,primary,primary_link,secondary,secondary_link,tertiary,tertiary_link,unclassified,road
+          [ -n "$LEAN" ] || W=$W,residential,living_street,service
+          osmium tags-filter all.pbf w/highway=$W w/route=ferry r/type=restriction -o r.osm.pbf && rm all.pbf && ls -lh
           D="docker run --rm -v /tmp/m:/m ghcr.io/project-osrm/osrm-backend:v5.27.1"
           $D osrm-extract -p /opt/car.lua /m/r.osm.pbf | tail -3
           $D osrm-partition /m/r.osrm | tail -1
