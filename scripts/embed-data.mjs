@@ -8,7 +8,8 @@ import { readFile, writeFile, mkdir, cp, copyFile } from 'node:fs/promises';
 import { blendRatings } from './ratings.mjs';
 import { readFileSync } from 'node:fs';
 import { unifyBasis, checkBasis } from './price-basis.mjs';
-import { buildSeoPages } from './seo-pages.mjs';
+import { buildSeoPages, page as seoPage } from './seo-pages.mjs';
+import { buildCalcPage } from './calc-page.mjs';
 import { isHalf } from './half.mjs';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
@@ -525,6 +526,8 @@ if (split) {
   const site = (process.env.SITE_URL || 'https://teegoda.com/').replace(/\/?$/, '/');
   const n = await buildSeoPages(days, split, site);
   console.log(`${split}/golf/: 골프장 페이지 ${n}개`);
+  // 패키지 원가계산기(/calc/): 해외 골프장 날짜별 최저가 요약(prices.json)과 계산 화면
+  await buildCalcPage(days, split, site, seoPage);
   await copyFile('prototype/og.png', `${split}/og.png`).catch(() => {});
   // 티고다 크루 마스코트 그림(로딩·빈 결과·그린 읽기)
   await cp('prototype/crew', `${split}/crew`, { recursive: true }).catch(() => {});
