@@ -4,6 +4,7 @@
 //       사진·설명 글은 가져오지 않아요(약관의 '영리 목적 복제·배포 금지' 때문). 업체마다 실패해도 나머지는 계속해요.
 // 사용: node collectors/packages/fetch.mjs <출력 json>
 import { writeFileSync } from 'node:fs';
+import { parseLocalFees, roundsOf } from './localfee.mjs';
 import { chromium } from 'playwright';
 const OUT = process.argv[2] || 'packages.json';
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
@@ -17,7 +18,7 @@ const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|�
 const countryOf = (...ss) => { for (const s of ss) for (const [re, c] of COUNTRY) if (re.test(s || '')) return c; return '기타'; };
 const SKIP = /국내|파크골프|참관|제주/;
 const items = []; const log = {};
-const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.cat, x.title) }); };
+const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat) }); };
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1440, height: 1800 } });
@@ -137,6 +138,20 @@ await seller('하나투어', async () => {
   }
   await pg.close();
 });
+// 상품 상세의 '불포함' 사항에서 현지 지불 골프 비용을 읽어요(5개 화면 동시에, 상품당 1번).
+// 하나투어는 상세가 출발일 선택 뒤에만 열려서 아직 못 읽어요 → 미확인.
+if (process.env.PKG_FEES !== '0') {
+  const t0 = Date.now(); const todo = items.filter((x) => x.seller !== '하나투어'); let i = 0, ok = 0;
+  const worker = async () => { const pg = await ctx.newPage();
+    while (i < todo.length && Date.now() - t0 < 30 * 60e3) { const x = todo[i++];
+      try { await pg.goto(x.url, { waitUntil: x.seller === '한진관광' ? 'networkidle' : 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(x.seller === '한진관광' ? 2500 : 1500);
+        const t = await pg.evaluate(() => document.body.innerText);
+        const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; } const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '');
+      } catch {} }
+    await pg.close(); };
+  await Promise.all([1, 2, 3, 4, 5].map(worker));
+  console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
+}
 await b.close();
 const out = { builtAt: new Date().toISOString(), sellers: log, items };
 writeFileSync(OUT, JSON.stringify(out));

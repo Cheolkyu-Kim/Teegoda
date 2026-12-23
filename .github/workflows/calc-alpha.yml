@@ -18,7 +18,7 @@ concurrency:
 jobs:
   alpha:
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@v4
       - name: 최신 가격 받기 (data 브랜치)
@@ -36,11 +36,11 @@ jobs:
       - run: node --max-old-space-size=6000 scripts/build-calc-alpha.mjs alpha days/real-*.json
       - name: 골프 패키지 목록 모으기 (실패해도 계산기는 올려요)
         continue-on-error: true
-        timeout-minutes: 40
+        timeout-minutes: 65
         run: |
           npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           node collectors/packages/fetch.mjs packages.json
-      - run: node scripts/build-pkg-list.mjs packages.json alpha/calc
+      - run: node scripts/build-pkg-list.mjs packages.json alpha/calc "$(ls days/real-*.json | head -1)"
       - name: 서버에 올리기
         env:
           KEY: ${{ secrets.LIVE_SSH_KEY }}
