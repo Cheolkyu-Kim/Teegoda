@@ -18,6 +18,10 @@ pg.on('pageerror', (e) => console.log('페이지 오류', e.message));
 {
   const lh = await (await fetch(`${B}/a/${K}/list.html`)).text();
   console.log('list.html', lh.length, '자 | 나라:', [...lh.matchAll(/<h2 id="c-[^"]+">([^<]+) <span class="msg">(\d+)개/g)].map((m) => m[1] + ' ' + m[2]).join(', '));
+  { const cells = [...lh.matchAll(/<li data-s="([^"]+)"[\s\S]*?<div class="t">([^<]*)<\/div>[\s\S]*?<div class="f[^"]*">([\s\S]*?)(?:<details|<\/div>)/g)];
+    const st = {}; for (const [, s, , c] of cells) { const k = s + ' | ' + (/합계 약/.test(c) ? (/이상/.test(c) ? '합계(일부 미확인)' : '합계') : /18홀마다/.test(c) ? '18홀마다' : /못 찾았/.test(c) ? '못 찾음' : /미확인/.test(c) ? '미확인' : '기타'); st[k] = (st[k] || 0) + 1; }
+    console.log('현지 비용 표시', JSON.stringify(st, null, 0));
+    for (const [, s, t, c] of cells.filter((x) => /합계 약/.test(x[3])).slice(0, 8)) console.log('  예시', s, '|', t.slice(0, 50), '|', c.replace(/<[^>]+>/g, '').slice(0, 160)); }
   console.log('업체:', (lh.match(/<p class="msg">([^<]+?) · /) || [])[1]);
   const firsts = {}; for (const m of lh.matchAll(/data-s="([^"]+)"[\s\S]*?<a href="\.\/\?(url=[^"]+)">원가 계산/g)) if (!firsts[m[1]]) firsts[m[1]] = m[2];
   for (const [s, u] of Object.entries(firsts)) {
