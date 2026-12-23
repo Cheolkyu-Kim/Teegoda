@@ -40,7 +40,7 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 6
+      max-parallel: 3
       matrix:
         include:
           - { cc: JP, pbf: asia/japan, lean: 1 }
@@ -78,7 +78,7 @@ jobs:
         run: |
           sudo apt-get install -qq -y osmium-tool >/dev/null
           mkdir -p /tmp/m && cd /tmp/m
-          curl -fsSL --retry 5 --retry-all-errors --retry-delay 20 -o all.pbf "https://download.geofabrik.de/$PBF-latest.osm.pbf"
+          curl -fsSL --retry 12 --retry-all-errors --retry-delay 45 -o all.pbf "https://download.geofabrik.de/$PBF-latest.osm.pbf"
           # 차가 다니는 길과 배편만 남겨 크기를 줄입니다(중국·일본도 메모리 안에서 끝나게).
           # 지도가 아주 큰 나라는 집 앞 골목·구내 도로도 빼요(도심 → 골프장 시간은 몇 분 차이). 메모리가 모자라지 않게 스왑도 늘립니다.
           sudo fallocate -l 14G /mnt/swap2 && sudo chmod 600 /mnt/swap2 && sudo mkswap -q /mnt/swap2 && sudo swapon /mnt/swap2 || true
