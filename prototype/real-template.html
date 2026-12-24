@@ -1159,8 +1159,8 @@ function recPick(cs){const party=st.party==='g'?4:st.party,deals=[],rest=[];
       const t=recTotal(o,party);if(t==null)continue;const k=krw(t,o.cur);
       if(!l||k<l.k)l={c,o,t,k,r:0};
       // 할인율은 화면에 적는 두 금액(1인 금액과 평소 1인 금액)으로 다시 계산해, 적힌 숫자끼리 항상 맞게 합니다.
-      // 추천 카드 할인은 1인 총액 기준 10% 이상이에요. 태국은 정가 위주라 5% 이상부터 보여 줍니다(2026-12-24, 태국도 실제로 싼 만큼 보이게). 이글·버디 배지 기준은 그대로예요.
-      const lo=c.country==='TH'?.05:.1,u=offOf(c,o,lo);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<lo||r>.7)continue;
+      // 추천 카드 할인은 1인 총액 기준 10% 이상이에요. 태국·베트남은 정가 위주라 5% 이상부터 보여 줍니다(2026-12-24, 실제로 싼 만큼 보이게). 이글·버디 배지 기준은 그대로예요.
+      const lo=c.country==='TH'||c.country==='VN'?.05:.1,u=offOf(c,o,lo);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<lo||r>.7)continue;
       if(!d||r>d.r+1e-9||(Math.abs(r-d.r)<1e-9&&k<d.k))d={c,o,t,k,r,base,n:u.n}}
     if(d)deals.push(d);else if(l)rest.push(l)}
   // 할인 골프장을 먼저 놓고, 모자라는 칸은 인기 골프장으로 채웁니다(사용자 2026-12-24: 싼 곳이 없으면 인기 골프장, 적으면 싼 곳 먼저 + 인기 골프장).
