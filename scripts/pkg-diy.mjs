@@ -35,7 +35,8 @@ for (const x of j.items) {
   if (!rounds || !nights || !(x.price > 0)) continue;
   const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const region = key ? REGION_KEY[key] : '';
   const ap = FEES.airports?.[region]; if (!region || !ap) continue;
-  const p = parsePackage(x.title, CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title });
+  // 상품명 + 상세 설명 첫머리에서 골프장 이름을 찾아요. 찾으면 그 골프장 가격, 못 찾으면 지역 골프장 중간값(지역 추정).
+  const p = parsePackage(x.title + '\n' + (x.txt || ''), CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title });
   const named = p.courses.filter((c) => { const e = CAT.find((k) => k.id === c.id); return e && regionOf(e.area, e.sub) === region; });
   const pool = named.length ? named : CAT.filter((c) => regionOf(c.area, c.sub) === region && (!GROUP_CODES[x.country] || GROUP_CODES[x.country].includes(c.country)));
   if (!pool.length) continue;
