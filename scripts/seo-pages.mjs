@@ -41,7 +41,7 @@ const price = (o) => VAL.get(o) ?? o.tot ?? o.price;
 // 일본은 단체 컴페(compe)·연령 한정(ag)·4인 1팀으로 못 하는 플랜. 외국인 요금·회원 전용가는 수집 단계에서 이미 걸러요.
 export function eligible(o, country) {
   if (/(조인|양도)$/.test(o.site) || /조인|양도/.test(o.note || '')) return false;
-  if (o.fu || o.nb || o.guest || o.h9) return false;
+  if (o.fu || o.nb || o.guest || o.h9 || o.dk) return false;
   if (country === 'JP' && (o.compe || o.ag || (o.cur === 'JPY' && !((o.pmin || 1) <= 4 && 4 <= (o.pmax || 4))))) return false;
   return true;
 }

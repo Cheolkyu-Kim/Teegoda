@@ -15,7 +15,7 @@ for (const f of (await readdir(dir)).filter((x) => /^real-\d{4}-\d\d-\d\d\.json$
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
       if ((o.cur || 'KRW') !== main) continue;
-      if (o.guest || o.fu) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
+      if (o.guest || o.fu || o.dk) continue; // 숙박객 전용 플랜은 예약 타이밍 분석에서 뺍니다
       const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서
       if (nine) continue;
       const k = o.site;
