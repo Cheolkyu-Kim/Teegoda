@@ -13,7 +13,7 @@ on:
     - cron: '30 23 * * *'   # 08:30 KST
   push:
     branches: [main]
-    paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', 'scripts/build-pkg-list.mjs', 'collectors/packages/**', '.github/workflows/calc-alpha.yml']
+    paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', 'scripts/build-pkg-list.mjs', 'collectors/packages/**', 'scripts/pkg-diy.mjs', '.github/workflows/calc-alpha.yml']
 
 permissions:
   contents: read
@@ -64,6 +64,12 @@ jobs:
           path: packages.json
           retention-days: 3
           if-no-files-found: ignore
+      - name: 항공+골프 직접 예약가 미리 계산 (실패해도 목록은 올려요)
+        continue-on-error: true
+        timeout-minutes: 15
+        env:
+          TRAVELPAYOUTS_TOKEN: ${{ secrets.TRAVELPAYOUTS_TOKEN }}
+        run: '[ -f packages.json ] && node scripts/pkg-diy.mjs packages.json alpha/calc'
       - run: node scripts/build-pkg-list.mjs packages.json alpha/calc "$(ls days/real-*.json | head -1)"
       - name: 서버에 올리기
         env:

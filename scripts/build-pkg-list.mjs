@@ -27,7 +27,7 @@ const items = j.items.filter((x) => x.price > 0).map((x) => {
   return {
     s: x.seller, t: x.title, u: x.url, p: x.price, n: x.nights || null, d: x.days || null, c: ORDER.includes(x.country) ? x.country : '기타',
     r: x.rounds ? x.rounds.rounds : null, st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
-    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null,
+    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null,
   };
 });
 
@@ -107,7 +107,7 @@ section.blk{margin:22px 0 8px}.eb{font-size:13px;color:var(--green);font-weight:
 .pr .row{display:flex;justify-content:space-between;gap:8px}.pr .row span:first-child{color:var(--sub)}.pr .row.u span:last-child{color:#9aa6a0}
 .pr .tot{margin-top:4px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#f2faf5,#dff1e6);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pr .tot b{font-size:22px;font-weight:900;letter-spacing:-.02em}.pr .tot.u{background:#f3f4f3}.pr .tot.u b{font-size:15px;color:#6b7a71;font-weight:700}
-.pr .rk{font-size:13px;font-weight:700;color:#15803d}.pr .rk.hi{color:#b45309}.pr .diy{font-size:12.5px;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px;margin-top:4px}
+.pr .rk{font-size:13px;font-weight:700;color:#15803d}.pr .rk.hi{color:#b45309}.pr .diy{font-size:12.5px;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:3px}.pr .diy b{color:var(--ink);font-size:13px}.pr .diy .row span:last-child{color:var(--ink);white-space:nowrap}.pr .diy .sm{font-weight:700}.pr .diy .rs{font-weight:800;color:var(--ink);background:#eef6ff;border-radius:10px;padding:6px 8px;margin-top:2px}.pr .diy .o{margin:0;font-size:12px;color:var(--sub)}
 .pr details{font-size:12.5px;color:var(--sub)}.pr summary{cursor:pointer;color:var(--green);font-weight:600}.pr details li{margin:3px 0}.pr details .o{display:block;color:#8a978f;font-size:11.5px}
 @media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}.card .pr{border-left:0;border-top:1px solid var(--line)}}
 .more{display:block;margin:6px auto 30px;border:0;background:var(--card);box-shadow:var(--clay);border-radius:14px;padding:10px 22px;font-weight:700;cursor:pointer}
@@ -178,7 +178,15 @@ function card(x){
   else{rows+='<div class="row u"><span>현지 지불</span><span>미확인</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 미확인</b></div>'}
   if(x.rk)rk='<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 상품 중 총액 확인된 '+x.of+'개 가운데 '+x.rk+'번째로 저렴</div>';
   const det=x.det.length?'<details><summary>현지 비용 계산 보기</summary><ul>'+x.det.map(s=>{const[a,b]=s.split('|');return '<li>'+esc(a)+'<span class="o">상품 설명 원문: '+esc(b)+'</span></li>'}).join('')+'</ul>환율은 티고다 가격표와 같은 값이에요.</details>':'';
-  return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+'<div class="diy">항공+골프를 직접 예약한 원가는 \\'직접 예약하면 얼마?\\'에서 계산돼요. 호텔 가격은 아직 자동으로 못 넣어요.</div></div></article>'}
+  // 직접 예약 참고(항공+골프). 호텔·차량·식사는 빼고 계산했으니 '원가'나 '마진'이라고 하지 않아요.
+  let diy='<div class="diy">항공+골프를 직접 예약하면 얼마인지는 \\'직접 예약하면 얼마?\\'에서 계산해요. 호텔 가격은 아직 자동으로 못 넣어요.</div>';
+  const y=x.dy&&Q.m?x.dy[Q.m]:null;
+  if(y){const dd=s=>(+s.slice(5,7))+'/'+(+s.slice(8));const sum=y.air?y.air+y.golf:null;
+    let rest='';if(sum&&x.st==='ok'){const w=x.tot-sum;rest='<div class="row rs"><span>패키지 총액에서 빼면</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div><p class="o">'+(w>=0?'이 금액이 호텔 '+x.n+'박·차량·식사 등 나머지 몫이에요. 같은 호텔 가격과 비교해 보세요.':'항공+골프만으로 패키지 총액보다 비싸요.')+'</p>'}
+    else if(sum)rest='<p class="o">현지 비용 금액을 다 못 읽어서 패키지와 같은 기준으로 빼 보지 않았어요.</p>';
+    diy='<div class="diy"><b>직접 예약하면 (호텔 빼고, '+dd(y.dep)+'~'+dd(y.ret)+' 기준)</b><div class="row"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="row"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장':'이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>'+(sum?'<div class="row sm"><span>항공+골프</span><span>'+W(sum)+'</span></div>':'')+rest+'</div>'}
+  else if(x.dy)diy='<div class="diy">'+(+String(Q.m).slice(5))+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요. 다른 달을 골라 보세요.</div>';
+  return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+diy+'</div></article>'}
 function render(){
   const all=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
   // 출발월별 가격이 있는 상품 중 그 달 출발이 없는 상품은 빼요.
