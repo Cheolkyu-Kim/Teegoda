@@ -43,7 +43,7 @@ for (const g of Object.values(peers)) {
 // 추천 패키지: 현지 비용까지 합계가 확인됐고, 같은 조건 상품 중 총액이 낮은 편(중간값 이하)인 상품. 국가마다 고르게.
 const rec = [];
 const recBy = {};
-for (const x of items.filter((x) => x.rank && x.tot <= x.med).sort((a, z) => a.tot / a.med - z.tot / z.med)) (recBy[x.c] ||= []).push(x);
+for (const x of items.filter((x) => x.rank && x.tot < x.med).sort((a, z) => a.tot / a.med - z.tot / z.med)) (recBy[x.c] ||= []).push(x);
 for (let k = 0; rec.length < 8 && k < 4; k++) for (const c of ORDER) { const g = recBy[c]; if (g && g[k] && rec.length < 8) rec.push(g[k]); }
 
 const counts = {}; for (const x of items) counts[x.c] = (counts[x.c] || 0) + 1;
@@ -74,7 +74,7 @@ form.search{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) min
 .f label{font-size:13px;color:#5a6b60;font-weight:500}.f select{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;outline:none;width:100%;color:#0f1a14;-webkit-appearance:none;appearance:none}
 .go{position:relative;overflow:hidden;border:0;border-radius:18px;color:var(--bestink);font-weight:900;font-size:17px;padding:0 24px;min-height:52px;cursor:pointer;background:linear-gradient(180deg,#fff08a 0%,#ffd23f 48%,#f6b700 100%);box-shadow:inset 0 2px 0 #fffc,inset 0 -5px 0 #e0a000,0 10px 20px -8px #a66f00aa}
 .go:active{transform:translateY(2px)}
-.stats{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;font-size:13px;color:#e3f7ea}.stats b{color:#fff;font-size:15px}
+.stats{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;font-size:13px;color:#e3f7ea}.stats b{color:#fff;font-size:15px}.stats span{white-space:nowrap}
 @media(max-width:760px){form.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f.fc{grid-column:1/-1}.go{grid-column:1/-1}.stats{justify-content:flex-start;gap:12px}}
 section.blk{margin:22px 0 8px}.eb{font-size:13px;color:var(--green);font-weight:700}.sech{font-size:20px;letter-spacing:-.02em;margin:2px 0 4px}.lead{color:var(--sub);font-size:14px;margin:0 0 12px}
 .recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
@@ -98,18 +98,18 @@ section.blk{margin:22px 0 8px}.eb{font-size:13px;color:var(--green);font-weight:
 .note{font-size:13px;color:var(--sub);background:#fff8e1;border-radius:14px;padding:10px 12px;margin:6px 0 12px}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.chip{flex:none;border:0;background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0b563112,0 3px 8px -4px #0b563140;white-space:nowrap}
 .chip[aria-pressed=true]{background:linear-gradient(180deg,var(--g3a),var(--g3b));color:#fff}
-.card{display:grid;grid-template-columns:minmax(0,1fr) 300px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--green)));border-radius:22px;box-shadow:var(--clay);margin-bottom:14px;overflow:hidden}
-.card .info{padding:16px 18px}.card .sel{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#2b3a31;border-radius:8px;padding:2px 8px;margin-right:6px}
+.card{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'info pr' 'diy pr';grid-template-rows:auto 1fr;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--green)));border-radius:22px;box-shadow:var(--clay);margin-bottom:14px;overflow:hidden}
+.card .info{grid-area:info;padding:16px 18px}.card>.diy{grid-area:diy;align-self:end;margin:0 18px 16px;padding:12px 14px;border-radius:16px;background:#f6f9f7;font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}.card>.diy b{color:var(--ink);font-size:14px}.card>.diy .row{display:flex;justify-content:space-between;gap:10px}.card>.diy .row span:last-child{color:var(--ink);white-space:nowrap;flex:none}.card>.diy .sm{font-weight:700;border-top:1px solid var(--line);padding-top:4px}.card>.diy .rs{font-weight:800;color:var(--ink);background:#eaf2ff;border-radius:10px;padding:7px 10px;margin-top:2px}.card>.diy .o{margin:0;font-size:12px}.card .sel{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#2b3a31;border-radius:8px;padding:2px 8px;margin-right:6px}
 .card h3{font-size:16px;line-height:1.4;margin:8px 0 6px;word-break:keep-all}.card .meta{display:flex;flex-wrap:wrap;gap:5px}.card .meta span{font-size:12.5px;border-radius:7px;padding:3px 8px;background:#f1f4f2;color:#3a4a40}
 .card .links{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.card .links a{font-size:14px;font-weight:700;text-decoration:none;border-radius:12px;padding:8px 12px}
 .card .links .pv{background:#f1f5f2;color:var(--ink)}.card .links .cl{color:#fff;background:linear-gradient(180deg,var(--g3a),var(--g3b));box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0003}
-.card .pr{padding:16px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:14px}
-.pr .row{display:flex;justify-content:space-between;gap:8px}.pr .row span:first-child{color:var(--sub)}.pr .row.u span:last-child{color:#9aa6a0}
+.card .pr{grid-area:pr;padding:16px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:14px}
+.pr .row{display:flex;justify-content:space-between;gap:8px}.pr .row span:last-child{white-space:nowrap;flex:none}.pr .row span:first-child{color:var(--sub)}.pr .row.u span:last-child{color:#9aa6a0}
 .pr .tot{margin-top:4px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#f2faf5,#dff1e6);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .pr .tot b{font-size:22px;font-weight:900;letter-spacing:-.02em}.pr .tot.u{background:#f3f4f3}.pr .tot.u b{font-size:15px;color:#6b7a71;font-weight:700}
 .pr .rk{font-size:13px;font-weight:700;color:#15803d}.pr .rk.hi{color:#b45309}.pr .diy{font-size:12.5px;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:3px}.pr .diy b{color:var(--ink);font-size:13px}.pr .diy .row span:last-child{color:var(--ink);white-space:nowrap}.pr .diy .sm{font-weight:700}.pr .diy .rs{font-weight:800;color:var(--ink);background:#eef6ff;border-radius:10px;padding:6px 8px;margin-top:2px}.pr .diy .o{margin:0;font-size:12px;color:var(--sub)}
 .pr details{font-size:12.5px;color:var(--sub)}.pr summary{cursor:pointer;color:var(--green);font-weight:600}.pr details li{margin:3px 0}.pr details .o{display:block;color:#8a978f;font-size:11.5px}
-@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr)}.card .pr{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr);grid-template-areas:'info' 'pr' 'diy';grid-template-rows:auto}.card>.diy{margin:0 16px 16px}.card .pr{border-left:0;border-top:1px solid var(--line)}}
 .more{display:block;margin:6px auto 30px;border:0;background:var(--card);box-shadow:var(--clay);border-radius:14px;padding:10px 22px;font-weight:700;cursor:pointer}
 .empty{background:var(--card);border-radius:22px;box-shadow:var(--clay);padding:24px;text-align:center;color:var(--sub)}
 footer{color:var(--sub);font-size:12px;padding:10px 0 40px}
@@ -148,12 +148,12 @@ $('q-c').innerHTML=D.countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+' ('+
 // 출발월: 이번 달부터 6개월. 여행사 목록에는 상품별 출발일이 아직 없어서 고른 달은 원가 계산기로만 넘겨요(아래 안내).
 const now=new Date(Date.now()+9*3600e3);const ms=[];for(let i=0;i<6;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+i,1));ms.push(d.toISOString().slice(0,7))}
 $('q-m').innerHTML=ms.map((m,i)=>'<option value="'+m+'"'+(i===1?' selected':'')+'>'+m.slice(0,4)+'년 '+(+m.slice(5))+'월</option>').join('');
-$('stats').innerHTML='여행사 <b>'+D.sellers.length+'곳</b> · 패키지 <b>'+D.items.length+'개</b> · 현지 비용까지 총액 확인 <b>'+D.items.filter(x=>x.st==='ok').length+'개</b>';
+$('stats').innerHTML='<span>여행사 <b>'+D.sellers.length+'곳</b></span><span>패키지 <b>'+D.items.length+'개</b></span><span>현지 비용까지 총액 확인 <b>'+D.items.filter(x=>x.st==='ok').length+'개</b></span>';
 $('foot').textContent=D.kst+' 기준 '+D.sellers.join(' · ')+' 상품 목록. 가격은 각 여행사 목록의 1인 최저 출발가예요(유류할증료·세금은 대부분 포함, 일부 상품은 불포함). 출발일·인원에 따라 달라지니 예약 전 상품 페이지에서 꼭 확인하세요.';
 const calcUrl=x=>'./?url='+encodeURIComponent(x.u)+'&c='+encodeURIComponent(x.c)+'&t='+encodeURIComponent(x.t)+($('q-m').value?'&m='+$('q-m').value:'');
 const sched=x=>(x.n?x.n+'박'+(x.d?' '+x.d+'일':''):'')+(x.r?' · '+x.r+'라운드':'');
 // 추천 패키지
-$('recs').innerHTML=D.rec.length?D.rec.map(i=>{const x=D.items[i];return '<button class="rec" data-i="'+i+'"><span class="cc">'+esc(x.c)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>'+esc(x.c)+' '+x.n+'박 '+x.of+'개 중 '+x.rank+'번째로 저렴</em><small>최저 출발가 + 현지 비용</small></span></button>'}).join(''):'<p class="lead">아직 추천할 만큼 총액이 확인된 상품이 없어요.</p>';
+$('recs').innerHTML=D.rec.length?D.rec.map(i=>{const x=D.items[i];return '<button class="rec" data-i="'+i+'"><span class="cc">'+esc(x.c)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>같은 '+x.n+'박 '+x.of+'개 중 '+(x.rank===1?'가장 저렴':x.rank+'번째')+'</em><small>최저 출발가 + 현지 비용</small></span></button>'}).join(''):'<p class="lead">아직 추천할 만큼 총액이 확인된 상품이 없어요.</p>';
 document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>{const x=D.items[+b.dataset.i];go({c:x.c,n:x.n>=5?'5':String(x.n||''),m:$('q-m').value,focus:+b.dataset.i})});
 // 검색
 let Q={},shown=20;
@@ -176,7 +176,7 @@ function card(x){
   else if(x.st==='perRound'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>'+(x.per18?'18홀마다 +'+W(x.per18):'금액 확인')+'</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>라운드 수 미확인</b></div>'}
   else if(x.st==='none'){rows+='<div class="row u"><span>현지 지불</span><span>설명에서 못 찾음</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 확인 필요</b></div>'}
   else{rows+='<div class="row u"><span>현지 지불</span><span>미확인</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 미확인</b></div>'}
-  if(x.rk)rk='<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 상품 중 총액 확인된 '+x.of+'개 가운데 '+x.rk+'번째로 저렴</div>';
+  if(x.rk)rk='<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 상품 중 총액 확인된 '+x.of+'개 가운데 '+(x.rk===1?'가장 저렴':x.rk+'번째로 저렴')+'</div>';
   const det=x.det.length?'<details><summary>현지 비용 계산 보기</summary><ul>'+x.det.map(s=>{const[a,b]=s.split('|');return '<li>'+esc(a)+'<span class="o">상품 설명 원문: '+esc(b)+'</span></li>'}).join('')+'</ul>환율은 티고다 가격표와 같은 값이에요.</details>':'';
   // 직접 예약 참고(항공+골프). 호텔·차량·식사는 빼고 계산했으니 '원가'나 '마진'이라고 하지 않아요.
   let diy='<div class="diy">항공+골프를 직접 예약하면 얼마인지는 \\'직접 예약하면 얼마?\\'에서 계산해요. 호텔 가격은 아직 자동으로 못 넣어요.</div>';
@@ -186,7 +186,7 @@ function card(x){
     else if(sum)rest='<p class="o">현지 비용 금액을 다 못 읽어서 패키지와 같은 기준으로 빼 보지 않았어요.</p>';
     diy='<div class="diy"><b>직접 예약하면 (호텔 빼고, '+dd(y.dep)+'~'+dd(y.ret)+' 기준)</b><div class="row"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="row"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장':'이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>'+(sum?'<div class="row sm"><span>항공+골프</span><span>'+W(sum)+'</span></div>':'')+rest+'</div>'}
   else if(x.dy)diy='<div class="diy">'+(+String(Q.m).slice(5))+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요. 다른 달을 골라 보세요.</div>';
-  return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+diy+'</div></article>'}
+  return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+'</div>'+diy+'</article>'}
 function render(){
   const all=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
   // 출발월별 가격이 있는 상품 중 그 달 출발이 없는 상품은 빼요.
