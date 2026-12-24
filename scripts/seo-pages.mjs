@@ -8,7 +8,7 @@ const ANALYTICS = await readFile(new URL('../prototype/addons/analytics/analytic
 
 const COUNTRY = { KR: ['kr', '대한민국'], JP: ['jp', '일본'], TH: ['th', '태국'], VN: ['vn', '베트남'], CN: ['cn', '중국'], TW: ['tw', '대만'], PH: ['ph', '필리핀'], MY: ['my', '말레이시아'], ID: ['id', '인도네시아'], SG: ['sg', '싱가포르'], KH: ['kh', '캄보디아'], LA: ['la', '라오스'], GU: ['gu', '괌'], AU: ['au', '호주'], NZ: ['nz', '뉴질랜드'], AE: ['ae', '아랍에미리트'], OM: ['om', '오만'], MU: ['mu', '모리셔스'], LK: ['lk', '스리랑카'], US: ['us', '미국'] };
 // 이름을 숨긴 골프장(비공개·가명 등)은 검색 페이지를 만들지 않아요. 검색어가 될 실제 이름이 없어서예요.
-const HIDDEN = /비공개|가명|회원제_|명문회원제|서울인근/;
+const HIDDEN = /비공개|가명|회원제_|회원제\d|명문회원제|서울인근/;
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (ch) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
 const lastArea = (a = '') => a.split(' > ').pop().replace(/\s*\(.*\)\s*/g, '').trim();
 const slugify = (s) => s.normalize('NFC').replace(/[\s/\\?#%&+·.,:;'"()[\]{}<>|]+/g, '-').replace(/-+/g, '-').replace(/^-|-$/g, '').toLowerCase();
@@ -34,6 +34,40 @@ const price = (o) => o.tot ?? o.price;
 // 한 골프장에 달러·바트·위안 가격이 섞여 있어서, 비교는 꼭 원화로 바꾼 값으로 합니다. 환율을 모르는 통화는 맨 뒤로 보내요.
 export const krwPrice = (o, fx) => toKrw(price(o), o.cur, fx) ?? 1e15;
 export const cheapest = (offers, fx) => offers.reduce((a, o) => (a && krwPrice(a, fx) <= krwPrice(o, fx) ? a : o), null);
+
+// 지역 모음 페이지(/golf/<나라>/<지역>-골프장/): 사람들이 실제로 치는 검색어("파타야 골프장", "용인 골프장")에 맞춘 페이지예요.
+// 지역 이름: 대한민국은 시·군(경기남부 > 용인 → 용인), 일본은 현(효고현 (고베·오사카 근교) → 효고현), 그 밖은 '나라 > 지역'의 지역.
+export const HUB_MIN = 3;
+// 파3·쇼트·9홀 코스는 정규 18홀과 값이 달라서 '가장 싼 곳' 순위에 넣지 않고 아래 따로 보여요.
+export const isShort = (c) => !!c.p3 || /9홀|파3|파 3|쇼트|숏코스|파54|par\s?3/i.test(`${c.name} ${c.nameEn || ''}`);
+export function hubArea(c) {
+  const parts = (c.area || '').split(' > ').map((x) => x.trim()).filter(Boolean);
+  if (!parts.length) return null;
+  let name; let hint = '';
+  if (c.country === 'KR') { if (parts.length < 2) return null; name = parts[parts.length - 1]; hint = parts[0]; } // 시·군 없이 권역만 있는 곳은 빼요
+  else if (parts.length === 1) { const m = parts[0].match(/^(.*?)\s*\((.*)\)\s*$/); name = m ? m[1] : parts[0]; hint = m ? m[2] : ''; }
+  else name = parts[1];
+  name = name.replace(/\s+[A-Za-z][A-Za-z\s-]*$/, '').trim(); // '광둥(광동) Guangdong' → '광둥(광동)'
+  if (!name || /기타/.test(name)) return null;
+  return { name, hint };
+}
+// 조인·양도는 한 팀을 통째로 예약하는 일반 예약과 달라서 지역 최저가 비교에서 뺍니다.
+export const hubPool = (offers) => {
+  const base = offers.filter((o) => !/(조인|양도)$/.test(o.site));
+  return [(o) => !o.guest && !o.fu && !o.h9, (o) => !o.guest && !o.fu].map((f) => base.filter(f)).find((a) => a.length) || [];
+};
+// 가까운 7일 안에서 1인 최저가(원화 환산 기준)와 그 날짜.
+export function hubBest(days, until) {
+  let best = null;
+  for (const d of days.filter((x) => x.date <= until)) {
+    const o = cheapest(hubPool(d.c.offers), d.fx);
+    if (!o) continue;
+    const k = toKrw(price(o), o.cur, d.fx);
+    if (k == null) continue;
+    if (!best || k < best.krw) best = { o, krw: k, date: d.date, fx: d.fx, builtAt: d.builtAt };
+  }
+  return best;
+}
 
 const CSS = `*{box-sizing:border-box}html,body{margin:0}body{font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;color:#0f1a14;background:#f4f6f2}
 a{color:#0b5631}header{background:#0b5631}header .w{display:flex;align-items:center;height:56px}
@@ -98,6 +132,30 @@ export async function buildSeoPages(days, outDir, site) {
     entries.push({ ...e, cc, cname, path: `golf/${cc}/${slug}/` });
   }
 
+  // 지역 모음 페이지 묶기: 같은 나라·같은 지역 골프장이 HUB_MIN곳 이상일 때만 만들어요.
+  const hubMap = new Map();
+  for (const e of entries) {
+    const h = hubArea(e.c);
+    if (!h) continue;
+    const key = `${e.cc}|${h.hint}|${h.name}`;
+    if (!hubMap.has(key)) hubMap.set(key, { ...h, cc: e.cc, country: e.c.country, cname: e.cname, list: [] });
+    hubMap.get(key).list.push(e);
+  }
+  // 대한민국은 권역을 제목에 넣지 않되, 같은 시·군 이름이 두 권역에 있으면(고성, 광주) 권역을 붙여 구분해요.
+  const krCount = {};
+  for (const h of hubMap.values()) if (h.country === 'KR') krCount[h.name] = (krCount[h.name] || 0) + 1;
+  for (const h of hubMap.values()) if (h.country === 'KR') { if (krCount[h.name] > 1) h.name = `${h.name}(${h.hint})`; h.hint = ''; }
+  const hubs = [];
+  for (const h of hubMap.values()) {
+    if (h.list.length < HUB_MIN) continue;
+    let slug = slugify(`${h.name}-골프장`);
+    while (used.has(`${h.cc}/${slug}`)) slug += '-2';
+    used.add(`${h.cc}/${slug}`);
+    h.path = `golf/${h.cc}/${slug}/`;
+    for (const e of h.list) e.hub = h;
+    hubs.push(h);
+  }
+
   for (const e of entries) {
     const { c, cname } = e;
     const rows = e.days.map((d) => {
@@ -116,7 +174,7 @@ export async function buildSeoPages(days, outDir, site) {
     const bestTxt = `${dlabel(first.date)} 최저 ${money(price(first.best), first.best.cur, first.fx).replace(/<[^>]+>/g, '')}`;
     const title = `${c.name} 그린피 최저가 비교 (${lastArea(c.area)}) | 티고다`;
     const desc = `${c.name}${alt ? `(${alt})` : ''} ${areaTxt} 골프장 그린피를 예약 사이트 ${per.size}곳에서 모아 비교했어요. ${bestTxt}. 날짜별 최저가와 예약처를 한눈에 확인하세요.`;
-    const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [cname, `${site}golf/#${e.cc}`]];
+    const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [cname, `${site}golf/#${e.cc}`], ...(e.hub ? [[`${e.hub.name} 골프장`, `${site}${e.hub.path}`]] : [])];
     const body = `<p class="bc">${crumbs.map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' › ')} › ${esc(c.area.replace(/ > /g, ' › '))}</p>
 <h1>${esc(c.name)} 그린피 최저가 비교</h1>
 <p class="alt">${esc(areaTxt)}${alt ? ` · ${esc(alt)}` : ''}${c.near ? ` · ${esc(c.near)}` : ''}</p>
@@ -135,6 +193,7 @@ ${rows.length > 1 ? `<h2>날짜별 최저가</h2>
 ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td class="n">${r.sites.size}곳</td><td class="n">${money(price(r.best), r.best.cur, r.fx)}</td></tr>`).join('\n')}
 </tbody></table>` : ''}
 <a class="cta" data-ev="seo_cta_click" href="${site}">티고다에서 다른 날짜·주변 골프장과 비교하기</a>
+${e.hub ? `<p><a href="${site}${e.hub.path}">${esc(e.hub.name)} 골프장 ${e.hub.list.length}곳 최저가 한눈에 보기</a></p>` : ''}
 <p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
     const ld = {
       '@context': 'https://schema.org',
@@ -147,6 +206,43 @@ ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td
     await writeFile(`${outDir}/${e.path}index.html`, page({ site, path: e.path, title, desc, body, ld }));
   }
 
+  // 지역 모음 페이지 쓰기
+  // 기준 기간: 오늘부터 7일(달력 기준). 이 안에 가격이 없으면 '가까운 7일 가격 없음'.
+  const hubFrom = use[0]?.date ?? today;
+  const hubTo = new Date(Date.parse(`${hubFrom}T00:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
+  const hubTable = (list, mark) => `<table><thead><tr><th>골프장 · 최저가 날짜 · 예약처</th><th class="n">최저가(1인)</th></tr></thead><tbody>
+${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a href="${site}${r.e.path}">${esc(r.e.c.name)}</a><br><small>${[r.e.c.sub ? esc(r.e.c.sub.replace(/ > /g, ' · ')) : '', r.b ? `${dlabel(r.b.date)} · ${esc(r.b.o.site)}` : '가까운 7일 가격 없음'].filter(Boolean).join(' · ')}</small></td><td class="n">${r.b ? money(price(r.b.o), r.b.o.cur, r.b.fx).replace(' <small>', '<br><small>') : ''}</td></tr>`).join('\n')}
+</tbody></table>`;
+  for (const h of hubs) {
+    const all = h.list.map((e) => ({ e, b: hubBest(e.days, hubTo) })).sort((x, y) => (x.b?.krw ?? 1e15) - (y.b?.krw ?? 1e15) || x.e.c.name.localeCompare(y.e.c.name, 'ko'));
+    const rows = all.filter((r) => !isShort(r.e.c));
+    const shorts = all.filter((r) => isShort(r.e.c));
+    const priced = rows.filter((r) => r.b);
+    const top = priced[0];
+    const builtAt = all.map((r) => r.b?.builtAt).filter(Boolean).sort().pop();
+    const place = h.hint ? `${h.name}(${h.hint})` : h.name;
+    const title = `${place} 골프장 그린피 최저가 비교 ${h.list.length}곳 (${h.cname}) | 티고다`;
+    const topTxt = top ? ` 가까운 7일 최저는 ${top.e.c.name} ${won(Math.round(top.krw / 100) * 100)}(1인)` : '';
+    const desc = `${h.cname} ${place} 골프장 ${h.list.length}곳의 그린피를 여러 예약 사이트에서 모아 1인 가격으로 비교했어요.${topTxt}. 골프장별 날짜별 최저가와 예약처를 확인하세요.`;
+    const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [h.cname, `${site}golf/#${h.cc}`], [`${h.name} 골프장`, `${site}${h.path}`]];
+    const body = `<p class="bc">${crumbs.slice(0, 3).map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' › ')} › ${esc(h.name)}</p>
+<h1>${esc(place)} 골프장 그린피 최저가 비교</h1>
+<p class="alt">${esc(h.cname)} · 골프장 ${h.list.length}곳 · ${dlabel(hubFrom)} ~ ${dlabel(hubTo)} 중 최저가</p>
+${top ? `<div class="lead"><b>가장 싼 곳: ${esc(top.e.c.name)} ${money(price(top.b.o), top.b.o.cur, top.b.fx)}</b><br>${dlabel(top.b.date)} · ${esc(top.b.o.site)} · 1인 기준 <small>조사 시각 ${esc(kstStamp(builtAt))} (한국 시간)</small></div>` : ''}
+${hubTable(rows, true)}${shorts.length ? `<h2>파3·쇼트·9홀 코스</h2>${hubTable(shorts, false)}` : ''}
+<a class="cta" data-ev="seo_cta_click" href="${site}">티고다에서 날짜를 골라 ${esc(h.name)} 골프장 비교하기</a>
+<p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. ${h.country === 'KR' ? '1인 그린피 기준이에요(캐디피·카트비는 보통 현장에서 따로 내요).' : '예약처가 캐디·카트 금액을 알려준 곳은 그 금액을 더한 1인 총액이에요. 원화는 조사일 환율로 계산한 참고 값이에요.'} 조인·양도 티타임은 빼고 비교했어요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.</p>`;
+    const ld = {
+      '@context': 'https://schema.org',
+      '@graph': [
+        { '@type': 'ItemList', name: `${place} 골프장`, numberOfItems: h.list.length, itemListElement: [...rows, ...shorts].map((r, i) => ({ '@type': 'ListItem', position: i + 1, url: `${site}${r.e.path}`, name: r.e.c.name })) },
+        { '@type': 'BreadcrumbList', itemListElement: crumbs.map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) },
+      ],
+    };
+    await mkdir(`${outDir}/${h.path}`, { recursive: true });
+    await writeFile(`${outDir}/${h.path}index.html`, page({ site, path: h.path, title, desc, body, ld }));
+  }
+
   // 전체 목록: 나라 > 지역 > 골프장. 검색엔진이 모든 골프장 페이지로 따라 들어올 수 있게 합니다.
   const groups = {};
   for (const e of entries) ((groups[e.c.country] ??= {})[e.c.area.split(' > ')[0]] ??= []).push(e);
@@ -155,10 +251,11 @@ ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td
 <h1>골프장 그린피 비교 목록</h1>
 <p class="alt">${order.map((k) => `${COUNTRY[k][1]} ${Object.values(groups[k]).flat().length.toLocaleString('ko-KR')}곳`).join(' · ')}. 골프장 이름을 누르면 날짜별 최저가와 예약처를 볼 수 있어요.</p>
 ${order.map((k) => `<h2 id="${COUNTRY[k][0]}">${COUNTRY[k][1]}</h2>
+${(() => { const hs = hubs.filter((h) => h.country === k).sort((a, b) => b.list.length - a.list.length); return hs.length ? `<p>지역별 최저가: ${hs.map((h) => `<a href="${site}${h.path}">${esc(h.name)} 골프장</a>`).join(' · ')}</p>` : ''; })()}
 ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([area, list]) => `<h3>${esc(area)} <small>${list.length}곳</small></h3>
 <ul class="list">${list.sort((a, b) => a.c.name.localeCompare(b.c.name, 'ko')).map((e) => `<li><a href="${site}${e.path}">${esc(e.c.name)}</a></li>`).join('')}</ul>`).join('\n')}`).join('\n')}`;
   await mkdir(`${outDir}/golf`, { recursive: true });
-  await writeFile(`${outDir}/golf/index.html`, page({ site, path: 'golf/', title: '대한민국·일본·태국 골프장 그린피 비교 목록 | 티고다', desc: `티고다가 가격을 비교하는 골프장 ${entries.length.toLocaleString('ko-KR')}곳 목록. 나라·지역별로 골프장을 골라 날짜별 최저가와 예약처를 확인하세요.`, body: listBody }));
+  await writeFile(`${outDir}/golf/index.html`, page({ site, path: 'golf/', title: '대한민국·일본·동남아 등 세계 각국 골프장 그린피 비교 목록 | 티고다', desc: `티고다가 가격을 비교하는 골프장 ${entries.length.toLocaleString('ko-KR')}곳 목록. 나라·지역별로 골프장을 골라 날짜별 최저가와 예약처를 확인하세요.`, body: listBody }));
 
   // 소개 페이지: 무엇을 어떻게 비교하는지 사실만 적습니다. AI 검색이 "골프장 가격비교 사이트" 질문에 근거로 쓰기 좋게요.
   const sites = [...new Set(use.flatMap((d) => d.courses.flatMap((c) => c.offers.map((o) => o.site.replace(/\s*(조인|양도)$/, '')))))].sort((a, b) => a.localeCompare(b, 'ko'));
@@ -184,7 +281,7 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   // 개인정보 처리방침
   await mkdir(`${outDir}/privacy`, { recursive: true });
   await writeFile(`${outDir}/privacy/index.html`, page({ site, path: 'privacy/', title: '개인정보 처리방침 | 티고다', desc: '티고다 개인정보 처리방침: 방문 통계(구글 애널리틱스·마이크로소프트 클래리티) 자동 수집 항목, 국외 이전, 거부 방법.', body: privacyBody(site) }));
-  const urls = ['', 'about/', 'golf/', 'privacy/', ...entries.map((e) => e.path)];
+  const urls = ['', 'about/', 'golf/', 'privacy/', ...hubs.map((h) => h.path), ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   // 모든 검색엔진 허용. AI 검색용 봇(ChatGPT·Claude·Perplexity 검색)도 이름으로 허용을 적어 둡니다.
   const aiSearch = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Yeti', 'Googlebot', 'Bingbot'];
