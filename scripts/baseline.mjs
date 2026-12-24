@@ -38,7 +38,7 @@ for (const d of days) {
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
       if ((o.cur || 'KRW') !== mainCur.get(c.id)) continue; // 다른 통화 가격은 평소 가격에서 뺍니다
-      if (o.guest || o.fu) continue; // 결제 수수료 금액을 모르는 가격(fu)도 뺍니다
+      if (o.guest || o.fu || o.dk) continue; // 결제 수수료 금액을 모르는 가격(fu)도 뺍니다
        // 숙박객 전용 플랜은 일반 손님 기준 '평소 가격'에서 뺍니다
       if (/양도|조인/.test(o.site || '')) continue; // 양도·조인은 개인이 올린 값(조인은 여러 명 합계도 섞임)이라 '평소 가격'에서 뺍니다
       const nine = isHalf(o); // 9홀(하프) 판별은 scripts/half.mjs 한 곳에서

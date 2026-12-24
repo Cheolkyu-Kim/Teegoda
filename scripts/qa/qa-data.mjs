@@ -60,7 +60,7 @@ for (const f of files) {
 
   // 카드 1장 = 골프장 1곳. 카드에 보이는 대표 가격(1인 총액)을 원화로.
   const cardKrw = c => {
-    const v = c.offers.filter(o => !o.join && !o.guest && !o.fu).map(o => toKrw(o.tot ?? o.price, o.cur)).filter(Number.isFinite);
+    const v = c.offers.filter(o => !o.join && !o.guest && !o.fu && !o.dk).map(o => toKrw(o.tot ?? o.price, o.cur)).filter(Number.isFinite);
     return v.length ? Math.min(...v) : NaN;
   };
   const byCountry = {};
@@ -88,14 +88,14 @@ for (const f of files) {
       }
       // 같은 골프장 안에서 예약처끼리 가격 차이가 너무 크면 (기준·통화가 다를 가능성)
       const siteMin = {};
-      for (const o of c.offers) { if (o.join || o.guest || o.fu) continue; const v = toKrw(o.tot ?? o.price, o.cur); if (Number.isFinite(v)) siteMin[o.site] = Math.min(siteMin[o.site] ?? Infinity, v); }
+      for (const o of c.offers) { if (o.join || o.guest || o.fu || o.dk) continue; const v = toKrw(o.tot ?? o.price, o.cur); if (Number.isFinite(v)) siteMin[o.site] = Math.min(siteMin[o.site] ?? Infinity, v); }
       const sv = Object.entries(siteMin);
       if (sv.length >= 2) {
         const lo = sv.reduce((a, b) => a[1] < b[1] ? a : b), hi = sv.reduce((a, b) => a[1] > b[1] ? a : b);
         if (hi[1] > lo[1] * 3) add('확인', '가격', 'spread' + c.id, `예약처 간 가격이 3배 넘게 달라요: ${lo[0]} ₩${Math.round(lo[1]).toLocaleString()} ↔ ${hi[0]} ₩${Math.round(hi[1]).toLocaleString()} (포함 내역·9홀·통화 확인)`, { c, date });
       }
       // 9홀만 카드 대표 가격이 되는 경우
-      const minO = c.offers.filter(o => !o.join && !o.guest && !o.fu).reduce((a, o) => { const v = toKrw(o.tot ?? o.price, o.cur); return v < a[0] ? [v, o] : a; }, [Infinity, null])[1];
+      const minO = c.offers.filter(o => !o.join && !o.guest && !o.fu && !o.dk).reduce((a, o) => { const v = toKrw(o.tot ?? o.price, o.cur); return v < a[0] ? [v, o] : a; }, [Infinity, null])[1];
       if (k !== 'JP' && minO && /9\s*홀/.test(String(minO.layout || '') + (minO.plan || '')) && c.offers.some(o => !/9\s*홀/.test(String(o.layout || '') + (o.plan || ''))))
         add('확인', '가격', '9h' + c.id, `9홀 상품이 카드 최저가로 보여요 (${minO.site} ${minO.cur} ${minO.price}) — 18홀과 같은 기준이 아님`, { c, date });
       // ── 1인 총액 기준 (해외: 캐디·카트 포함) ──
@@ -105,7 +105,7 @@ for (const f of files) {
       }
       // ── 카드 최저가(minPrice)가 원화로 가장 싼 가격인지 (숫자 그대로 고르면 통화가 섞일 때 틀려요) ──
       if (c.minPrice > 0 && c.minCur) {
-        const pool = [c.offers.filter(o => o.price > 0 && !o.guest && !o.fu && !o.h9), c.offers.filter(o => o.price > 0)].find(a => a.length) || [];
+        const pool = [c.offers.filter(o => o.price > 0 && !o.guest && !o.fu && !o.h9 && !o.dk), c.offers.filter(o => o.price > 0)].find(a => a.length) || [];
         const lo = Math.min(...pool.map(o => toKrw(o.price, o.cur || 'KRW')).filter(Number.isFinite)), mk = toKrw(c.minPrice, c.minCur);
         if (Number.isFinite(lo) && Number.isFinite(mk) && mk > lo * 1.001) add('중요', '가격', 'minp' + c.id, `카드 최저가(${c.minCur} ${c.minPrice}, ₩${Math.round(mk).toLocaleString()})가 원화로 가장 싼 가격(₩${Math.round(lo).toLocaleString()})이 아니에요 — 통화 섞임 의심`, { c, date });
       }
@@ -115,7 +115,7 @@ for (const f of files) {
         const cc = {}; for (const o of c.offers) if (o.price > 0) cc[o.cur || 'KRW'] = (cc[o.cur || 'KRW'] || 0) + 1;
         const wk = new Date(date + 'T00:00:00Z').getUTCDay(), dk = wk === 0 || wk === 6 ? 'we' : 'wd';
         for (const o of c.offers) {
-          if (!(o.price > 0) || o.guest || o.fu || /양도|조인/.test(o.site || '')) continue;
+          if (!(o.price > 0) || o.guest || o.fu || o.dk || /양도|조인/.test(o.site || '')) continue;
           const key = `${dk}:${slotOf(String(o.time || '').split(',')[0], k)}${isHalf(o) ? ':9' : ''}`;
           const vs = parts.map(i => { const v = ((BL.u || {})[i] || {})[key], bc = BL.cur[i]; return { i, v, bc, kv: v > 0 && bc ? toKrw(v, bc) : NaN, n: ((BL.n || {})[i] || {})[key] || 0 }; }).filter(x => Number.isFinite(x.kv));
           if (!vs.length) continue;
