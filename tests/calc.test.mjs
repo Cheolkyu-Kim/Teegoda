@@ -76,3 +76,29 @@ assert.equal(g2.includes.baggage, true);
 const junk = E.parsePackage(['#5성급원베드룸호텔, 구장도 좋았지만 호텔 근처에서 관광하니 재밌었어요!... [more]', '■ 시내 특급 호텔 (2인1실)', '라운드 후에는 호텔 수영장', '시내 호텔에 머물며 라운드 후 야시장', '숙박 호텔 자세히 보기', '숙박 호텔', 'JC 케빈 사톤 방콕 호텔 JC Kevin Sathorn Ban', 'JC 케빈 사톤 호텔', '3박5일 18홀*3회 1,520,000원'].join('\n'), E.catalogOf(bk), new Date('2026-12-22T00:00:00Z'));
 assert.deepEqual(junk.hotels, ['JC 케빈 사톤 호텔']);
 console.log('calc engine ok');
+
+// 목록에서 나라를 넘기면 그 나라 골프장만 찾아요(사이트 메뉴의 다른 나라 지명 오인 방지).
+{
+  const both = [{ id: 'a', name: '그린우드 골프 클럽', country: 'TH', keys: ['그린우드'] }, { id: 'b', name: '그린우드 말레이', country: 'MY', keys: ['그린우드말레이'] }];
+  assert.equal(E.findCourses('그린우드말레이 그린우드', both, ['TH']).map((c) => c.id).join(), 'a');
+  assert.deepEqual(E.GROUP_CODES['중국·홍콩·마카오'], ['CN', 'HK', 'MO']);
+}
+console.log('나라 힌트 ok');
+
+// 상품명의 도시로 지역을 좁혀요: 기타큐슈 → 후쿠오카현. 상품명 지역에 맞는 골프장이 없으면 틀린 지역 대신 빈 값.
+{
+  const jp = [{ id: 'o', name: '오키나와 컨트리클럽', country: 'JP', area: '오키나와현 (나하)', keys: ['슈리노모리'] }, { id: 'f', name: '모지 골프클럽', country: 'JP', area: '후쿠오카현 (후쿠오카)', keys: ['모지가오카'] }];
+  const txt = '슈리노모리 모지가오카';
+  assert.equal(E.findCourses(txt, jp, ['JP'], '[기타큐슈] 시내 호텔 다색 골프').map((c) => c.id).join(), 'f');
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '[기타큐슈] 다색 골프').length, 0);
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '').map((c) => c.id).join(), 'o');
+}
+console.log('도시 힌트 ok');
+
+// 상품명 도시(가고시마)의 골프장이 가격표에 없으면 다른 도시 골프장을 쓰지 않아요.
+{
+  const jp = [{ id: 'o', name: 'x', country: 'JP', area: '오키나와현 (나하)', keys: ['슈리노모리'] }];
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '가고시마 다색골프 3,4일').length, 0);
+  assert.equal(E.findCourses('슈리노모리', jp, ['JP'], '다색골프 3,4일').length, 1);
+}
+console.log('없는 도시 ok');
