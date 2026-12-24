@@ -1,6 +1,6 @@
 // 알파 패키지 모아보기 화면 캡처(모바일·PC) + 숫자 요약. 주소 키는 env CALC_ALPHA_KEY 로만 받고 출력하지 않아요. 캡처는 shots/ 에 저장(작업 결과물로 올림).
 import { execSync } from 'node:child_process';
-import { mkdirSync } from 'node:fs';
+import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 const K = process.env.CALC_ALPHA_KEY || '';
 if (K.length < 20) { console.log('키 없음'); process.exit(1); }
 const [C = '태국', M = '', N = '3'] = (process.argv[2] || '').split(',').filter((x, i, a) => a.length > 1 || x);
@@ -39,3 +39,5 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   await pg.close();
 }
 await br.close();
+// 작업 결과물을 못 받는 환경용: 캡처를 로그에 나눠 적어요(base64).
+for (const f of readdirSync('shots')) { const b = readFileSync('shots/' + f).toString('base64'); for (let i = 0; i * 3000 < b.length; i++) console.log('IMG', f, i, b.slice(i * 3000, (i + 1) * 3000)); }
