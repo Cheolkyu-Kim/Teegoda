@@ -39,6 +39,17 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   console.log(nm, '가로 넘침', ov);
   await pg.close();
 }
+// 비교용: 라이브 티고다 홈·태국 결과(한국어)
+for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width: 1280, height: 900 }]]) {
+  const pg = await br.newPage({ viewport: vp, deviceScaleFactor: 2, isMobile: nm === 'mobile', hasTouch: nm === 'mobile', locale: 'ko-KR' });
+  await pg.goto('https://teegoda.com/', { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {}); await pg.waitForTimeout(3000);
+  await pg.screenshot({ path: `shots/live-${nm}-1-home.png` });
+  await pg.screenshot({ path: `shots/live-${nm}-2-home-full.png`, fullPage: true });
+  await pg.evaluate(() => { const s = document.getElementById('q-country'); s.value = 'TH'; s.dispatchEvent(new Event('change')); }); await pg.waitForTimeout(500);
+  await pg.click('#go').catch(() => {}); await pg.waitForTimeout(4000);
+  await pg.screenshot({ path: `shots/live-${nm}-3-results.png` });
+  await pg.close();
+}
 await br.close();
 // 작업 결과물을 못 받는 환경용: 캡처를 로그에 나눠 적어요(base64).
 for (const f of readdirSync('shots')) { const b = readFileSync('shots/' + f).toString('base64'); for (let i = 0; i * 3000 < b.length; i++) { const c = b.slice(i * 3000, (i + 1) * 3000); console.log('IMG', f, i, c); console.log('IMG', f, i, c); } }
