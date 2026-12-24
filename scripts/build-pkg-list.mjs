@@ -108,6 +108,7 @@ const HOLES = [['tee-blue', '티샷', '국가·출발월만 고르기', '고른 
   ['bag-yellow', '홀아웃', '직접 예약하면 얼마인지도', '항공(최근 검색가)과 골프(티고다에서 모은 캐디·카트 포함 가격)를 같은 날짜로 계산해 나란히 보여드려요.']];
 const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>티고다 골프 패키지 비교 (알파)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>${MAIN_CSS}${PKG_CSS}</style></head><body>
 <div id="tee" class="tee" role="status" aria-live="polite" hidden><div class="teecard"><div class="pkrow"><img src="${CREW['tee-blue']}" alt=""><img src="${CREW['look-blue']}" alt=""><img src="${CREW['basket']}" alt=""></div><div class="teest"><span>여행사 패키지 모으는 중</span></div></div></div>
 <header><div class="wrap"><a class="logo" href="list.html"><img class="lg3d lgcrew" src="${LOGO}" alt="" aria-hidden="true">티고다</a><span class="alpha">패키지 비교 · 알파</span><a class="calc" href="./">원가 계산기</a></div></header>
