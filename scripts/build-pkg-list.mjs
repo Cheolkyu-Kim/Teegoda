@@ -53,140 +53,144 @@ const kst = j.builtAt ? new Date(new Date(j.builtAt).getTime() + 9 * 3600e3).toI
 const nOk = items.filter((x) => x.st === 'ok').length;
 const DATA = JSON.stringify({ items, rec: rec.map((x) => items.indexOf(x)), countries, counts, sellers, kst }).replace(/</g, '\\u003c');
 
+// 티고다 메인 화면과 같은 모양(2026-12-24 사용자: "골프장과 비슷하게 중간중간 캐릭터, 최대한 비슷한 룩"):
+// 메인 템플릿의 스타일을 그대로 가져오고(빌드 때 읽어서 항상 같게), 카드 그림(scene)도 같은 함수를 써요. 캐릭터는 깨끗한 누끼(prototype/crew/pkg, crew/logo)를 페이지 안에 넣어요(알파 서버는 정해진 파일만 열어서).
+const TPL = readFileSync(new URL('../prototype/real-template.html', import.meta.url), 'utf8');
+const MAIN_CSS = (TPL.match(/<style>([\s\S]*?)<\/style>/) || [])[1] || '';
+const SCENE = (TPL.match(/function scene\(c,tall\)\{[\s\S]*?<\/svg>`\}/) || [])[0] || 'function scene(){return ""}';
+const img = (f) => 'data:image/webp;base64,' + readFileSync(new URL('../prototype/crew/' + f, import.meta.url)).toString('base64');
+const CREW = Object.fromEntries(['tee-blue', 'look-blue', 'basket', 'bag-yellow', 'ball-orange', 'set-mint', 'putt-pink', 'tee-yellow', 'bag-blue'].map((k) => [k, img(`pkg/${k}.webp`)]));
+const LOGO = img('logo.webp');
+const PKG_CSS = `
+.logo{color:#fff;text-decoration:none}header .alpha{font-size:12px;color:#d7eadf;background:#ffffff1a;border-radius:8px;padding:2px 8px;margin-left:4px}header a.calc{margin-left:auto;color:#d7eadf;font-size:14px;text-decoration:none;padding:6px 10px;border-radius:10px}header a.calc:hover{background:#ffffff1a}
+.hero .cad img{height:118px;width:auto;display:block}
+.urlbox{position:relative;background:var(--card);border-radius:22px;box-shadow:var(--clay);padding:20px 20px 18px;margin:0 0 8px}
+.urlbox .ucr{position:absolute;right:16px;top:-30px;height:78px;width:auto}
+.urlbox form{display:flex;gap:8px;margin-top:12px}.urlbox input{flex:1;border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:15px;background:var(--bg);outline:none}
+.urlbox input:focus{border-color:var(--green)}.urlbox button{border:0;border-radius:14px;padding:0 20px;font-weight:800;color:#fff;cursor:pointer;background:var(--green);min-height:48px}
+.urlbox .ex{font-size:13px;color:var(--sub);margin:10px 0 0}
+@media(max-width:600px){.urlbox form{flex-direction:column}.urlbox .ucr{height:62px;top:-24px}}
+.quick .qh small{white-space:normal}
+.rec .rp em{display:block;font-style:normal;font-size:12px;color:#15803d;font-weight:700;text-align:right;flex-basis:100%}
+.rec .rp small{flex-basis:100%;text-align:right;font-size:11px;color:var(--sub)}
+.rec .rt .cc{position:absolute;z-index:1;right:8px;top:8px;background:#fff;color:#0f1a14;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}
+.rec .rt .rcr{position:absolute;z-index:1;left:6px;bottom:2px;height:62px;width:auto}
+.rec .rb b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+#res .rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:20px 0 8px}#res .rhead h2{display:block;font-size:20px;margin:0}
+#res .rhead select{margin-left:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;font-size:14px;min-height:40px}
+.pnote{position:relative;font-size:13px;color:var(--sub);background:var(--card);border-radius:18px;box-shadow:var(--clay);padding:12px 14px 12px 74px;margin:4px 0 12px;min-height:64px}.pnote img{position:absolute;left:10px;bottom:6px;height:54px;width:auto}
+.schips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 10px;scrollbar-width:none}.schips .chip{flex:none;white-space:nowrap}
+#list .card .thumb .cc{max-width:calc(100% - 16px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#list .card .info h4{font-size:17px;line-height:1.4;word-break:keep-all}
+#list .card .feats{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}#list .card .feats span{font-size:12.5px;border-radius:7px;padding:3px 8px;background:var(--soft);color:#14653a}
+.plinks{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.plinks a{font-size:14px;font-weight:700;text-decoration:none;border-radius:12px;padding:9px 14px}
+.plinks .pv{background:var(--bg);color:var(--ink);border:1px solid var(--line)}.plinks .cl{color:#fff;background:var(--green)}
+.prices .lbl{font-size:12px;color:var(--sub)}.prices .big.u{font-size:16px;color:#6b7a71}
+.pkr{display:flex;justify-content:space-between;gap:8px;font-size:13px}.pkr span:first-child{color:var(--sub)}.pkr span:last-child{white-space:nowrap;flex:none}.pkr.u span:last-child{color:#9aa6a0}
+.rk{font-size:12.5px;font-weight:700;color:#15803d}.rk.hi{color:#b45309}
+.prices details{font-size:12.5px;color:var(--sub)}.prices summary{cursor:pointer;color:var(--green);font-weight:600}.prices details li{margin:3px 0}.prices details .o{display:block;color:#8a978f;font-size:11.5px}
+.diy{margin-top:12px;padding:12px 14px;border-radius:16px;background:var(--bg);font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}
+.diy>b{color:var(--ink);font-size:14px}.diy .pkr span:last-child{color:var(--ink)}.diy .sm{font-weight:700;border-top:1px solid var(--line);padding-top:4px}
+.diy .rs{font-weight:800;background:#eaf2ff;border-radius:10px;padding:7px 10px;margin-top:2px}.diy .rs span:first-child{color:var(--ink)}.diy .o{margin:0;font-size:12px}
+.diy b.est{font-size:11px;color:#9a3412;background:#ffedd5;border-radius:6px;padding:1px 5px}
+.pempty{text-align:center;padding:28px 16px;background:var(--card);border-radius:22px;box-shadow:var(--clay);color:var(--sub)}.pempty img{height:110px;width:auto;display:block;margin:0 auto 8px}
+.more2{display:block;margin:6px auto 30px}
+#list .card.pk .prices .big{white-space:nowrap}#list .card.pk{grid-template-rows:auto 1fr}#list .card.pk .thumb{grid-column:1;grid-row:1/3}#list .card.pk .info{grid-column:2;grid-row:1;padding-bottom:0}#list .card.pk .prices{grid-column:3;grid-row:1/3}#list .card.pk .pkx{grid-column:2;grid-row:2;padding:0 18px 16px}#list .card.pk .plinks{margin-top:10px}#list .card.pk .prices .low>div{align-items:flex-end}
+@container (max-width:780px){#list .card.pk{grid-template-columns:minmax(0,1fr)!important}#list .card.pk>*{grid-column:1!important;grid-row:auto!important}#list .card.pk .thumb{min-height:110px}#list .card.pk .info{padding:14px 16px 8px!important}#list .card.pk .prices{display:flex!important;border-left:0;border-top:1px solid var(--line);padding:12px 16px 14px}#list .card.pk .prices>*{margin:0!important}#list .card.pk .prices .low{padding:0!important;align-self:stretch}#list .card.pk .prices .low>div{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline;width:100%;gap:0 8px}#list .card.pk .pkx{padding:0 16px 16px!important}}
+.tee .pkrow{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:26px 16px 6px;background:linear-gradient(#ffffff,#eef8f1)}
+.tee .pkrow img{height:84px;width:auto;animation:pkhop 1s ease-in-out infinite}.tee .pkrow img:nth-child(2){animation-delay:.15s}.tee .pkrow img:nth-child(3){animation-delay:.3s}
+@keyframes pkhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
+@media(prefers-reduced-motion:reduce){.tee .pkrow img{animation:none}}
+`;
+const HOLES = [['tee-blue', '티샷', '국가·출발월만 고르기', '고른 뒤 \'패키지 검색\'을 누르면 여행사 상품을 한 화면에 모아 보여드려요.'],
+  ['look-blue', '세컨드 샷', 'AI 캐디가 상품 설명을 읽어요', '상품가에 빠진 캐디피·카트비·캐디팁을 불포함 사항에서 찾아 원화로 바꿔요. 못 읽은 건 \'미확인\'으로 남겨요.'],
+  ['basket', '퍼트', '현지 비용까지 1인 총액 비교', '같은 국가·같은 일정 상품끼리 1인이 실제로 내는 총액 순서로 보여드려요.'],
+  ['bag-yellow', '홀아웃', '직접 예약하면 얼마인지도', '항공(최근 검색가)과 골프(티고다에서 모은 캐디·카트 포함 가격)를 같은 날짜로 계산해 나란히 보여드려요.']];
 const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>티고다 골프 패키지 비교 (알파)</title>
-<style>
-:root{color-scheme:light;--bg:#f4f6f2;--card:#fff;--ink:#0f1a14;--sub:#5a6b60;--line:#e1e7e2;--green:#0f6b3e;--green2:#0b5631;--soft:#e7f3ec;--best:#ffd23f;--bestink:#3a2d00;--red:#d6402b;--g3a:#1fa463;--g3b:#0b5631;
---clay:inset 0 2px 0 #ffffffe6,inset 0 -3px 0 #0b56310d,0 14px 30px -16px #0b563166,0 3px 8px -4px #0b563126}
-*{box-sizing:border-box;min-width:0}html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 "Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,system-ui,"Noto Sans KR",sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
-.wrap{max-width:1080px;margin:0 auto;padding:0 max(16px,4vw)}
-header{background:var(--green2);color:#fff}header .wrap{display:flex;align-items:center;gap:10px;height:56px}
-.logo{font-weight:900;font-size:24px;letter-spacing:-.04em;color:#fff;text-decoration:none}.tag{font-size:12px;background:#ffffff22;border-radius:6px;padding:2px 7px}
-header a.calc{margin-left:auto;color:#d7eadf;font-size:14px;text-decoration:none;padding:6px 10px;border-radius:10px}header a.calc:hover{background:#ffffff1a}
-.hero{position:relative;z-index:5;color:#fff;padding:22px 0 26px;background:radial-gradient(38% 70% at 88% 8%,#9af3c0aa,transparent 70%),radial-gradient(40% 70% at 6% 110%,#ffe48a55,transparent 70%),linear-gradient(160deg,#25ad68 0%,#149055 50%,#0c6d3d 100%)}
-.hero .ey{margin:0 0 2px;font-size:13px;color:#e3f7ea;font-weight:600}
-.hero h1{font-size:clamp(22px,3.4vw,32px);line-height:1.35;letter-spacing:-.03em;margin:0 0 14px;font-weight:900;text-wrap:balance;text-shadow:0 2px 0 #0002}
-.hero h1 .hl{background:linear-gradient(90deg,#a9f5cb,#e9ffa8 55%,#ffe36b);-webkit-background-clip:text;background-clip:text;color:transparent}
-form.search{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto;gap:6px;background:linear-gradient(180deg,#fff,#f3f8f5);color:#0f1a14;border-radius:24px;padding:8px;box-shadow:inset 0 2px 0 #fff,inset 0 -4px 0 #0b56310f,0 26px 50px -22px #052e1acc,0 6px 14px -6px #052e1a55}
-.f{display:flex;flex-direction:column;padding:6px 12px;border-radius:14px}.f:hover,.f:focus-within{background:linear-gradient(180deg,#f3f8f5,#e9f3ed)}
-.f label{font-size:13px;color:#5a6b60;font-weight:500}.f select{border:0;background:transparent;font-size:16px;font-weight:700;padding:2px 0;outline:none;width:100%;color:#0f1a14;-webkit-appearance:none;appearance:none}
-.go{position:relative;overflow:hidden;border:0;border-radius:18px;color:var(--bestink);font-weight:900;font-size:17px;padding:0 24px;min-height:52px;cursor:pointer;background:linear-gradient(180deg,#fff08a 0%,#ffd23f 48%,#f6b700 100%);box-shadow:inset 0 2px 0 #fffc,inset 0 -5px 0 #e0a000,0 10px 20px -8px #a66f00aa}
-.go:active{transform:translateY(2px)}
-.stats{display:flex;gap:18px;flex-wrap:wrap;justify-content:flex-end;margin-top:12px;font-size:13px;color:#e3f7ea}.stats b{color:#fff;font-size:15px}.stats span{white-space:nowrap}
-@media(max-width:760px){form.search{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.f.fc{grid-column:1/-1}.go{grid-column:1/-1}.stats{justify-content:flex-start;gap:12px}}
-section.blk{margin:22px 0 8px}.eb{font-size:13px;color:var(--green);font-weight:700}.sech{font-size:20px;letter-spacing:-.02em;margin:2px 0 4px}.lead{color:var(--sub);font-size:14px;margin:0 0 12px}
-.recs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
-.rec{display:flex;flex-direction:column;gap:4px;text-align:left;padding:14px;border:0;border-radius:22px;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--green)));box-shadow:var(--clay);cursor:pointer;color:var(--ink)}
-.rec:hover{transform:translateY(-2px)}.rec .cc{align-self:flex-start;font-size:12px;font-weight:800;color:var(--green);background:var(--soft);border-radius:8px;padding:2px 8px}
-.rec b{font-size:14px;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:keep-all}
-.rec small{font-size:12px;color:var(--sub)}.rec .rp{margin-top:auto;padding-top:6px;text-align:right}.rec .rp strong{font-size:18px;font-weight:900}.rec .rp em{display:block;font-style:normal;font-size:12px;color:#15803d;font-weight:700}
-@media(max-width:900px){.recs{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.rec{padding:12px}}
-.urlbox{background:var(--card);border-radius:22px;box-shadow:var(--clay);padding:18px;margin:26px 0}
-.urlbox form{display:flex;gap:8px;margin-top:10px}.urlbox input{flex:1;border:0;border-radius:14px;padding:12px 14px;font-size:15px;background:#f1f5f2;box-shadow:inset 0 2px 4px #0b563114;outline:none}
-.urlbox input:focus{box-shadow:inset 0 0 0 2px var(--green)}.urlbox button{border:0;border-radius:14px;padding:0 18px;font-weight:800;color:#fff;cursor:pointer;background:linear-gradient(180deg,var(--g3a),var(--g3b));box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0003}
-.urlbox .ex{font-size:12px;color:var(--sub);margin:8px 0 0}
-@media(max-width:600px){.urlbox form{flex-direction:column}.urlbox button{min-height:46px}}
-.how{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;background:var(--card);border-radius:22px;box-shadow:var(--clay);margin:0 0 30px;overflow:hidden}
-.how div{padding:16px 18px;border-left:1px solid var(--line)}.how div:first-child{border-left:0}.how b{display:block;font-size:15px;margin-bottom:2px}.how p{margin:0;font-size:13px;color:var(--sub)}
-@media(max-width:760px){.how{grid-template-columns:minmax(0,1fr)}.how div{border-left:0;border-top:1px solid var(--line)}.how div:first-child{border-top:0}}
-/* 검색 결과 */
-#res[hidden],#land[hidden]{display:none}
-.rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:20px 0 6px}.rhead h2{font-size:20px;margin:0;letter-spacing:-.02em}.rhead .sub{color:var(--sub);font-size:14px}
-.rhead select{margin-left:auto;border:0;border-radius:12px;background:var(--card);box-shadow:var(--clay);padding:8px 10px;font-size:14px}
-.note{font-size:13px;color:var(--sub);background:#fff8e1;border-radius:14px;padding:10px 12px;margin:6px 0 12px}
-.chips{display:flex;gap:6px;overflow-x:auto;padding:4px 2px 8px;scrollbar-width:none}.chip{flex:none;border:0;background:var(--card);border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;min-height:36px;box-shadow:inset 0 1px 0 #fff,inset 0 -2px 0 #0b563112,0 3px 8px -4px #0b563140;white-space:nowrap}
-.chip[aria-pressed=true]{background:linear-gradient(180deg,var(--g3a),var(--g3b));color:#fff}
-.card{display:grid;grid-template-columns:minmax(0,1fr) 340px;grid-template-areas:'info pr' 'diy pr';grid-template-rows:auto 1fr;background:linear-gradient(180deg,var(--card),color-mix(in srgb,var(--card) 94%,var(--green)));border-radius:22px;box-shadow:var(--clay);margin-bottom:14px;overflow:hidden}
-.card .info{grid-area:info;padding:16px 18px}.card>.diy{grid-area:diy;align-self:end;margin:0 18px 16px;padding:12px 14px;border-radius:16px;background:#f6f9f7;font-size:13px;color:var(--sub);display:flex;flex-direction:column;gap:4px}.card>.diy b{color:var(--ink);font-size:14px}.card>.diy b.est{font-size:11px;color:#9a3412;background:#ffedd5;border-radius:6px;padding:1px 5px}.card>.diy .row{display:flex;justify-content:space-between;gap:10px}.card>.diy .row span:last-child{color:var(--ink);white-space:nowrap;flex:none}.card>.diy .sm{font-weight:700;border-top:1px solid var(--line);padding-top:4px}.card>.diy .rs{font-weight:800;color:var(--ink);background:#eaf2ff;border-radius:10px;padding:7px 10px;margin-top:2px}.card>.diy .o{margin:0;font-size:12px}.card .sel{display:inline-block;font-size:12px;font-weight:800;color:#fff;background:#2b3a31;border-radius:8px;padding:2px 8px;margin-right:6px}
-.card h3{font-size:16px;line-height:1.4;margin:8px 0 6px;word-break:keep-all}.card .meta{display:flex;flex-wrap:wrap;gap:5px}.card .meta span{font-size:12.5px;border-radius:7px;padding:3px 8px;background:#f1f4f2;color:#3a4a40}
-.card .links{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.card .links a{font-size:14px;font-weight:700;text-decoration:none;border-radius:12px;padding:8px 12px}
-.card .links .pv{background:#f1f5f2;color:var(--ink)}.card .links .cl{color:#fff;background:linear-gradient(180deg,var(--g3a),var(--g3b));box-shadow:inset 0 2px 0 #ffffff55,inset 0 -3px 0 #0003}
-.card .pr{grid-area:pr;padding:16px 18px;border-left:1px solid var(--line);display:flex;flex-direction:column;gap:4px;font-size:14px}
-.pr .row{display:flex;justify-content:space-between;gap:8px}.pr .row span:last-child{white-space:nowrap;flex:none}.pr .row span:first-child{color:var(--sub)}.pr .row.u span:last-child{color:#9aa6a0}
-.pr .tot{margin-top:4px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,#f2faf5,#dff1e6);display:flex;justify-content:space-between;align-items:baseline;gap:8px}
-.pr .tot b{font-size:22px;font-weight:900;letter-spacing:-.02em}.pr .tot.u{background:#f3f4f3}.pr .tot.u b{font-size:15px;color:#6b7a71;font-weight:700}
-.pr .rk{font-size:13px;font-weight:700;color:#15803d}.pr .rk.hi{color:#b45309}.pr .diy{font-size:12.5px;color:var(--sub);border-top:1px dashed var(--line);padding-top:8px;margin-top:6px;display:flex;flex-direction:column;gap:3px}.pr .diy b{color:var(--ink);font-size:13px}.pr .diy .row span:last-child{color:var(--ink);white-space:nowrap}.pr .diy .sm{font-weight:700}.pr .diy .rs{font-weight:800;color:var(--ink);background:#eef6ff;border-radius:10px;padding:6px 8px;margin-top:2px}.pr .diy .o{margin:0;font-size:12px;color:var(--sub)}
-.pr details{font-size:12.5px;color:var(--sub)}.pr summary{cursor:pointer;color:var(--green);font-weight:600}.pr details li{margin:3px 0}.pr details .o{display:block;color:#8a978f;font-size:11.5px}
-@media(max-width:760px){.card{grid-template-columns:minmax(0,1fr);grid-template-areas:'info' 'pr' 'diy';grid-template-rows:auto}.card>.diy{margin:0 16px 16px}.card .pr{border-left:0;border-top:1px solid var(--line)}}
-.more{display:block;margin:6px auto 30px;border:0;background:var(--card);box-shadow:var(--clay);border-radius:14px;padding:10px 22px;font-weight:700;cursor:pointer}
-.empty{background:var(--card);border-radius:22px;box-shadow:var(--clay);padding:24px;text-align:center;color:var(--sub)}
-footer{color:var(--sub);font-size:12px;padding:10px 0 40px}
-</style></head><body>
-<header><div class="wrap"><a class="logo" href="list.html">티고다</a><span class="tag">패키지 비교 · 알파</span><a class="calc" href="./">원가 계산기</a></div></header>
+<style>${MAIN_CSS}${PKG_CSS}</style></head><body>
+<div id="tee" class="tee" role="status" aria-live="polite" hidden><div class="teecard"><div class="pkrow"><img src="${CREW['tee-blue']}" alt=""><img src="${CREW['look-blue']}" alt=""><img src="${CREW['basket']}" alt=""></div><div class="teest"><span>여행사 패키지 모으는 중</span></div></div></div>
+<header><div class="wrap"><a class="logo" href="list.html"><img class="lg3d lgcrew" src="${LOGO}" alt="" aria-hidden="true">티고다</a><span class="alpha">패키지 비교 · 알파</span><a class="calc" href="./">원가 계산기</a></div></header>
 <section class="hero"><div class="wrap">
-  <p class="ey">국내 여행사 골프 패키지 한눈에 비교</p>
-  <h1>골프 패키지, <span class="hl">현지에서 내는 돈까지 더한 총액</span>으로 비교하세요</h1>
+  <div class="head"><div class="t"><p class="eyebrow">국내 여행사 골프 패키지 한눈에 비교</p><h1><span class="l2">골프 패키지를</span> <span class="l2">현지 비용까지 더한 총액으로</span><br><span class="hl">여러 여행사 상품을 한눈에 비교하세요.</span></h1>
+  <p id="herosub">캐디피·카트비처럼 현지에서 따로 내는 돈까지 더해 1인 총액으로 비교해 드려요.</p></div>
+  <div class="cad"><img src="${CREW['bag-blue']}" alt="" aria-hidden="true"></div></div>
   <form class="search" id="sf">
-    <div class="f fc"><label for="q-c">국가</label><select id="q-c"></select></div>
+    <div class="f"><label for="q-c">국가</label><select id="q-c"></select></div>
     <div class="f"><label for="q-m">출발월</label><select id="q-m"></select></div>
     <div class="f"><label for="q-n">일정</label><select id="q-n"><option value="">전체</option><option value="2">2박</option><option value="3">3박</option><option value="4">4박</option><option value="5">5박 이상</option></select></div>
-    <button class="go" type="submit">패키지 검색</button>
+    <button class="go" type="submit" id="go">티샷! 패키지 검색</button>
   </form>
   <div class="stats" id="stats"></div>
 </div></section>
 <div class="wrap" id="land">
-  <section class="blk"><span class="eb">추천 패키지</span><h2 class="sech">현지 비용까지 더해도 저렴한 편인 상품</h2><p class="lead">캐디피·카트비 같은 현지 비용 금액을 상품 설명에서 확인한 상품 중, 같은 국가·같은 일정 상품보다 1인 총액이 낮은 상품만 골랐어요.</p><div class="recs" id="recs"></div></section>
-  <section class="urlbox" aria-labelledby="u-h"><span class="eb">여기 없는 상품</span><h2 class="sech" id="u-h">패키지 링크를 넣으면 직접 예약 원가를 계산해 드려요</h2>
+  <div class="quick" id="quick"></div>
+  <section class="urlbox" aria-labelledby="u-h"><img class="ucr" src="${CREW['set-mint']}" alt="" aria-hidden="true"><span class="eb">여기 없는 상품</span><h2 class="sech" id="u-h">패키지 링크를 넣으면 직접 예약 원가를 계산해 드려요</h2>
     <form id="uf" action="./" method="get"><input name="url" type="url" required placeholder="여행사 패키지 상품 주소 붙여넣기" autocomplete="off"><button type="submit">원가 계산</button></form>
     <p class="ex">항공(최근 검색가)과 골프(티고다에서 모은 캐디·카트 포함 1인 가격)를 같은 일정으로 계산하고, 호텔은 직접 넣을 수 있어요. 네이버 스마트스토어 등 일부 사이트는 링크 대신 상품 설명을 붙여 넣어 주세요.</p></section>
-  <div class="how"><div><b>1. 국가·출발월 고르기</b><p>여러 여행사 골프 패키지를 한 화면에 모아 보여드려요.</p></div><div><b>2. 현지 비용까지 1인 총액</b><p>상품가에 빠진 캐디피·카트비·캐디팁을 상품 설명에서 읽어 원화로 더해요. 못 읽은 건 '미확인'으로 표시해요.</p></div><div><b>3. 같은 조건끼리 비교</b><p>같은 국가·같은 일정 상품끼리 총액 순위를 보여드리고, 직접 예약하면 얼마인지도 계산해 드려요.</p></div></div>
+  <section class="round" aria-labelledby="round-h"><span class="eb">이용 안내</span><h2 class="sech" id="round-h">티고다 AI 캐디가 패키지 비교도 도와드려요</h2>
+  <ol class="holes">${HOLES.map(([k, no, b, p]) => `<li><span class="ic"><img src="${CREW[k]}" alt="" aria-hidden="true"></span><span class="no">${no}</span><b>${b}</b><p>${p}</p></li>`).join('')}</ol></section>
 </div>
 <div class="wrap" id="res" hidden>
   <div class="rhead"><h2 id="rh"></h2><span class="sub" id="rs"></span><select id="sort" aria-label="정렬"><option value="tot">1인 총액 낮은 순</option><option value="p">상품가 낮은 순</option><option value="pn">1박당 총액 낮은 순</option></select></div>
-  <p class="note" id="rnote"></p>
-  <div class="chips" id="schips" role="group" aria-label="여행사"></div>
-  <div id="list"></div><button class="more" id="more" hidden>더 보기</button>
+  <p class="pnote"><img src="${CREW['tee-yellow']}" alt="" aria-hidden="true"><span id="rnote"></span></p>
+  <div class="schips" id="schips" role="group" aria-label="여행사"></div>
+  <div id="list"></div><button class="chip more2" id="more" hidden>더 보기</button>
 </div>
-<footer><div class="wrap" id="foot"></div></footer>
+<footer><div class="wrap"><div id="foot"></div></div></footer>
 <script>
 const D=${DATA};
+const CR=${JSON.stringify({ empty: CREW['ball-orange'] })};
 const $=id=>document.getElementById(id),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+${SCENE}
+const hue=s=>{let h=0;for(const ch of String(s))h=(h*31+ch.charCodeAt(0))>>>0;return (h%1000)/1000};
+const sc=(x,i)=>scene({hue:hue(x.u),id:'p'+i,area:x.t});
 const W=n=>n.toLocaleString('ko-KR')+'원';
 $('q-c').innerHTML=D.countries.map(c=>'<option value="'+esc(c)+'">'+esc(c)+' ('+D.counts[c]+')</option>').join('');
-// 출발월: 이번 달부터 6개월. 여행사 목록에는 상품별 출발일이 아직 없어서 고른 달은 원가 계산기로만 넘겨요(아래 안내).
+// 출발월: 이번 달부터 6개월.
 const now=new Date(Date.now()+9*3600e3);const ms=[];for(let i=0;i<6;i++){const d=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+i,1));ms.push(d.toISOString().slice(0,7))}
 $('q-m').innerHTML=ms.map((m,i)=>'<option value="'+m+'"'+(i===1?' selected':'')+'>'+m.slice(0,4)+'년 '+(+m.slice(5))+'월</option>').join('');
-$('stats').innerHTML='<span>여행사 <b>'+D.sellers.length+'곳</b></span><span>패키지 <b>'+D.items.length+'개</b></span><span>현지 비용까지 총액 확인 <b>'+D.items.filter(x=>x.st==='ok').length+'개</b></span>';
+$('stats').innerHTML='<span><b>'+D.sellers.length+'<small>곳</small></b>비교 여행사</span><span><b>'+D.items.length+'<small>개</small></b>골프 패키지</span><span><b>'+D.items.filter(x=>x.st==='ok').length+'<small>개</small></b>현지 비용까지 총액 확인</span>';
 $('foot').textContent=D.kst+' 기준 '+D.sellers.join(' · ')+' 상품 목록. 가격은 각 여행사 목록의 1인 최저 출발가예요(유류할증료·세금은 대부분 포함, 일부 상품은 불포함). 출발일·인원에 따라 달라지니 예약 전 상품 페이지에서 꼭 확인하세요.';
 const calcUrl=x=>'./?url='+encodeURIComponent(x.u)+'&c='+encodeURIComponent(x.c)+'&t='+encodeURIComponent(x.t)+($('q-m').value?'&m='+$('q-m').value:'');
 const sched=x=>(x.n?x.n+'박'+(x.d?' '+x.d+'일':''):'')+(x.r?' · '+x.r+'라운드':'');
-// 추천 패키지
-$('recs').innerHTML=D.rec.length?D.rec.map(i=>{const x=D.items[i];return '<button class="rec" data-i="'+i+'"><span class="cc">'+esc(x.c)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>같은 '+x.n+'박 '+x.of+'개 중 '+(x.rank===1?'가장 저렴':x.rank+'번째')+'</em><small>최저 출발가 + 현지 비용</small></span></button>'}).join(''):'<p class="lead">아직 추천할 만큼 총액이 확인된 상품이 없어요.</p>';
+const RCR=['tee-blue','putt-pink','tee-yellow','basket'];
+// 추천 패키지(메인의 추천 골프장 카드와 같은 모양)
+$('quick').innerHTML=D.rec.length?'<div class="qh"><div><span class="eb">추천 패키지</span><h2 class="sech">현지 비용까지 더해도 저렴한 편인 상품</h2></div><small>현지 비용 금액을 확인한 상품 중 같은 국가·같은 일정보다 총액이 낮은 상품</small></div><div class="recs">'+D.rec.map(i=>{const x=D.items[i];return '<button type="button" class="rec" data-i="'+i+'"><span class="rt">'+sc(x,'r'+i)+'<span class="cc">'+esc(x.c)+'</span></span><span class="rb"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>같은 '+x.n+'박 '+x.of+'개 중 '+(x.rank===1?'가장 저렴':x.rank+'번째')+'</em><small>최저 출발가 + 현지 비용</small></span></span></button>'}).join('')+'</div>':'';
 document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>{const x=D.items[+b.dataset.i];go({c:x.c,n:x.n>=5?'5':String(x.n||''),m:$('q-m').value,focus:+b.dataset.i})});
-// 검색
+// 검색: 메인 화면처럼 잠깐 캐디들이 모으는 장면을 보여 줘요(데이터는 이미 페이지 안에 있어요).
 let Q={},shown=20;
-function go(q,push=true){Q=q;$('q-c').value=q.c;$('q-n').value=q.n||'';if(q.m)$('q-m').value=q.m;Q.seller='';shown=20;
+function go(q,push=true,anim=true){Q=q;$('q-c').value=q.c;$('q-n').value=q.n||'';if(q.m)$('q-m').value=q.m;Q.seller='';shown=20;
   if(push)history.pushState(q,'','?'+new URLSearchParams({c:q.c,m:q.m||'',n:q.n||''}));
-  $('land').hidden=true;$('res').hidden=false;render();window.scrollTo(0,q.focus!=null?0:$('res').offsetTop-8)}
+  const show=()=>{$('land').hidden=true;$('res').hidden=false;render();window.scrollTo(0,$('res').offsetTop-8)};
+  if(anim&&!matchMedia('(prefers-reduced-motion: reduce)').matches){$('tee').hidden=false;setTimeout(()=>{$('tee').hidden=true;show()},650)}else show()}
 $('sf').onsubmit=e=>{e.preventDefault();go({c:$('q-c').value,m:$('q-m').value,n:$('q-n').value})};
 $('sort').onchange=()=>{shown=20;render()};
 $('more').onclick=()=>{shown+=20;render()};
-window.onpopstate=e=>{if(e.state&&e.state.c)go(e.state,false);else{$('land').hidden=false;$('res').hidden=true}};
+window.onpopstate=e=>{if(e.state&&e.state.c)go(e.state,false,false);else{$('land').hidden=false;$('res').hidden=true}};
 const nOk=n=>x=>!n||(n==='5'?x.n>=5:x.n===+n);
 // 고른 출발월의 가격: 출발월별 가격을 주는 여행사(한진관광)는 그 달 최저가, 아닌 곳은 목록의 최저 출발가(출발월 미확인).
 function eff(x){const mp=x.mo&&Q.m?x.mo[Q.m]:null;const p=mp||x.p;return {...x,p,mon:!!mp,tot:(x.st==='ok'||x.st==='partial')?Math.round((p+x.lk)/1000)*1000:null}}
-function card(x){
-  const meta=[sched(x),x.st==='ok'||x.st==='partial'?'현지 비용 포함 총액':null].filter(Boolean);
-  const mm=+String(Q.m).slice(5);let rows='<div class="row"><span>'+(x.mon?'상품가 ('+mm+'월 출발 최저가)':'상품가 (최저 출발가'+(x.mo||!Q.m?'':', 출발월 미확인')+')')+'</span><span>'+W(x.p)+'</span></div>',tot='',rk='';
-  const kinds=x.kinds.join('·');
-  if(x.st==='ok'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div>';tot='<div class="tot"><span>1인 총액</span><b>약 '+W(x.tot)+'</b></div>'}
-  else if(x.st==='partial'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div><div class="row u"><span>'+esc(x.unk.join('·'))+'</span><span>금액 미확인</span></div>';tot='<div class="tot"><span>1인 총액</span><b>약 '+W(x.tot)+' 이상</b></div>'}
-  else if(x.st==='perRound'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>'+(x.per18?'18홀마다 +'+W(x.per18):'금액 확인')+'</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>라운드 수 미확인</b></div>'}
-  else if(x.st==='none'){rows+='<div class="row u"><span>현지 지불</span><span>설명에서 못 찾음</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 확인 필요</b></div>'}
-  else{rows+='<div class="row u"><span>현지 지불</span><span>미확인</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 미확인</b></div>'}
-  if(x.rk)rk='<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 상품 중 총액 확인된 '+x.of+'개 가운데 '+(x.rk===1?'가장 저렴':x.rk===x.of?'가장 비쌈':x.rk>x.of/2?'비싼 쪽 ('+x.rk+'번째)':x.rk+'번째로 저렴')+'</div>';
+function card(x,i){
+  const mm=+String(Q.m).slice(5);const kinds=x.kinds.join('·');
+  let lbl='1인 총액 (현지 비용 포함)',big='',rows='<div class="pkr"><span>'+(x.mon?'상품가 ('+mm+'월 출발 최저가)':'상품가 (최저 출발가'+(x.mo||!Q.m?'':', 출발월 미확인')+')')+'</span><span>'+W(x.p)+'</span></div>';
+  if(x.st==='ok'){big='약 '+W(x.tot);rows+='<div class="pkr"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div>'}
+  else if(x.st==='partial'){big='약 '+W(x.tot)+' 이상';rows+='<div class="pkr"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div><div class="pkr u"><span>'+esc(x.unk.join('·'))+'</span><span>금액 미확인</span></div>'}
+  else if(x.st==='perRound'){rows+='<div class="pkr"><span>현지 지불 ('+esc(kinds)+')</span><span>'+(x.per18?'18홀마다 +'+W(x.per18):'금액 확인')+'</span></div>';big='라운드 수 미확인'}
+  else if(x.st==='none'){rows+='<div class="pkr u"><span>현지 지불</span><span>설명에서 못 찾음</span></div>';big='현지 비용 확인 필요'}
+  else{rows+='<div class="pkr u"><span>현지 지불</span><span>미확인</span></div>';big='현지 비용 미확인'}
+  const known=x.st==='ok'||x.st==='partial';
+  const rk=x.rk?'<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 총액 확인 '+x.of+'개 중 '+(x.rk===1?'가장 저렴':x.rk===x.of?'가장 비쌈':x.rk>x.of/2?'비싼 쪽 ('+x.rk+'번째)':x.rk+'번째로 저렴')+'</div>':'';
   const det=x.det.length?'<details><summary>현지 비용 계산 보기</summary><ul>'+x.det.map(s=>{const[a,b]=s.split('|');return '<li>'+esc(a)+'<span class="o">상품 설명 원문: '+esc(b)+'</span></li>'}).join('')+'</ul>환율은 티고다 가격표와 같은 값이에요.</details>':'';
   // 직접 예약 참고(항공+골프). 호텔·차량·식사는 빼고 계산했으니 '원가'나 '마진'이라고 하지 않아요.
-  let diy='<div class="diy">항공+골프를 직접 예약하면 얼마인지는 \\'직접 예약하면 얼마?\\'에서 계산해요. 호텔 가격은 아직 자동으로 못 넣어요.</div>';
-  const y=x.dy&&Q.m?x.dy[Q.m]:null;
+  let diy='';const y=x.dy&&Q.m?x.dy[Q.m]:null;
   if(y){const dd=s=>(+s.slice(5,7))+'/'+(+s.slice(8));const sum=y.air?y.air+y.golf:null;
-    let rest='';if(sum&&x.st==='ok'){const w=x.tot-sum;rest='<div class="row rs"><span>패키지 총액에서 빼면</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div><p class="o">'+(w>=0?'이 금액이 호텔 '+x.n+'박·차량·식사 등 나머지 몫이에요. 같은 호텔 가격과 비교해 보세요.'+(y.named?'':' 골프는 상품 골프장이 아니라 지역 추정이라 실제와 차이가 날 수 있어요.'):'항공+골프만으로 패키지 총액보다 비싸요.')+'</p>'}
+    let rest='';if(sum&&x.st==='ok'){const w=x.tot-sum;rest='<div class="pkr rs"><span>패키지 총액에서 빼면</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div><p class="o">'+(w>=0?'이 금액이 호텔 '+x.n+'박·차량·식사 등 나머지 몫이에요. 같은 호텔 가격과 비교해 보세요.'+(y.named?'':' 골프는 상품 골프장이 아니라 지역 추정이라 실제와 차이가 날 수 있어요.'):'항공+골프만으로 패키지 총액보다 비싸요.')+'</p>'}
     else if(sum)rest='<p class="o">현지 비용 금액을 다 못 읽어서 패키지와 같은 기준으로 빼 보지 않았어요.</p>';
-    diy='<div class="diy"><b>직접 예약하면 (호텔 빼고, '+dd(y.dep)+'~'+dd(y.ret)+' 기준)</b><div class="row"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="row"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장 '+y.nGolf+'곳':'<b class="est">지역 추정</b> 이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>'+(sum?'<div class="row sm"><span>항공+골프</span><span>'+W(sum)+'</span></div>':'')+rest+'</div>'}
-  else if(x.dy)diy='<div class="diy">'+(+String(Q.m).slice(5))+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요. 다른 달을 골라 보세요.</div>';
-  return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+'</div>'+diy+'</article>'}
+    diy='<div class="diy"><b>직접 예약하면 (호텔 빼고, '+dd(y.dep)+'~'+dd(y.ret)+' 기준)</b><div class="pkr"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="pkr"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장 '+y.nGolf+'곳':'<b class="est">지역 추정</b> 이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>'+(sum?'<div class="pkr sm"><span>항공+골프</span><span>'+W(sum)+'</span></div>':'')+rest+'</div>'}
+  else if(x.dy)diy='<div class="diy">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요. 다른 달을 골라 보세요.</div>';
+  const feats=[sched(x),known?'현지 비용 포함 총액':null,x.mon?mm+'월 출발 가격':null].filter(Boolean);
+  return '<article class="card pk"><div class="thumb">'+sc(x,i)+'<span class="cc">'+esc(x.s)+'</span></div><div class="info"><h4>'+esc(x.t)+'</h4><div class="feats">'+feats.map(f=>'<span>'+esc(f)+'</span>').join('')+'</div></div><div class="prices"><div class="low"><div><small class="lbl">'+lbl+'</small><span class="big'+(known?'':' u')+'">'+big+'</span></div></div>'+rows+rk+det+'</div><div class="pkx"><div class="plinks"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div>'+diy+'</div></article>'}
 function render(){
   const all=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
   // 출발월별 가격이 있는 상품 중 그 달 출발이 없는 상품은 빼요.
@@ -204,9 +208,9 @@ function render(){
   $('rh').textContent=Q.c+(Q.n?' · '+(Q.n==='5'?'5박 이상':Q.n+'박'):'')+' 골프 패키지';
   $('rs').textContent=L.length+'개 · 여행사 '+ss.length+'곳';
   const nm=base.filter(x=>x.mon).length;$('rnote').innerHTML='<b>'+(+m.slice(5))+'월 출발</b> 기준이에요. '+(nm?'한진관광 '+nm+'개는 '+(+m.slice(5))+'월 출발 최저가'+(gone?'(그 달 출발이 없는 '+gone+'개는 뺐어요)':'')+', 나머지 여행사는 출발월별 가격을 아직 못 받아 <b>목록의 최저 출발가</b>로 보여드려요.':'이 국가는 출발월별 가격을 아직 못 받아 <b>목록의 최저 출발가</b>로 보여드려요.')+' 현지 비용을 못 읽은 상품은 총액 순서에서 뒤로 가요.';
-  $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="empty">조건에 맞는 패키지가 없어요. 일정을 \\'전체\\'로 바꿔 보세요.</div>';
+  $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="pempty"><img src="'+CR.empty+'" alt="">조건에 맞는 패키지가 없어요. 일정을 \\'전체\\'로 바꿔 보세요.</div>';
   $('more').hidden=L.length<=shown}
-const P=new URLSearchParams(location.search);if(P.get('c')&&D.counts[P.get('c')])go({c:P.get('c'),m:P.get('m')||'',n:P.get('n')||''},false);
+const P=new URLSearchParams(location.search);if(P.get('c')&&D.counts[P.get('c')])go({c:P.get('c'),m:P.get('m')||'',n:P.get('n')||''},false,false);
 </script></body></html>`;
 writeFileSync(`${out}/list.html`, html);
-console.log('패키지 모아보기 화면', items.length, '개 · 총액 확인', nOk, '· 순위 표시', items.filter((x) => x.rank).length, '· 추천', rec.length);
+console.log('패키지 모아보기 화면', items.length, '개 · 총액 확인', nOk, '· 순위 표시', items.filter((x) => x.rank).length, '· 추천', rec.length, '· 크기', Math.round(html.length / 1024) + 'KB');
