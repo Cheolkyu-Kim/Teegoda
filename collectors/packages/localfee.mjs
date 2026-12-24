@@ -81,7 +81,8 @@ export function roundsOf(title, text = '') {
     const n = +mm[2], before = title.slice(Math.max(0, mm.index - 8), mm.index);
     if (n % 18 || n < 36 || n > 90 || /\d$/.test(before)) continue;
     if (mm[1] && !/(라운드|라운딩|색|회)\s*$/.test(before)) continue;
-    if (/(리조트|골프장|클럽|C\.?C|G\.?C|컨트리)\s*$/i.test(before)) continue;
+    if (mm[1] && /(리조트|골프장|클럽|C\.?C|G\.?C|컨트리)\s*$/i.test(before)) continue;
+    if (/리조트\s*$/.test(before)) continue;
     return { rounds: n / 18, holes: 18 };
   }
   return null;

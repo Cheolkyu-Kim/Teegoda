@@ -168,6 +168,8 @@ if (process.env.PKG_FEES !== '0') {
     const t = await pg.evaluate(() => document.body.innerText);
     const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
     const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
+    // 목록 제목에 'N박'이 없으면(예: '[파타야5일]') 상세 첫머리의 'N박 M일'로 채워요.
+    if (!x.nights && k >= 0) { const m = t.slice(k, k + 1500).match(/(\d{1,2})\s*박\s*(\d{1,2})\s*일/); if (m && +m[2] > +m[1]) { x.nights = +m[1]; x.days = +m[2]; } }
     return !!f;
   };
   const again = [];
