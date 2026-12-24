@@ -18,7 +18,7 @@ const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|�
 const countryOf = (...ss) => { for (const s of ss) for (const [re, c] of COUNTRY) if (re.test(s || '')) return c; return '기타'; };
 const SKIP = /국내|파크골프|참관|제주/;
 const items = []; const log = {};
-const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat) }); };
+const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat), rounds: roundsOf(x.title) }); };
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1440, height: 1800 } });
@@ -42,6 +42,23 @@ await seller('한진관광', async () => {
       if (g.length < 100) break; await pg.waitForTimeout(400);
     }
     await pg.waitForTimeout(300);
+  }
+  // 출발월별 최저가: 같은 목록 API에 그 달의 시작·끝 날짜를 넣으면 그 달에 출발하는 상품과 그 달 최저가가 와요(2026-12-24 확인).
+  // 이번 달부터 6개월. 그 달에 출발일이 없는 상품은 months 에 그 달이 없어요.
+  const byId = new Map(items.filter((x) => x.seller === '한진관광').map((x) => [x.id, x]));
+  const now = new Date(Date.now() + 9 * 3600e3);
+  for (let k = 0; k < 6; k++) {
+    const m0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)), m1 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k + 1, 0));
+    const ym = m0.toISOString().slice(0, 7), s0 = k === 0 ? d0 : m0.toISOString().slice(0, 10).replace(/-/g, ''), s1 = m1.toISOString().slice(0, 10).replace(/-/g, '');
+    for (const c of golf) {
+      for (let start = 0; start < 400; start += 100) {
+        let g = [];
+        try { g = (await pg.evaluate(async ([no, st, a, z]) => (await fetch('/api/v1/dp/display', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dspCtgNo: no, filters: [], startDate: a, endDate: z, siteNo: '1000000010', siteCd: 'SITE_TP_001', realSiteCd: 'SITE_TP_001', minPrice: null, maxPrice: null, startCtyCd: null, orderMthd: 'default', memberGrd: null, size: 100, start: st, ptnNo: '' }) })).json(), [c.dspCtgNo, start, s0, s1])).goodsList || []; } catch { break; }
+        for (const x of g) { const it = byId.get(x.gdsNo); if (it && x.gdsMinPrice > 0) { it.months ||= {}; if (!it.months[ym] || x.gdsMinPrice < it.months[ym]) it.months[ym] = x.gdsMinPrice; } }
+        if (g.length < 100) break; await pg.waitForTimeout(300);
+      }
+      await pg.waitForTimeout(200);
+    }
   }
   await pg.close();
 });
@@ -142,14 +159,28 @@ await seller('하나투어', async () => {
 // 하나투어는 상세가 출발일 선택 뒤에만 열려서 아직 못 읽어요 → 미확인.
 if (process.env.PKG_FEES !== '0') {
   const t0 = Date.now(); const todo = items.filter((x) => x.seller !== '하나투어'); let i = 0, ok = 0;
-  const worker = async () => { const pg = await ctx.newPage();
-    while (i < todo.length && Date.now() - t0 < 30 * 60e3) { const x = todo[i++];
-      try { await pg.goto(x.url, { waitUntil: x.seller === '한진관광' ? 'networkidle' : 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(x.seller === '한진관광' ? 2500 : 1500);
-        const t = await pg.evaluate(() => document.body.innerText);
-        const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; } const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '');
-      } catch {} }
+  // 한진관광 상세는 내용을 늦게 그려요. 'networkidle'은 광고 스크립트 때문에 자주 시간 초과라, 화면이 뜬 뒤 '불포함' 글자가 나올 때까지(최대 12초) 기다려요.
+  // 못 읽은 상품은 시간이 남으면 한 번 더 시도해요.
+  const read = async (pg, x) => {
+    await pg.goto(x.url, { waitUntil: 'domcontentloaded', timeout: 40e3 });
+    if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const t = await pg.evaluate(() => document.body.innerText);
+    const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
+    const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
+    // 목록 제목에 'N박'이 없으면(예: '[파타야5일]') 상세 첫머리의 'N박 M일'로 채워요.
+    if (!x.nights && k >= 0) { const m = t.slice(k, k + 1500).match(/(\d{1,2})\s*박\s*(\d{1,2})\s*일/); if (m && +m[2] > +m[1]) { x.nights = +m[1]; x.days = +m[2]; } }
+    return !!f;
+  };
+  const again = [];
+  const worker = (list) => async () => { const pg = await ctx.newPage();
+    while (list.length && Date.now() - t0 < 30 * 60e3) { const x = list.shift();
+      let done = false; try { done = await read(pg, x); } catch {} if (!done && list === todo2) again.push(x); }
     await pg.close(); };
-  await Promise.all([1, 2, 3, 4, 5].map(worker));
+  const todo2 = todo.slice();
+  await Promise.all([1, 2, 3, 4, 5].map(() => worker(todo2)()));
+  const n1 = ok; await Promise.all([1, 2, 3, 4, 5].map(() => worker(again)()));
+  console.log('현지 비용 다시 시도', again.length + '개 남음', '추가로 읽음', ok - n1);
   console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
 }
 await b.close();
