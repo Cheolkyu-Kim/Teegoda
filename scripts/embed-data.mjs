@@ -1,6 +1,7 @@
 // prototype/real-template.html 에 합친 데이터(real-<날짜>.json, 여러 개 가능)를 넣어 한 파일짜리 prototype/real.html 을 만듭니다.
 // 사용법: node scripts/embed-data.mjs [--max-offers 25] [--split site] real-2026-12-05.json [real-2026-12-06.json ...]
 //   --split 폴더: 한 파일 대신 폴더/index.html + 폴더/days/*.json 으로 나눠 만듭니다(날짜가 많을 때).
+import { markNine } from './nine-hole.mjs';
 import { markLate } from './daylight.mjs';
 import { driveOf } from './drive/lib.mjs';
 import { overseasCourseEn } from './overseas-names.mjs';
@@ -73,7 +74,7 @@ const KR_NAMES = KR_NAMEFILE.names, KR_DISPLAY = KR_NAMEFILE.display || {};
 // 골프장이 아닌 곳(연습장)과 파3·쇼트 코스 확인표(collectors/geo/course-kind.json, 구글 지도·공식 페이지로 확인한 근거 포함).
 const KIND = JSON.parse(await readFile(new URL('../collectors/geo/course-kind.json', import.meta.url), 'utf8'));
 const kindSet = (arr = []) => new Set(arr.map((x) => `${x.cc}|${norm(x.name)}`));
-const NOT_COURSE = kindSet(KIND.notCourse), KIND_P3 = kindSet(KIND.p3);
+const NOT_COURSE = kindSet(KIND.notCourse), KIND_P3 = kindSet(KIND.p3), KIND_H9 = kindSet(KIND.h9course);
 const kindKey = (c) => `${c.country}|${norm(c.name || '')}`;
 const KR_SIDO = JSON.parse(await readFile(new URL('../collectors/geo/kr-sigun-sido.json', import.meta.url), 'utf8'));
 Object.assign(KR_SIDO, { 군위: '대구', 기장: '부산', 강화: '인천', 영종: '인천', 송도: '인천', 곤지암: '경기', 남이천: '경기', 청평: '경기', 강촌: '강원' });
@@ -315,7 +316,7 @@ const imgStat = { cp: 0, other: 0, official: 0, none: new Map() };
 const needRef = [];
 // 해외 가격 기준 통일(캐디·카트 포함 1인). scripts/price-basis.mjs 참고.
 const DL_W = JSON.parse(readFileSync(new URL('../collectors/geo/weather-ll.json', import.meta.url), 'utf8'));
-let lateN = 0;
+let nineN = 0, lateN = 0;
 const FEES = JSON.parse(readFileSync(new URL('../collectors/fees/overseas-fees.json', import.meta.url), 'utf8')).courses || {};
 // 같은 골프장에 통화가 다른 예약처가 묶일 수 있어 원화로 바꾼 값으로 줄 세웁니다.
 let FXK = {};
@@ -332,6 +333,9 @@ for (const data of raw) {
     data.courses = data.courses.filter((c) => !NOT_COURSE.has(kindKey(c)));
     if (data.courses.length < before) console.log(`${data.date}: 연습장이라 뺀 곳 ${before - data.courses.length}곳`);
     for (const c of data.courses) if (KIND_P3.has(kindKey(c))) c.p3 = 1;
+    // 9홀 코스(코스 자체가 9홀): 확인표(h9course)나 예약처 페이지 홀 수(lh:9)로 판정해 '9홀 코스'로 표시하고,
+    // 몇 홀 가격인지 안 알려 주는 예약처 가격(hu)은 옵션에만 두고 최저가 비교에서 빼요(scripts/nine-hole.mjs).
+    for (const c of data.courses) { if (markNine(c, KIND_H9.has(kindKey(c)))) nineN++; }
   }
   {
     // 주소가 없는 골프장은 이름 앞에 붙은 지명으로 채웁니다(다른 골프장 주소에서 본 시·군 이름이거나 광역시일 때만).
@@ -417,7 +421,7 @@ for (const data of raw) {
     // 연령 조건 플랜(시니어·39세 이하 등)은 연령 필터가 쓸 수 있도록 몇 개 더 남깁니다.
     priced.filter((o) => o.ag).slice(0, 6).forEach((o) => keep.add(o));
     // 숙박객 전용·9홀(하프) 플랜은 옵션으로 보여 주되, 일반 18홀 플랜 자리를 다 차지하지 않게 일반 플랜을 예약처마다 3개 더 챙겨요.
-    for (const sk of new Set(priced.map((o) => `${o.site}|${crsOf(o)}`))) priced.filter((o) => !o.guest && !o.fu && !o.h9 && !o.dk && `${o.site}|${crsOf(o)}` === sk).slice(0, 3).forEach((o) => keep.add(o));
+    for (const sk of new Set(priced.map((o) => `${o.site}|${crsOf(o)}`))) priced.filter((o) => !o.guest && !o.fu && !o.h9 && !o.dk && !o.hu && `${o.site}|${crsOf(o)}` === sk).slice(0, 3).forEach((o) => keep.add(o));
     for (const o of priced) { if (keep.size >= Math.max(maxOffers * crsN, keep.size)) break; keep.add(o); }
     c.offers = priced.filter((o) => keep.has(o)).map((o) => (o.layout ? { ...o, layout: o.layout.replace(/&rarr;/g, '→').replace(/&amp;/g, '&') } : o));
     // 예약처마다 링크가 같으면 골프장 단위로 한 번만 저장해 파일 크기를 줄입니다.
@@ -425,7 +429,7 @@ for (const data of raw) {
     for (const o of c.offers) if (o.url && !(o.site in c.urls)) c.urls[o.site] = o.url;
     c.offers = c.offers.map((o) => { if (o.url && c.urls[o.site] === o.url) { const { url, ...rest } = o; return rest; } return o; });
     // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요. 통화가 섞여 있어 숫자 그대로가 아니라 원화로 가장 싼 가격을 고르고, 통화(minCur)도 함께 남깁니다.
-    { const pool = [c.offers.filter((o) => !o.guest && !o.fu && !o.h9 && !o.dk), c.offers.filter((o) => !o.guest && !o.fu), c.offers].find((a) => a.length) || [];
+    { const pool = [c.offers.filter((o) => !o.guest && !o.fu && !o.h9 && !o.dk && !o.hu), c.offers.filter((o) => !o.guest && !o.fu), c.offers].find((a) => a.length) || [];
       const m = pool.reduce((a, o) => (a && krwKey(a) <= krwKey(o) ? a : o), null);
       c.minPrice = m?.price ?? null; if (m) c.minCur = m.cur || 'KRW'; }
     // 위치 지도(addons/map)용 좌표: 소수 4자리(약 10m)만 남깁니다.
@@ -465,6 +469,7 @@ days.sort((a, b) => (a.date < b.date ? -1 : 1));
   if (fixed) console.log(`대한민국: 다른 날짜의 정리된 이름·시·군을 쓴 카드 ${fixed}개`);
 }
 if (lateN) console.log(`늦은 티타임(해 지기 전 18홀 어려움, 최저가 비교 제외): ${lateN}개`);
+if (nineN) console.log(`9홀 코스 표시: 골프장·날짜 ${nineN}건 (몇 홀 가격인지 모르는 가격은 최저가 비교 제외)`);
 // 날씨 지점(addons/weather): 좌표(ll)가 없는 골프장은 collectors/geo/weather-ll.json 의 대략 위치(이름으로 찾은 곳, 없으면 지역 중심)를
 // wp 로 붙입니다. 날씨는 10km 격자로 묶어 쓰니 소수 2자리만 남겨요. 표에 없는 새 골프장도 같은 지역 중심이 있으면 씁니다.
 {
