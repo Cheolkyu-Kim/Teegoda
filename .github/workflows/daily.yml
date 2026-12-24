@@ -163,12 +163,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # 인원 할증(2B·3B割増) 금액은 플랜 상세 화면에만 있어서, 읽은 값을 묶음마다 캐시해 다음 날 이어 씁니다(7일 지나면 다시 읽음).
+      - uses: actions/cache/restore@v4
+        with:
+          path: accordia-fee-cache.json
+          key: accordia-fee-${{ matrix.part }}-${{ github.run_id }}
+          restore-keys: accordia-fee-${{ matrix.part }}-
       - name: 아코디아 골프 (모든 골프장, 날짜 묶음 ${{ matrix.part }}/2)
         continue-on-error: true
         timeout-minutes: 190
         run: |
           D=$(echo '${{ needs.plan.outputs.jpdates }}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(' '.join(d[${{ matrix.part }}::2]))")
-          [ -n "$D" ] && node collectors/accordia/fetch.mjs --dates "$D" || echo "받을 날짜 없음"
+          [ -n "$D" ] && node collectors/accordia/fetch.mjs --dates "$D" --fee-cache accordia-fee-cache.json || echo "받을 날짜 없음"
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('accordia-fee-cache.json') != ''
+        with:
+          path: accordia-fee-cache.json
+          key: accordia-fee-${{ matrix.part }}-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         if: always()
         with:

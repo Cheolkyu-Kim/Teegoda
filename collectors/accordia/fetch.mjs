@@ -7,6 +7,7 @@
 // 사용법: node collectors/accordia/fetch.mjs --date 2026-12-18 [--delay 1500] [--max-courses 5] [--near 7]
 //   --near N: (선택) 오늘부터 N일 뒤까지는 매일, 그 뒤 날짜는 토·일만 받습니다. 기본 0 = 모든 날짜.
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { parseExtraFlags, parseSurcharge, dayKind } from './surcharge.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
 const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
@@ -19,6 +20,11 @@ const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price co
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class Blocked extends Error {}
 const CACHE = new URL('./courses.json', import.meta.url);
+const FEE_CACHE = args['fee-cache'] || 'accordia-fee-cache.json';
+const FEE_DAYS = 7;
+const feeMax = Number(args['fee-max'] ?? 1500);
+let fee = {}, feeReads = 0;
+const tried = new Set();
 
 async function get(url) {
   await sleep(delay);
@@ -96,12 +102,32 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     if (added) await writeFile(CACHE, `${JSON.stringify(cache, null, 1)}\n`);
     console.log(`골프장 ${courses.length}곳 (목록 ${list.length}곳, 번호 새로 찾음 ${added}곳) · 날짜 ${wanted.join(' ')}`);
+    // 할증 금액은 플랜마다 잘 바뀌지 않아서, 읽은 값을 FEE_CACHE 파일에 7일 동안 두고 다시 씁니다(Actions 캐시로 다음 날 이어 씀).
+    // 한 번에 상세 화면을 feeMax 번까지만 읽어요. 못 읽은 플랜은 '금액 미확인'으로 두고 다음 수집 때 채웁니다.
+    fee = JSON.parse(await readFile(FEE_CACHE, 'utf8').catch(() => '{}'));
     for (const c of courses.slice(0, maxCourses)) {
       for (const date of wanted) {
         const url = `${B}/search/regular/?/date/${date.replace(/-/g, '')}/term/1/gid/${c.gid}/exflpl/1`;
         let html;
         try { html = await (await get(url)).text(); } catch (e) { if (e instanceof Blocked) throw e; console.log(`건너뜀 ${c.golfcNm} ${date}: ${e.message}`); continue; }
         const plans = parsePlans(html).filter((p) => p.gid === c.gid && p.date === date && p.price > 0);
+        const flags = parseExtraFlags(html);
+        for (const p of plans) {
+          const fl = flags[p.planId];
+          if (!fl) continue;
+          if (!fl.b2 && !fl.b3) { p.addFee2b = 0; p.addFee3b = 0; continue; }
+          const key = `${p.planId}|${dayKind(date)}`;
+          const old = fee[key];
+          const fresh = old && (Date.parse(todayJst) - Date.parse(old.at)) / 864e5 < FEE_DAYS;
+          if (!fresh && feeReads < feeMax && !tried.has(key)) {
+            tried.add(key);
+            try { const f = parseSurcharge(await (await get(`${B}/settingCourseAndTime/?gid=${c.gid}&pid=${p.planId}&date=${date.replace(/-/g, '/')}`)).text()); if (f) fee[key] = { ...f, at: todayJst }; feeReads++; } catch (e) { if (e instanceof Blocked) throw e; console.log(`할증 못 읽음 ${c.golfcNm} ${p.planId} ${date}: ${e.message}`); }
+          }
+          const f = fee[key];
+          // 할증이 있다는데 금액을 못 읽으면 금액 모름 표시(사이트에서 그 인원일 때 최저가 비교에서 뺍니다).
+          if (fl.b2) { if (f?.f2 > 0) p.addFee2b = f.f2; else p.extra2bUnknown = true; } else p.addFee2b = 0;
+          if (fl.b3) { if (f?.f3 > 0) p.addFee3b = f.f3; else p.extra3bUnknown = true; } else p.addFee3b = 0;
+        }
         for (const p of plans) rows.push({ source: 'accordia', courseId: c.gid, courseName: c.golfcNm, pref: c.prefNm, siteUrl: c.siteUrl, imageUrl: c.thumbnailImage || null, reserveUrl: url, playDate: date, teeTime: p.times[0] || null, priceJpy: p.price, ...p });
         console.log(`${c.golfcNm} ${date}: 플랜 ${plans.length}개`);
       }
@@ -109,6 +135,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   } catch (e) {
     if (e instanceof Blocked) { stopped = e.message; console.log(`차단 응답으로 수집을 멈춥니다 (우회하지 않음): ${e.message}`); } else throw e;
   }
+  await writeFile(FEE_CACHE, JSON.stringify(fee));
+  console.log(`인원 할증 상세 화면 ${feeReads}번 읽음 (최대 ${feeMax}번) · 저장된 할증 ${Object.keys(fee).length}개`);
   await mkdir('data', { recursive: true });
   for (const date of wanted) {
     const mine = rows.filter((r) => r.date === date);

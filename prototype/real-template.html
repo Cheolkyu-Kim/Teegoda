@@ -893,7 +893,7 @@ function offersOf(c){return c.offers.filter(o=>{
   if(st.sites.size&&!st.sites.has(brandOf(o.site)))return false;
   if(st.nocaddy&&!(o.caddie&&/no|self|セルフ|なし/i.test(o.caddie)||/セルフ|셀프/.test(o.plan||'')))return false;
   if(st.disc&&!offOf(c,o))return false;
-  return o.price>0}).map(o=>o.cur==='JPY'&&st.party!=='g'&&partyExtra(o,st.party)?{...o,price:o.price+partyExtra(o,st.party),base:o.price}:o)}
+  return o.price>0}).map(o=>o.cur!=='JPY'||st.party==='g'?o:(st.party===2&&o.x2||st.party===3&&o.x3)?{...o,fu:1}:partyExtra(o,st.party)?{...o,price:o.price+partyExtra(o,st.party),base:o.price}:o)}
 // 스코어 배지: 이 골프장의 최근 같은 시간대(평일/주말 × 시간대) 평균 가격보다 최저가가 얼마나 싼지(25% 이상 이글, 10% 이상 버디).
 // 평균 가격은 매일 수집 때 scripts/baseline.mjs 가 최근 14번 수집으로 만든 days/baseline.json 에서 읽습니다.
 // 9홀만 도는 상품과 18홀 상품은 비교하지 않도록 최저가 상품과 같은 종류만 봅니다.
@@ -1143,7 +1143,7 @@ function drawJP(){const jp=st.country==='JP';$('pbox').hidden=isOV(st.country);$
 // 먼저 최근 2주 평균가보다 싸게 나온 티타임을 할인율 큰 순으로 고르고, 그런 골프장이 8곳이 안 되는 나라는 남은 자리를 그 날짜 최저가 순으로 채웁니다(할인 표시 없이).
 const RECN=8;
 // 카드에 적는 1인 금액: 해외는 캐디·카트까지 더한 금액, 일본은 고른 인원의 할증까지 더한 금액. 더한 금액을 모르거나 기준이 다르면 null(추천에서 뺌).
-function recTotal(o,party){if(!(o.price>0))return null;if(o.cur==='JPY'&&!isOV(st.country))return o.price+partyExtra(o,party);if(!isOV(st.country))return o.price;return o.tot==null||o.nb||o.cx||o.kx?null:o.tot+(o.ko||0)}
+function recTotal(o,party){if(!(o.price>0))return null;if(o.cur==='JPY'&&!isOV(st.country))return party===2&&o.x2||party===3&&o.x3?null:o.price+partyExtra(o,party);if(!isOV(st.country))return o.price;return o.tot==null||o.nb||o.cx||o.kx?null:o.tot+(o.ko||0)}
 function recPick(cs){const party=st.party==='g'?4:st.party,deals=[],rest=[];
   for(const c of cs){
     // 9홀 상품이 섞인 골프장(이름·id 에 P9·퍼9·9홀)은 18홀 평소가와 비교되어 할인율이 부풀 수 있어 뺍니다.
@@ -1348,7 +1348,7 @@ function planCard(c,o,best){const n=st.party,ppl=n==='g'?4:n;const p=o.price;con
   const ok=instantOK(c,o);const stock=o.ss===5?'리퀘스트 예약':o.ss===6?'취소 대기':o.sc!=null&&o.sc<=5?`남은 예약 ${o.sc}팀`:'';
   const pills1=[t?`<span class="${t[0]}">${t[1]}</span>`:'<span>통상 요금</span>',o.ag?`<span class="age">${esc(ageLabel(o))}</span>`:'',o.guest?'<span class="warn">리조트 숙박객 전용 · 최저가 비교 제외</span>':'',!o.guest&&isH9(o)?'<span class="warn">9홀 하프 · 최저가 비교 제외</span>':'',o.lt?'<span class="warn">기간 한정</span>':'',o.time?`<span>${esc((t=>{const a=t.split(',');return a.length>2?a[0]+' ~ '+a[a.length-1]:a.join(', ')})(o.time.replace(/時台/g,'시대')))}</span>`:'',o.round?`<span>${esc(o.round.replace('R','라운드'))}</span>`:''].join('');
   const pills2=[o.caddie==='caddie'?'<span class="info">캐디 포함</span>':'<span class="info">셀프 플레이 (노캐디)</span>',o.cart?`<span class="ok">✓ ${CART[o.cart]||'카트'}</span>`:'',o.lunch?'<span class="ok">✓ 점심 포함</span>':'<span>점심 별도</span>',o.drink?'<span class="ok">✓ 음료 포함</span>':'',o.stay?'<span class="ok">✓ 숙박 포함</span>':'',o.compe?'<span class="info">컴페(단체) 플랜</span>':'',stock?`<span class="warn">${stock}</span>`:''].join('');
-  const pills3=[joinOf(o,st.party)?`<span class="jn ${joinOf(o,st.party)==='단독'?'solo':'join'}">${joinTag(o)}</span>`:'',`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.d4?'<span>4인 할인</span>':''].join('');
+  const pills3=[joinOf(o,st.party)?`<span class="jn ${joinOf(o,st.party)==='단독'?'solo':'join'}">${joinTag(o)}</span>`:'',`<span>${o.pmin||1}~${o.pmax||4}명 예약</span>`,o.a2?'<span>2인 플레이 보장</span>':'',o.f2?`<span>2인 시 1인 +¥${o.f2.toLocaleString()}</span>`:'',o.f3?`<span>3인 시 1인 +¥${o.f3.toLocaleString()}</span>`:'',o.x2?'<span class="warn">2인 시 할증 있음 (금액 미확인)</span>':'',o.x3?'<span class="warn">3인 시 할증 있음 (금액 미확인)</span>':'',o.d4?'<span>4인 할인</span>':''].join('');
   const base=o.base??p,ex=p-base;
   const feeT=`<details class="fee"><summary>요금 구성 보기</summary><table><tr><td>플랜 기본 요금 (1인)</td><td>¥${base.toLocaleString()}</td></tr>${ex?`<tr><td>${n}인 플레이 할증 (1인)</td><td>+¥${ex.toLocaleString()}</td></tr>`:''}<tr><td><b>1인 총액</b></td><td><b>¥${p.toLocaleString()}</b> (약 ${won(krw(p,'JPY'))})</td></tr><tr><td>${ppl}인 합계</td><td>¥${(p*ppl).toLocaleString()} (약 ${won(krw(p*ppl,'JPY'))})</td></tr></table>1인 총액에 소비세·골프장 이용세가 들어 있어요. 점심·음료 등 현장에서 고른 것만 따로 내요.</details>`;
   return `<div class="plan"><div><div class="site">${o.site==='楽天GORA'?'라쿠텐 GORA <span class="ota">OTA</span>':esc(o.site)}${ok?'<span class="lo">실시간</span>':''}${p===best&&!nc(o)?'<span class="lo" style="background:#ffd23f;color:#3a2d00">총액 최저가</span>':''}${p===best&&!nc(o)&&curScore?`<span class="sc ${curScore[0]}">${curScore[1]}</span>`:''}</div><h5>${esc(o.plan||'')}</h5>${o.planJa&&o.planJa!==o.plan?`<div class="orig">원문 · ${esc(o.planJa)}</div>`:''}
