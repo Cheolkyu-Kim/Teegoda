@@ -529,9 +529,11 @@ const subEn = { ...overseasCourseEn(days.flatMap((d) => d.courses)), ...subEngli
 const krI18n = krNamesI18n(days.flatMap((d) => d.courses));
 if (krI18n.missing.length) console.log(`외국어 이름표에 없는 대한민국 골프장 ${krI18n.missing.length}곳: ${krI18n.missing.join(', ')}`);
 tpl = tpl.replace('<!--ADDON:i18n-->', () => (i18n ? `<script>window.TG_PLACES=${JSON.stringify(subEn).replace(/</g, '\\u003c')};window.TG_KR=${JSON.stringify(krI18n.data).replace(/</g, '\\u003c')};window.TG_HUBS=${JSON.stringify(Object.fromEntries(Object.entries(HUBS).filter(([k]) => !k.startsWith('_')).flatMap(([, v]) => v.map((h) => [h[0], [h[4], h[5], h[3]]]))))};</script><script>${i18n.replace(/<\/script/gi, '<\\/script')}</script>` : ''));
-// 골프장 왕복 차량 애드온: 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
-// 떼려면 prototype/addons/transfer 폴더를 지우면 됩니다.
-const addon = await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '');
+// 골프장 왕복 차량 애드온: 켜져 있고 파일이 있으면 <!--ADDON:transfer--> 자리에 넣고(실사이트 모드), 없으면 표시만 지웁니다.
+// 2026-12-24 사용자 요청으로 모든 국가에서 꺼 두었어요(차량 상품 품질이 아직 부족). 다시 켜려면 SHOW_TRANSFER 를 true 로 바꾸면 됩니다.
+// 켤 때는 scripts/privacy-page.mjs 의 제휴 링크 문구에도 '차량 상품'을 다시 적어 주세요.
+const SHOW_TRANSFER = false;
+const addon = SHOW_TRANSFER ? await readFile('prototype/addons/transfer/transfer.js', 'utf8').catch(() => '') : '';
 // 골프장 위치 지도 애드온: 위치 줄을 누르면 사이트 안에서 구글 지도 창을 띄웁니다. 떼려면 prototype/addons/map 폴더를 지우면 됩니다.
 const mapAddon = await readFile('prototype/addons/map/map.js', 'utf8').catch(() => '');
 // 예약 타이밍 애드온: 결과 화면에 국가 캐디가 '며칠 전에 잡으면 가격이 어땠나'를 알려 줍니다(days/timing.json). 떼려면 prototype/addons/timing 폴더를 지우면 됩니다.
