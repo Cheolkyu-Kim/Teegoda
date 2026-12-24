@@ -3,7 +3,7 @@ name: 유튜브 후기 채움 현황
 # reviews-stats 브랜치의 stats.json(최신)과 history.jsonl(날짜별)에 남깁니다. 아침 보고가 이 파일을 읽습니다.
 on:
   schedule:
-    - cron: '30 23 * * *'  # 매일 오전 8시 30분(한국 시간)
+    - cron: '7 22 * * *'  # 매일 오전 7시 7분(한국 시간). 깃허브 예약 실행이 30분 넘게 늦을 때가 있어 아침 보고(08:50)보다 넉넉히 앞당김
   workflow_dispatch:
 
 permissions:
