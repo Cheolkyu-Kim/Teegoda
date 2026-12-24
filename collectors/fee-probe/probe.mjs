@@ -1,19 +1,21 @@
-const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'zh-TW,zh;q=0.9' };
+// 아코디아·자란 인원 할증(割増) 정보가 공개 화면에 있는지 확인. 로그만.
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ja' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-async function get(u) { await sleep(800); try { const r = await fetch(u, { redirect: 'manual', headers: H, signal: AbortSignal.timeout(45000) }); return { s: r.status, loc: r.headers.get('location'), t: await r.text() }; } catch (e) { return { s: 0, t: String(e) }; } }
+async function get(u) { await sleep(1500); try { const r = await fetch(u, { headers: H, signal: AbortSignal.timeout(45000) }); return { s: r.status, t: await r.text() }; } catch (e) { return { s: 0, t: String(e) }; } }
 const txt = (h) => h.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
-const B = 'https://tickets.golface.com.tw';
-const reg = await get(B + '/general/user/register');
-const navLinks = [...new Set([...reg.t.matchAll(/<a[^>]*href="([^"#]+)"[^>]*>\s*([^<]{1,12})</g)].map((m) => `${m[2].trim()}=${m[1]}`))];
-console.log('nav:', navLinks.join(' | ').slice(0, 1500));
-const js = [...reg.t.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g)].map((m) => m[1]).join('\n');
-for (const m of js.matchAll(/[^\n;]{0,120}(nationCode|nationalCode|intlTel|886|sms|SMS|簡訊|驗證|country|國碼|onlyCountries|preferredCountries|initialCountry)[^\n;]{0,160}/g)) console.log('  js', m[0].trim().slice(0, 280));
-for (const m of reg.t.matchAll(/<script[^>]*src="([^"]+)"/g)) console.log('  src', m[1]);
-const lu = await get(B + '/general/user/login?type=username'); console.log('\nusername login text:', txt(lu.t).slice(-500));
-for (const p of ['/pages/info/terms', '/pages/info/service', '/pages/info/refund', '/pages/info/faq', '/pages/info/qa', '/pages/info/about', ...navLinks.map((x) => x.split('=').slice(1).join('=')).filter((u) => /faq|qa|refund|question|help|info/i.test(u))]) {
-  const u = p.startsWith('http') ? p : B + p; const r = await get(u); const t = txt(r.t);
-  console.log(`\n### ${u} → ${r.s} (${t.length})`);
-  const hits = new Set();
-  for (const m of t.matchAll(/[^。；!?]{0,100}(手機|簡訊|驗證|國碼|身分證|護照|外國|海外|國外|境外|信用卡|VISA|Visa|Master|JCB|銀聯|LINE Pay|Apple|Google|街口|訪客|非會員|中華民國|國籍|居留|電話號碼|發票|統一編號|手續費|刷卡)[^。；!?]{0,100}/g)) hits.add(m[0].trim());
-  [...hits].slice(0, 20).forEach((x) => console.log('  - ' + x.slice(0, 260)));
+for (const gid of ['030', '373', '381']) {
+  const u = `https://reserve.accordiagolf.com/search/regular/?/date/20261230/term/1/gid/${gid}/exflpl/1`;
+  const r = await get(u); const h = r.t;
+  console.log(`\n### accordia ${gid} → ${r.s} ${h.length}`);
+  const hits = new Set(); for (const m of txt(h).matchAll(/.{0,80}(割増|追加料金|2B|3B|2名|3名|2サム|3サム).{0,80}/g)) hits.add(m[0]);
+  [...hits].slice(0, 15).forEach((x) => console.log('  - ' + x));
+  const links = [...new Set([...h.matchAll(/(?:href|action)="([^"]*(?:plan|detail|setting)[^"]*)"/gi)].map((m) => m[1]))].slice(0, 8); console.log('  links', links.join(' | '));
+  const f = [...h.matchAll(/function submitSettingStart_0302[\s\S]{0,600}/g)].map((m) => m[0]); if (f[0]) console.log('  fn', f[0].replace(/\s+/g, ' ').slice(0, 600));
+  const sp = h.split('<div class="m-plan-sp -search-result">')[1]; if (sp) console.log('  first plan html:', sp.replace(/\s+/g, ' ').slice(0, 2500));
+}
+for (const u of ['https://golf-jalan.net/gc21032/plan/19642310/', 'https://golf-jalan.net/gc02343/plan/22750329/']) {
+  const r = await get(u); const t = txt(r.t);
+  console.log(`\n### jalan ${u} → ${r.s}`);
+  const hits = new Set(); for (const m of t.matchAll(/.{0,100}(割増|追加料金|2名|3名|2サム|1組).{0,100}/g)) hits.add(m[0]);
+  [...hits].slice(0, 15).forEach((x) => console.log('  - ' + x));
 }
