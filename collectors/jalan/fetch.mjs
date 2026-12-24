@@ -3,6 +3,7 @@
 // 플랜 금액(총액, 1인)을 날짜별 파일로 씁니다. 예약 화면(/reserve/, robots 금지)은 읽지 않고 플랜 화면 주소만 링크로 남깁니다.
 // 사용법: node collectors/jalan/fetch.mjs --dates "2026-12-10 2026-12-11" [--delay 1500] [--max-pages 80]
 import { mkdir, writeFile } from 'node:fs/promises';
+import { parseJalanPlan } from './plan.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
 const dates = (args.dates || args.date || '').split(/[\s,]+/).filter(Boolean);
@@ -69,6 +70,32 @@ for (; page <= Math.min(last, maxPages); page++) {
   }
   if (page % 10 === 0) console.log(`${page}/${last}쪽, 골프장 ${clubs.size}곳`);
 }
+// 플랜 화면(/gcXXXX/plan/<번호>/, robots 허용)의 '割増料金': 3B割増 : 割増なし / 2B割増 : +1,500円（税込）/ 受付不可.
+// 플랜마다 한 번만 읽고, 그 플랜의 모든 날짜에 붙입니다. 플랜 화면 달력에 그 날짜 예약 칸이 없으면(이미 마감) 뺍니다.
+const planIds = [...new Set([...out.values()].flat().map((r) => r.planId))].slice(0, Number(args['max-plans'] || 600));
+const plan = {};
+for (const pid of planIds) {
+  const r = [...out.values()].flat().find((x) => x.planId === pid);
+  const html = await get(r.reserveUrl);
+  if (html && html.includes('planDetail')) plan[pid] = parseJalanPlan(html);
+}
+let gone = 0;
+for (const [d, rows] of out) {
+  const keep = [];
+  for (const r of rows) {
+    const p = plan[r.planId];
+    if (p) {
+      const ymd = d.replace(/-/g, '');
+      if (p.ymd.length && ymd <= p.ymd[p.ymd.length - 1] && !p.ymd.includes(ymd)) { gone++; continue; }
+      for (const [k, v] of [['2b', p.s2], ['3b', p.s3]]) {
+        if (v === 'no') r[`no${k}`] = true; else if (v === 0 || v > 0) r[`addFee${k}`] = v; else if (v === null) r[`extra${k}Unknown`] = true;
+      }
+    }
+    keep.push(r);
+  }
+  out.set(d, keep);
+}
+console.log(`플랜 화면 ${Object.keys(plan).length}/${planIds.length}개 읽음 · 플랜 화면 달력에 없는 날짜 ${gone}건 뺌`);
 await mkdir('data', { recursive: true });
 for (const [d, r] of out) {
   await writeFile(`data/jalan-${d}.json`, JSON.stringify(r));

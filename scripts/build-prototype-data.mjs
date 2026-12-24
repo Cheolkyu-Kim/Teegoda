@@ -1,6 +1,7 @@
 // 수집기 결과(data/*.json)를 프로토타입이 읽는 하나의 가벼운 JSON으로 합칩니다.
 // 사용법: node scripts/build-prototype-data.mjs --date 2026-12-05 --in data --out prototype/data
 import { localOnlyPlan } from './local-only.mjs';
+import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
@@ -397,7 +398,7 @@ for (const f of files) {
       urls: { '아코디아 골프': r.siteUrl },
     }, Object.fromEntries(Object.entries({
       site: '아코디아 골프', time: r.times?.length ? r.times.join(',') : r.teeTime, price: r.priceJpy, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
-      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, sc: r.avail ?? undefined, rt: 1, url: r.reserveUrl,
+      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, sc: r.avail ?? undefined, rt: 1, url: r.reserveUrl, ...groupFee(r),
       ...(ageOf(r.planName) || {}), compe: /コンペ/.test(r.planName || '') || undefined,
     }).filter(([, v]) => v !== undefined && v !== null)));
   }
@@ -419,7 +420,7 @@ for (const f of files) {
       ...(r.rating ? { rating: r.rating } : {}), urls: { '자란골프': `https://golf-jalan.net/${r.courseId}/` },
     }, Object.fromEntries(Object.entries({
       site: '자란골프', time: null, price: r.price, cur: 'JPY', plan: translatePlan(r.planName), planJa: r.planName ? r.planName.normalize('NFKC') : null,
-      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, url: r.reserveUrl,
+      caddie: r.caddie ? 'caddie' : undefined, lunch: r.lunch || undefined, a2: r.twoSum || undefined, url: r.reserveUrl, ...groupFee(r),
       ...(ageOf(r.planName) || {}), compe: /コンペ/.test(r.planName || '') || undefined,
     }).filter(([, v]) => v !== undefined && v !== null)));
   }
