@@ -8,7 +8,7 @@ const [gapFile, refillFile] = process.argv.slice(2);
 const srcs = [];
 try { srcs.push(...(JSON.parse(await readFile(gapFile, 'utf8')).issues || []).map((i) => i.src)); } catch {}
 try { srcs.push(...(await readFile(refillFile, 'utf8')).split(/\s+/)); } catch {}
-const MAP = [[/^golfsavers/, 'golfsavers'], [/^baigolf/, 'baigolf'], [/^(greenlight|golface|jalan|doubleeagle)/, 'directory']];
+const MAP = [[/^golfsavers/, 'golfsavers'], [/^baigolf/, 'baigolf'], [/^(greenlight|jalan|doubleeagle)/, 'directory']];
 const out = new Set();
 for (const s of srcs) for (const [re, name] of MAP) if (s && re.test(s)) out.add(name);
 console.log([...out].join(' '));
