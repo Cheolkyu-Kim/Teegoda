@@ -30,7 +30,36 @@ const kstStamp = (iso) => {
   return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
 };
 const offerUrl = (c, o) => (c.urlTpl && o.pid ? c.urlTpl.split('{p}').join(o.pid) : o.url || (c.urls || {})[o.site] || '');
-const price = (o) => o.tot ?? o.price;
+// 비교 금액(사이트 홈과 같은 기준): 해외(대한민국·일본 밖)는 캐디·카트·세금·수수료를 더한 1인 총액(tot, 걸어서 칠 수 있는 곳은 카트 탄 값 +ko),
+// 일본은 4인 1팀 기준 1인 총액(소비세·이용세 포함), 대한민국은 1인 그린피(캐디피·카트비 현장 별도). 나라를 아는 곳에서 basisOf 로 정해 둡니다.
+const VAL = new WeakMap();
+const isOV = (k) => !!k && k !== 'KR' && k !== 'JP';
+export const basisValue = (o, country) => (isOV(country) && o.tot != null ? o.tot + (o.ko || 0) : o.price);
+const price = (o) => VAL.get(o) ?? o.tot ?? o.price;
+// 최저가 비교에 넣는 플랜: 같은 기준으로 일반 사용자가 바로 예약할 수 있는 정규 라운드만.
+// 빼는 것: 조인·양도, 수수료 미확인(fu), 캐디·카트 포함 여부를 모름(nb), 숙박객 전용(guest), 9홀·하프(h9),
+// 일본은 단체 컴페(compe)·연령 한정(ag)·4인 1팀으로 못 하는 플랜. 외국인 요금·회원 전용가는 수집 단계에서 이미 걸러요.
+export function eligible(o, country) {
+  if (/(조인|양도)$/.test(o.site) || /조인|양도/.test(o.note || '')) return false;
+  if (o.fu || o.nb || o.guest || o.h9) return false;
+  if (country === 'JP' && (o.compe || o.ag || (o.cur === 'JPY' && !((o.pmin || 1) <= 4 && 4 <= (o.pmax || 4))))) return false;
+  return true;
+}
+// 금액 옆에 붙이는 '무엇이 들어 있나' 한 줄.
+export function incLabel(o, country) {
+  if (country === 'KR') return '그린피 · 캐디피·카트비 현장 별도';
+  if (country === 'JP') return `${o.caddie === 'caddie' || o.ci ? '캐디 포함' : '셀프 플레이(노캐디)'} · 세금 포함`;
+  if (o.tot == null) return '그린피 · 캐디·카트 확인필요';
+  const hasC = o.ci || o.xc, hasK = o.ki || o.xk || o.ko;
+  if (hasC && hasK) return '캐디·카트 포함';
+  if (!hasC && !o.co && !o.cx) return hasK ? '노캐디 · 카트 포함' : '노캐디 셀프라운드';
+  return hasK ? (o.cx ? '카트 포함 · 캐디피 별도' : '카트 포함 · 캐디 선택') : hasC ? '캐디 포함 · 카트 없음' : '캐디·카트 별도';
+}
+export const basisLine = (country) => (country === 'KR'
+  ? '대한민국은 1인 그린피 기준이에요. 캐디피(팀당)·카트비는 보통 현장에서 따로 내요.'
+  : country === 'JP'
+    ? '일본은 4인 1팀 기준 1인 총액이에요. 소비세·골프장 이용세가 들어 있어요.'
+    : '캐디·카트·세금·결제 수수료를 더한 1인 총액이에요(캐디 팁 별도).');
 // 한 골프장에 달러·바트·위안 가격이 섞여 있어서, 비교는 꼭 원화로 바꾼 값으로 합니다. 환율을 모르는 통화는 맨 뒤로 보내요.
 export const krwPrice = (o, fx) => toKrw(price(o), o.cur, fx) ?? 1e15;
 export const cheapest = (offers, fx) => offers.reduce((a, o) => (a && krwPrice(a, fx) <= krwPrice(o, fx) ? a : o), null);
@@ -51,16 +80,12 @@ export function hubArea(c) {
   if (!name || /기타/.test(name)) return null;
   return { name, hint };
 }
-// 조인·양도는 한 팀을 통째로 예약하는 일반 예약과 달라서 지역 최저가 비교에서 뺍니다.
-export const hubPool = (offers) => {
-  const base = offers.filter((o) => !/(조인|양도)$/.test(o.site) && !/조인|양도/.test(o.note || ''));
-  return [(o) => !o.guest && !o.fu && !o.h9, (o) => !o.guest && !o.fu].map((f) => base.filter(f)).find((a) => a.length) || [];
-};
+export const hubPool = (offers, country) => offers.filter((o) => eligible(o, country));
 // 가까운 7일 안에서 1인 최저가(원화 환산 기준)와 그 날짜.
 export function hubBest(days, until) {
   let best = null;
   for (const d of days.filter((x) => x.date <= until)) {
-    const o = cheapest(hubPool(d.c.offers), d.fx);
+    const o = cheapest(hubPool(d.c.offers, d.c.country), d.fx);
     if (!o) continue;
     const k = toKrw(price(o), o.cur, d.fx);
     if (k == null) continue;
@@ -107,6 +132,7 @@ export async function buildSeoPages(days, outDir, site) {
   const upcoming = days.filter((d) => d.date >= today);
   const use = upcoming.length ? upcoming : days;
   // 같은 골프장(나라+이름+지역)을 날짜를 가로질러 모읍니다. 출처가 늘면 id가 바뀌어서 id 대신 이름·지역으로 묶어요.
+  for (const d of use) for (const c of d.courses) for (const o of c.offers || []) VAL.set(o, basisValue(o, c.country));
   const byKey = new Map();
   for (const d of use) {
     for (const c of d.courses) {
@@ -159,7 +185,7 @@ export async function buildSeoPages(days, outDir, site) {
   for (const e of entries) {
     const { c, cname } = e;
     const rows = e.days.map((d) => {
-      const pool = [(o) => !o.guest && !o.fu && !o.h9, (o) => !o.guest && !o.fu, () => true].map((f) => d.c.offers.filter(f)).find((a) => a.length); // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
+      const pool = [(o) => eligible(o, c.country), (o) => !o.guest && !o.fu, () => true].map((f) => d.c.offers.filter(f)).find((a) => a.length); // 숙박객 전용·9홀(하프) 플랜은 최저가에서 빼요
       const best = cheapest(pool, d.fx);
       const sites = new Set(d.c.offers.map((o) => o.site));
       return { ...d, best, sites };
@@ -167,7 +193,7 @@ export async function buildSeoPages(days, outDir, site) {
     const first = rows[0];
     // 가장 가까운 날짜의 예약처별 최저가
     const per = new Map();
-    for (const o of first.c.offers) { if (o.guest || o.fu || o.h9) continue; const p = per.get(o.site); if (!p || krwPrice(o, first.fx) < krwPrice(p, first.fx)) per.set(o.site, o); }
+    for (const o of first.c.offers) { if (!eligible(o, c.country)) continue; const p = per.get(o.site); if (!p || krwPrice(o, first.fx) < krwPrice(p, first.fx)) per.set(o.site, o); }
     const perRows = [...per.values()].sort((a, b) => krwPrice(a, first.fx) - krwPrice(b, first.fx));
     const alt = [c.nameEn, c.nameJa].filter(Boolean).join(' · ');
     const areaTxt = (c.area + (c.sub ? ' > ' + c.sub : '')).replace(/ > /g, ' ');
@@ -179,12 +205,12 @@ export async function buildSeoPages(days, outDir, site) {
 <h1>${esc(c.name)} 그린피 최저가 비교</h1>
 <p class="alt">${esc(areaTxt)}${alt ? ` · ${esc(alt)}` : ''}${c.near ? ` · ${esc(c.near)}` : ''}</p>
 <div class="lead"><b>${dlabel(first.date)} 최저 ${money(price(first.best), first.best.cur, first.fx)}</b><br>
-예약처 ${per.size}곳(${esc([...per.keys()].join(', '))})의 공개 가격을 모았어요. <small>조사 시각 ${esc(kstStamp(first.builtAt))} (한국 시간)</small></div>
+${esc(basisLine(c.country))} 예약처 ${per.size}곳(${esc([...per.keys()].join(', '))})의 공개 가격을 모았어요.</div>
 <h2>${dlabel(first.date)} 예약처별 최저가</h2>
 <table><thead><tr><th>예약처</th><th>내용</th><th class="n">가격(1인)</th></tr></thead><tbody>
 ${perRows.map((o, i) => {
     const u = offerUrl(first.c, o);
-    const what = [o.time, o.layout, o.plan].filter(Boolean).join(' · ');
+    const what = [o.time, o.layout, o.plan, incLabel(o, c.country)].filter(Boolean).join(' · ');
     return `<tr${i === 0 ? ' class="best"' : ''}><td>${u ? `<a href="${esc(u)}" rel="nofollow sponsored noopener" target="_blank">${esc(o.site)}</a>` : esc(o.site)}</td><td>${esc(what)}</td><td class="n">${money(price(o), o.cur, first.fx)}</td></tr>`;
   }).join('\n')}
 </tbody></table>
@@ -194,7 +220,7 @@ ${rows.map((r) => `<tr><td>${dlabel(r.date)}</td><td>${esc(r.best.site)}</td><td
 </tbody></table>` : ''}
 <a class="cta" data-ev="seo_cta_click" href="${site}">티고다에서 다른 날짜·주변 골프장과 비교하기</a>
 ${e.hub ? `<p><a href="${site}${e.hub.path}">${esc(e.hub.name)} 골프장 ${e.hub.list.length}곳 최저가 한눈에 보기</a></p>` : ''}
-<p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
+<p class="note">가격은 각 예약 사이트에 게시된 값을 모은 것이에요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.${first.best.cur !== 'KRW' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''}</p>`;
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [
@@ -210,8 +236,8 @@ ${e.hub ? `<p><a href="${site}${e.hub.path}">${esc(e.hub.name)} 골프장 ${e.hu
   // 기준 기간: 오늘부터 7일(달력 기준). 이 안에 가격이 없으면 '가까운 7일 가격 없음'.
   const hubFrom = use[0]?.date ?? today;
   const hubTo = new Date(Date.parse(`${hubFrom}T00:00:00Z`) + 6 * 864e5).toISOString().slice(0, 10);
-  const hubTable = (list, mark) => `<table><thead><tr><th>골프장 · 최저가 날짜 · 예약처</th><th class="n">최저가(1인)</th></tr></thead><tbody>
-${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a href="${site}${r.e.path}">${esc(r.e.c.name)}</a><br><small>${[r.e.c.sub ? esc(r.e.c.sub.replace(/ > /g, ' · ')) : '', r.b ? `${dlabel(r.b.date)} · ${esc(r.b.o.site)}` : '가까운 7일 가격 없음'].filter(Boolean).join(' · ')}</small></td><td class="n">${r.b ? money(price(r.b.o), r.b.o.cur, r.b.fx).replace(' <small>', '<br><small>') : ''}</td></tr>`).join('\n')}
+  const hubTable = (list, mark) => `<table><thead><tr><th>골프장 · 날짜 · 예약처 · 포함 내역</th><th class="n">최저가(1인)</th></tr></thead><tbody>
+${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a href="${site}${r.e.path}">${esc(r.e.c.name)}</a><br><small>${[r.e.c.sub ? esc(r.e.c.sub.replace(/ > /g, ' · ')) : '', r.b ? `${dlabel(r.b.date)} · ${esc(r.b.o.site)} · ${esc(incLabel(r.b.o, r.e.c.country))}` : '가까운 7일 가격 없음'].filter(Boolean).join(' · ')}</small></td><td class="n">${r.b ? money(price(r.b.o), r.b.o.cur, r.b.fx).replace(' <small>', '<br><small>') : ''}</td></tr>`).join('\n')}
 </tbody></table>`;
   for (const h of hubs) {
     const all = h.list.map((e) => ({ e, b: hubBest(e.days, hubTo) })).sort((x, y) => (x.b?.krw ?? 1e15) - (y.b?.krw ?? 1e15) || x.e.c.name.localeCompare(y.e.c.name, 'ko'));
@@ -219,19 +245,19 @@ ${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a
     const shorts = all.filter((r) => isShort(r.e.c));
     const priced = rows.filter((r) => r.b);
     const top = priced[0];
-    const builtAt = all.map((r) => r.b?.builtAt).filter(Boolean).sort().pop();
     const place = h.hint ? `${h.name}(${h.hint})` : h.name;
-    const title = `${place} 골프장 그린피 최저가 비교 ${h.list.length}곳 (${h.cname}) | 티고다`;
-    const topTxt = top ? ` 가까운 7일 최저는 ${top.e.c.name} ${won(Math.round(top.krw / 100) * 100)}(1인)` : '';
-    const desc = `${h.cname} ${place} 골프장 ${h.list.length}곳의 그린피를 여러 예약 사이트에서 모아 1인 가격으로 비교했어요.${topTxt}. 골프장별 날짜별 최저가와 예약처를 확인하세요.`;
+    const what = h.country === 'KR' ? '그린피' : '1인 총액';
+    const title = `${place} 골프장 ${what} 최저가 비교 ${h.list.length}곳 (${h.cname}) | 티고다`;
+    const topTxt = top ? ` 가까운 7일 최저는 ${top.e.c.name} ${won(Math.round(top.krw / 100) * 100)}` : '';
+    const desc = `${h.cname} ${place} 골프장 ${h.list.length}곳의 가격을 여러 예약 사이트에서 모아 비교했어요. ${basisLine(h.country)}${topTxt}. 골프장별 날짜별 최저가와 예약처를 확인하세요.`;
     const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [h.cname, `${site}golf/#${h.cc}`], [`${h.name} 골프장`, `${site}${h.path}`]];
     const body = `<p class="bc">${crumbs.slice(0, 3).map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' › ')} › ${esc(h.name)}</p>
-<h1>${esc(place)} 골프장 그린피 최저가 비교</h1>
+<h1>${esc(place)} 골프장 ${what} 최저가 비교</h1>
 <p class="alt">${esc(h.cname)} · 골프장 ${h.list.length}곳 · ${dlabel(hubFrom)} ~ ${dlabel(hubTo)} 중 최저가</p>
-${top ? `<div class="lead"><b>가장 싼 곳: ${esc(top.e.c.name)} ${money(price(top.b.o), top.b.o.cur, top.b.fx)}</b><br>${dlabel(top.b.date)} · ${esc(top.b.o.site)} · 1인 기준 <small>조사 시각 ${esc(kstStamp(builtAt))} (한국 시간)</small></div>` : ''}
+${top ? `<div class="lead"><b>가장 싼 곳: ${esc(top.e.c.name)} ${money(price(top.b.o), top.b.o.cur, top.b.fx)}</b><br>${dlabel(top.b.date)} · ${esc(top.b.o.site)} · ${esc(incLabel(top.b.o, h.country))}<br><small>${esc(basisLine(h.country))}</small></div>` : ''}
 ${hubTable(rows, true)}${shorts.length ? `<h2>파3·쇼트·9홀 코스</h2>${hubTable(shorts, false)}` : ''}
 <a class="cta" data-ev="seo_cta_click" href="${site}">티고다에서 날짜를 골라 ${esc(h.name)} 골프장 비교하기</a>
-<p class="note">가격은 각 예약 사이트에 게시된 값을 조사 시각에 모은 것이에요. ${h.country === 'KR' ? '1인 그린피 기준이에요(캐디피·카트비는 보통 현장에서 따로 내요).' : '예약처가 캐디·카트 금액을 알려준 곳은 그 금액을 더한 1인 총액이에요. 원화는 조사일 환율로 계산한 참고 값이에요.'} 조인·양도 티타임은 빼고 비교했어요. 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.</p>`;
+<p class="note">가격은 각 예약 사이트에 게시된 값을 모은 것이에요. ${esc(basisLine(h.country))} 조인·양도, 9홀·하프, 숙박객 전용, 수수료나 캐디·카트 포함 여부를 알 수 없는 플랜은 비교에서 뺐어요.${h.country === 'JP' ? ' 단체 컴페·연령 한정 플랜도 뺐어요.' : ''}${h.country !== 'KR' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''} 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.</p>`;
     const ld = {
       '@context': 'https://schema.org',
       '@graph': [

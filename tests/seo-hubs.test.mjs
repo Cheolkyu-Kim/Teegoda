@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { hubArea, hubPool, isShort } from '../scripts/seo-pages.mjs';
+import { hubArea, hubPool, isShort, basisValue, incLabel } from '../scripts/seo-pages.mjs';
 
 test('지역 이름: 대한민국은 시·군, 일본은 현, 그 밖은 지역', () => {
   assert.deepEqual(hubArea({ country: 'KR', area: '경기남부 > 용인' }), { name: '용인', hint: '경기남부' });
@@ -27,4 +27,19 @@ test('파3·쇼트·9홀 코스 구분', () => {
   assert.equal(isShort({ name: '시로이 골프 린칸 쇼트코스' }), true);
   assert.equal(isShort({ name: '아무 이름', p3: 1 }), true);
   assert.equal(isShort({ name: '양지파인CC' }), false);
+});
+
+test('비교 기준: 해외는 1인 총액(+카트 선택), 일본·대한민국은 표시 가격', () => {
+  assert.equal(basisValue({ price: 700, tot: 1780 }, 'TH'), 1780);
+  assert.equal(basisValue({ price: 1000, tot: 1500, ko: 300 }, 'TH'), 1800);
+  assert.equal(basisValue({ price: 60000, tot: 60000 }, 'KR'), 60000);
+  assert.equal(basisValue({ price: 5400 }, 'JP'), 5400);
+  assert.equal(incLabel({}, 'KR'), '그린피 · 캐디피·카트비 현장 별도');
+  assert.equal(incLabel({ tot: 1, ci: 1, ki: 1 }, 'VN'), '캐디·카트 포함');
+});
+
+test('일본은 컴페·연령 한정·4인 불가 플랜을, 모든 나라는 nb 플랜을 뺍니다', () => {
+  const jp = [{ site: 'a', price: 1, cur: 'JPY', compe: 1 }, { site: 'b', price: 2, cur: 'JPY', ag: 1 }, { site: 'c', price: 3, cur: 'JPY', pmin: 1, pmax: 3 }, { site: 'd', price: 4, cur: 'JPY' }];
+  assert.deepEqual(hubPool(jp, 'JP').map((o) => o.site), ['d']);
+  assert.deepEqual(hubPool([{ site: 'x', price: 1, nb: 1 }, { site: 'y', price: 2 }], 'MY').map((o) => o.site), ['y']);
 });
