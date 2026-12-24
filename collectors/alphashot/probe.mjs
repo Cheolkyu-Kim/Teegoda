@@ -19,13 +19,14 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
       const by = {}; for (const x of it) { const b = (by[x.s] ||= { n: 0, ok: 0, part: 0, mon: 0, diy: 0, diyAir: 0, rest: 0 }); b.n++; if (x.st === 'ok') b.ok++; if (x.st === 'partial') b.part++; if (x.mo && x.mo[m]) b.mon++; const y = x.dy && x.dy[m]; if (y) { b.diy++; if (y.air) { b.diyAir++; if (x.st === 'ok') b.rest++; } } }
       const byc = {}; for (const x of it) { const b = (byc[x.c] ||= { n: 0, r: 0, ok: 0, part: 0, perR: 0, none: 0, unk: 0, diy: 0 }); b.n++; if (x.r) b.r++; b[{ ok: 'ok', partial: 'part', perRound: 'perR', none: 'none' }[x.st] || 'unk']++; if (x.dy) b.diy++; }
       const noR = it.filter((x) => !x.r && (x.c === '태국' || x.c === '베트남')).slice(0, 25).map((x) => x.s + ' | ' + x.t);
-      return { m, total: it.length, rec: D.rec.length, by, byc, noR }; });
+      const mana = it.filter((x) => /마나도/.test(x.t)).map((x) => x.c + ' | ' + x.t.slice(0, 30)); const named = it.filter((x) => x.dy && x.dy[m]).reduce((a, x) => (a[x.dy[m].named ? 'named' : 'est']++, a), { named: 0, est: 0 });
+      return { m, total: it.length, rec: D.rec.length, by, byc, mana, named }; });
     console.log('요약', JSON.stringify(sum));
   }
   await pg.screenshot({ path: `shots/${nm}-1-home.png`, fullPage: false });
   await pg.screenshot({ path: `shots/${nm}-2-home-full.png`, fullPage: true });
   await pg.selectOption('#q-c', C); if (M) await pg.selectOption('#q-m', M); await pg.selectOption('#q-n', N);
-  await pg.click('.go'); await pg.waitForTimeout(800);
+  await pg.click('.go'); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${nm}-2b-loading.png`, fullPage: false }); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: `shots/${nm}-3-results.png`, fullPage: false });
   // 직접 예약 비교가 있는 첫 카드
   const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy .rs')) || [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy b')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h3').textContent; } return null; });
