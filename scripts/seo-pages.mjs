@@ -53,7 +53,7 @@ export function hubArea(c) {
 }
 // 조인·양도는 한 팀을 통째로 예약하는 일반 예약과 달라서 지역 최저가 비교에서 뺍니다.
 export const hubPool = (offers) => {
-  const base = offers.filter((o) => !/(조인|양도)$/.test(o.site));
+  const base = offers.filter((o) => !/(조인|양도)$/.test(o.site) && !/조인|양도/.test(o.note || ''));
   return [(o) => !o.guest && !o.fu && !o.h9, (o) => !o.guest && !o.fu].map((f) => base.filter(f)).find((a) => a.length) || [];
 };
 // 가까운 7일 안에서 1인 최저가(원화 환산 기준)와 그 날짜.

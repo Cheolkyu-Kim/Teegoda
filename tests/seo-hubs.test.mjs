@@ -16,6 +16,7 @@ test('조인·양도와 숙박객 전용·9홀·수수료 미확인 플랜은 �
     { site: '골팡 조인', price: 1 },
     { site: '바이골프', price: 2, fu: 1 },
     { site: '골프딕', price: 3, h9: 1 },
+    { site: '이츠골프', price: 1, note: '양도 · 4인 필수 · 전화 예약' },
     { site: '골프T', price: 4 },
   ];
   assert.deepEqual(hubPool(offers).map((o) => o.site), ['골프T']);
