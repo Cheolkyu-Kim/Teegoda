@@ -43,6 +43,23 @@ await seller('한진관광', async () => {
     }
     await pg.waitForTimeout(300);
   }
+  // 출발월별 최저가: 같은 목록 API에 그 달의 시작·끝 날짜를 넣으면 그 달에 출발하는 상품과 그 달 최저가가 와요(2026-12-24 확인).
+  // 이번 달부터 6개월. 그 달에 출발일이 없는 상품은 months 에 그 달이 없어요.
+  const byId = new Map(items.filter((x) => x.seller === '한진관광').map((x) => [x.id, x]));
+  const now = new Date(Date.now() + 9 * 3600e3);
+  for (let k = 0; k < 6; k++) {
+    const m0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)), m1 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k + 1, 0));
+    const ym = m0.toISOString().slice(0, 7), s0 = k === 0 ? d0 : m0.toISOString().slice(0, 10).replace(/-/g, ''), s1 = m1.toISOString().slice(0, 10).replace(/-/g, '');
+    for (const c of golf) {
+      for (let start = 0; start < 400; start += 100) {
+        let g = [];
+        try { g = (await pg.evaluate(async ([no, st, a, z]) => (await fetch('/api/v1/dp/display', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dspCtgNo: no, filters: [], startDate: a, endDate: z, siteNo: '1000000010', siteCd: 'SITE_TP_001', realSiteCd: 'SITE_TP_001', minPrice: null, maxPrice: null, startCtyCd: null, orderMthd: 'default', memberGrd: null, size: 100, start: st, ptnNo: '' }) })).json(), [c.dspCtgNo, start, s0, s1])).goodsList || []; } catch { break; }
+        for (const x of g) { const it = byId.get(x.gdsNo); if (it && x.gdsMinPrice > 0) { it.months ||= {}; if (!it.months[ym] || x.gdsMinPrice < it.months[ym]) it.months[ym] = x.gdsMinPrice; } }
+        if (g.length < 100) break; await pg.waitForTimeout(300);
+      }
+      await pg.waitForTimeout(200);
+    }
+  }
   await pg.close();
 });
 

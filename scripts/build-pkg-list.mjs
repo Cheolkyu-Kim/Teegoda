@@ -27,7 +27,7 @@ const items = j.items.filter((x) => x.price > 0).map((x) => {
   return {
     s: x.seller, t: x.title, u: x.url, p: x.price, n: x.nights || null, d: x.days || null, c: ORDER.includes(x.country) ? x.country : '기타',
     r: x.rounds ? x.rounds.rounds : null, st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
-    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot,
+    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null,
   };
 });
 
@@ -153,7 +153,7 @@ $('foot').textContent=D.kst+' 기준 '+D.sellers.join(' · ')+' 상품 목록. �
 const calcUrl=x=>'./?url='+encodeURIComponent(x.u)+'&c='+encodeURIComponent(x.c)+'&t='+encodeURIComponent(x.t)+($('q-m').value?'&m='+$('q-m').value:'');
 const sched=x=>(x.n?x.n+'박'+(x.d?' '+x.d+'일':''):'')+(x.r?' · '+x.r+'라운드':'');
 // 추천 패키지
-$('recs').innerHTML=D.rec.length?D.rec.map(i=>{const x=D.items[i];return '<button class="rec" data-i="'+i+'"><span class="cc">'+esc(x.c)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>'+esc(x.c)+' '+x.n+'박 '+x.of+'개 중 '+x.rank+'번째로 저렴</em><small>1인 총액(현지 비용 포함)</small></span></button>'}).join(''):'<p class="lead">아직 추천할 만큼 총액이 확인된 상품이 없어요.</p>';
+$('recs').innerHTML=D.rec.length?D.rec.map(i=>{const x=D.items[i];return '<button class="rec" data-i="'+i+'"><span class="cc">'+esc(x.c)+'</span><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>'+esc(x.c)+' '+x.n+'박 '+x.of+'개 중 '+x.rank+'번째로 저렴</em><small>최저 출발가 + 현지 비용</small></span></button>'}).join(''):'<p class="lead">아직 추천할 만큼 총액이 확인된 상품이 없어요.</p>';
 document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>{const x=D.items[+b.dataset.i];go({c:x.c,n:x.n>=5?'5':String(x.n||''),m:$('q-m').value,focus:+b.dataset.i})});
 // 검색
 let Q={},shown=20;
@@ -165,31 +165,37 @@ $('sort').onchange=()=>{shown=20;render()};
 $('more').onclick=()=>{shown+=20;render()};
 window.onpopstate=e=>{if(e.state&&e.state.c)go(e.state,false);else{$('land').hidden=false;$('res').hidden=true}};
 const nOk=n=>x=>!n||(n==='5'?x.n>=5:x.n===+n);
+// 고른 출발월의 가격: 출발월별 가격을 주는 여행사(한진관광)는 그 달 최저가, 아닌 곳은 목록의 최저 출발가(출발월 미확인).
+function eff(x){const mp=x.mo&&Q.m?x.mo[Q.m]:null;const p=mp||x.p;return {...x,p,mon:!!mp,tot:(x.st==='ok'||x.st==='partial')?Math.round((p+x.lk)/1000)*1000:null}}
 function card(x){
   const meta=[sched(x),x.st==='ok'||x.st==='partial'?'현지 비용 포함 총액':null].filter(Boolean);
-  let rows='<div class="row"><span>상품가 (1인 최저 출발가)</span><span>'+W(x.p)+'</span></div>',tot='',rk='';
+  const mm=+String(Q.m).slice(5);let rows='<div class="row"><span>'+(x.mon?'상품가 ('+mm+'월 출발 최저가)':'상품가 (최저 출발가'+(x.mo||!Q.m?'':', 출발월 미확인')+')')+'</span><span>'+W(x.p)+'</span></div>',tot='',rk='';
   const kinds=x.kinds.join('·');
   if(x.st==='ok'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div>';tot='<div class="tot"><span>1인 총액</span><b>약 '+W(x.tot)+'</b></div>'}
   else if(x.st==='partial'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>+'+W(x.lk)+'</span></div><div class="row u"><span>'+esc(x.unk.join('·'))+'</span><span>금액 미확인</span></div>';tot='<div class="tot"><span>1인 총액</span><b>약 '+W(x.tot)+' 이상</b></div>'}
   else if(x.st==='perRound'){rows+='<div class="row"><span>현지 지불 ('+esc(kinds)+')</span><span>'+(x.per18?'18홀마다 +'+W(x.per18):'금액 확인')+'</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>라운드 수 미확인</b></div>'}
   else if(x.st==='none'){rows+='<div class="row u"><span>현지 지불</span><span>설명에서 못 찾음</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 확인 필요</b></div>'}
   else{rows+='<div class="row u"><span>현지 지불</span><span>미확인</span></div>';tot='<div class="tot u"><span>1인 총액</span><b>현지 비용 미확인</b></div>'}
-  if(x.rank)rk='<div class="rk'+(x.tot>x.med?' hi':'')+'">'+esc(x.c)+' '+x.n+'박 총액 확인 상품 '+x.of+'개 중 '+x.rank+'번째로 저렴</div>';
+  if(x.rk)rk='<div class="rk'+(x.rk>x.of/2?' hi':'')+'">같은 '+x.n+'박 상품 중 총액 확인된 '+x.of+'개 가운데 '+x.rk+'번째로 저렴</div>';
   const det=x.det.length?'<details><summary>현지 비용 계산 보기</summary><ul>'+x.det.map(s=>{const[a,b]=s.split('|');return '<li>'+esc(a)+'<span class="o">상품 설명 원문: '+esc(b)+'</span></li>'}).join('')+'</ul>환율은 티고다 가격표와 같은 값이에요.</details>':'';
   return '<article class="card"><div class="info"><span class="sel">'+esc(x.s)+'</span><h3>'+esc(x.t)+'</h3><div class="meta">'+meta.map(m=>'<span>'+esc(m)+'</span>').join('')+'</div><div class="links"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></div><div class="pr">'+rows+tot+rk+det+'<div class="diy">항공+골프를 직접 예약한 원가는 \\'직접 예약하면 얼마?\\'에서 계산돼요. 호텔 가격은 아직 자동으로 못 넣어요.</div></div></article>'}
 function render(){
-  const base=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
+  const all=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
+  // 출발월별 가격이 있는 상품 중 그 달 출발이 없는 상품은 빼요.
+  const base=all.filter(x=>!(x.mo&&Q.m&&!x.mo[Q.m])).map(eff),gone=all.length-base.length;
+  const grp={};for(const x of base)if(x.st==='ok'&&x.n)(grp[x.n]||=[]).push(x);
+  for(const g of Object.values(grp)){if(g.length<3)continue;g.sort((a,z)=>a.tot-z.tot);g.forEach((x,i)=>{x.rk=i+1;x.of=g.length})}
   const ss=[...new Set(base.map(x=>x.s))];
   $('schips').innerHTML=['<button class="chip" data-s="" aria-pressed="'+(!Q.seller)+'">전체 '+base.length+'</button>'].concat(ss.map(s=>'<button class="chip" data-s="'+esc(s)+'" aria-pressed="'+(Q.seller===s)+'">'+esc(s)+' '+base.filter(x=>x.s===s).length+'</button>')).join('');
   document.querySelectorAll('#schips .chip').forEach(b=>b.onclick=()=>{Q.seller=b.dataset.s;shown=20;render()});
   let L=base.filter(x=>!Q.seller||x.s===Q.seller);
   const so=$('sort').value,key=x=>so==='p'?x.p:so==='pn'?(x.tot??9e9)/(x.n||1):(x.tot??9e9);
   L.sort((a,z)=>key(a)-key(z)||a.p-z.p);
-  if(Q.focus!=null){const f=D.items[Q.focus];L=[f].concat(L.filter(x=>x!==f));Q.focus=null}
+  if(Q.focus!=null){const ft=D.items[Q.focus].u;const f=L.find(x=>x.u===ft);if(f)L=[f].concat(L.filter(x=>x!==f));Q.focus=null}
   const m=$('q-m').value;
   $('rh').textContent=Q.c+(Q.n?' · '+(Q.n==='5'?'5박 이상':Q.n+'박'):'')+' 골프 패키지';
   $('rs').textContent=L.length+'개 · 여행사 '+ss.length+'곳';
-  $('rnote').innerHTML='<b>'+(+m.slice(5))+'월 출발</b> 가격은 상품마다 달라서, 지금은 여행사 목록의 <b>1인 최저 출발가</b>로 보여드려요. \\'직접 예약하면 얼마?\\'를 누르면 '+(+m.slice(5))+'월 일정으로 계산해요. 현지 비용을 못 읽은 상품은 총액 순서에서 뒤로 가요.';
+  const nm=base.filter(x=>x.mon).length;$('rnote').innerHTML='<b>'+(+m.slice(5))+'월 출발</b> 기준이에요. '+(nm?'한진관광 '+nm+'개는 '+(+m.slice(5))+'월 출발 최저가'+(gone?'(그 달 출발이 없는 '+gone+'개는 뺐어요)':'')+', 나머지 여행사는 출발월별 가격을 아직 못 받아 <b>목록의 최저 출발가</b>로 보여드려요.':'이 국가는 출발월별 가격을 아직 못 받아 <b>목록의 최저 출발가</b>로 보여드려요.')+' 현지 비용을 못 읽은 상품은 총액 순서에서 뒤로 가요.';
   $('list').innerHTML=L.length?L.slice(0,shown).map(card).join(''):'<div class="empty">조건에 맞는 패키지가 없어요. 일정을 \\'전체\\'로 바꿔 보세요.</div>';
   $('more').hidden=L.length<=shown}
 const P=new URLSearchParams(location.search);if(P.get('c')&&D.counts[P.get('c')])go({c:P.get('c'),m:P.get('m')||'',n:P.get('n')||''},false);
