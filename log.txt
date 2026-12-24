@@ -1,0 +1,4 @@
+01 200 https://teegoda.com/#results?c=TH&d=2026-12-25&p=4 | 티고다 | 당신이 찾는 골프장을 더 좋은 가격에 - 골프장 그린피 가격비교 | errors: none
+02 200 https://teegoda.com/#results?c=JP&d=2026-12-25&p=4 | 티고다 | 당신이 찾는 골프장을 더 좋은 가격에 - 골프장 그린피 가격비교 | errors: none
+03 200 https://teegoda.com/#results?c=VN&d=2026-12-25&p=4 | 티고다 | 당신이 찾는 골프장을 더 좋은 가격에 - 골프장 그린피 가격비교 | errors: none
+04 200 https://teegoda.com/privacy/ | 개인정보 처리방침 | 티고다 | errors: none
