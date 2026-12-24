@@ -55,6 +55,7 @@ const DATA = JSON.stringify({ items, rec: rec.map((x) => items.indexOf(x)), coun
 
 const html = `<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>티고다 골프 패키지 비교 (알파)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
 :root{color-scheme:light;--bg:#f4f6f2;--card:#fff;--ink:#0f1a14;--sub:#5a6b60;--line:#e1e7e2;--green:#0f6b3e;--green2:#0b5631;--soft:#e7f3ec;--best:#ffd23f;--bestink:#3a2d00;--red:#d6402b;--g3a:#1fa463;--g3b:#0b5631;
 --clay:inset 0 2px 0 #ffffffe6,inset 0 -3px 0 #0b56310d,0 14px 30px -16px #0b563166,0 3px 8px -4px #0b563126}
