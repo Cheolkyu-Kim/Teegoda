@@ -40,4 +40,4 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
 }
 await br.close();
 // 작업 결과물을 못 받는 환경용: 캡처를 로그에 나눠 적어요(base64).
-for (const f of readdirSync('shots')) { const b = readFileSync('shots/' + f).toString('base64'); for (let i = 0; i * 3000 < b.length; i++) console.log('IMG', f, i, b.slice(i * 3000, (i + 1) * 3000)); }
+for (const f of readdirSync('shots')) { const b = readFileSync('shots/' + f).toString('base64'); for (let i = 0; i * 3000 < b.length; i++) { const c = b.slice(i * 3000, (i + 1) * 3000); console.log('IMG', f, i, c); console.log('IMG', f, i, c); } }
