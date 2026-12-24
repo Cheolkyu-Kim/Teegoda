@@ -929,7 +929,7 @@ function scoreOf(o,min,c){if(!BASE||!c||!o.length)return null;const b=o.reduce((
   return u.r>=.25?['eagle','이글',t]:['birdie','버디',t]}
 // 할인 판단은 예약처가 붙인 '정가'·할인 표시를 쓰지 않습니다(부풀리기 쉬워서). 우리가 매일 모은 이 골프장의 최근 2주(14번 수집)
 // 같은 요일·시간대 평균가와 비교해 10% 이상 싸야 할인으로 봅니다. 70% 넘게 싸면 9홀·다른 상품이 섞였거나 데이터 오류일 수 있어 빼요.
-function offOf(c,x){const u=usualOf(c,x);return u&&u.r>=.1&&u.r<=.7?u:null}
+function offOf(c,x,min=.1){const u=usualOf(c,x);return u&&u.r>=min&&u.r<=.7?u:null}
 // 골프장마다 가장 싼 가격을 원화로 바꾼 뒤 그 나라 통화로 다시 바꿔 비교합니다(한 나라 안에서도 예약처마다 통화가 달라서).
 function maxCap(){const cu=curOfCountry(st.country),one=krw(1,cu)||1;const vals=C.filter(c=>c.country===st.country).map(c=>{const ks=(c.offers||[]).filter(o=>!o.guest&&!o.fu&&o.price>0).map(o=>krw(o.price,o.cur));return ks.length?Math.min(...ks)/one:c.minPrice}).filter(Boolean).sort((a,b)=>a-b);return vals.length?vals[Math.floor(vals.length*.98)]:0}
 function capValue(){const cap=maxCap();return st.maxp>=100?Infinity:(u=>Math.round(cap*st.maxp/100/u)*u)(isOV(st.country)?100:1000)}
@@ -1159,7 +1159,8 @@ function recPick(cs){const party=st.party==='g'?4:st.party,deals=[],rest=[];
       const t=recTotal(o,party);if(t==null)continue;const k=krw(t,o.cur);
       if(!l||k<l.k)l={c,o,t,k,r:0};
       // 할인율은 화면에 적는 두 금액(1인 금액과 평소 1인 금액)으로 다시 계산해, 적힌 숫자끼리 항상 맞게 합니다.
-      const u=offOf(c,o);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<.1||r>.7)continue;
+      // 추천 카드 할인은 1인 총액 기준 10% 이상이에요. 태국은 정가 위주라 5% 이상부터 보여 줍니다(2026-12-24, 태국도 실제로 싼 만큼 보이게). 이글·버디 배지 기준은 그대로예요.
+      const lo=c.country==='TH'?.05:.1,u=offOf(c,o,lo);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<lo||r>.7)continue;
       if(!d||r>d.r+1e-9||(Math.abs(r-d.r)<1e-9&&k<d.k))d={c,o,t,k,r,base,n:u.n}}
     if(d)deals.push(d);else if(l)rest.push(l)}
   deals.sort((x,y)=>y.r-x.r||x.k-y.k);rest.sort((x,y)=>x.k-y.k);return [...deals,...rest].slice(0,RECN)}
