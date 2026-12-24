@@ -14,7 +14,7 @@ for (const [i, p] of paths.entries()) {
   await page.waitForTimeout(3000);
   const n = String(i + 1).padStart(2, '0');
   await page.screenshot({ path: `shots/${n}.png` });
-  await page.screenshot({ path: `shots/${n}-full.png`, fullPage: true });
+  await page.screenshot({ path: `shots/${n}-full.png`, fullPage: true }).catch((e) => errs.push('full screenshot: ' + String(e).slice(0, 80)));
   log.push(`${n} ${res ? res.status() : 'ERR'} ${page.url()} | ${await page.title()} | errors: ${errs.length ? errs.join(' / ') : 'none'}`);
   await page.close();
 }
