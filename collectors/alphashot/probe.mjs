@@ -29,7 +29,7 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   await pg.click('.go'); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${nm}-2b-loading.png`, fullPage: false }); await pg.waitForTimeout(1200);
   await pg.screenshot({ path: `shots/${nm}-3-results.png`, fullPage: false });
   // 직접 예약 비교가 있는 첫 카드
-  const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy .rs')) || [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy b')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h3').textContent; } return null; });
+  const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy .rs')) || [...document.querySelectorAll('.card')].find((e) => e.querySelector('.diy b')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h4').textContent; } return null; });
   console.log(nm, '직접 예약 비교 카드', has);
   await pg.waitForTimeout(300);
   await pg.screenshot({ path: `shots/${nm}-4-card.png`, fullPage: false });
