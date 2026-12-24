@@ -12,13 +12,14 @@ const won = (s) => { const m = String(s || '').match(/(\d{1,3}(?:,\d{3}){1,2})\s
 // 박 수는 상품명에 'N박'이 있을 때만 써요('5일'만으로 박 수를 짐작하지 않아요: 밤 비행기 여부에 따라 달라서). '1일 18홀'은 일정 일수가 아니에요.
 const nd = (t) => { const n = t.match(/(\d+)\s*박/); const d = t.match(/(\d+)(?:\s*[,/~]\s*\d+)?\s*일(?![본정])(?!\s*\/?\s*(?:18|27|36|무제한))/); return { nights: n ? +n[1] : null, days: d && +d[1] > 2 ? +d[1] : null }; };
 // 업체 메뉴 이름 → 티고다 국가 이름. 모르는 이름은 그대로 두고 '기타'로 묶어요.
-const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|오사카|도쿄|홋카이도|규슈|시즈오카|구마모토|나가사키|미야코|우베|도쿠시마|히로시마|오이타|벳푸|고베|시라하마|다카마츠|마쓰야마|니가타|아오모리|센다이|나고야|사가|기타큐슈|요나고|돗토리|이시가키|삿포로|하코다테/, '일본'], [/태국|파타야|방콕|치앙마이|후아힌|푸켓/, '태국'], [/베트남|다낭|하노이|나트랑|호치민|푸꾸옥|달랏/, '베트남'], [/필리핀|클락|마닐라|세부|보홀/, '필리핀'],
-  [/말레이|코타키나발루|조호르|브루나이/, '말레이시아'], [/인도네시아|발리|바탐|빈탄|싱가포르/, '인도네시아·싱가포르'], [/라오스|비엔티안/, '라오스'], [/캄보디아|씨엠립|프놈펜/, '캄보디아'], [/대만|타이베이/, '대만'],
+const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|오사카|도쿄|홋카이도|규슈|시즈오카|구마모토|나가사키|미야코|우베|도쿠시마|히로시마|오이타|벳푸|고베|시라하마|다카마츠|마쓰야마|니가타|아오모리|센다이|나고야|사가|기타큐슈|요나고|돗토리|이시가키|삿포로|하코다테/, '일본'], [/태국|파타야|방콕|치앙마이|후아힌|푸켓|우돈타니|카오야이|칸차나부리|나콘|치앙라이|촌부리/, '태국'], [/베트남|다낭|하노이|나트랑|호치민|푸꾸옥|달랏|판티엣|하롱|하이퐁|캄란/, '베트남'], [/필리핀|클락|마닐라|세부|보홀/, '필리핀'],
+  [/말레이|코타키나발루|조호르|브루나이|쿠알라룸푸르|랑카위|페낭|말라카|사바/, '말레이시아'], [/인도네시아|발리|바탐|빈탄|싱가포르|마나도|롬복|자카르타|족자/, '인도네시아·싱가포르'], [/라오스|비엔티안|방비엥|루앙프라방/, '라오스'], [/캄보디아|씨엠립|프놈펜/, '캄보디아'], [/대만|타이베이|타이중|가오슝|화롄|타이난/, '대만'],
   [/중국|하이난|해남|샤먼|하문|칭다오|청도|연태|웨이하이|위해|상해|광저우|심천|쿤밍|곤명|대련|홍콩|마카오|몽골|푸저우|복주|하이커우|해구|산야|삼아|계림|구이린|장가계|천진|텐진|심양|선양|하얼빈|백두산|연길|옌지|석가장|상하이|베이징|북경/, '중국·홍콩·마카오'], [/괌|사이판/, '괌·사이판'], [/하와이|미주|미국|캐나다/, '하와이·미주'], [/호주|뉴질랜드/, '호주·뉴질랜드'], [/유럽|영국|스코틀랜드|프랑스|스위스|스페인|포르투갈|튀르키예|터키|이집트|아이슬란드|두바이/, '유럽·중동']];
-const countryOf = (...ss) => { for (const s of ss) for (const [re, c] of COUNTRY) if (re.test(s || '')) return c; return '기타'; };
+// 상품명에서 먼저 찾고, 없으면 여행사 분류. 분류가 '말레이시아·인도네시아'처럼 두 나라를 묶으면 어느 쪽인지 모르니 '기타'(마나도가 말레이시아로 잘못 들어간 일, 2026-12-24).
+const countryOf = (title, ...cats) => { for (const [re, c] of COUNTRY) if (re.test(title || '')) return c; for (const s of cats) { const hit = COUNTRY.filter(([re]) => re.test(s || '')); if (hit.length === 1) return hit[0][1]; } return '기타'; };
 const SKIP = /국내|파크골프|참관|제주/;
 const items = []; const log = {};
-const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat) }); };
+const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat), rounds: roundsOf(x.title) }); };
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1440, height: 1800 } });
@@ -42,6 +43,23 @@ await seller('한진관광', async () => {
       if (g.length < 100) break; await pg.waitForTimeout(400);
     }
     await pg.waitForTimeout(300);
+  }
+  // 출발월별 최저가: 같은 목록 API에 그 달의 시작·끝 날짜를 넣으면 그 달에 출발하는 상품과 그 달 최저가가 와요(2026-12-24 확인).
+  // 이번 달부터 6개월. 그 달에 출발일이 없는 상품은 months 에 그 달이 없어요.
+  const byId = new Map(items.filter((x) => x.seller === '한진관광').map((x) => [x.id, x]));
+  const now = new Date(Date.now() + 9 * 3600e3);
+  for (let k = 0; k < 6; k++) {
+    const m0 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k, 1)), m1 = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + k + 1, 0));
+    const ym = m0.toISOString().slice(0, 7), s0 = k === 0 ? d0 : m0.toISOString().slice(0, 10).replace(/-/g, ''), s1 = m1.toISOString().slice(0, 10).replace(/-/g, '');
+    for (const c of golf) {
+      for (let start = 0; start < 400; start += 100) {
+        let g = [];
+        try { g = (await pg.evaluate(async ([no, st, a, z]) => (await fetch('/api/v1/dp/display', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ dspCtgNo: no, filters: [], startDate: a, endDate: z, siteNo: '1000000010', siteCd: 'SITE_TP_001', realSiteCd: 'SITE_TP_001', minPrice: null, maxPrice: null, startCtyCd: null, orderMthd: 'default', memberGrd: null, size: 100, start: st, ptnNo: '' }) })).json(), [c.dspCtgNo, start, s0, s1])).goodsList || []; } catch { break; }
+        for (const x of g) { const it = byId.get(x.gdsNo); if (it && x.gdsMinPrice > 0) { it.months ||= {}; if (!it.months[ym] || x.gdsMinPrice < it.months[ym]) it.months[ym] = x.gdsMinPrice; } }
+        if (g.length < 100) break; await pg.waitForTimeout(300);
+      }
+      await pg.waitForTimeout(200);
+    }
   }
   await pg.close();
 });
@@ -142,14 +160,31 @@ await seller('하나투어', async () => {
 // 하나투어는 상세가 출발일 선택 뒤에만 열려서 아직 못 읽어요 → 미확인.
 if (process.env.PKG_FEES !== '0') {
   const t0 = Date.now(); const todo = items.filter((x) => x.seller !== '하나투어'); let i = 0, ok = 0;
-  const worker = async () => { const pg = await ctx.newPage();
-    while (i < todo.length && Date.now() - t0 < 30 * 60e3) { const x = todo[i++];
-      try { await pg.goto(x.url, { waitUntil: x.seller === '한진관광' ? 'networkidle' : 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(x.seller === '한진관광' ? 2500 : 1500);
-        const t = await pg.evaluate(() => document.body.innerText);
-        const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; } const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '');
-      } catch {} }
+  // 한진관광 상세는 내용을 늦게 그려요. 'networkidle'은 광고 스크립트 때문에 자주 시간 초과라, 화면이 뜬 뒤 '불포함' 글자가 나올 때까지(최대 12초) 기다려요.
+  // 못 읽은 상품은 시간이 남으면 한 번 더 시도해요.
+  const read = async (pg, x) => {
+    await pg.goto(x.url, { waitUntil: 'domcontentloaded', timeout: 40e3 });
+    if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const t = await pg.evaluate(() => document.body.innerText);
+    const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
+    const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
+    // 상품 설명 첫머리(골프장 이름 찾기용, 직접 예약 계산에서 씀). 나라를 못 정한 상품은 설명으로 한 번 더.
+    if (k >= 0) x.txt = t.slice(k, k + 2500);
+    if (x.country === '기타' && k >= 0) x.country = countryOf(t.slice(k, k + 1500));
+    // 목록 제목에 'N박'이 없으면(예: '[파타야5일]') 상세 첫머리의 'N박 M일'로 채워요.
+    if (!x.nights && k >= 0) { const m = t.slice(k, k + 1500).match(/(\d{1,2})\s*박\s*(\d{1,2})\s*일/); if (m && +m[2] > +m[1]) { x.nights = +m[1]; x.days = +m[2]; } }
+    return !!f;
+  };
+  const again = [];
+  const worker = (list) => async () => { const pg = await ctx.newPage();
+    while (list.length && Date.now() - t0 < 30 * 60e3) { const x = list.shift();
+      let done = false; try { done = await read(pg, x); } catch {} if (!done && list === todo2) again.push(x); }
     await pg.close(); };
-  await Promise.all([1, 2, 3, 4, 5].map(worker));
+  const todo2 = todo.slice();
+  await Promise.all([1, 2, 3, 4, 5].map(() => worker(todo2)()));
+  const n1 = ok; await Promise.all([1, 2, 3, 4, 5].map(() => worker(again)()));
+  console.log('현지 비용 다시 시도', again.length + '개 남음', '추가로 읽음', ok - n1);
   console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
 }
 await b.close();

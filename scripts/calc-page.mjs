@@ -71,7 +71,10 @@ async function ocr(fs){if(!fs.length)return;busy=true;pre='';$('#ocr').textConte
 
 function start(text,url){const cg=new URLSearchParams(location.search).get('c');const p=E.parsePackage(text,CAT,undefined,{countries:(cg&&E.GROUP_CODES[cg])||null,hint:new URLSearchParams(location.search).get('t')||''});const today=new Date().toISOString().slice(0,10);
   // 출발일 기본값: 상품에 적힌 출발일을 쓰되, 오늘·내일처럼 막바지 날짜는 항공이 비싸 비교가 틀어져요. 3일 뒤부터의 첫 출발일을 먼저 골라요.
-  const soon=E.addDays(today,3);const dep=p.dates.find(d=>d>=soon)||p.dates.find(d=>d>=today)||IDX.dates[Math.min(7,IDX.dates.length-1)];
+  const soon=E.addDays(today,3);const mq=(new URLSearchParams(location.search).get('m')||'').match(/^\\d{4}-\\d{2}$/)?.[0];
+  // 패키지 모아보기에서 출발월을 골라 왔으면(m=YYYY-MM) 그 달의 첫 출발일, 없으면 그 달 15일(3일 뒤보다 빠르면 3일 뒤)로 계산해요.
+  const inM=mq&&(p.dates.find(d=>d.startsWith(mq)&&d>=soon)||(mq+'-15'>=soon?mq+'-15':(soon.startsWith(mq)?soon:null)));
+  const dep=inM||p.dates.find(d=>d>=soon)||p.dates.find(d=>d>=today)||IDX.dates[Math.min(7,IDX.dates.length-1)];
   const tiers=p.tiers.length?p.tiers:[{label:'이 상품',price:p.datePrices?.[dep]||p.prices[0]||null,courses:p.courses.map(c=>c.id)}];
   S={url,p,dep,nights:p.nights||3,rounds:p.rounds||Math.min(3,p.nights||3),group:4,flight:null,room:null,bag:null,courses:p.courses,tiers:tiers.map(t=>({...t,on:new Set(t.courses)}))};
   form();calc()}
