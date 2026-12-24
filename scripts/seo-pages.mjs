@@ -273,8 +273,9 @@ ${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a
     const place = h.hint ? `${h.name}(${h.hint})` : h.name;
     const what = h.country === 'KR' ? '그린피' : '1인 총액';
     const title = `${place} 골프장 ${what} 최저가 비교 ${h.list.length}곳 (${h.cname}) | 티고다`;
-    const topTxt = top ? ` 가까운 7일 최저는 ${top.e.c.name} ${won(Math.round(top.krw / 100) * 100)}` : '';
-    const desc = `${h.cname} ${place} 골프장 ${h.list.length}곳의 가격을 여러 예약 사이트에서 모아 비교했어요. ${basisLine(h.country)}${topTxt}. 골프장별 날짜별 최저가와 예약처를 확인하세요.`;
+    // 검색 설명에는 금액을 넣지 않아요(검색 결과에 며칠씩 남아 실제 가격과 달라질 수 있어요). 금액은 페이지 표에 포함 내역과 함께 나와요.
+    const desc = `${h.cname} ${place} 골프장 ${h.list.length}곳의 가격을 여러 예약 사이트에서 모아 비교했어요. ${basisLine(h.country)} 골프장별 날짜별 최저가와 예약처를 확인하세요.`;
+    if (/NaN|undefined/.test(title + desc)) throw new Error(`지역 페이지 제목·설명에 빈 값: ${h.path} | ${desc}`);
     const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [h.cname, `${site}golf/#${h.cc}`], [`${h.name} 골프장`, `${site}${h.path}`]];
     const noteTxt = `<p class="note">가격은 각 예약 사이트에 게시된 값을 모은 것이에요. ${esc(basisLine(h.country))} 조인·양도, 9홀·하프, 숙박객 전용, 수수료나 캐디·카트 포함 여부를 알 수 없는 플랜은 비교에서 뺐어요.${h.country === 'JP' ? ' 단체 컴페·연령 한정 플랜도 뺐어요.' : ''}${h.country !== 'KR' ? ' 원화는 조사일 환율로 계산한 참고 값이에요.' : ''} 실제 예약 가격과 잔여 티타임은 예약처에서 확인해 주세요.</p>`;
     const body = `<p class="bc">${crumbs.slice(0, 3).map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' › ')} › ${esc(h.name)}</p>
