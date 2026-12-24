@@ -8,11 +8,13 @@ const html = readFileSync(new URL('../prototype/real-template.html', import.meta
 const src = html.slice(html.indexOf('const RECN=8;'), html.indexOf('function drawQuick(){'));
 assert.ok(src.includes('function recPick('), 'recPick 을 찾지 못했어요');
 const FX = { KRW: 1, THB: 40, JPY: 8 };
-const run = (country, cs, usual = {}, party = 4) => new Function('st', 'isOV', 'krw', 'nc', 'hasAge', 'partyOK', 'partyExtra', 'offOf', `${src}; return recPick;`)(
+const run = (country, cs, usual = {}, party = 4) => new Function('st', 'isOV', 'krw', 'nc', 'hasAge', 'partyOK', 'partyExtra', 'offOf', 'driveTo', 'brandOf', `${src}; return recPick;`)(
   { country, party }, (k) => k !== 'KR' && k !== 'JP', (v, c) => v * FX[c || 'KRW'], (o) => !!(o.guest || o.fu || o.h9), (o) => !!o.ag,
   (o, n) => o.cur !== 'JPY' || (n >= (o.pmin || 1) && n <= (o.pmax || 4)), (o, n) => (n === 2 ? o.f2 || 0 : 0),
-  (c, o, min = 0.1) => { const b = usual[c.id]; const r = b ? 1 - o.price / b : 0; return r >= min && r <= 0.7 ? { base: b, n: 14, r } : null; })(cs);
+  (c, o, min = 0.1) => { const b = usual[c.id]; const r = b ? 1 - o.price / b : 0; return r >= min && r <= 0.7 ? { base: b, n: 14, r } : null; },
+  (c) => (c.dm == null ? null : ['도심', c.dm]), (s) => String(s).replace(/\s*(조인|양도)$/, ''))(cs);
 const C = (id, country, ...offers) => ({ id, name: id, country, offers });
+const CR = (id, rating, ratingCount, dm, ...offers) => ({ ...C(id, 'TH', ...offers), rating, ratingCount, dm });
 const th = (price, x = {}) => ({ site: '골프딕', cur: 'THB', price, tot: price + 700, ...x });
 const ids = (a) => a.map((x) => x.c.id);
 
@@ -23,10 +25,16 @@ assert.deepEqual(ids(run('TH', all)), ['th1']);
 assert.deepEqual(ids(run('JP', all)), ['jp1']);
 assert.deepEqual(run('VN', all), []);
 
-// 2) 평소보다 싼 곳이 먼저, 나머지는 최저가 순. 할인이 없는 카드는 할인율 0.
+// 2) 평소보다 싼 곳이 먼저, 나머지는 인기 순(인기 정보가 같으면 최저가 순). 할인이 없는 카드는 할인율 0.
 const T = run('TH', [C('b', 'TH', th(1500)), C('a', 'TH', th(1000)), C('d', 'TH', th(3000))], { d: 6000 });
 assert.deepEqual(ids(T), ['d', 'a', 'b']);
 assert.equal(T[1].r, 0);
+// 할인이 적으면 할인 골프장 먼저, 그다음 인기 골프장: 평점 높은 곳 > 평점 낮은 곳, 도심에서 3시간 걸리는 곳은 뒤로.
+const P = run('TH', [CR('cheap', 3.6, 50, 40, th(900)), CR('top', 4.7, 2000, 40, th(2500)), CR('far', 4.7, 2000, 200, th(2500)), CR('deal', 4.0, 100, 40, th(3000))], { deal: 6000 });
+assert.deepEqual(ids(P), ['deal', 'top', 'far', 'cheap']);
+assert.equal(P[1].r, 0);
+// 할인이 하나도 없으면 전부 인기 순이에요.
+assert.deepEqual(ids(run('TH', [CR('cheap', 3.6, 50, 40, th(900)), CR('top', 4.7, 2000, 40, th(2500))])), ['top', 'cheap']);
 
 // 3) 해외 금액·할인율은 캐디·카트를 더한 1인 금액 기준이에요(3,700 vs 6,700 → 45%).
 assert.equal(T[0].t, 3700);

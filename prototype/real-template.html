@@ -1163,11 +1163,17 @@ function recPick(cs){const party=st.party==='g'?4:st.party,deals=[],rest=[];
       const lo=c.country==='TH'?.05:.1,u=offOf(c,o,lo);if(!u)continue;const base=u.base+(t-o.price),r=1-t/base;if(r<lo||r>.7)continue;
       if(!d||r>d.r+1e-9||(Math.abs(r-d.r)<1e-9&&k<d.k))d={c,o,t,k,r,base,n:u.n}}
     if(d)deals.push(d);else if(l)rest.push(l)}
-  deals.sort((x,y)=>y.r-x.r||x.k-y.k);rest.sort((x,y)=>x.k-y.k);return [...deals,...rest].slice(0,RECN)}
+  // 할인 골프장을 먼저 놓고, 모자라는 칸은 인기 골프장으로 채웁니다(사용자 2026-12-24: 싼 곳이 없으면 인기 골프장, 적으면 싼 곳 먼저 + 인기 골프장).
+  // 인기: 티고다 평점(이 나라 평균과의 차이)·리뷰 수, 예약처 수(잘 알려진 곳일수록 여러 곳에서 팔아요), 도심에서 먼 곳은 뒤로(싸도 멀면 안 가게 돼요).
+  // 평점·거리를 모르는 곳은 이 나라 가운데값으로 둬서 유리하지도 불리하지도 않게 합니다.
+  const cl=(v,a,b)=>Math.max(a,Math.min(b,v)),rated=rest.filter(x=>x.c.rating>0),mu=rated.length?rated.reduce((a,x)=>a+x.c.rating,0)/rated.length:0;
+  const farP=m=>.25*cl((m-30)/60,0,2),dm=x=>{const t=driveTo(x.c);return t?t[1]:null},dK=rest.map(dm).filter(m=>m!=null).map(farP).sort((a,b)=>a-b),dMid=dK.length?dK[dK.length>>1]:0;
+  const popS=x=>{const c=x.c,m=dm(x);return (c.rating>0?.7*cl(c.rating-mu,-1,1)+.1*cl(Math.log10(1+(c.ratingCount||0))-2,-1,1.5):0)+Math.min(.3,(new Set((c.offers||[]).map(o=>brandOf(o.site))).size-1)*.08)-(m==null?dMid:farP(m))};
+  rest.forEach(x=>x.p=popS(x));deals.sort((x,y)=>y.r-x.r||x.k-y.k);rest.sort((x,y)=>y.p-x.p||x.k-y.k);return [...deals,...rest].slice(0,RECN)}
 function drawQuick(){const pick=recPick(C);
   if(!pick.length){$('quick').innerHTML='';return}
   const nm=OV[st.country]||(st.country==='JP'?'일본':'대한민국'),nd=pick.filter(x=>x.r).length;
-  $('quick').innerHTML=`<div class="qh"><div><span class="eb"><span>${esc(nm)}</span> · <span>추천 골프장</span></span><h2 class="sech">${nd===pick.length?'평소보다 싸게 나온 티타임':nd?'평소보다 싸거나 가격이 낮은 티타임':'가격이 낮은 티타임'}</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,area=(c.area||c.region||'').split('>').pop().trim();
+  $('quick').innerHTML=`<div class="qh"><div><span class="eb"><span>${esc(nm)}</span> · <span>추천 골프장</span></span><h2 class="sech">${nd===pick.length?'평소보다 싸게 나온 티타임':nd?'평소보다 싼 곳과 인기 골프장':'지금 예약할 수 있는 인기 골프장'}</h2></div><small>${dateLabel} · ${pick.length}곳</small></div><div class="recs">`+pick.map(x=>{const c=x.c,o=x.o,area=(c.area||c.region||'').split('>').pop().trim();
     return `<button type="button" class="rec" data-rec="${esc(c.id)}"><span class="rt">${scene(c)}${pimg(c,true,false)}${x.r?`<em>-${Math.round(x.r*100)}%</em>`:''}</span><span class="rb"><b>${esc(c.name)}</b><small>${esc([o.time&&/^\d\d:/.test(o.time)?o.time.split(',')[0]:'',area].filter(Boolean).join(' · '))}</small>${isOV(c.country)?`<small class="ri">${esc(incHead(o))}</small>`:''}<span class="rp">${x.r?`<s title="티고다가 모은 이 골프장 최근 같은 요일·시간대 평균 판매가">${avgLabel(x.n)} ${won(krw(x.base,o.cur))}</s>`:''}<strong>${won(x.k)}</strong></span></span></button>`}).join('')+'</div>'}
 function caddie(){const k=st.country,n=new Set(C.filter(c=>c.country===k).flatMap(c=>c.offers.map(o=>brandOf(o.site)))).size;
   $('cad').innerHTML=TG.svg(k)}
