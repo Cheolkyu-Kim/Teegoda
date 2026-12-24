@@ -233,13 +233,18 @@ jobs:
         timeout-minutes: 290
         run: |
           for d in $(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(' '.join(d[${{ matrix.part }}::4]))"); do
-            node collectors/baigolf/fetch.mjs --date $d || echo "$d 실패"
+            rc=0; node collectors/baigolf/fetch.mjs --date $d || rc=$?
+            # 차단(403 등, 종료 코드 3)이면 남은 날짜를 더 묻지 않고 이 묶음을 멈춰요. 남은 날짜는 지난 가격으로 채워져요.
+            # 표시 파일(baigolf-blocked-*.txt)이 있으면 자동 다시 받기도 바이골프를 그날 다시 묻지 않아요(다른 주소로 거절을 되묻는 셈이라).
+            if [ $rc -eq 3 ]; then echo "$d 차단 → 이 묶음의 남은 날짜는 묻지 않아요"; mkdir -p data; echo "$d" > data/baigolf-blocked-${{ matrix.part }}.txt; break; fi
+            [ $rc -ne 0 ] && echo "$d 실패"
           done
+          exit 0
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: raw-baigolf-${{ matrix.part }}
-          path: data/baigolf-*.json
+          path: data/baigolf-*
           if-no-files-found: ignore
 
   golft:
@@ -403,7 +408,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          ONLY=$(node scripts/refill-sources.mjs /tmp/gap.json /tmp/refill.txt)
+          ONLY=$(node scripts/refill-sources.mjs /tmp/gap.json /tmp/refill.txt data)
           if [ -z "$ONLY" ]; then echo "다시 받을 출처 없음"; exit 0; fi
           echo "다시 받기: $ONLY (1시간 뒤 시작)"
           gh api -X POST "repos/${{ github.repository }}/actions/workflows/daily.yml/dispatches" -f ref=main -f "inputs[only]=$ONLY" -f "inputs[wait]=60" || echo "다시 받기 요청 실패"
