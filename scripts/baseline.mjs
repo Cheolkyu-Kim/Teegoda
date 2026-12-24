@@ -4,6 +4,7 @@
 // 사용법: node scripts/baseline.mjs <days 폴더> <이전 baseline-hist.json 또는 없음> <출력 폴더(site/days)>
 // 출력: baseline.json(화면용: 골프장 id → {시간대 키: 기준 가격}), baseline-hist.json(다음 날 계산용 기록)
 import { isHalf } from './half.mjs';
+import { dayType } from './holidays.mjs';
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 
 const [daysDir, histFile, outDir] = process.argv.slice(2);
@@ -14,7 +15,6 @@ const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10); // �
 // 화면과 같은 시간대 규칙: 새벽 ~7, 오전 7~11, 오후 11~(한국 16 / 그 외 14), 그 뒤는 야간·트와일라잇
 const hourOf = (t) => { if (!t) return null; const m = String(t).match(/^(\d\d):(\d\d)/); if (m) return +m[1] + +m[2] / 60; const j = String(t).match(/(\d{1,2})時/) || String(t).match(/(\d{1,2})시대/); return j ? +j[1] : null; };
 const slotOf = (t, country) => { const H = hourOf(t); if (H == null) return 'f'; const B = country === 'KR' ? 16 : 14; return H < 7 ? 'd' : H < 11 ? 'm' : H < B ? 'a' : 't'; };
-const dayType = (date) => { const w = new Date(`${date}T00:00:00Z`).getUTCDay(); return w === 0 || w === 6 ? 'we' : 'wd'; };
 const median = (a) => { const v = [...a].sort((x, y) => x - y); return v[v.length >> 1]; };
 
 // 오늘 값: 골프장·키별로 티 날짜마다 중간값을 구하고, 날짜들의 평균을 냅니다.
@@ -32,8 +32,8 @@ for (const d of days) for (const c of d.courses) for (const o of c.offers || [])
 const mainCur = new Map([...curCount].map(([id, m]) => [id, [...m].sort((a, b) => b[1] - a[1])[0][0]]));
 const per = new Map(); // id -> key -> [medians]
 for (const d of days) {
-  const dt = dayType(d.date);
   for (const c of d.courses) {
+    const dt = dayType(d.date, c.country); // 공휴일·일본 연말연시는 따로(ho, scripts/holidays.mjs)
     const groups = new Map();
     for (const o of c.offers || []) {
       if (!(o.price > 0)) continue;
@@ -111,9 +111,13 @@ const MIN = 3;
 const use = {}, cnt = {};
 for (const id of new Set([...Object.keys(base), ...Object.keys(low)])) {
   for (const k of new Set([...Object.keys(base[id] || {}), ...Object.keys(low[id] || {})])) {
-    const lv = (low[id] || {})[k], v = lv > 0 ? lv : (base[id] || {})[k];
+    // 지난 기록 평균이 오늘 다시 계산한 평소 최저가보다 높으면 오늘 값을 씁니다. 예전 기록에 비싼 날(연말연시 등)이 섞여 있어도
+    // 할인이 부풀지 않게, 의심스러우면 할인이 작게 보이는 쪽으로 잡아요.
+    const tl = ((per.get(id) || new Map()).get(k) || {}).lo, tv = tl && tl.length ? median(tl) : null;
+    const lv0 = (low[id] || {})[k], lv = lv0 > 0 && tv > 0 ? Math.min(lv0, tv) : lv0, v = lv > 0 ? lv : (base[id] || {})[k];
     if (!(v > 0)) continue;
-    (use[id] ??= {})[k] = v; (cnt[id] ??= {})[k] = lv > 0 ? hist.l[id][k].length : 0;
+    // 오늘 데이터로 평소 최저가를 다시 확인할 수 없으면(그 시간대 가격이 오늘 하나도 없음) 지난 기록만 믿지 않고 할인 판단에서 뺍니다(n=0).
+    (use[id] ??= {})[k] = v; (cnt[id] ??= {})[k] = lv > 0 && tv > 0 ? hist.l[id][k].length : 0;
   }
 }
 await writeFile(`${outDir}/baseline-hist.json`, JSON.stringify(hist));
