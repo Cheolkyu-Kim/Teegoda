@@ -1,5 +1,5 @@
 {
- "_note": "골프장이 아닌 곳(연습장)과 파3·쇼트 코스 확인표. notCourse = 비교 목록에서 뺌, p3 = '파3 코스' 표시(기본 목록에서는 빼고 '파3 골프장' 옵션으로 봄). name = 화면에 나오는 이름(이름 통일표 적용 뒤), cc = 국가. why = 확인 근거(구글 지도 분류, 공식 홈페이지 등). 일본은 라쿠텐 GORA 홀 수·파(jp-course-par.json)로도 자동 판정합니다.",
+ "_note": "골프장이 아닌 곳(연습장)과 파3·쇼트 코스 확인표. notCourse = 비교 목록에서 뺌, p3 = '파3 코스' 표시(기본 목록에서는 빼고 '파3 골프장' 옵션으로 봄). name = 화면에 나오는 이름(이름 통일표 적용 뒤), cc = 국가. why = 확인 근거(구글 지도 분류, 공식 홈페이지 등). 일본은 라쿠텐 GORA 홀 수·파(jp-course-par.json)로도 자동 판정합니다. h9course = 코스 자체가 9홀뿐인 골프장: '9홀 코스' 표시, 몇 홀 가격인지 안 알려 주는 예약처(골프T·골프딕·골프부킹) 가격은 최저가 비교에서 뺌(scripts/nine-hole.mjs). 골프딕·골프T·골프세이버스가 알려 주는 코스 홀 수로도 자동 판정합니다.",
  "notCourse": [
   {
    "cc": "KR",
@@ -17,6 +17,63 @@
    "cc": "JP",
    "name": "니시하라 그린센터",
    "why": "라쿠텐 GORA 플랜 '全ホールPar3' (西原グリーンセンター). 2026-12-10 확인"
+  }
+ ],
+ "h9course": [
+  {
+   "cc": "TH",
+   "name": "키리나라 골프 코스",
+   "why": "골프딕 페이지 holes 9, 골프T course_holes 9·파38·3,360m, GolfCore https://www.golfcore.org/courses/kirinara-golf-course/ 9홀 파36. 바이골프는 '18홀' 상품으로 판매. 2026-12-24 확인"
+  },
+  {
+   "cc": "TH",
+   "name": "파싱 공군 골프 코스",
+   "why": "골프딕 페이지 holes 9 (par 72 표기 = 2바퀴로 보임, 미확인). 2026-12-24 확인"
+  },
+  {
+   "cc": "NZ",
+   "name": "옹가 옹가 골프 클럽",
+   "why": "GolfCore https://www.golfcore.org/courses/onga-onga-golf-club/ 9홀 파35. 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "NZ",
+   "name": "하무라나 파크 골프 클럽",
+   "why": "GolfCore https://www.golfcore.org/courses/hamurana-golf-course/ 9홀 파35. 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "NZ",
+   "name": "아휘투 골프 클럽",
+   "why": "GolfCore https://www.golfcore.org/courses/awhitu-golf-course/ 9홀 파35. 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "AU",
+   "name": "노스코트 퍼블릭 골프 코스",
+   "why": "GolfCore https://www.golfcore.org/courses/northcote-public-golf-course/ 9홀 파35. 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "AU",
+   "name": "시 뷰 골프 클럽",
+   "why": "GolfCore https://www.golfcore.org/courses/seaview-golf-course/ 9홀 파38 (Cottesloe). 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "MY",
+   "name": "클랍 골프 티티왕사 폴리스 디라자 말레이시아",
+   "why": "GolfCore https://www.golfcore.org/courses/kelab-golf-titiwangsa-polis-diraja-malaysia/ 9홀 파36. 바이골프 '9홀 2라운드'. 2026-12-24 확인"
+  },
+  {
+   "cc": "MY",
+   "name": "노스 유니버시티 골프 코스",
+   "why": "GolfCore https://www.golfcore.org/courses/padang-golf-universiti-utara-malaysia/ 9홀 파36. 바이골프 '18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "MY",
+   "name": "로열 캄풍 콴탄 클럽",
+   "why": "GolfCore https://www.golfcore.org/courses/kelab-golf-di-raja-kampung-kuantan/ 9홀 파35. 바이골프 '9홀'(하프, 이미 제외)·'18홀' 상품. 2026-12-24 확인"
+  },
+  {
+   "cc": "OM",
+   "name": "라스 알 함라 골프 클럽",
+   "why": "골프세이버스 holes 9, 상품 '18 Holes + Shared Cart'. 2026-12-24 확인"
   }
  ]
 }

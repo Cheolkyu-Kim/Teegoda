@@ -314,7 +314,7 @@ for (const f of files) {
       const area = r.country !== 'TH' ? `${CNAME[r.country] || r.country} > ${r.city || '기타 지역'}` : city ? `태국 > ${city}` : seaArea({ location: r.address || '', courseName: r.courseNameEn || '' });
       const tot = r.price + (r.caddyFee || 0) + (r.cartFee || 0);
       add(`sea-gt-${r.courseId}`, { country: r.country, name: r.courseName, ...(r.courseNameEn ? { nameEn: r.courseNameEn } : {}), area, ...(r.imageUrl ? { image: r.imageUrl } : {}) }, {
-        site: '골프T', time: r.teeFrom, price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
+        site: '골프T', time: r.teeFrom, ...(r.courseHoles === 9 ? { lh: 9 } : {}), price: r.price, cur: r.cur, url: r.reserveUrl, tot, xc: r.caddyFee || 0, ...(r.cartFee ? { xk: r.cartFee } : {}),
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
       });
@@ -337,6 +337,7 @@ for (const f of files) {
       const reg = GS_REGION[(r.region || '').toLowerCase()] || r.region || '기타 지역';
       add(`sea-gs-${r.courseId}`, { country: cc, name: r.courseName, nameEn: r.courseName, area: `${ko} > ${reg}`, ...(r.lat ? { lat: r.lat, lng: r.lng } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
         // 골프세이버스는 정확한 티오프 대신 시간 범위(예: 11:30~14:45)를 줘요. 시간순 정렬에서 첫 시간에 맞춰 들어가도록 범위를 시간으로 씁니다.
+        ...(Number(r.holes) === 9 ? { lh: 9 } : {}), // 코스가 9홀(scripts/nine-hole.mjs)
         site: '골프세이버스', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur || 'USD', url: r.reserveUrl,
         ...gsFee(gsTotal(r), r.price),
         note: [gsPlan(r.productName), r.teeFrom && r.teeTo ? '이 시간 범위 안에서 티오프' : null].filter(Boolean).join(' · '),
@@ -355,7 +356,7 @@ for (const f of files) {
       const tot = cad == null ? null : Math.round(r.price + cad + (kReq ? cp : 0));
       add(`sea-gd-${r.courseId}`, { country: area.startsWith('베트남') ? 'VN' : 'TH', name: ko || r.courseName, ...(ko ? { nameEn: r.courseName } : {}), area, lat: r.lat, lng: r.lng, ...(r.imageUrl ? { image: r.imageUrl } : {}), ...(r.rating ? { rating: r.rating, ...(r.ratingCount ? { ratingCount: r.ratingCount } : {}) } : {}) }, {
         ...(tot != null ? { tot, xc: cad || 0, ...(r.freeCaddy ? { ci: 1 } : {}), ...(r.freeCart ? { ki: 1 } : {}), ...(kReq ? (cp ? { xk: cp } : { kx: 1 }) : {}), ...(kOpt ? { ko: kOpt } : {}) } : {}),
-        site: '골프딕', time: r.teeTime, price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
+        site: '골프딕', time: r.teeTime, ...(r.courseHoles === 9 ? { lh: 9 } : {}), price: r.price, cur: r.currency || 'THB', url: r.reserveUrl,
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}), ...(r.maxPlayers ? { pmax: r.maxPlayers } : {}),
         ...(r.deal ? { note: '특가' } : {}), ...(r.freeCart ? { cart: 1 } : {}),
       });

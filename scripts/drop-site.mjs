@@ -23,7 +23,7 @@ for (const day of idx.days) {
     if (!offers.length) return [];
     // 통화가 섞여 있어 숫자 그대로가 아니라 원화로 가장 싼 가격을 최저가로(환율 모르는 통화는 뒤로). 숙박객 전용·9홀은 빼요(embed-data 와 같은 규칙).
     const fxk = (d.fx && d.fx.krw) || {}, kOf = (o) => (!o.cur || o.cur === 'KRW' ? o.price : fxk[o.cur] ? o.price * fxk[o.cur] : 1e15);
-    const pool = [offers.filter((o) => o.price > 0 && !o.guest && !o.fu && !o.h9 && !o.dk), offers.filter((o) => o.price > 0)].find((a) => a.length) || [];
+    const pool = [offers.filter((o) => o.price > 0 && !o.guest && !o.fu && !o.h9 && !o.dk && !o.hu), offers.filter((o) => o.price > 0)].find((a) => a.length) || [];
     const mo = pool.reduce((a, o) => (a && kOf(a) <= kOf(o) ? a : o), null);
     return [{ ...c, offers, minPrice: mo ? mo.price : null, ...(mo ? { minCur: mo.cur || 'KRW' } : {}), offerCount: Math.max(0, (c.offerCount ?? offers.length) - gone), ...(c.sources ? { sources: c.sources.filter((s) => !drop.has(s)) } : {}) }];
   });
