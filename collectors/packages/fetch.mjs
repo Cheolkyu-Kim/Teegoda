@@ -18,7 +18,7 @@ const COUNTRY = [[/일본|오키나와|후쿠오카|가고시마|미야자키|�
 const countryOf = (...ss) => { for (const s of ss) for (const [re, c] of COUNTRY) if (re.test(s || '')) return c; return '기타'; };
 const SKIP = /국내|파크골프|참관|제주/;
 const items = []; const log = {};
-const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat) }); };
+const add = (seller, x) => { if (!x.title || !x.url) return; if (SKIP.test(x.cat || '') || /골프대회\s*참관|파크골프/.test(x.title)) return; items.push({ seller, ...nd(x.title), ...x, title: x.title.replace(/\s+/g, ' ').trim().slice(0, 140), country: x.country || countryOf(x.title, x.cat), rounds: roundsOf(x.title) }); };
 
 const b = await chromium.launch();
 const ctx = await b.newContext({ locale: 'ko-KR', userAgent: UA, viewport: { width: 1440, height: 1800 } });
@@ -159,14 +159,26 @@ await seller('하나투어', async () => {
 // 하나투어는 상세가 출발일 선택 뒤에만 열려서 아직 못 읽어요 → 미확인.
 if (process.env.PKG_FEES !== '0') {
   const t0 = Date.now(); const todo = items.filter((x) => x.seller !== '하나투어'); let i = 0, ok = 0;
-  const worker = async () => { const pg = await ctx.newPage();
-    while (i < todo.length && Date.now() - t0 < 30 * 60e3) { const x = todo[i++];
-      try { await pg.goto(x.url, { waitUntil: x.seller === '한진관광' ? 'networkidle' : 'domcontentloaded', timeout: 40e3 }); await pg.waitForTimeout(x.seller === '한진관광' ? 2500 : 1500);
-        const t = await pg.evaluate(() => document.body.innerText);
-        const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; } const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '');
-      } catch {} }
+  // 한진관광 상세는 내용을 늦게 그려요. 'networkidle'은 광고 스크립트 때문에 자주 시간 초과라, 화면이 뜬 뒤 '불포함' 글자가 나올 때까지(최대 12초) 기다려요.
+  // 못 읽은 상품은 시간이 남으면 한 번 더 시도해요.
+  const read = async (pg, x) => {
+    await pg.goto(x.url, { waitUntil: 'domcontentloaded', timeout: 40e3 });
+    if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
+    await pg.waitForTimeout(1500);
+    const t = await pg.evaluate(() => document.body.innerText);
+    const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
+    const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
+    return !!f;
+  };
+  const again = [];
+  const worker = (list) => async () => { const pg = await ctx.newPage();
+    while (list.length && Date.now() - t0 < 30 * 60e3) { const x = list.shift();
+      let done = false; try { done = await read(pg, x); } catch {} if (!done && list === todo2) again.push(x); }
     await pg.close(); };
-  await Promise.all([1, 2, 3, 4, 5].map(worker));
+  const todo2 = todo.slice();
+  await Promise.all([1, 2, 3, 4, 5].map(() => worker(todo2)()));
+  const n1 = ok; await Promise.all([1, 2, 3, 4, 5].map(() => worker(again)()));
+  console.log('현지 비용 다시 시도', again.length + '개 남음', '추가로 읽음', ok - n1);
   console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
 }
 await b.close();

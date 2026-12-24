@@ -76,7 +76,14 @@ export function roundsOf(title, text = '') {
   let m = s.match(/(18|27|36)\s*홀\s*[*xX×]\s*(\d)\s*(?:회|R)?/); if (m) return { rounds: +m[2], holes: +m[1] };
   m = s.match(/(\d)\s*회\s*(?:라운드|라운딩)/) || s.match(/(?:라운드|라운딩)\s*(\d)\s*회/); if (m) return { rounds: +m[1], holes: 18 };
   // '54홀'은 라운드 합계일 때만: '골프 리조트(108홀)'처럼 골프장 크기를 말하는 괄호 속 숫자는 쓰지 않아요.
-  m = title.match(/(?<![(\d])(\d{2})\s*홀(?!\s*\))(?!\s*(규모|리조트|코스))/); if (m && +m[1] % 18 === 0 && +m[1] >= 36 && +m[1] <= 90) return { rounds: +m[1] / 18, holes: 18 };
+  // 괄호 속이어도 '3색 라운드 (54홀)'처럼 라운드 말 뒤면 라운드 합계로 봐요. '리조트(108홀)'·'골프장(36홀)'은 크기라서 빼요.
+  for (const mm of title.matchAll(/(\(?)\s*(\d{2})\s*홀(?!\s*(규모|리조트|코스))/g)) {
+    const n = +mm[2], before = title.slice(Math.max(0, mm.index - 8), mm.index);
+    if (n % 18 || n < 36 || n > 90 || /\d$/.test(before)) continue;
+    if (mm[1] && !/(라운드|라운딩|색|회)\s*$/.test(before)) continue;
+    if (/(리조트|골프장|클럽|C\.?C|G\.?C|컨트리)\s*$/i.test(before)) continue;
+    return { rounds: n / 18, holes: 18 };
+  }
   return null;
 }
 
