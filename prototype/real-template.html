@@ -943,7 +943,8 @@ function regions(){const m=new Map();C.filter(c=>c.country===st.country&&c.regio
 function fillRegions(){
   // 싱가포르·괌처럼 지역이 하나뿐인 나라는 지역을 따로 고르지 않아도 되게 그 지역으로 바로 맞춥니다.
   {const R=regions();if(isOV(st.country)&&R.length===1&&!st.region){st.region=R[0][0];st.rlabel=''}}
-  $('q-region').innerHTML=`<option value="">전체 지역</option>`+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
+  const city=st.region.includes('>')&&!st.region.includes('|')?st.region:'';
+  $('q-region').innerHTML=`<option value="">전체 지역</option>`+(city?`<option value="${esc(city)}">${esc(city.split('>')[1])} · ${C.filter(c=>c.country===st.country&&inReg(c)).length}곳</option>`:'')+regions().map(([r,n])=>`<option value="${esc(r)}">${esc(r)} · ${n}곳</option>`).join('');$('q-region').value=st.region.includes('|')?'':st.region;syncPlace()}
 // 해외 지역 입력: 흔히 아는 도시 이름(도쿄, 오사카, 하코네, 다낭…)을 치면 그 도시가 속한 지역을 추천합니다.
 // [표시 이름, 나라, 찾을 말(한글·영문·현지어), 지역 이름 앞부분]
 const PLACES=[
@@ -1054,7 +1055,8 @@ function placeInit(){const inp=$('q-place');
 
 
 const PSVG=n=>`<svg viewBox="0 0 ${n*14} 24" aria-hidden="true">${Array.from({length:n},(_,i)=>`<g fill="currentColor" transform="translate(${i*14})"><circle cx="7" cy="6" r="4.2"/><path d="M1 22 q0-10 6-10 q6 0 6 10z"/></g>`).join('')}</svg>`;
-const inReg=c=>!st.region||st.region.split('|').includes(c.region);
+// 지역 값 '권역>시·군'(예: 경기남부>용인)은 그 시·군만 봅니다. 검색용 지역 페이지(/golf/kr/용인-골프장/)가 이 값으로 열려요.
+const inReg=c=>!st.region||st.region.split('|').some(r=>{const k=r.indexOf('>');return k<0?r===c.region:c.city===r.slice(k+1)&&(!r.slice(0,k)||c.region===r.slice(0,k))});
 // 골프장 이름 찾기: 띄어쓰기와 CC·GC·컨트리클럽 같은 꼬리말을 무시하고, 초성(ㅂㅇㅂㅅㅌ)·영문 이름·한두 글자 오타도 잡습니다.
 const NSUF=/컨트리클럽|컨트리|골프클럽|골프앤리조트|골프리조트|골프장|골프|클럽|리조트|country|golf|club|resort|links|c\.?c|g\.?c/g;
 const nk0=s=>(s||'').replace(/[^\u3131-\u318E]+/g,m=>m.normalize('NFKC')).toLowerCase().replace(/[\s·・\-_().,'’&]/g,'');

@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import { hubArea, hubPool, isShort, basisValue, incLabel } from '../scripts/seo-pages.mjs';
 
 test('지역 이름: 대한민국은 시·군, 일본은 현, 그 밖은 지역', () => {
-  assert.deepEqual(hubArea({ country: 'KR', area: '경기남부 > 용인' }), { name: '용인', hint: '경기남부' });
+  assert.deepEqual(hubArea({ country: 'KR', area: '경기남부 > 용인', city: '용인' }), { name: '용인', hint: '경기남부', raw: '용인' });
   assert.equal(hubArea({ country: 'KR', area: '영남' }), null);
-  assert.deepEqual(hubArea({ country: 'JP', area: '효고현 (고베·오사카 근교)' }), { name: '효고현', hint: '고베·오사카 근교' });
-  assert.deepEqual(hubArea({ country: 'TH', area: '태국 > 파타야' }), { name: '파타야', hint: '' });
+  assert.deepEqual(hubArea({ country: 'JP', area: '효고현 (고베·오사카 근교)' }), { name: '효고현', hint: '고베·오사카 근교', raw: '효고현 (고베·오사카 근교)' });
+  assert.deepEqual(hubArea({ country: 'TH', area: '태국 > 파타야' }), { name: '파타야', hint: '', raw: '파타야' });
   assert.equal(hubArea({ country: 'CN', area: '중국 > 광둥(광동) Guangdong' }).name, '광둥(광동)');
   assert.equal(hubArea({ country: 'VN', area: '베트남 > 기타 지역' }), null);
 });
