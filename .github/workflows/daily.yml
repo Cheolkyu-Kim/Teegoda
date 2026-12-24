@@ -11,7 +11,7 @@ on:
         description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
         required: false
       only:
-        description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·Golface·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
+        description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
       wait:
@@ -187,14 +187,13 @@ jobs:
         with:
           node-version: '22'
       # 서로 다른 사이트들이라 동시에 받습니다(사이트마다는 한 줄, 같은 간격). 골프T는 따로 golft 작업에서 받습니다.
-      - name: 더블이글·그린라이트·Golface·자란골프 (동시에)
+      - name: 더블이글·그린라이트·자란골프 (동시에)
         env:
           DATES: ${{ join(fromJson(needs.plan.outputs.dates), ' ') }}
         run: |
           scripts/lanes.sh <<'L'
           더블이글 골프장 정보|node collectors/doubleeagle/fetch.mjs
           그린라이트 양도·조인 (모든 날짜 한 번에)|node collectors/greenlight/fetch.mjs
-          Golface (대만, 모든 티켓 한 번에)|timeout 20m node collectors/golface/fetch.mjs --dates "$DATES"
           자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES"
           L
       - uses: actions/upload-artifact@v4
