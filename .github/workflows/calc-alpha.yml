@@ -5,11 +5,19 @@ name: 원가계산기 알파 올리기 (비밀 주소)
 # 필요한 Secrets: LIVE_HOST, LIVE_SSH_KEY, CALC_ALPHA_KEY(주소 키, 서버 env 파일에는 live-deploy 가 넣어요).
 on:
   workflow_dispatch:
+    inputs:
+      pkg_from:
+        description: '패키지 목록을 다시 모으지 않고 이 실행 번호(run id)의 packages.json 을 써요 (화면만 고칠 때)'
+        required: false
   schedule:
     - cron: '30 23 * * *'   # 08:30 KST
   push:
     branches: [main]
     paths: ['prototype/calc/**', 'scripts/calc-page.mjs', 'scripts/build-calc-alpha.mjs', 'scripts/build-pkg-list.mjs', 'collectors/packages/**', '.github/workflows/calc-alpha.yml']
+
+permissions:
+  contents: read
+  actions: read
 
 concurrency:
   group: calc-alpha
@@ -34,12 +42,28 @@ jobs:
           done
           ls days | head -3; ls days | wc -l
       - run: node --max-old-space-size=6000 scripts/build-calc-alpha.mjs alpha days/real-*.json
+      - name: 지난 실행의 패키지 목록 받기
+        if: inputs.pkg_from != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: packages
+          run-id: ${{ inputs.pkg_from }}
+          github-token: ${{ github.token }}
       - name: 골프 패키지 목록 모으기 (실패해도 계산기는 올려요)
+        if: inputs.pkg_from == ''
         continue-on-error: true
         timeout-minutes: 65
         run: |
           npm i --no-save playwright@1 >/dev/null && npx playwright install --with-deps chromium >/dev/null
           node collectors/packages/fetch.mjs packages.json
+      - name: 패키지 목록 보관 (화면만 고칠 때 다시 쓰려고, 3일)
+        if: inputs.pkg_from == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: packages.json
+          retention-days: 3
+          if-no-files-found: ignore
       - run: node scripts/build-pkg-list.mjs packages.json alpha/calc "$(ls days/real-*.json | head -1)"
       - name: 서버에 올리기
         env:
