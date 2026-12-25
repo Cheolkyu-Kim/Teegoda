@@ -49,7 +49,7 @@ for (const x of j.items) {
   // 같은 호텔을 한글·영문으로 두 번 적은 경우('사파야 호텔', '로터스밸리 SAPPAYA HOTEL')는 한글 이름 하나만 남겨요.
   if (hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
   x.hotels = hotels;
-  x.facts = { golf: golf.slice(0, 3), golfMore: Math.max(0, golf.length - 3), golfRaw: raw, hotel: hotels, air,
+  x.facts = { golf: golf.slice(0, 3), golfIds: [...new Set((p?.courses || []).map((c) => c.id))].slice(0, 3), golfMore: Math.max(0, golf.length - 3), golfRaw: raw, hotel: hotels, air,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
