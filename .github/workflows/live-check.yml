@@ -1,4 +1,4 @@
-name: 라이브 모바일 화면 확인 (임시, 미리보기 2)
+name: 라이브 모바일 화면 확인 (임시, 미리보기 3)
 on:
   push:
     branches: ['claude/live-check-*']
@@ -18,7 +18,7 @@ jobs:
           git fetch -q origin +data:refs/remotes/origin/data
           mkdir -p /tmp/pv && git archive origin/data site | tar -x -C /tmp/pv
           mkdir -p /tmp/in && cp /tmp/pv/site/days/real-2026-12-2[6-8].json /tmp/in/
-          node --max-old-space-size=6000 scripts/embed-data.mjs --max-offers 30 --split /tmp/out /tmp/in/real-*.json | tail -2
+          REVIEWS_HAS_URL='data:application/json,%5B%22TH%7C%EC%88%98%EC%99%84%20%EA%B3%A8%ED%94%84%20%EC%95%A4%20%EC%BB%A8%ED%8A%B8%EB%A6%AC%ED%81%B4%EB%9F%BD%22%5D' node --max-old-space-size=6000 scripts/embed-data.mjs --max-offers 30 --split /tmp/out /tmp/in/real-*.json | tail -2
           cd /tmp/out && nohup setsid python3 -m http.server 8766 >/dev/null 2>&1 & sleep 2
       - run: cd /tmp && npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
       - name: 캡처
@@ -56,8 +56,10 @@ jobs:
             // 소개 페이지 → 버튼 → 상세 영상 탭
             const gp = 'http://localhost:8766/golf/th/' + encodeURIComponent('수완-골프-앤-컨트리클럽-방콕') + '/';
             await p.goto(gp, { waitUntil: 'networkidle' }); await p.screenshot({ path: `/tmp/shots/${tag}-3-golf.png` });
+            const g2 = 'http://localhost:8766/golf/th/' + encodeURIComponent('니칸티-골프-클럽-방콕') + '/'; const pg2 = await ctx.newPage(); await pg2.goto(g2).catch(()=>{}); console.log(tag, 'nikanti page status ok, rv count', await pg2.locator('a.rv').count()); await pg2.close();
             const href = await p.locator('a.rv').getAttribute('href'); console.log(tag, 'rv href', href);
             await p.goto(href.replace('https://teegoda.com/', 'http://localhost:8766/'), { waitUntil: 'networkidle' }); await p.waitForTimeout(5000);
+            await p.screenshot({ path: `/tmp/shots/${tag}-4-deeplink.png` }); console.log(tag, 'first h3 in tab', await p.locator('.rtabp h3').first().innerText().catch(()=>''), 'tab', await p.locator('[data-dtab=rev]').first().innerText());
             console.log(tag, 'deep link dlg', await p.evaluate(() => !!document.getElementById('dlg')?.open), 'videos', await p.locator('.rtabp a.v').count());
             await p.screenshot({ path: `/tmp/shots/${tag}-4-deeplink.png` });
             await ctx.close();
