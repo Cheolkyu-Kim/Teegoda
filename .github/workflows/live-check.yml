@@ -9,10 +9,11 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
+      - uses: actions/checkout@v4
       - run: npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
       - name: 태국 골프장 상세 → 평점·후기 탭
         run: |
-          mkdir -p shots
+          mkdir -p shots; ln -sfn $PWD/shots /tmp/shots-real
           cat > c.mjs <<'JS'
           import { chromium, devices } from 'playwright';
           const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'ko-KR' }); const p = await ctx.newPage();
@@ -32,9 +33,9 @@ jobs:
           console.log('videos', await p.locator('.rtabp a.v').count(), 'blogs', await p.locator('.rtabp .it').count());
           await p.mouse.wheel(0, 700); await p.waitForTimeout(1000); await p.screenshot({ path: 'shots/4-rev-scrolled.png' });
           // 골프장 소개 페이지
-          const golf = await (await p.request.get('https://teegoda.com/golf/')).text();
-          const m = golf.match(/href="([^"]*golf\/[^"]*(suwan|nikanti)[^"]*)"/i); console.log('golf page link', m && m[1]);
-          if (m) { await p.goto(new URL(m[1], 'https://teegoda.com/golf/').href, { waitUntil: 'networkidle' }); await p.screenshot({ path: 'shots/5-golf-page.png', fullPage: true }); console.log('golf page has youtube', /youtube|영상/.test(await p.content())); }
+          const golf = await (await p.request.get('https://teegoda.com/golf/th/')).text();
+          const m = golf.match(/href="([^"]*(수완|니칸티|%EC%88%98%EC%99%84|%EB%8B%88%EC%B9%B8%ED%8B%B0)[^"]*)"/i); console.log('golf page link', m && m[1]);
+          if (m) { await p.goto(new URL(m[1], 'https://teegoda.com/golf/th/').href, { waitUntil: 'networkidle' }); await p.screenshot({ path: 'shots/5-golf-page.png', fullPage: true }); console.log('golf page has youtube', /youtube|영상/.test(await p.content())); }
           await b.close();
           JS
           node c.mjs
@@ -42,4 +43,4 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -q --orphan live-shots-tmp; git rm -rfq . >/dev/null 2>&1 || true
-          git add shots && git commit -qm "live shots" && git push -f origin HEAD:live-shots
+          mv /tmp/shots . 2>/dev/null; git add shots && git commit -qm "live shots" && git push -f origin HEAD:live-shots
