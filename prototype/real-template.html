@@ -576,7 +576,6 @@ form.search .f{border-left:0;padding:6px 12px}
 }
 @media(max-width:600px){.hero h1{font-size:27px;line-height:1.3}}
 @media(prefers-reduced-motion:reduce){.holes .ic.crew img{animation:none}}
-.ytpk{display:flex;align-items:center;gap:6px;width:100%;margin:-6px 0 12px;padding:6px 10px;border:0;border-radius:10px;background:var(--bg,#f1f5f2);font:inherit;font-size:13px;font-weight:700;color:inherit;cursor:pointer;text-align:left}.ytpk img{width:48px;height:27px;object-fit:cover;border-radius:4px;flex:none}.ytpk span{flex:1;margin-left:4px;white-space:nowrap}.ytpk b{color:var(--sub,#5a6b60)}
 .dtabs{display:flex;position:sticky;top:0;z-index:3;background:var(--card);border-bottom:1px solid var(--line);margin:12px 0 14px}.dtabs button{flex:1;height:44px;border:0;background:none;font:inherit;font-size:15px;font-weight:700;color:var(--sub);border-bottom:3px solid transparent;cursor:pointer}.dtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--green)}.dtabs small{font-weight:500;color:var(--sub)}
 .rtabp h3{font-size:15px;margin:20px 0 8px;display:flex;justify-content:space-between;align-items:baseline}.rtabp h3 small{font-weight:500;color:var(--sub);font-size:12px}
 .rsc{display:flex;align-items:center;gap:14px;padding:14px 16px;border-radius:14px;background:var(--soft)}.rsc b{font-size:34px;line-height:1;color:var(--green)}.rsc div{font-size:13px;color:var(--sub);line-height:1.5}.rsc strong{display:block;color:var(--ink);font-size:15px}
@@ -854,9 +853,8 @@ const tgSources=c=>(c.rsrc||[]).length?`<div class="meta rsrc"><span class="nw">
 const revN=c=>(c.yt||[]).length; // 탭 숫자 = 영상 수(가격 탭 영상 줄과 같은 숫자)
 const REV_API=window.TG_REVIEWS_API||'https://live.teegoda.com/reviews';
 const hasRev=c=>true;
-const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·영상 후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>${ytPeek(c)}`:'';
-// 가격 탭 위 작은 영상 줄: 상세를 열 때 서버에 '저장된 영상만' 물어봐서(검색 한도 안 씀) 있으면 보여주고, 없으면 아무것도 안 그립니다.
-const ytPeek=c=>detailTab==='price'&&(c.yt||[]).length?`<button type="button" class="ytpk" data-dtab="rev" aria-label="영상 후기 ${c.yt.length}개 보기">${c.yt.slice(0,3).map(v=>`<img src="https://i.ytimg.com/vi/${esc(v.id)}/default.jpg" alt="" loading="lazy">`).join('')}<span>▶ 영상 후기 ${c.yt.length}</span><b>›</b></button>`:'';
+const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·영상 후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>`:'';
+// 상세를 열 때 서버에 '저장된 영상만' 물어봐서(검색 한도 안 씀) 탭 이름 옆 영상 수만 미리 채웁니다(가격 탭에는 영상을 보여주지 않음, 사용자 결정).
 function revPeek(c){if(c._pk||c._rv)return;c._pk=1;
   fetch(`${REV_API}?${new URLSearchParams({name:c.nameKo||c.name,en:c.nameEn||c.nameAlt||'',ja:c.nameJa||'',country:c.country,cached:'1'})}`).then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.yt||[]).length&&!c._rv){c.yt=j.yt;if(cur===c&&$('dlg').open&&detailTab==='price')drawDetail()}}).catch(()=>{})}
 function revLoad(c){if(c._rv)return;c._rv='load';
