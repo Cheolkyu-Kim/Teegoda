@@ -21,7 +21,8 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 class Blocked extends Error {}
 const CACHE = new URL('./courses.json', import.meta.url);
 const FEE_CACHE = args['fee-cache'] || 'accordia-fee-cache.json';
-const FEE_DAYS = 7;
+// 할증 금액은 잘 안 바뀌어 14일 보관해요. 필요한 상세 화면이 플랜×요일 종류로 약 2만 5천 개라(2026-12-25), 하루 3천 개씩 읽어 7일이면 다 못 채웠어요.
+const FEE_DAYS = 14;
 const feeMax = Number(args['fee-max'] ?? 1500);
 let fee = {}, feeReads = 0;
 const tried = new Set();
@@ -102,7 +103,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     }
     if (added) await writeFile(CACHE, `${JSON.stringify(cache, null, 1)}\n`);
     console.log(`골프장 ${courses.length}곳 (목록 ${list.length}곳, 번호 새로 찾음 ${added}곳) · 날짜 ${wanted.join(' ')}`);
-    // 할증 금액은 플랜마다 잘 바뀌지 않아서, 읽은 값을 FEE_CACHE 파일에 7일 동안 두고 다시 씁니다(Actions 캐시로 다음 날 이어 씀).
+    // 할증 금액은 플랜마다 잘 바뀌지 않아서, 읽은 값을 FEE_CACHE 파일에 FEE_DAYS(14)일 동안 두고 다시 씁니다(Actions 캐시로 다음 날 이어 씀).
     // 한 번에 상세 화면을 feeMax 번까지만 읽어요. 못 읽은 플랜은 '금액 미확인'으로 두고 다음 수집 때 채웁니다.
     fee = JSON.parse(await readFile(FEE_CACHE, 'utf8').catch(() => '{}'));
     for (const c of courses.slice(0, maxCourses)) {

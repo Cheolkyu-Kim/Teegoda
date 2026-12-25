@@ -2,7 +2,7 @@
 // 검색 결과(/search/, robots 허용)는 오늘부터 약 한 달치 달력을 플랜마다 보여 줍니다. 달력에서 예약할 수 있는 날(●·▲ 등)의
 // 플랜 금액(총액, 1인)을 날짜별 파일로 씁니다. 예약 화면(/reserve/, robots 금지)은 읽지 않고 플랜 화면 주소만 링크로 남깁니다.
 // 사용법: node collectors/jalan/fetch.mjs --dates "2026-12-10 2026-12-11" [--delay 1500] [--max-pages 80]
-import { mkdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { parseJalanPlan } from './plan.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
@@ -72,14 +72,26 @@ for (; page <= Math.min(last, maxPages); page++) {
 }
 // 플랜 화면(/gcXXXX/plan/<번호>/, robots 허용)의 '割増料金': 3B割増 : 割増なし / 2B割増 : +1,500円（税込）/ 受付不可.
 // 플랜마다 한 번만 읽고, 그 플랜의 모든 날짜에 붙입니다. 플랜 화면 달력에 그 날짜 예약 칸이 없으면(이미 마감) 뺍니다.
-const planIds = [...new Set([...out.values()].flat().map((r) => r.planId))].slice(0, Number(args['max-plans'] || 600));
+// 플랜 화면(2인·3인 할증, 예약 가능한 날짜)은 한 번에 max-plans 개까지만 읽어요. 읽은 값은 --plan-cache 파일에
+// PLAN_DAYS 일 동안 두고 다시 써서(Actions 캐시로 다음 날 이어 씀), 이틀이면 모든 플랜을 덮어요. 안 읽은 플랜이 먼저예요.
+// 이번에 못 읽은 플랜은 할증을 '금액 미확인'(그 인원일 때 최저가 비교 제외)으로 둡니다. 2026-12-25: 1,184개 중 600개만 읽고
+// 나머지를 할증 없음처럼 내보내던 문제를 고쳤어요.
+const PLAN_CACHE = args['plan-cache'] || 'jalan-plan-cache.json', PLAN_DAYS = 3;
+const cache = JSON.parse(await readFile(PLAN_CACHE, 'utf8').catch(() => '{}'));
+const now = Date.now();
+const allIds = [...new Set([...out.values()].flat().map((r) => r.planId))];
 const plan = {};
+for (const pid of allIds) { const c = cache[pid]; if (c && now - c.at < PLAN_DAYS * 864e5) plan[pid] = c.p; }
+const planIds = allIds.filter((pid) => !plan[pid]).concat(allIds.filter((pid) => plan[pid]).sort((a, b) => cache[a].at - cache[b].at)).slice(0, Number(args['max-plans'] || 600));
+let fresh = 0;
 for (const pid of planIds) {
   const r = [...out.values()].flat().find((x) => x.planId === pid);
   const html = await get(r.reserveUrl);
-  if (html && html.includes('planDetail')) plan[pid] = parseJalanPlan(html);
+  if (html && html.includes('planDetail')) { plan[pid] = parseJalanPlan(html); cache[pid] = { at: now, p: plan[pid] }; fresh++; }
 }
-let gone = 0;
+for (const k of Object.keys(cache)) if (now - cache[k].at >= PLAN_DAYS * 864e5) delete cache[k];
+await writeFile(PLAN_CACHE, JSON.stringify(cache));
+let gone = 0, unread = 0;
 for (const [d, rows] of out) {
   const keep = [];
   for (const r of rows) {
@@ -90,12 +102,12 @@ for (const [d, rows] of out) {
       for (const [k, v] of [['2b', p.s2], ['3b', p.s3]]) {
         if (v === 'no') r[`no${k}`] = true; else if (v === 0 || v > 0) r[`addFee${k}`] = v; else if (v === null) r[`extra${k}Unknown`] = true;
       }
-    }
+    } else { r.extra2bUnknown = true; r.extra3bUnknown = true; unread++; }
     keep.push(r);
   }
   out.set(d, keep);
 }
-console.log(`플랜 화면 ${Object.keys(plan).length}/${planIds.length}개 읽음 · 플랜 화면 달력에 없는 날짜 ${gone}건 뺌`);
+console.log(`플랜 화면 ${Object.keys(plan).length}/${allIds.length}개 확인(이번에 읽음 ${fresh}개, 저장분 ${Object.keys(plan).length - fresh}개) · 플랜 화면 달력에 없는 날짜 ${gone}건 뺌 · 못 읽어 할증 미확인 ${unread}건`);
 await mkdir('data', { recursive: true });
 for (const [d, r] of out) {
   await writeFile(`data/jalan-${d}.json`, JSON.stringify(r));

@@ -197,6 +197,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      # 자란 플랜 화면(2인·3인 할증) 읽은 값을 다음 날 이어 씁니다(3일 보관, collectors/jalan/fetch.mjs).
+      - uses: actions/cache/restore@v4
+        with:
+          path: jalan-plan-cache.json
+          key: jalan-plan-${{ github.run_id }}
+          restore-keys: jalan-plan-
       # 서로 다른 사이트들이라 동시에 받습니다(사이트마다는 한 줄, 같은 간격). 골프T는 따로 golft 작업에서 받습니다.
       - name: 더블이글·그린라이트·자란골프 (동시에)
         env:
@@ -205,8 +211,13 @@ jobs:
           scripts/lanes.sh <<'L'
           더블이글 골프장 정보|node collectors/doubleeagle/fetch.mjs
           그린라이트 양도·조인 (모든 날짜 한 번에)|node collectors/greenlight/fetch.mjs
-          자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES"
+          자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES" --plan-cache jalan-plan-cache.json
           L
+      - uses: actions/cache/save@v4
+        if: always() && hashFiles('jalan-plan-cache.json') != ''
+        with:
+          path: jalan-plan-cache.json
+          key: jalan-plan-${{ github.run_id }}
       - uses: actions/upload-artifact@v4
         with:
           name: raw-directory
