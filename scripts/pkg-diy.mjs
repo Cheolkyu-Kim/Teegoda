@@ -34,12 +34,14 @@ const quote = async (to, dep, ret) => { const k = `${to}|${dep}|${ret}`; if (!le
 // 상품 설명에 적힌 것만 써요. 못 찾으면 비워 두고 화면에는 '설명에 없음'으로 보여요.
 const AIRLINES = [['대한항공', 'KE'], ['아시아나', 'OZ'], ['제주항공', '7C'], ['진에어', 'LJ'], ['티웨이', 'TW'], ['에어부산', 'BX'], ['에어서울', 'RS'], ['이스타', 'ZE'], ['에어프레미아', 'YP'], ['비엣젯', 'VJ'], ['베트남항공', 'VN'], ['타이항공', 'TG'], ['필리핀항공', 'PR'], ['세부퍼시픽', '5J'], ['에어아시아', 'Z2'], ['중국동방', 'MU'], ['동방항공', 'MU'], ['남방항공', 'CZ'], ['샤먼항공', 'MF'], ['산동항공', 'SC'], ['캐세이', 'CX'], ['싱가포르항공', 'SQ'], ['말레이시아항공', 'MH'], ['가루다', 'GA'], ['라오항공', 'QV'], ['피치', 'MM'], ['에어로케이', 'RF'], ['파라타', 'WE']];
 const CODE2 = Object.fromEntries(AIRLINES.map(([n, c]) => [c, n]));
+// '시내 특급 호텔', '신기한 컨셉의 호텔'처럼 이름이 아닌 설명은 빼요.
+const HOTEL_DESC = /['"‘’“”]|시내|중심가|특급|일정|지역|컨셉|위치|편의|근교|인근|공항|[가-힣](의|한|은|는|된)\s/;
 const HOTEL_JUNK = /(이동|탑승|식사|석식|중식|조식|호텔식|셔틀|도착|출발|체크|투숙|으로|인접|근처|주변|부근|등급|동급|또는|예정|^호텔$|^리조트$)/;
 let nHotel = 0, nAirName = 0, nGolf = 0;
 for (const x of j.items) {
   const t = x.title + '\n' + (x.txt || '');
   let p = null; try { p = parsePackage(t, CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title }); } catch {}
-  const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim()).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
+  const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().trim()).filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
   const air = [...new Set([...AIRLINES.filter(([n]) => t.includes(n)).map(([n]) => n === '동방항공' ? '중국동방' : n), ...(p?.flights || []).map((f) => CODE2[f.slice(0, 2)]).filter(Boolean)])].slice(0, 2);
   const golf = [...new Set((p?.courses || []).map((c) => c.name))];
   const raw = golf.length ? [] : (p?.unmatched || []).slice(0, 3).map((n) => n + ' CC');
