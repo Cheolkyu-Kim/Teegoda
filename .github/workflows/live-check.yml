@@ -1,4 +1,4 @@
-name: 라이브 모바일 화면 확인 (임시, 미리보기 4)
+name: 라이브 기간 검색 상세 확인 (임시)
 on:
   push:
     branches: ['claude/live-check-*']
@@ -7,72 +7,30 @@ permissions:
 jobs:
   shots:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-        with: { ref: claude/project-thread-1821he, fetch-depth: 0 }
-      - uses: actions/setup-node@v4
-        with: { node-version: '22' }
-      - name: 미리보기 사이트 만들기 (배포된 데이터 + 새 템플릿)
-        run: |
-          git fetch -q origin +data:refs/remotes/origin/data
-          mkdir -p /tmp/pv && git archive origin/data site | tar -x -C /tmp/pv
-          mkdir -p /tmp/in && cp /tmp/pv/site/days/real-2026-12-2[6-8].json /tmp/in/
-          REVIEWS_HAS_URL='data:application/json,%5B%22TH%7C%EC%88%98%EC%99%84%20%EA%B3%A8%ED%94%84%20%EC%95%A4%20%EC%BB%A8%ED%8A%B8%EB%A6%AC%ED%81%B4%EB%9F%BD%22%5D' node --max-old-space-size=6000 scripts/embed-data.mjs --max-offers 30 --split /tmp/out /tmp/in/real-*.json | tail -2
-          cd /tmp/out && nohup setsid python3 -m http.server 8766 >/dev/null 2>&1 & sleep 2
       - run: cd /tmp && npm i playwright@1 >/dev/null 2>&1 && npx playwright install --with-deps chromium >/dev/null 2>&1
       - name: 캡처
         run: |
           mkdir -p /tmp/shots
           cat > /tmp/c.mjs <<'JS'
           import { chromium, devices } from 'playwright';
-          const b = await chromium.launch();
-          async function run(ctxOpt, tag) {
-            const ctx = await b.newContext({ ...ctxOpt, locale: 'ko-KR' }); const p = await ctx.newPage();
-            p.on('pageerror', e => console.log(tag, 'PAGEERR', e.message));
-            // 실서버 후기 응답을 그대로 씁니다(수완 골프만, 이미 저장된 곳이라 검색 한도 안 씀). 다른 골프장은 빈 응답.
-            await p.route('https://live.teegoda.com/reviews**', async (r) => {
-              const u = new URL(r.request().url());
-              if (!(u.searchParams.get('name') || '').includes('수완')) return r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: '{"yt":[],"blog":[]}' });
-              const cached = u.searchParams.get('cached'); u.searchParams.delete('cached');
-              const res = await fetch(u, { headers: { origin: 'https://teegoda.com' } }); const j = await res.json();
-              if (cached) delete j.blog;
-              console.log(tag, 'reviews', cached ? 'cached' : 'full', (j.yt || []).length);
-              r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify(j) });
-            });
-            await p.goto('http://localhost:8766/#results?c=TH&d=2026-12-26&p=4', { waitUntil: 'networkidle' }); await p.waitForTimeout(4000);
-            const card = p.locator('.card').filter({ hasText: '수완' }).first(); await card.scrollIntoViewIfNeeded();
-            const cb = await card.boundingBox(); await p.mouse.click(cb.x + cb.width / 2, cb.y + 60); await p.waitForTimeout(4000);
-            console.log(tag, 'strip', await p.locator('.ytpk').count(), 'tab', await p.locator('[data-dtab=rev]').first().innerText());
-            await p.screenshot({ path: `/tmp/shots/${tag}-1-price.png` });
-            if (await p.locator('.ytpk').count()) { await p.locator('.ytpk').click(); await p.waitForTimeout(4000); }
-            console.log(tag, 'videos', await p.locator('.rtabp a.v').count());
-            await p.screenshot({ path: `/tmp/shots/${tag}-2-rev.png` });
-            // 영상 없는 골프장: 줄이 없어야 함
-            await p.keyboard.press('Escape'); await p.waitForTimeout(800);
-            const other = p.locator('.card').filter({ hasNotText: '수완' }).first(); await other.scrollIntoViewIfNeeded();
-            const ob = await other.boundingBox(); await p.mouse.click(ob.x + ob.width / 2, ob.y + 60); await p.waitForTimeout(2500);
-            console.log(tag, 'other course strip', await p.locator('.ytpk').count());
-            // 소개 페이지 → 버튼 → 상세 영상 탭
-            const gp = 'http://localhost:8766/golf/th/' + encodeURIComponent('수완-골프-앤-컨트리클럽-방콕') + '/';
-            await p.goto(gp, { waitUntil: 'networkidle' }); await p.screenshot({ path: `/tmp/shots/${tag}-3-golf.png` });
-            const g2 = 'http://localhost:8766/golf/th/' + encodeURIComponent('니칸티-골프-클럽-방콕') + '/'; const pg2 = await ctx.newPage(); await pg2.goto(g2).catch(()=>{}); console.log(tag, 'nikanti page status ok, rv count', await pg2.locator('a.rv').count()); await pg2.close();
-            const href = await p.locator('a.rv').getAttribute('href'); console.log(tag, 'rv href', href);
-            await p.goto(href.replace('https://teegoda.com/', 'http://localhost:8766/'), { waitUntil: 'networkidle' }); await p.waitForTimeout(5000);
-            await p.screenshot({ path: `/tmp/shots/${tag}-4-deeplink.png` }); console.log(tag, 'first h3 in tab', await p.locator('.rtabp h3').first().innerText().catch(()=>''), 'tab', await p.locator('[data-dtab=rev]').first().innerText());
-            console.log(tag, 'deep link dlg', await p.evaluate(() => !!document.getElementById('dlg')?.open), 'videos', await p.locator('.rtabp a.v').count());
-            await p.screenshot({ path: `/tmp/shots/${tag}-4-deeplink.png` });
-            await ctx.close();
-          }
-          await run(devices['Pixel 7'], 'm');
-          await run({ viewport: { width: 1280, height: 900 } }, 'pc');
+          const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'ko-KR' }); const p = await ctx.newPage();
+          p.on('pageerror', e => console.log('PAGEERR', e.message));
+          await p.goto('https://teegoda.com/?v=' + Date.now() + '#results?c=TH&d=2026-12-26&d2=2026-12-28&p=4', { waitUntil: 'networkidle' }); await p.waitForTimeout(8000);
+          console.log('range rows', await p.locator('.rsum').count(), 'has data-bd', await p.locator('.card[data-bd]').count());
+          await p.screenshot({ path: '/tmp/shots/r1-list.png' });
+          const card = p.locator('.card').nth(1); await card.scrollIntoViewIfNeeded(); const cb = await card.boundingBox();
+          await p.mouse.click(cb.x + cb.width / 2, cb.y + 50); await p.waitForTimeout(4000);
+          console.log('dlg', await p.evaluate(() => !!document.getElementById('dlg')?.open), (await p.locator('#dbody .meta').first().innerText().catch(()=>'')).replace(/\n/g,' ').slice(0,140));
+          await p.screenshot({ path: '/tmp/shots/r2-detail.png' });
           await b.close();
           JS
-          cp -r /tmp/node_modules . 2>/dev/null || true
           cd /tmp; node /tmp/c.mjs; mv /tmp/shots $GITHUB_WORKSPACE/
-      - name: 캡처를 live-shots-reviews 브랜치에 올리기
+      - name: 올리기
         if: always()
         run: |
           git config user.name "github-actions[bot]"; git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -q --orphan live-shots-tmp; git rm -rfq . >/dev/null 2>&1 || true
-          git add shots && git commit -qm "preview shots" && git push -f origin HEAD:live-shots-reviews
+          git add shots && git commit -qm "range shots" && git push -f origin HEAD:live-shots-reviews
