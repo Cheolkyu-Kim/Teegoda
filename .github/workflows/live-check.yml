@@ -1,4 +1,4 @@
-name: 라이브 기간 검색 상세 확인 (임시)
+name: 라이브 후기 탭 확인 (임시)
 on:
   push:
     branches: ['claude/live-check-*']
@@ -18,13 +18,17 @@ jobs:
           import { chromium, devices } from 'playwright';
           const b = await chromium.launch(); const ctx = await b.newContext({ ...devices['Pixel 7'], locale: 'ko-KR' }); const p = await ctx.newPage();
           p.on('pageerror', e => console.log('PAGEERR', e.message));
-          await p.goto('https://teegoda.com/?v=' + Date.now() + '#results?c=TH&d=2026-12-26&d2=2026-12-28&p=4', { waitUntil: 'networkidle' }); await p.waitForTimeout(8000);
-          console.log('range rows', await p.locator('.rsum').count(), 'has data-bd', await p.locator('.card[data-bd]').count());
-          await p.screenshot({ path: '/tmp/shots/r1-list.png' });
-          const card = p.locator('.card').nth(1); await card.scrollIntoViewIfNeeded(); const cb = await card.boundingBox();
+          await p.goto('https://teegoda.com/?v=' + Date.now() + '#results?c=TH&d=2026-12-26&p=4', { waitUntil: 'networkidle' }); await p.waitForTimeout(6000);
+          const card = p.locator('.card').filter({ hasText: '수완' }).first(); await card.scrollIntoViewIfNeeded(); const cb = await card.boundingBox();
           await p.mouse.click(cb.x + cb.width / 2, cb.y + 50); await p.waitForTimeout(4000);
-          console.log('dlg', await p.evaluate(() => !!document.getElementById('dlg')?.open), (await p.locator('#dbody .meta').first().innerText().catch(()=>'')).replace(/\n/g,' ').slice(0,140));
-          await p.screenshot({ path: '/tmp/shots/r2-detail.png' });
+          console.log('price tab strip', await p.locator('.ytpk').count(), 'tab', await p.locator('[data-dtab=rev]').first().innerText());
+          await p.screenshot({ path: '/tmp/shots/l1-price.png' });
+          await p.locator('[data-dtab=rev]').first().click(); await p.waitForTimeout(5000);
+          console.log('first h3', await p.locator('.rtabp h3').first().innerText().catch(()=>''), 'videos', await p.locator('.rtabp a.v').count());
+          await p.screenshot({ path: '/tmp/shots/l2-rev.png' });
+          const g = await (await p.request.get('https://teegoda.com/golf/th/' + encodeURIComponent('수완-골프-앤-컨트리클럽-방콕') + '/?v=' + Date.now())).text();
+          console.log('golf page button', /class="rv"/.test(g));
+          const has = await (await p.request.get('https://live.teegoda.com/reviews/has')).json().catch(()=>null); console.log('has list', has && has.length);
           await b.close();
           JS
           cd /tmp; node /tmp/c.mjs; mv /tmp/shots $GITHUB_WORKSPACE/
