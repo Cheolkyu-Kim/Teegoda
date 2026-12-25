@@ -114,7 +114,7 @@ h1{font-size:clamp(24px,4vw,34px);line-height:1.2;letter-spacing:-.03em;margin:0
 .lead{background:#fff;border:1px solid #e1e7e2;border-radius:14px;padding:16px 18px;margin:0 0 22px}.lead b{font-size:20px}
 h2{font-size:20px;letter-spacing:-.02em;margin:28px 0 10px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e1e7e2;border-radius:12px;overflow:hidden;font-size:15px}
-th,td{padding:10px 12px;border-bottom:1px solid #eef2ef;text-align:left;vertical-align:top}th{background:#f1f5f2;font-weight:700;font-size:14px;color:#3d4d43}
+th:first-child,td:first-child{white-space:nowrap}th,td{padding:10px 12px;border-bottom:1px solid #eef2ef;text-align:left;vertical-align:top}th{background:#f1f5f2;font-weight:700;font-size:14px;color:#3d4d43}
 .n{text-align:right}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}tr.best td{background:#fffbe6}small{color:#5a6b60}
 .rv{display:inline-block;margin:-10px 0 6px;font-weight:700;text-decoration:none;background:#fff;border:1px solid #e1e7e2;border-radius:999px;padding:6px 14px;font-size:14px}
 .cta{display:inline-block;margin:24px 0 0;background:#0f6b3e;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
@@ -161,7 +161,14 @@ ${ANALYTICS ? `<script>${ANALYTICS.replace(/<\/script/gi, '<\\/script')}</script
 </body></html>`;
 }
 
+// 영상이 있는 골프장 목록(실시간 서버, 영상 자체가 아니라 '나라|이름'만). 못 받으면 버튼을 하나도 붙이지 않아요(눌렀는데 영상이 없는 일 방지).
+let YT_HAS = new Set();
+async function loadYtHas() {
+  try { const r = await fetch(process.env.REVIEWS_HAS_URL || 'https://live.teegoda.com/reviews/has', { signal: AbortSignal.timeout(15e3) }); if (r.ok) YT_HAS = new Set(await r.json()); } catch {}
+  console.log(`영상 있는 골프장 ${YT_HAS.size}곳(소개 페이지 영상 버튼)`);
+}
 export async function buildSeoPages(days, outDir, site) {
+  await loadYtHas();
   const HOME = await readFile(`${outDir}/index.html`, 'utf8').catch(() => null);
   const today = new Date().toISOString().slice(0, 10);
   const upcoming = days.filter((d) => d.date >= today);
@@ -244,7 +251,7 @@ export async function buildSeoPages(days, outDir, site) {
 <p class="alt">${esc(areaTxt)}${alt ? ` · ${esc(alt)}` : ''}${c.near ? ` · ${esc(c.near)}` : ''}</p>
 <div class="lead"><b>${dlabel(first.date)} ${first.ref ? '참고 가격' : '최저'} ${money(price(first.best), first.best.cur, first.fx)}</b>${first.ref ? `<br><small>${esc(first.ref)} · 최저가 비교 제외</small>` : ''}<br>
 ${esc(basisLine(c.country))} 예약처 ${per.size}곳(${esc([...per.keys()].join(', '))})의 공개 가격을 모았어요.</div>
-<p><a class="rv" data-ev="seo_review_click" href="${site}#results?${esc(new URLSearchParams({ c: c.country, d: first.date, o: first.c.id, t: 'rev' }).toString())}">▶ 평점·영상 후기 보기</a></p>
+${YT_HAS.has(`${c.country}|${c.name}`) ? `<p><a class="rv" data-ev="seo_review_click" href="${site}#results?${esc(new URLSearchParams({ c: c.country, d: first.date, o: first.c.id, t: 'rev' }).toString())}">▶ 영상 후기 보기</a></p>` : ''}
 <h2>${dlabel(first.date)} 예약처별 최저가</h2>
 <table><thead><tr><th>예약처</th><th>내용</th><th class="n">가격(1인)</th></tr></thead><tbody>
 ${perRows.map((o, i) => {

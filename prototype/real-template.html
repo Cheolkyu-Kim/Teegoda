@@ -851,7 +851,7 @@ const tgSources=c=>(c.rsrc||[]).length?`<div class="meta rsrc"><span class="nw">
 // 상세 화면 탭: 가격 비교(기본) | 평점·후기. 후기 탭에는 가격·예약 버튼을 두지 않습니다(네이버 검색 API 약관: 결과와 광고 함께 노출 금지).
 // 블로그 요약(desc)은 네이버 검색 API description 을 <b> 태그만 빼고 그대로 씁니다(약관: 결과 수정 금지).
 // 영상(c.yt)·블로그(c.blog) 후기는 탭을 처음 열 때 실시간 서버(/reviews, server/reviews.mjs)에서 받고, 없으면 그 칸을 통째로 숨깁니다.
-const revN=c=>(c.yt||[]).length+(c.blog||[]).length;
+const revN=c=>(c.yt||[]).length; // 탭 숫자 = 영상 수(가격 탭 영상 줄과 같은 숫자)
 const REV_API=window.TG_REVIEWS_API||'https://live.teegoda.com/reviews';
 const hasRev=c=>true;
 const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·영상 후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>${ytPeek(c)}`:'';
@@ -869,8 +869,8 @@ function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while
   const kk=(c.blog||[]).some(b=>b.src==='kakao');
   const bl=(c.blog||[]).map(b=>`<a class="it${b.thumb?' th':''}" href="${esc(b.link)}" target="_blank" rel="noopener">${b.thumb?`<img src="${esc(b.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${esc(b.title)}</b>${b.desc?`<span class="ds">${esc(b.desc)}</span>`:''}<span>${b.kind?`${esc(b.kind)} · `:''}${esc(b.by||'')}${b.date?` · ${esc(b.date)}`:''}</span></a>`).join('');
   t.insertAdjacentHTML('afterend',`<div class="rtabp">${c.score?`<div class="rsc"><b>${c.score.toFixed(1)}</b><div><strong>티고다 평점</strong>${c.ratingCount?`리뷰 ${c.ratingCount.toLocaleString()} · `:''}${(c.rsrc||[]).length>1?`${c.rsrc.length}곳 종합`:'예약처 리뷰'}</div></div>`:''}
-  ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${yt?`<h3>영상 후기 ${c.yt.length}<small>YouTube</small></h3><div class="vs">${yt}</div>`:''}
+  ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${!c.score&&!src&&!yt&&!bl?`<div class="empty">${c._rv==='load'?'영상·블로그 후기를 찾고 있어요':'아직 모은 평점·후기가 없어요'}</div>`:c._rv==='load'&&!yt&&!bl?`<p class="rnote">영상·블로그 후기를 찾고 있어요</p>`:''}
   ${bl?(kk?`<h3>블로그·카페 후기 ${c.blog.length}<small>다음 검색</small></h3>${bl}<a class="more" href="https://search.daum.net/search?w=blog&q=${encodeURIComponent((c.nameKo||c.name)+' 후기')}" target="_blank" rel="noopener">다음에서 더 보기 ›</a><div class="src">검색 결과 제공 Daum</div>`:`<h3>블로그 후기 ${c.blog.length}<small>네이버 블로그</small></h3>${bl}<a class="more" href="https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">네이버 블로그에서 더 보기 ›</a><div class="src">검색 결과 제공 NAVER</div>`):''}</div>`)}
 const kdChip=k=>k?`<span class="kd ${{'부킹':'b','양도':'y','조인':'j'}[k]}">${k}</span>`:'';
