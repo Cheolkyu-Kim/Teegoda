@@ -3,7 +3,7 @@
 // 같은 지역 골프장만 흘려보냅니다. 결과는 임시 폴더에서 바로 지우고, 같은 요청을 묶으려고 메모리에 10분만 둡니다.
 // 실행: PORT=8080 ALLOW_ORIGIN=https://teegoda.com node server/live.mjs
 import http from 'node:http';
-import { reviews, setCourses, prefillOne, ytStats } from './reviews.mjs';
+import { reviews, setCourses, prefillOne, ytStats, ytCached } from './reviews.mjs';
 import { readPackage } from './pkg.mjs';
 import { flightQuote } from './flight.mjs';
 import https from 'node:https';
@@ -157,6 +157,7 @@ function handle(req, res) {
   if (u.pathname === '/reviews') {
     const p = u.searchParams, q = { name: (p.get('name') || '').slice(0, 80), en: (p.get('en') || '').slice(0, 120), ja: (p.get('ja') || '').slice(0, 80), country: (p.get('country') || '').slice(0, 4) };
     if (!q.name) { res.writeHead(400, cors); return res.end(); }
+    if (p.get('cached') === '1') { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); return res.end(JSON.stringify({ yt: ytCached(q) || [] })); }
     reviews(q).then((r) => { res.writeHead(200, { ...cors, 'content-type': 'application/json', 'cache-control': 'no-store' }); res.end(JSON.stringify(r)); })
       .catch(() => { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); res.end('{"yt":[],"blog":[]}'); });
     return;

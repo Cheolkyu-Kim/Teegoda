@@ -130,6 +130,8 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of nv) if (now - v
 
 const ytFresh = (e, now = Date.now()) => !!e && (e.v.length ? now - e.at < YT_TTL : e.ver === YT_VER && now - e.at < YT_EMPTY_TTL);
 const ytSave = () => { try { if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true }); writeFileSync(ytFile, JSON.stringify(yt)); } catch {} };
+// 저장된 영상만(검색 안 함): 상세를 열 때 가격 탭 위 썸네일 줄에 씁니다. 저장된 기록이 없으면 null.
+export function ytCached(q) { const e = yt[`${q.country}|${q.name}`]; return ytFresh(e) ? e.v : null; }
 async function ytGet(q, opt) {
   const key = `${q.country}|${q.name}`;
   if (ytFresh(yt[key])) return yt[key].v;
