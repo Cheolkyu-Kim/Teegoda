@@ -41,11 +41,13 @@ let nHotel = 0, nAirName = 0, nGolf = 0;
 for (const x of j.items) {
   const t = x.title + '\n' + (x.txt || '');
   let p = null; try { p = parsePackage(t, CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title }); } catch {}
-  const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().trim()).filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
+  const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().replace(/^[&,·+\s]+/, '').trim()).filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
   const air = [...new Set([...AIRLINES.filter(([n]) => t.includes(n)).map(([n]) => n === '동방항공' ? '중국동방' : n), ...(p?.flights || []).map((f) => CODE2[f.slice(0, 2)]).filter(Boolean)])].slice(0, 2);
   const golf = [...new Set((p?.courses || []).map((c) => c.name))];
   const raw = golf.length ? [] : (p?.unmatched || []).slice(0, 3).map((n) => n + ' CC');
   const inc = p?.includes || {};
+  // 같은 호텔을 한글·영문으로 두 번 적은 경우('사파야 호텔', '로터스밸리 SAPPAYA HOTEL')는 한글 이름 하나만 남겨요.
+  if (hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
   x.hotels = hotels;
   x.facts = { golf: golf.slice(0, 3), golfMore: Math.max(0, golf.length - 3), golfRaw: raw, hotel: hotels, air,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
