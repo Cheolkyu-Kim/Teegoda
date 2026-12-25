@@ -30,6 +30,14 @@ function depOf(m, rounds, nights) {
 let n = 0, nAir = 0;
 const legsCache = new Map();
 const quote = async (to, dep, ret) => { const k = `${to}|${dep}|${ret}`; if (!legsCache.has(k)) { legsCache.set(k, await flightQuote({ to, dep, ret }).catch(() => null)); await new Promise((r) => setTimeout(r, 150)); } return legsCache.get(k); };
+// 호텔 이름: 나중에 숙박 요금(아고다 제휴 예정)을 같은 호텔로 붙이려고 모든 상품에서 먼저 뽑아둬요.
+let nHotel = 0;
+for (const x of j.items) {
+  try { const h = parsePackage(x.title + '\n' + (x.txt || ''), CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title }).hotels || []; x.hotels = h.slice(0, 3); if (h.length) nHotel++; } catch { x.hotels = []; }
+}
+console.log('호텔 이름 찾은 상품', nHotel, '/', j.items.length);
+for (const [s, c] of Object.entries(j.items.reduce((a, x) => { a[x.seller] = a[x.seller] || [0, 0]; a[x.seller][0]++; if (x.hotels.length) a[x.seller][1]++; return a; }, {}))) console.log('  ', s, c[1], '/', c[0]);
+console.log('호텔 예시', JSON.stringify(j.items.filter((x) => x.hotels.length).slice(0, 15).map((x) => x.hotels)));
 for (const x of j.items) {
   const rounds = x.rounds?.rounds; const nights = x.nights;
   if (!rounds || !nights || !(x.price > 0)) continue;
