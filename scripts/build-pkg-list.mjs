@@ -3,7 +3,8 @@
 //  검색 결과: 여행사별 패키지 카드. 상품가 + 현지에서 따로 내는 비용 = 1인 총액, 같은 조건 상품끼리 총액 순위.
 //  원칙: 읽은 금액만 더해요. 못 읽은 건 '미확인'. 차이를 여행사 마진이라고 부르지 않아요. 통화는 모두 원화로 바꾼 뒤 비교해요.
 // 사용: node scripts/build-pkg-list.mjs <packages.json> <출력 폴더> <사이트 일자 파일(real-YYYY-MM-DD.json, 환율)>
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { dirname, join } from 'node:path';
 import { localTotal } from '../collectors/packages/localfee.mjs';
 
 const [src, out, dayFile] = process.argv.slice(2);
@@ -12,6 +13,17 @@ let j = { items: [], sellers: {} }; try { j = JSON.parse(readFileSync(src, 'utf8
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ORDER = ['일본', '태국', '베트남', '필리핀', '중국·홍콩·마카오', '대만', '말레이시아', '라오스', '캄보디아', '인도네시아·싱가포르', '괌·사이판', '하와이·미주', '호주·뉴질랜드', '유럽·중동', '기타'];
 const KN = { caddie: '캐디피', cart: '카트비', tip: '캐디팁', transfer: '미팅·샌딩비' };
+// 카드 사진: 상품에 적힌 골프장 중 티고다 가격표에 사진이 있는 첫 곳(2026-12-25 사용자: 호텔·골프장 이미지를 간단히).
+// 호텔 사진은 아직 가져올 곳이 없어요(아고다 제휴 승인 후). 참고 이미지(stock)는 쓰지 않아요.
+const IMG = new Map();
+try {
+  const dd = dayFile ? dirname(dayFile) : null;
+  for (const f of dd ? readdirSync(dd).filter((n) => /^real-.*\.json$/.test(n)) : []) {
+    let d; try { d = JSON.parse(readFileSync(join(dd, f), 'utf8')); } catch { continue; }
+    for (const c of d.courses || []) if (c.image && !c.imgRef) { for (const k of [c.id, ...String(c.id).split('+'), c.name]) if (k && !IMG.has(k)) IMG.set(k, c.image); }
+  }
+} catch {}
+const imgOf = (f) => { if (!f) return null; for (const id of f.golfIds || []) { for (const k of [id, ...String(id).split('+')]) if (IMG.has(k)) return [IMG.get(k), (f.golf || [])[(f.golfIds || []).indexOf(id)] || '']; } for (const n of f.golf || []) if (IMG.has(n)) return [IMG.get(n), n]; return null; };
 const kn = (k) => k.split('+').map((x) => KN[x] || x).join('·');
 const CS = { USD: '$', THB: '바트', CNY: '위안', PHP: '페소', VND: '동', JPY: '엔', MYR: '링깃', TWD: '대만달러', KRW: '원' };
 const amt = (f) => (f.cur === 'USD' ? '$' + f.n : f.n.toLocaleString('ko-KR') + (CS[f.cur] || ' ' + f.cur));
@@ -27,7 +39,7 @@ const items = j.items.filter((x) => x.price > 0).map((x) => {
   return {
     s: x.seller, t: x.title, u: x.url, p: x.price, n: x.nights || null, d: x.days || null, c: ORDER.includes(x.country) ? x.country : '기타',
     r: x.rounds ? x.rounds.rounds : null, st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
-    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null, f: x.facts || null,
+    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null, f: x.facts || null, im: imgOf(x.facts),
   };
 });
 
@@ -116,7 +128,11 @@ const PKG_CSS = `
 .pkc details .in{margin-top:8px;display:flex;flex-direction:column;gap:4px}.pkc details ul{margin:4px 0;padding-left:18px}.pkc details .o{display:block;font-size:11.5px;color:#9aa6a0}
 .pkc details b.est{font-size:11px;color:#9a3412;background:#ffedd5;border-radius:6px;padding:1px 5px}
 .pkc .plinks{grid-column:1;margin-top:6px;align-self:start}.pkc details{align-self:start}
-@media(max-width:780px){.pkc{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:14px}.pkc .pp{grid-column:1;grid-row:auto}.pkc details,.pkc .plinks{grid-column:1;align-self:start}.pkc .pp .tot{display:flex;flex-direction:column;gap:2px}}
+.pkc .pim{position:relative;border-radius:14px;overflow:hidden;background:var(--soft)}.pkc .pim img{width:100%;height:100%;object-fit:cover;display:block}
+.pkc .pim span{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.5);border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pkc.hasim{grid-template-columns:190px minmax(0,1fr) 300px}.pkc.hasim .pim{grid-column:1;grid-row:1/6;align-self:start;height:170px}
+.pkc.hasim .ph,.pkc.hasim h4,.pkc.hasim .fx,.pkc.hasim details,.pkc.hasim .plinks{grid-column:2}.pkc.hasim .pp{grid-column:3;grid-row:1/6}
+@media(max-width:780px){.pkc{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:14px}.pkc .pp{grid-column:1;grid-row:auto}.pkc details,.pkc .plinks{grid-column:1;align-self:start}.pkc.hasim{grid-template-columns:minmax(0,1fr)}.pkc.hasim>*{grid-column:1!important;grid-row:auto!important}.pkc.hasim .pim{height:150px}.pkc .pp .tot{display:flex;flex-direction:column;gap:2px}}
 .tee .pkrow{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:26px 16px 6px;background:linear-gradient(#ffffff,#eef8f1)}
 .tee .pkrow img{height:84px;width:auto;animation:pkhop 1s ease-in-out infinite}.tee .pkrow img:nth-child(2){animation-delay:.15s}.tee .pkrow img:nth-child(3){animation-delay:.3s}
 @keyframes pkhop{0%,100%{transform:translateY(0)}40%{transform:translateY(-14px)}}
@@ -222,7 +238,8 @@ function card(x,i){
   const ph='<div class="ph"><span class="sl">'+esc(x.s)+'</span><span>'+esc(sched(x))+'</span>'+(x.mon?'<span class="mo">· '+mm+'월 출발 가격</span>':'')+'</div>';
   const pp='<div class="pp"><div class="tot"><small>'+(known?'1인 총액 (현지 비용 포함)':'1인 상품가')+'</small><span class="big'+(known?'':' u')+'">'+big+'</span></div><span class="brk">'+brk+'</span>'+rk+dsum+'</div>';
   const more=(rows||det||ddet)?'<details><summary>계산 자세히 보기</summary><div class="in">'+rows+det+(ddet?'<div class="in">'+ddet+'</div>':'')+'<span class="o">환율은 티고다 가격표와 같은 값이에요. 포함 항목은 상품 설명에서 읽었어요.</span></div></details>':'';
-  return '<article class="pkc">'+ph+'<h4>'+esc(x.t)+'</h4>'+fx+pp+more+'<div class="plinks"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></article>'}
+  const pim=x.im?'<div class="pim"><img src="'+esc(x.im[0])+'" alt="'+esc(x.im[1])+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>'+esc(x.im[1])+'</span></div>':'';
+  return '<article class="pkc'+(x.im?' hasim':'')+'">'+pim+ph+'<h4>'+esc(x.t)+'</h4>'+fx+pp+more+'<div class="plinks"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></article>'}
 function render(){
   const all=D.items.filter(x=>x.c===Q.c&&nOk(Q.n)(x));
   // 출발월별 가격이 있는 상품 중 그 달 출발이 없는 상품은 빼요.
