@@ -850,10 +850,13 @@ const tgSources=c=>(c.rsrc||[]).length?`<div class="meta rsrc"><span class="nw">
 // 상세 화면 탭: 가격 비교(기본) | 평점·후기. 후기 탭에는 가격·예약 버튼을 두지 않습니다(네이버 검색 API 약관: 결과와 광고 함께 노출 금지).
 // 블로그 요약(desc)은 네이버 검색 API description 을 <b> 태그만 빼고 그대로 씁니다(약관: 결과 수정 금지).
 // 영상(c.yt)·블로그(c.blog) 후기는 탭을 처음 열 때 실시간 서버(/reviews, server/reviews.mjs)에서 받고, 없으면 그 칸을 통째로 숨깁니다.
-const revN=c=>(c.yt||[]).length+(c.blog||[]).length;
+const revN=c=>(c.yt||[]).length; // 탭 숫자 = 영상 수(가격 탭 영상 줄과 같은 숫자)
 const REV_API=window.TG_REVIEWS_API||'https://live.teegoda.com/reviews';
 const hasRev=c=>true;
-const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>`:'';
+const dTabs=c=>hasRev(c)?`<div class="dtabs" id="dtabs" role="tablist"><button role="tab" data-dtab="price" aria-selected="${detailTab==='price'}">가격 비교</button><button role="tab" data-dtab="rev" aria-selected="${detailTab==='rev'}">평점·영상 후기${revN(c)?` <small>${revN(c)}</small>`:''}</button></div>`:'';
+// 상세를 열 때 서버에 '저장된 영상만' 물어봐서(검색 한도 안 씀) 탭 이름 옆 영상 수만 미리 채웁니다(가격 탭에는 영상을 보여주지 않음, 사용자 결정).
+function revPeek(c){if(c._pk||c._rv)return;c._pk=1;
+  fetch(`${REV_API}?${new URLSearchParams({name:c.nameKo||c.name,en:c.nameEn||c.nameAlt||'',ja:c.nameJa||'',country:c.country,cached:'1'})}`).then(r=>r.ok?r.json():null).then(j=>{if(j&&(j.yt||[]).length&&!c._rv){c.yt=j.yt;if(cur===c&&$('dlg').open&&detailTab==='price')drawDetail()}}).catch(()=>{})}
 function revLoad(c){if(c._rv)return;c._rv='load';
   fetch(`${REV_API}?${new URLSearchParams({name:c.nameKo||c.name,en:c.nameEn||c.nameAlt||'',ja:c.nameJa||'',country:c.country})}`).then(r=>r.ok?r.json():null).then(j=>{c._rv='ok';if(j){c.yt=j.yt||[];c.blog=j.blog||[]}}).catch(()=>{c._rv='ok'}).finally(()=>{if(cur===c&&$('dlg').open)drawDetail()})}
 function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while(t.nextSibling)t.nextSibling.remove();revLoad(c);
@@ -864,8 +867,8 @@ function revTab(){const c=cur,t=$('dtabs');if(!t||detailTab!=='rev')return;while
   const kk=(c.blog||[]).some(b=>b.src==='kakao');
   const bl=(c.blog||[]).map(b=>`<a class="it${b.thumb?' th':''}" href="${esc(b.link)}" target="_blank" rel="noopener">${b.thumb?`<img src="${esc(b.thumb)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">`:''}<b>${esc(b.title)}</b>${b.desc?`<span class="ds">${esc(b.desc)}</span>`:''}<span>${b.kind?`${esc(b.kind)} · `:''}${esc(b.by||'')}${b.date?` · ${esc(b.date)}`:''}</span></a>`).join('');
   t.insertAdjacentHTML('afterend',`<div class="rtabp">${c.score?`<div class="rsc"><b>${c.score.toFixed(1)}</b><div><strong>티고다 평점</strong>${c.ratingCount?`리뷰 ${c.ratingCount.toLocaleString()} · `:''}${(c.rsrc||[]).length>1?`${c.rsrc.length}곳 종합`:'예약처 리뷰'}</div></div>`:''}
-  ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${yt?`<h3>영상 후기 ${c.yt.length}<small>YouTube</small></h3><div class="vs">${yt}</div>`:''}
+  ${src?`<h3>평점 출처<small>예약처 ${rs.length}곳</small></h3><ul class="rsl">${src}</ul><p class="rnote">각 예약처에 이용객이 남긴 5점 평점을 모았어요. 예약처마다 점수를 후하게·짜게 주는 습관이 달라서 그 차이를 맞춘 뒤, 리뷰가 많은 곳일수록 크게 반영해 10점으로 바꿨어요. 리뷰가 적으면 티고다 평점은 숨기고 출처만 보여드려요. 구글·트립어드바이저 평점은 약관상 섞지 않아요.</p>`:''}
   ${!c.score&&!src&&!yt&&!bl?`<div class="empty">${c._rv==='load'?'영상·블로그 후기를 찾고 있어요':'아직 모은 평점·후기가 없어요'}</div>`:c._rv==='load'&&!yt&&!bl?`<p class="rnote">영상·블로그 후기를 찾고 있어요</p>`:''}
   ${bl?(kk?`<h3>블로그·카페 후기 ${c.blog.length}<small>다음 검색</small></h3>${bl}<a class="more" href="https://search.daum.net/search?w=blog&q=${encodeURIComponent((c.nameKo||c.name)+' 후기')}" target="_blank" rel="noopener">다음에서 더 보기 ›</a><div class="src">검색 결과 제공 Daum</div>`:`<h3>블로그 후기 ${c.blog.length}<small>네이버 블로그</small></h3>${bl}<a class="more" href="https://search.naver.com/search.naver?where=blog&query=${encodeURIComponent(c.name)}" target="_blank" rel="noopener">네이버 블로그에서 더 보기 ›</a><div class="src">검색 결과 제공 NAVER</div>`):''}</div>`)}
 const kdChip=k=>k?`<span class="kd ${{'부킹':'b','양도':'y','조인':'j'}[k]}">${k}</span>`:'';
@@ -1403,7 +1406,7 @@ function greenRead(c,o){const sites=[...new Set(o.map(x=>brandOf(x.site)))];if(!
 let curScore=null;
 function scx(){if(!curScore)return '';const [k,n,t]=curScore;
   return `<div class="scx"><span class="sc ${k}">${n}</span><div><b>${n} 티타임이 있어요.</b> ${esc(t)}이에요.<br><small>티고다는 이 골프장의 최근 2주 같은 시간대 평균가보다 최저가가 25% 이상 싸면 이글, 10% 이상 싸면 버디로 표시해요. 아래에서 같은 배지가 붙은 가격이 그 티타임이에요.</small></div></div>`}
-function drawDetail(){drawPrice();revTab();if(window.TeegodaWx)TeegodaWx.paint($('dbody'))}
+function drawDetail(){if(cur)revPeek(cur);drawPrice();revTab();if(window.TeegodaWx)TeegodaWx.paint($('dbody'))}
 function drawPrice(){const c=cur;const isJP=c.country==='JP';const o=offersOf(c);{const oo0=(isJP?o.filter(x=>partyOK(x,st.party)):o),oo=pick18(oo0);curScore=oo.length?scoreOf(oo,0,c):null}const urlOf=x=>x.url||(c.urls||{})[x.site];const P=x=>rvc(x,c.country),ovD=isOV(c.country);
   const sites=[...new Set(o.map(x=>brandOf(x.site)))];
   // 행: 국내는 티타임(같은 시간을 예약처별 칸에 나란히), 일본은 플랜
@@ -1550,6 +1553,7 @@ $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은
 $('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 if(window.TGI18N){document.querySelector('header .wrap').appendChild(TGI18N.picker());if(TGI18N.lang!=='ko'){st.cur='ORIG';document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur==='ORIG'?'true':'false'))}TGI18N.start()}
 // 새로고침·공유 링크: 주소(#results?c=JP&r=…&d=…)나 마지막 검색(브라우저 저장)에서 국가·지역·날짜·인원·정렬을 되살립니다.
+const DEEP=new URLSearchParams(location.hash.startsWith('#results')?location.hash.slice(8).replace(/^\?/,''):''); // 화면을 그리면 주소가 바뀌어서 먼저 읽어 둡니다
 if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(location.hash.slice(8).replace(/^\?/,''));
   if(q.get('c'))o=Object.fromEntries(q);else try{o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}
   if(o){restoring=true;
@@ -1559,6 +1563,8 @@ if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(
     if(i!=null&&o.d2&&o.d2>o.d&&nDays(o.d,o.d2)<=RMAX){st.range={s:o.d,e:o.d2};calMode='range';dateText();rangeLoad()}
     if(o.r){st.region=o.r;st.rlabel=o.rl||''}restoring=false}}
 fillRegions();$('q-region').value=st.region;syncPlace();render();TG.tee(false);
+// 골프장 소개 페이지(/golf/…)의 '평점·영상 후기 보기'에서 온 경우: #results?c=…&o=<골프장 id>&t=rev 로 그 골프장 상세를 바로 엽니다.
+{const o=DEEP.get('o'),ps=(o||'').split('+'),hit=o&&(C.find(x=>x.id===o)||C.find(x=>x.id.split('+').some(p=>ps.includes(p))));if(hit){const id=hit.id;openC(id,'seo');if(DEEP.get('t')==='rev'){detailTab='rev';drawDetail()}}}
 // 다른 사이트로 나갈 때: 어느 예약처로 가는지와 유의사항을 먼저 보여 주고, '이동하기'를 눌러야 새 창으로 엽니다.
 // 링크 주소(제휴 추적 포함)는 그대로 씁니다. '오늘 하루 보지 않기'를 고르면 24시간 동안 바로 이동해요.
 // 예약처로 이동할 때, 그 예약처 가격에 캐디피·카트비가 들어 있는지 알려 줍니다(티고다 표시 금액과 예약 화면 금액이 다를 수 있어서).

@@ -130,6 +130,10 @@ setInterval(() => { const now = Date.now(); for (const [k, v] of nv) if (now - v
 
 const ytFresh = (e, now = Date.now()) => !!e && (e.v.length ? now - e.at < YT_TTL : e.ver === YT_VER && now - e.at < YT_EMPTY_TTL);
 const ytSave = () => { try { if (!existsSync(DIR)) mkdirSync(DIR, { recursive: true }); writeFileSync(ytFile, JSON.stringify(yt)); } catch {} };
+// 저장된 영상만(검색 안 함): 상세를 열 때 가격 탭 위 썸네일 줄에 씁니다. 저장된 기록이 없으면 null.
+export function ytCached(q) { const e = yt[`${q.country}|${q.name}`]; return ytFresh(e) ? e.v : null; }
+// 영상이 있는 골프장 목록("나라|이름")만: 소개 페이지(/golf/…) 빌드가 '평점·영상 후기 보기' 버튼을 영상 있는 곳에만 붙일 때 씁니다.
+export function ytHas() { const now = Date.now(); return Object.entries(yt).filter(([, e]) => e.v.length && ytFresh(e, now)).map(([k]) => k); }
 async function ytGet(q, opt) {
   const key = `${q.country}|${q.name}`;
   if (ytFresh(yt[key])) return yt[key].v;
