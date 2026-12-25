@@ -1,4 +1,4 @@
-name: 라이브 후기 탭 확인 (임시)
+name: 라이브 후기 탭 확인 (임시 2)
 on:
   push:
     branches: ['claude/live-check-*']
