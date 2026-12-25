@@ -26,12 +26,12 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   await pg.screenshot({ path: `shots/${nm}-1-home.png`, fullPage: false });
   await pg.screenshot({ path: `shots/${nm}-2-home-full.png`, fullPage: true });
   await pg.selectOption('#q-c', C); if (M) await pg.selectOption('#q-m', M); await pg.selectOption('#q-n', N);
-  await pg.click('.go'); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${nm}-2b-loading.png`, fullPage: false }); await pg.waitForTimeout(1200);
+  await pg.click('.go'); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${nm}-2b-loading.png`, fullPage: false }); await pg.waitForTimeout(3500);
   await pg.screenshot({ path: `shots/${nm}-3-results.png`, fullPage: false });
   // 직접 예약 비교가 있는 첫 카드
   const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs') && !e.querySelector('.fx dd.no')) || [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h4').textContent; } return null; });
   console.log(nm, '직접 예약 비교 카드', has);
-  await pg.waitForTimeout(300);
+  await pg.waitForTimeout(3500);
   await pg.screenshot({ path: `shots/${nm}-4-card.png`, fullPage: false });
   const txt = await pg.evaluate(() => [...document.querySelectorAll('.pkc')].slice(0, 6).map((c) => c.innerText.replace(/\s+/g, ' ')).join('\n---\n'));
   if (nm === 'mobile') console.log('카드 글자\n' + txt.slice(0, 3000));
