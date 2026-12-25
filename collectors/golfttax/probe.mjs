@@ -1,35 +1,28 @@
-// 골프T 공개 페이지(로그인 없이 열리는 곳)에서 세금·VAT·포함 관련 문구를 찾아 로그로만 남깁니다(저장 없음).
-const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9' };
-const B = 'https://golft.co.kr';
+// 공개 페이지(로그인 없이)에서 세금·VAT 문구를 찾아 로그로만 남깁니다(저장 없음). 골프T 약관·안내 + 다른 예약처.
+const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)', 'Accept-Language': 'ko-KR,ko;q=0.9,en;q=0.8' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const RE = /.{0,100}(세금|부가세|부가가치세|VAT|vat|Vat|세액|tax|Tax|TAX|봉사료|서비스\s*차지|service charge|포함|불포함|별도|현장\s*결제|현장에서).{0,100}/g;
-const seen = new Set();
-async function look(path, label = path) {
-  await sleep(1000);
-  let r; try { r = await fetch(path.startsWith('http') ? path : B + path, { headers: H, redirect: 'manual' }); } catch (e) { console.log(`## ${label} ERR ${e.message}`); return ''; }
+const TAX = /.{0,140}(세금|부가세|부가가치세|VAT|세액|\btax(?:es)?\b|Tax(?:es)?\b|TAX|봉사료|service charge|Service Charge|thuế|含税|税费|消费税|增值税|SST|GST).{0,140}/g;
+async function look(u, js = false) {
+  await sleep(900);
+  let r; try { r = await fetch(u, { headers: H, redirect: 'follow' }); } catch (e) { console.log(`## ${u} ERR ${e.message}`); return ''; }
   const h = await r.text();
-  console.log(`## ${label} → ${r.status} ${r.headers.get('location') || ''} (${h.length}B)`);
-  const t = h.replace(/<script(?![^>]*__NUXT_DATA__)[\s\S]*?<\/script>/g, ' ').replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\\n/g, ' ').replace(/\s+/g, ' ');
-  for (const m of t.matchAll(RE)) { const s = m[0].trim(); if (seen.has(s)) continue; seen.add(s); if (/세금|부가|VAT|vat|Vat|세액|tax|Tax|TAX|봉사료|service/i.test(s) || /그린피|캐디|카트|요금|금액|가격/.test(s)) console.log('  ' + s); }
+  console.log(`## ${u} → ${r.status} ${r.url !== u ? '→ ' + r.url : ''} (${h.length}B)`);
+  const t = js ? h : h.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/\\[nr]/g, ' ').replace(/\s+/g, ' ');
+  const hits = [...new Set([...t.matchAll(TAX)].map((m) => m[0].trim()))].slice(0, 12);
+  for (const x of hits) console.log('  ' + x);
   return h;
 }
-const home = await look('/');
-const th = await look('/th');
-const links = new Set([...(home + th).matchAll(/href="(\/[^"#?]{1,80})"/g)].map((m) => m[1]).filter((u) => !/\.(png|jpe?g|svg|css|js|ico|webp)$/.test(u)));
-console.log('LINKS', [...links].join(' '));
-for (const u of [...links].filter((u) => !/^\/th\/course\/\d+/.test(u)).slice(0, 40)) await look(u);
-for (const id of [58, 122, 8, 72]) await look(`/th/course/${id}`);
-// 공개 JS 번들(결제 화면 포함)에서 세금 관련 문자열
-const js = new Set([...(home + th).matchAll(/(?:src|href)="(\/_nuxt\/[^"]+\.js)"/g)].map((m) => m[1]));
-console.log('JS', js.size);
-for (const u of [...js].slice(0, 80)) {
-  await sleep(400);
-  try {
-    const s = await (await fetch(B + u, { headers: H })).text();
-    const hits = [...s.matchAll(/.{0,120}(세금|부가세|부가가치세|VAT|세액|tax_|taxFee|vat_|_vat|봉사료).{0,120}/g)].map((m) => m[0]);
-    if (hits.length) { console.log(`## JS ${u}`); for (const x of [...new Set(hits)].slice(0, 15)) console.log('  ' + x.replace(/\s+/g, ' ')); }
-  } catch {}
+const G = 'https://golft.co.kr';
+for (const p of ['/th/terms', '/terms', '/th/policy', '/policy', '/th/faq', '/faq', '/th/guide', '/guide', '/th/notice', '/notice', '/th/refund', '/refund', '/th/privacy', '/privacy', '/th/about', '/th/tee-times', '/th/search']) await look(G + p);
+// 골프T 공개 JS 전체에서 결제 금액 계산·세금 문자열
+const th = await (await fetch(G + '/th', { headers: H })).text();
+const js = [...new Set([...th.matchAll(/(\/_nuxt\/[A-Za-z0-9_.\-]+\.js)/g)].map((m) => m[1]))];
+console.log('JS files', js.length);
+for (const u of js) {
+  await sleep(300);
+  const s = await (await fetch(G + u, { headers: H })).text().catch(() => '');
+  const hits = [...new Set([...s.matchAll(/.{0,160}(총 결제|결제 금액|부가세|VAT|세금|tax|약관|terms|refund|환불).{0,160}/g)].map((m) => m[0].replace(/\s+/g, ' ')))].slice(0, 8);
+  if (hits.length) { console.log(`## JS ${u}`); hits.forEach((x) => console.log('  ' + x)); }
 }
-// 가격 조회 응답의 필드 이름(세금 항목이 따로 있는지)
-const pr = await fetch(`${B}/api/golf-course/price`, { method: 'POST', headers: { ...H, 'Content-Type': 'application/json' }, body: JSON.stringify({ courseId: 72, date: new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10) }) });
-console.log('PRICE API', pr.status, (await pr.text()).slice(0, 1500));
+// 다른 예약처 공개 페이지
+for (const u of ['https://www.golfsavers.com/terms-and-conditions', 'https://www.golfsavers.com/faq', 'https://golfbooking.com.vn/en/terms-of-use', 'https://golfbooking.com.vn/en/faq', 'https://golfdigg.com/en/terms', 'https://www.baigolf.com/']) await look(u);
