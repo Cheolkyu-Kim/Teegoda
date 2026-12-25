@@ -36,6 +36,17 @@ const table = (head, rows) => rows.length ? [`| ${head.join(' | ')} |`, `|${head
 
 const [tot, totPrev] = await Promise.all([DAY, PREV].map((d) => run({ dateRanges: range(d), metrics: ['activeUsers', 'newUsers', 'sessions', 'screenPageViews', 'averageSessionDuration'].map((name) => ({ name })) })));
 const t = tot[0] || [0, 0, 0, 0, 0], p = totPrev[0] || [];
+// 봇 추정(2026-12-23부터 PC·직접 방문이 하루 90~120명, 평균 20초 안팎으로 갑자기 늘어남):
+// PC + 직접 방문((direct)/(none)) 세션 중 참여하지 않은 세션(GA 기준: 10초 미만·조회 1번·행동 없음)을 봇 1명으로 셉니다.
+// 사람 방문 = 방문자 - 봇 추정. GA 가 사람·봇을 직접 알려 주지 않아 추정이에요.
+const BOT_RULE = 'PC·직접 방문 중 참여 없는 세션(10초 미만, 조회 1번, 행동 없음)을 봇으로 추정';
+const GOAL = 1000; // 하루 방문자 목표(사람 방문 기준)
+const botOf = async (d) => {
+  const rows = await run({ dateRanges: range(d), dimensions: [{ name: 'deviceCategory' }, { name: 'sessionSourceMedium' }], metrics: [{ name: 'sessions' }, { name: 'engagedSessions' }] });
+  return rows.filter(([dv, sm]) => dv === 'desktop' && sm === '(direct) / (none)').reduce((a, [, , se, en]) => a + Math.max(0, se - en), 0);
+};
+const [bot, botPrev] = await Promise.all([botOf(DAY), botOf(PREV)]);
+const human = Math.max(0, t[0] - bot), humanPrev = p.length ? Math.max(0, p[0] - botPrev) : 0;
 const [chan, dev, evs, search, views, book, miss, noRes] = await Promise.all([
   run({ dateRanges: range(DAY), dimensions: [{ name: 'sessionSourceMedium' }], metrics: [{ name: 'sessions' }], orderBys: [{ metric: { metricName: 'sessions' }, desc: true }], limit: 8 }),
   run({ dateRanges: range(DAY), dimensions: [{ name: 'deviceCategory' }], metrics: [{ name: 'activeUsers' }] }),
@@ -52,7 +63,10 @@ const evRows = evs.filter(([n]) => !AUTO.has(n));
 const bookN = (evs.find(([n]) => n === 'booking_click') || [0, 0])[1];
 const md = `**${Number(DAY.slice(5, 7))}/${Number(DAY.slice(8))} 티고다 방문 리포트** (구글 애널리틱스, 한국 날짜 기준)
 
-방문자 ${fmt(t[0])}명${diff(t[0], p[0])} · 새 방문자 ${fmt(t[1])}명 · 세션 ${fmt(t[2])}${diff(t[2], p[2])} · 조회 ${fmt(t[3])}${diff(t[3], p[3])} · 평균 세션 ${Math.round(t[4] / 60)}분 ${Math.round(t[4] % 60)}초 · 예약처 이동 ${fmt(bookN)}번
+**사람 방문 ${fmt(human)}명**${diff(human, humanPrev)} · 봇으로 보이는 방문 ${fmt(bot)}명 (추정: ${BOT_RULE})
+목표 하루 ${fmt(GOAL)}명(사람 방문 기준) 중 ${fmt(human)}명 · ${(human / GOAL * 100).toFixed(1)}%
+
+전체(봇 포함): 방문자 ${fmt(t[0])}명${diff(t[0], p[0])} · 새 방문자 ${fmt(t[1])}명 · 세션 ${fmt(t[2])}${diff(t[2], p[2])} · 조회 ${fmt(t[3])}${diff(t[3], p[3])} · 평균 세션 ${Math.round(t[4] / 60)}분 ${Math.round(t[4] % 60)}초 · 예약처 이동 ${fmt(bookN)}번
 
 **어디서 왔나**
 ${table(['유입', '세션'], chan.map(([a, b]) => [a, fmt(b)]))}
