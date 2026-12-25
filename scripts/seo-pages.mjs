@@ -57,6 +57,10 @@ export function refNote(o) {
 }
 // 해외 예약처 중 가격에 세금이 들어 있다고 확인한 곳.
 export const TAX_OK = new Set(['TH|골프딕']); // 골프딕 베트남은 아직 확인 전이에요.
+// 세금 문구는 없지만, 결제 화면 총액이 저희 가격과 같고 세금 줄이 따로 없다고 확인한 곳.
+// 골프T 태국: 사용자 결제 화면 캡처(2026-12-25, 니칸티 1/15 06:00 · 2명 453,860원 = 1인 ฿5,500).
+// 골프세이버스 태국: 결제 요약이 상품가·결제 수수료 4%·총액뿐(2026-12-22·25, 수수료는 가격에 포함).
+export const NOEXTRA_OK = new Set(['TH|골프T', 'TH|골프세이버스']);
 // 금액 옆에 붙이는 '무엇이 들어 있나' 한 줄.
 export function incLabel(o, country) {
   if (country === 'KR') return '그린피 · 캐디피·카트비 현장 별도';
@@ -65,7 +69,8 @@ export function incLabel(o, country) {
   const hasC = o.ci || o.xc, hasK = o.ki || o.xk || o.ko;
   // 세금 포함은 확인된 예약처에만 적어요(2026-12-25). 골프딕: 결제 화면 '부가세 7% 포함', 총액 = 표시 가격(사용자 캡처).
   // 골프T·골프세이버스·골프부킹·바이골프·라쿠텐 GORA 해외는 공개 페이지에 세금 문구가 없어 미확인이라 적지 않아요.
-  const tax = TAX_OK.has(`${country}|${o.site}`) ? ' · 세금 포함' : '';
+  const key = `${country}|${o.site}`;
+  const tax = TAX_OK.has(key) ? ' · 세금 포함' : NOEXTRA_OK.has(key) ? ' · 결제 때 추가 금액 없음' : '';
   if (hasC && hasK) return '캐디·카트 포함' + tax;
   if (!hasC && !o.co && !o.cx) return (hasK ? '노캐디 · 카트 포함' : '노캐디 셀프라운드') + tax;
   return (hasK ? (o.cx ? '카트 포함 · 캐디피 별도' : '카트 포함 · 캐디 선택') : hasC ? '캐디 포함 · 카트 없음' : '캐디·카트 별도') + tax;
