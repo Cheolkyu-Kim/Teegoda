@@ -1,4 +1,4 @@
-name: 라이브 모바일 화면 확인 (임시, 미리보기)
+name: 라이브 모바일 화면 확인 (임시, 미리보기 2)
 on:
   push:
     branches: ['claude/live-check-*']
