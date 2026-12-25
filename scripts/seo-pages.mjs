@@ -30,7 +30,7 @@ const kstStamp = (iso) => {
   return `${t.getUTCMonth() + 1}월 ${t.getUTCDate()}일 ${String(t.getUTCHours()).padStart(2, '0')}:${String(t.getUTCMinutes()).padStart(2, '0')}`;
 };
 const offerUrl = (c, o) => (c.urlTpl && o.pid ? c.urlTpl.split('{p}').join(o.pid) : o.url || (c.urls || {})[o.site] || '');
-// 비교 금액(사이트 홈과 같은 기준): 해외(대한민국·일본 밖)는 캐디·카트·세금·수수료를 더한 1인 총액(tot, 걸어서 칠 수 있는 곳은 카트 탄 값 +ko),
+// 비교 금액(사이트 홈과 같은 기준): 해외(대한민국·일본 밖)는 캐디·카트·결제 수수료를 더한 1인 총액(tot, 걸어서 칠 수 있는 곳은 카트 탄 값 +ko),
 // 일본은 4인 1팀 기준 1인 총액(소비세·이용세 포함), 대한민국은 1인 그린피(캐디피·카트비 현장 별도). 나라를 아는 곳에서 basisOf 로 정해 둡니다.
 const VAL = new WeakMap();
 const isOV = (k) => !!k && k !== 'KR' && k !== 'JP';
@@ -55,21 +55,26 @@ export function refNote(o) {
   if (o.guest) return '숙박객 전용';
   return '';
 }
+// 해외 예약처 중 가격에 세금이 들어 있다고 확인한 곳.
+export const TAX_OK = new Set(['TH|골프딕']); // 골프딕 베트남은 아직 확인 전이에요.
 // 금액 옆에 붙이는 '무엇이 들어 있나' 한 줄.
 export function incLabel(o, country) {
   if (country === 'KR') return '그린피 · 캐디피·카트비 현장 별도';
   if (country === 'JP') return `${o.caddie === 'caddie' || o.ci ? '캐디 포함' : '셀프 플레이(노캐디)'} · 세금 포함`;
   if (o.tot == null) return '그린피 · 캐디·카트 확인필요';
   const hasC = o.ci || o.xc, hasK = o.ki || o.xk || o.ko;
-  if (hasC && hasK) return '캐디·카트 포함';
-  if (!hasC && !o.co && !o.cx) return hasK ? '노캐디 · 카트 포함' : '노캐디 셀프라운드';
-  return hasK ? (o.cx ? '카트 포함 · 캐디피 별도' : '카트 포함 · 캐디 선택') : hasC ? '캐디 포함 · 카트 없음' : '캐디·카트 별도';
+  // 세금 포함은 확인된 예약처에만 적어요(2026-12-25). 골프딕: 결제 화면 '부가세 7% 포함', 총액 = 표시 가격(사용자 캡처).
+  // 골프T·골프세이버스·골프부킹·바이골프·라쿠텐 GORA 해외는 공개 페이지에 세금 문구가 없어 미확인이라 적지 않아요.
+  const tax = TAX_OK.has(`${country}|${o.site}`) ? ' · 세금 포함' : '';
+  if (hasC && hasK) return '캐디·카트 포함' + tax;
+  if (!hasC && !o.co && !o.cx) return (hasK ? '노캐디 · 카트 포함' : '노캐디 셀프라운드') + tax;
+  return (hasK ? (o.cx ? '카트 포함 · 캐디피 별도' : '카트 포함 · 캐디 선택') : hasC ? '캐디 포함 · 카트 없음' : '캐디·카트 별도') + tax;
 }
 export const basisLine = (country) => (country === 'KR'
   ? '대한민국은 1인 그린피 기준이에요. 캐디피(팀당)·카트비는 보통 현장에서 따로 내요.'
   : country === 'JP'
     ? '일본은 4인 1팀 기준 1인 총액이에요. 소비세·골프장 이용세가 들어 있어요.'
-    : '캐디·카트·세금·결제 수수료를 더한 1인 총액이에요(캐디 팁 별도).');
+    : '캐디·카트·결제 수수료를 더한 1인 총액이에요(캐디 팁 별도).');
 // 한 골프장에 달러·바트·위안 가격이 섞여 있어서, 비교는 꼭 원화로 바꾼 값으로 합니다. 환율을 모르는 통화는 맨 뒤로 보내요.
 export const krwPrice = (o, fx) => toKrw(price(o), o.cur, fx) ?? 1e15;
 export const cheapest = (offers, fx) => offers.reduce((a, o) => (a && krwPrice(a, fx) <= krwPrice(o, fx) ? a : o), null);
@@ -286,7 +291,7 @@ ${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a
     const what = h.country === 'KR' ? '그린피' : '1인 총액';
     const title = h.country === 'KR' ? `${place} 골프 그린피 비교 · 골프장 ${h.list.length}곳 최저가 (${h.cname}) | 티고다` : `${place} 골프 가격 비교 · 골프장 ${h.list.length}곳 1인 총액 최저가 (${h.cname}) | 티고다`;
     // 검색 설명에는 금액을 넣지 않아요(검색 결과에 며칠씩 남아 실제 가격과 달라질 수 있어요). 포함 내역은 페이지 표에 줄마다 적혀 있어요.
-    const incl = h.country === 'KR' ? '1인 그린피를' : h.country === 'JP' ? '4인 1팀 기준 1인 총액(세금 포함)을' : '1인 총액(캐디·카트·세금·결제 수수료 포함, 캐디 팁 별도)을';
+    const incl = h.country === 'KR' ? '1인 그린피를' : h.country === 'JP' ? '4인 1팀 기준 1인 총액(세금 포함)을' : '1인 총액(캐디·카트·결제 수수료 포함, 캐디 팁 별도)을';
     const desc = `${h.cname} ${place} 골프 ${h.country === 'KR' ? '그린피를' : '가격을'} 한눈에 비교해요. ${place} 골프장 ${h.list.length}곳의 ${incl} 여러 예약 사이트에서 모았어요${h.country === 'KR' ? '(캐디피·카트비는 현장 별도)' : ''}. 날짜별 최저가와 예약처를 확인하세요.`;
     if (/NaN|undefined/.test(title + desc)) throw new Error(`지역 페이지 제목·설명에 빈 값: ${h.path} | ${desc}`);
     const crumbs = [['티고다', site], ['골프장 목록', `${site}golf/`], [h.cname, `${site}golf/#${h.cc}`], [`${h.name} 골프장`, `${site}${h.path}`]];
