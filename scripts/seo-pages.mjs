@@ -116,6 +116,7 @@ h2{font-size:20px;letter-spacing:-.02em;margin:28px 0 10px}
 table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #e1e7e2;border-radius:12px;overflow:hidden;font-size:15px}
 th,td{padding:10px 12px;border-bottom:1px solid #eef2ef;text-align:left;vertical-align:top}th{background:#f1f5f2;font-weight:700;font-size:14px;color:#3d4d43}
 .n{text-align:right}td.n{font-variant-numeric:tabular-nums;white-space:nowrap}tr.best td{background:#fffbe6}small{color:#5a6b60}
+.rv{display:inline-block;margin:-10px 0 6px;font-weight:700;text-decoration:none;background:#fff;border:1px solid #e1e7e2;border-radius:999px;padding:6px 14px;font-size:14px}
 .cta{display:inline-block;margin:24px 0 0;background:#0f6b3e;color:#fff;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
 .note{font-size:13px;color:#5a6b60;margin:14px 0 0}ul.list{columns:2 220px;padding-left:18px}ul.list li{break-inside:avoid;margin:2px 0}
 footer{border-top:1px solid #e1e7e2;padding:18px 0 28px;font-size:13px;color:#5a6b60}`;
@@ -243,6 +244,7 @@ export async function buildSeoPages(days, outDir, site) {
 <p class="alt">${esc(areaTxt)}${alt ? ` · ${esc(alt)}` : ''}${c.near ? ` · ${esc(c.near)}` : ''}</p>
 <div class="lead"><b>${dlabel(first.date)} ${first.ref ? '참고 가격' : '최저'} ${money(price(first.best), first.best.cur, first.fx)}</b>${first.ref ? `<br><small>${esc(first.ref)} · 최저가 비교 제외</small>` : ''}<br>
 ${esc(basisLine(c.country))} 예약처 ${per.size}곳(${esc([...per.keys()].join(', '))})의 공개 가격을 모았어요.</div>
+<p><a class="rv" data-ev="seo_review_click" href="${site}#results?${esc(new URLSearchParams({ c: c.country, d: first.date, o: first.c.id, t: 'rev' }).toString())}">▶ 평점·영상 후기 보기</a></p>
 <h2>${dlabel(first.date)} 예약처별 최저가</h2>
 <table><thead><tr><th>예약처</th><th>내용</th><th class="n">가격(1인)</th></tr></thead><tbody>
 ${perRows.map((o, i) => {
