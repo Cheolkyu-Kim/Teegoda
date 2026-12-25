@@ -1554,6 +1554,7 @@ $('srcnote').textContent=`실제 수집 데이터: ${srcs.join(', ')}. 예약은
 $('foot').textContent=`© 티고다 · ${srcs.includes('楽天GORA')?'가격·사진':'가격'} 출처: ${srcs.map(s=>s==='楽天GORA'?'라쿠텐 GORA':s).join(', ')}`;
 if(window.TGI18N){document.querySelector('header .wrap').appendChild(TGI18N.picker());if(TGI18N.lang!=='ko'){st.cur='ORIG';document.querySelectorAll('#curt [data-cur]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.cur==='ORIG'?'true':'false'))}TGI18N.start()}
 // 새로고침·공유 링크: 주소(#results?c=JP&r=…&d=…)나 마지막 검색(브라우저 저장)에서 국가·지역·날짜·인원·정렬을 되살립니다.
+const DEEP=new URLSearchParams(location.hash.startsWith('#results')?location.hash.slice(8).replace(/^\?/,''):''); // 화면을 그리면 주소가 바뀌어서 먼저 읽어 둡니다
 if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(location.hash.slice(8).replace(/^\?/,''));
   if(q.get('c'))o=Object.fromEntries(q);else try{o=JSON.parse(localStorage.getItem(SAVE_KEY)||'null')}catch(e){}
   if(o){restoring=true;
@@ -1564,7 +1565,7 @@ if(location.hash.startsWith('#results')){let o=null;const q=new URLSearchParams(
     if(o.r){st.region=o.r;st.rlabel=o.rl||''}restoring=false}}
 fillRegions();$('q-region').value=st.region;syncPlace();render();TG.tee(false);
 // 골프장 소개 페이지(/golf/…)의 '평점·영상 후기 보기'에서 온 경우: #results?c=…&o=<골프장 id>&t=rev 로 그 골프장 상세를 바로 엽니다.
-{const q=new URLSearchParams(location.hash.slice(8).replace(/^\?/,''));const id=q.get('o');if(id&&C.some(x=>x.id===id)){openC(id,'seo');if(q.get('t')==='rev'){detailTab='rev';drawDetail()}}}
+{const o=DEEP.get('o'),ps=(o||'').split('+'),hit=o&&(C.find(x=>x.id===o)||C.find(x=>x.id.split('+').some(p=>ps.includes(p))));if(hit){const id=hit.id;openC(id,'seo');if(DEEP.get('t')==='rev'){detailTab='rev';drawDetail()}}}
 // 다른 사이트로 나갈 때: 어느 예약처로 가는지와 유의사항을 먼저 보여 주고, '이동하기'를 눌러야 새 창으로 엽니다.
 // 링크 주소(제휴 추적 포함)는 그대로 씁니다. '오늘 하루 보지 않기'를 고르면 24시간 동안 바로 이동해요.
 // 예약처로 이동할 때, 그 예약처 가격에 캐디피·카트비가 들어 있는지 알려 줍니다(티고다 표시 금액과 예약 화면 금액이 다를 수 있어서).
