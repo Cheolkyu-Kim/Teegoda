@@ -37,6 +37,7 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   if (nm === 'mobile') console.log('카드 글자\n' + txt.slice(0, 3000));
   const ov = await pg.evaluate(() => document.documentElement.scrollWidth > innerWidth);
   console.log(nm, '가로 넘침', ov);
+  console.log(nm, '사진', await pg.evaluate(() => ({ cards: document.querySelectorAll('.pkc').length, withImg: document.querySelectorAll('.pkc .pim img').length, loaded: [...document.querySelectorAll('.pkc .pim img')].filter((i) => i.complete && i.naturalWidth > 0).length })));
   await pg.close();
 }
 await br.close();
