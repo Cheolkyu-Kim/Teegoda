@@ -1291,7 +1291,7 @@ function rangeTable(r,RD,open){const jp=r.c.country==='JP';const keyOf=x=>jp?(x.
   return {html:`<div class="rtab"><table><thead>${head}</thead><tbody>${minrow}${body}</tbody></table>${note}</div>`,n:R.length}}
 function rangeCard(r,RD){const {c,best}=r;const jp=c.country==='JP';const open=st.open.has(c.id);const t=rangeTable(r,RD,open);const N=RD.length;
   const feats=[c.country==='KR'&&/\(P\)|대중|퍼블릭/.test(c.nameKo||c.name)?'대중제':'',jp&&best.lunch?'🍱 점심 포함 플랜':'',jp&&best.caddie&&best.caddie!=='caddie'?'셀프 플레이 (노캐디)':'',jp?joinTag(best):''].filter(Boolean);
-  return `<article class="card${c.country==='KR'?' kr':''}" data-id="${esc(c.id)}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
+  return `<article class="card${c.country==='KR'?' kr':''}" data-id="${esc(c.id)}" data-bd="${esc(RD[r.bj].ds)}" data-bid="${esc(r.per[r.bj].c.id)}"><div class="thumb">${thumb(c)}<span class="cc">${c.country}</span></div>
     <div class="info"><h4>${esc(c.name)}${c.p3?'<span class="p3b" title="파3·쇼트 코스만 있는 골프장">파3 코스</span>':''}${c.h9c?'<span class="p3b" title="코스가 9홀뿐인 골프장(18홀은 같은 9홀을 2바퀴)">9홀 코스</span>':''}${c.rsv===1?'<span class="live">실시간</span>':''}</h4>${(n=>n.length?`<div class="ja">${n.map(esc).join(' · ')}</div>`:'')([enOf(c),c.nameJa&&c.nameJa!==c.name?c.nameJa:''].filter(Boolean))}${c.score?`<div class="meta">${tgScore(c)}</div>`:''}<div class="meta"><span class="loc"><span class="nw">${esc(areaTxt(c))}</span>${driveTag(c)||(c.near?` · <span class="nw">${esc(c.near)}</span>`:'')}</span></div>
     <div class="feats">${feats.map(f=>`<span>${esc(f)}</span>`).join('')}</div></div>
     <div class="prices"><div class="low"><div><small class="rsum"><span class="nw">기간 최저 · <b>${mdOf(RD[r.bj].ds)}(${dowOf(RD[r.bj].ds)})</b></span> · <span class="nw">${r.avail}/${N}일 가능</span></small><span class="big">${fmt(r.min,best.cur)}${best.cur!=='KRW'?`<i class="oc">(${fmt2(r.min,best.cur)})</i>`:''}</span>${isOV(c.country)?`<small class="rsum">${best.tot!=null?'캐디·카트 포함 1인':'1인 그린피'}</small>`:''}</div></div>${isOV(c.country)?`<div class="totrow"><small>${esc(mdOf(RD[r.bj].ds))} ${esc(brandOf(best.site))} · ${esc(incL(best))}</small></div>`:''}
@@ -1458,7 +1458,8 @@ document.addEventListener('click',e=>{const sh=e.target.closest('[data-sheet]');
   if(e.target.closest('#more')){st.shown+=30;ev('load_more',{shown:st.shown});render();return}
   if(e.target.closest('#reset')){ev('filter',{filter:'reset',value:'all'});resetAll();return}
   if(e.target.closest('a'))return;
-  if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd){if(st.range){const id=cd.dataset.id;st.open.has(id)?st.open.delete(id):st.open.add(id);render()}else openC(cd.dataset.id,'card')}});
+  if(e.target.closest('.tgx-btn'))return;const cd=e.target.closest('.card');if(cd){if(st.range){if(e.target.closest('a'))return; // 기간 검색: 카드를 누르면 기간 최저가 날짜의 상세를 엽니다(날짜별 표는 '날짜별 보기' 버튼으로 펼침)
+      const bd=cd.dataset.bd,bid=cd.dataset.bid,i=IDX.get(bd);(async()=>{if(i!=null&&i!==curIdx)await pickDay(i,true,true);if(C.some(x=>x.id===bid))openC(bid,'range')})()}else openC(cd.dataset.id,'card')}});
 function resetAll(){Object.assign(st,{region:'',rlabel:'',maxp:100,nocaddy:false,disc:false,p3:false,q:'',inst:false,shown:30,krp:'all'});st.slots.clear();st.sites.clear();st.tgt.clear();$('q-region').value='';$('q-name').value='';syncPlace();$('maxp').value=100;['c-nocaddy','c-disc','c-inst','c-p3'].forEach(i=>$(i).checked=false);render()}
 document.addEventListener('change',e=>{const t=e.target;
   if(t.dataset.slot4){t.checked?st.slots.add(t.dataset.slot4):st.slots.delete(t.dataset.slot4)}
