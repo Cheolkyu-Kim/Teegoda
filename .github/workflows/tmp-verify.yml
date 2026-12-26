@@ -1,0 +1,25 @@
+name: tmp-verify
+on: { push: { branches: ['claude/gapcheck-verify-*'] } }
+permissions: { contents: read }
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: data, path: prev, sparse-checkout: data }
+      - uses: actions/upload-artifact@v4
+        with: { name: prev-data, path: 'prev/data/*.json', if-no-files-found: ignore, retention-days: 1 }
+  final:
+    needs: plan
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '22' }
+      - uses: actions/download-artifact@v4
+        with: { name: prev-data, path: /tmp/prev/data }
+      - run: |
+          ls /tmp/prev/data | wc -l
+          cp -r /tmp/prev/data data
+          # 내일 바이골프 = 새로 못 받아 지난 것으로 채운 상황을 흉내
+          node scripts/gap-check.mjs data /tmp/prev/data
