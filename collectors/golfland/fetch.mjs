@@ -7,6 +7,7 @@
 // 그래도 실패해 한 건도 못 받으면 빈 파일을 쓰지 않아서, 사이트에는 지난 수집분이 그대로 남습니다(scripts/keep-previous.sh).
 // 사용법: node collectors/golfland/fetch.mjs --date 2026-12-08 [--max-pages 60] [--delay 2000]
 import { writeFile, mkdir } from 'node:fs/promises';
+import { sameDay } from './day.mjs';
 
 const args = Object.fromEntries(process.argv.slice(2).reduce((a, x, i, arr) => (x.startsWith('--') ? [...a, [x.slice(2), arr[i + 1]]] : a), []));
 const date = args.date;
@@ -42,7 +43,6 @@ const rows = [];
 const seen = new Set();
 let stopped = null;
 const fetchedAt = new Date().toISOString();
-const [, mm, dd] = date.split('-');
 try {
   for (let p = 1; p <= maxPages; p++) {
     await sleep(delay);
@@ -57,7 +57,7 @@ try {
       // 칸 순서: 지역 · 구분 · 티업일 · 시간 · 골프장명 · 그린피 · 초대 인원 · 캐디 · 포함사항 · (등록자 · 조회수 — 저장 안 함)
       const td = [...tr.matchAll(/<td[^>]*class="jViewBooking"[^>]*>([\s\S]*?)<\/td>/g)].map((m) => text(m[1]));
       const [region, kindRaw, day, time, name, priceRaw, invite, caddie, incl] = td;
-      if (!name || !day?.startsWith(`${mm}/${dd}`)) continue;
+      if (!name || !sameDay(day, date)) continue;
       if (/1박/.test(kindRaw)) continue; // 1박 2일 묶음은 한 라운드 가격이 아니라서 뺍니다.
       const price = Number(String(priceRaw || '').replace(/[^\d]/g, ''));
       const m = (time || '').match(/^(\d{1,2}):(\d{2})/);

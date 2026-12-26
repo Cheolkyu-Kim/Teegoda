@@ -76,6 +76,16 @@ for (const [src, s] of bySrc) {
 // 3) 지난번엔 있었는데 이번에 아예 없는 출처
 const srcA = new Set([...A.keys()].map((k) => k.split('|')[0]));
 for (const src of new Set([...B.keys()].map((k) => k.split('|')[0]))) if (!srcA.has(src)) issues.push({ kind: '출처 없음', src });
+// 3-1) 가까운 날짜에는 가격이 있는데 그 뒤 날짜가 5일 이상 이어서 모두 0곳인 출처.
+// 지난번과 비교만 하면 계속 0→0 이라 안 잡혀요(2026-12-26: 골프랜드 1월 날짜가 처음부터 0곳이었는데 매일 '누락 없음'으로 나옴).
+const srcDates = new Map();
+for (const [k, a] of A) { const [src, d] = k.split('|'); if (!srcDates.has(src)) srcDates.set(src, []); srcDates.get(src).push([d, a.courses.size]); }
+for (const [src, list] of srcDates) {
+  list.sort((x, y) => (x[0] < y[0] ? -1 : 1));
+  const last = list.findLastIndex(([, n]) => n > 0);
+  const empty = list.slice(last + 1);
+  if (last >= 0 && empty.length >= 5) issues.push({ kind: '뒤 날짜가 계속 비어 있음', src, dates: empty.length, detail: `${list[last][0]} ${list[last][1]}곳 → ${empty[0][0]}부터 0곳` });
+}
 // 4) 이번에 새로 못 받아 지난 수집분으로 채운 파일
 if (freshList) {
   const filled = new Map();
