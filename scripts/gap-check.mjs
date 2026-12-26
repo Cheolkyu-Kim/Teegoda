@@ -22,12 +22,14 @@ const keyOf = (f) => {
   const src = f.replace(/\.json$/, '').replace(/-?\d{4}-\d{2}-\d{2}/, '').replace(/-japan$/, '');
   return { src, d };
 };
+const fileDates = new Set(); // 이번 원본에 날짜별 파일이 있는 날짜(모든 날짜를 한 파일에 담는 출처는 더 먼 날짜도 있어서 빼요)
 async function load(dir) {
   const out = new Map(); // `${src}|${date}` -> {rows, courses:Set, cc:Map}
   let files = [];
   try { files = (await readdir(dir)).filter((f) => f.endsWith('.json') && !SKIP.test(f)); } catch { return out; }
   for (const f of files) {
     const { src, d } = keyOf(f);
+    if (d && dir === cur) fileDates.add(d);
     let rows;
     try { rows = JSON.parse(await readFile(`${dir}/${f}`, 'utf8')); } catch { continue; }
     if (!Array.isArray(rows)) rows = rows?.rows || [];
@@ -86,6 +88,15 @@ for (const [src, list] of srcDates) {
   const empty = list.slice(last + 1);
   if (last >= 0 && empty.length >= 5) issues.push({ kind: '뒤 날짜가 계속 비어 있음', src, dates: empty.length, detail: `${list[last][0]} ${list[last][1]}곳 → ${empty[0][0]}부터 0곳` });
 }
+// 3-2) 다른 날짜는 거의 다 있는데 몇 날짜만 비었거나 파일이 없는 출처(차단·끊김). 새로 들어온 날짜는 지난번과 비교할 게 없어 따로 봅니다.
+const allDates = [...fileDates].filter((d) => d >= today && !isNear(d)).sort();
+for (const [src, list] of srcDates) {
+  const n = new Map(list);
+  const got = allDates.filter((d) => n.get(d) > 0);
+  const lost = allDates.filter((d) => !n.get(d));
+  const typical = got.map((d) => n.get(d)).sort((x, y) => x - y)[got.length >> 1] || 0;
+  if (lost.length && typical >= 20 && got.length >= allDates.length * 0.6 && !issues.some((i) => i.src === src && i.kind === '뒤 날짜가 계속 비어 있음')) issues.push({ kind: '일부 날짜만 비어 있음', src, dates: lost.length, detail: `${lost.slice(0, 6).join(', ')} (다른 날짜는 보통 ${typical}곳)` });
+}
 // 4) 이번에 새로 못 받아 지난 수집분으로 채운 파일
 if (freshList) {
   const filled = new Map();
@@ -93,7 +104,8 @@ if (freshList) {
     if (!f.endsWith('.json') || SKIP.test(f) || freshList.has(f)) continue;
     const { src, d } = keyOf(f);
     if (d && d < today) continue;
-    if (d && d <= tomorrow) continue; // 오늘·내일은 마감으로 비는 게 정상(빈 파일은 지난 것으로 채우지도 않음)
+    // 오늘·내일은 마감으로 비는 게 정상이라 빈 파일은 빼요. 새로 받은 목록에 없는데 가격이 있으면 못 받아서 지난 것으로 채운 파일이에요.
+    if (d && d <= tomorrow && !A.get(`${src}|${d}`)?.rows) continue;
     if (d && !(B.get(`${src}|${d}`)?.courses.size)) continue; // 지난번에도 비어 있던 것(예: 막힌 출처)은 빼요
     filled.set(src, (filled.get(src) || 0) + 1);
   }

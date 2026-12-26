@@ -181,6 +181,8 @@ try {
 console.log(`골프장 ${seen.size}곳, 가격 ${all.length}개, 국가별 ${JSON.stringify(stat)}`);
 await mkdir('data', { recursive: true });
 console.log(`카드 회원 전용 특가(같은 시간대 일반 상품 옆, 회원가 표시 없는 상품) ${charteredSkip}건은 받지 않았어요.`);
-await writeFile(`data/baigolf-${date}.json`, JSON.stringify(all, null, 1));
+// 차단·끊김으로 한 건도 못 받았으면 빈 파일을 쓰지 않습니다. 빈 파일은 '예약 마감'으로 읽혀서
+// 내일 날짜가 지난 수집분으로 채워지지 않고 사이트에서 사라졌어요(2026-12-27). 파일이 없으면 keep-previous 가 채웁니다.
+if (all.length || !stopped) await writeFile(`data/baigolf-${date}.json`, JSON.stringify(all, null, 1));
 console.log(`바이골프 ${all.length}개 → data/baigolf-${date}.json${stopped ? ` (중단: ${stopped})` : ''}`);
 if (blocked) process.exitCode = 3; // 차단(403 등)이면 부른 쪽이 남은 날짜를 더 묻지 않고 멈출 수 있게 알려요
