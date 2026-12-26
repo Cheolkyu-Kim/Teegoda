@@ -260,6 +260,9 @@ jobs:
         run: |
           for d in $(echo '${{ needs.plan.outputs.dates }}' | python3 -c "import json,sys;d=json.load(sys.stdin);print(' '.join(d[${{ matrix.part }}::4]))"); do
             node collectors/baigolf/fetch.mjs --date $d || echo "$d 실패"
+            # 바이골프는 가격이 0개인 날이 없어서, 빈 파일은 차단·끊김으로 못 받은 거예요. 지워 두면 지난 수집분으로 채워져요.
+            # (빈 파일로 두면 내일 날짜는 '예약 마감'으로 읽혀 사이트에서 사라졌어요: 2026-12-27)
+            f=data/baigolf-$d.json; if [ -f $f ] && [ "$(head -c 20 $f | tr -d ' \n\r')" = "[]" ]; then rm $f; echo "$d 는 못 받아서 빈 파일을 지웠어요"; fi
           done
       - uses: actions/upload-artifact@v4
         if: always()
