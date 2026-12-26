@@ -23,7 +23,7 @@ globalThis.fetch = async (u) => {
 };
 const m = await import('../server/reviews.mjs');
 
-assert.deepEqual(m.ytQueries({ name: '니칸티 골프 클럽', en: 'Nikanti Golf Club', country: 'TH' }).map((x) => x.lang), ['ko', 'en']);
+assert.deepEqual(m.ytQueries({ name: '니칸티 골프 클럽', en: 'Nikanti Golf Club', country: 'TH' }).map((x) => x.lang), ['ko', 'en', 'th', 'ja', 'zh-Hans']);
 assert.deepEqual(m.ytQueries({ name: '가', en: 'Golf Club', country: 'TH' }).length, 1, '영어 핵심어가 없으면 영어 검색 안 함');
 assert.equal(m.ytQueries({ name: 'a', en: 'Abc', ja: 'あいう', country: 'JP' }).length, 3);
 
@@ -54,3 +54,9 @@ const r2 = await m.reviews({ name: '처음여는곳', country: 'TH' });
 assert.equal(r2.yt.length, 0); assert.equal(searches.length, before, '한도 0이면 검색 안 함');
 assert.equal(m.ytStats().byCountry.TH.checked, 0, '빈 결과를 저장하지 않음');
 console.log('reviews-yt quota ok');
+
+// 해외 골프장: 한국어 → 영어 → 현지어·일본어·중국어 순서
+assert.deepEqual(m.ytQueries({ name: '수완', en: 'Suwan Golf & Country Club', country: 'TH' }).map((x) => x.lang), ['ko', 'en', 'th', 'ja', 'zh-Hans']);
+assert.deepEqual(m.ytQueries({ name: '가', en: 'Ba Na Hills Golf', country: 'VN' }).map((x) => x.lang), ['ko', 'en', 'vi', 'ja', 'zh-Hans']);
+assert.deepEqual(m.ytQueries({ name: '가', en: 'Abc', ja: 'あ', country: 'JP' }).map((x) => x.lang), ['ko', 'ja', 'ja']);
+console.log('reviews-yt langs ok');
