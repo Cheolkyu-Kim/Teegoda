@@ -20,7 +20,7 @@ const KK_KEY = process.env.KAKAO_REST_KEY || '';
 const DIR = process.env.REVIEWS_DIR || '/opt/teegoda/cache';
 const YT_TTL = 30 * 864e5 - 36e5; // 30일보다 조금 짧게
 const YT_EMPTY_TTL = 14 * 864e5; // 영상이 없던 곳은 2주 뒤 다시 찾기
-const YT_VER = 2; // 검색 방식이 바뀌면 올립니다(예전 방식으로 '없음'이 된 곳은 다시 찾음)
+const YT_VER = 3; // 3: 해외 골프장은 현지어·일본어·중국어로도 찾음(12-26 사용자) // 검색 방식이 바뀌면 올립니다(예전 방식으로 '없음'이 된 곳은 다시 찾음)
 const NV_TTL = 36e5;
 const N = 3;
 // 네이버 하루 호출 상한(유료 전환 대비). 넘으면 그날은 블로그 칸을 비웁니다.
@@ -56,14 +56,21 @@ const qDay = () => { const d = ptDay(); if (quota.day !== d) Object.assign(quota
 export const ytLeft = () => { const z = qDay(); return z.out ? 0 : Math.max(0, YT_DAILY - z.used); };
 
 // 검색어 순서: 한국어 이름 → 영어 이름 → (일본) 일본어 이름. 영상 N개가 차면 멈춥니다.
+// 해외(한국·일본 밖) 골프장은 영어 이름으로 현지어(태국어·베트남어 등)·일본어·중국어 영상도 찾습니다(제목에 골프장 이름이 들어간 것만 남김).
+const LOCAL_LANG = { TH: 'th', VN: 'vi', KH: 'km', LA: 'lo', ID: 'id', MY: 'ms', PH: 'tl', CN: 'zh-Hans', TW: 'zh-Hant' };
 export function ytQueries(q) {
   const out = [{ q: `${q.name} 골프`, lang: 'ko' }];
-  if (q.en && coreOf(q.en).length >= 3) out.push({ q: /golf/i.test(q.en) ? q.en : `${q.en} golf`, lang: q.country === 'JP' ? 'ja' : 'en' });
+  const en = q.en && coreOf(q.en).length >= 3 ? (/golf/i.test(q.en) ? q.en : `${q.en} golf`) : '';
+  if (en) out.push({ q: en, lang: q.country === 'JP' ? 'ja' : 'en' });
   if (q.country === 'JP' && q.ja) out.push({ q: `${q.ja} ゴルフ`, lang: 'ja' });
+  if (en && q.country !== 'JP' && q.country !== 'KR') {
+    const langs = [LOCAL_LANG[q.country], 'ja', 'zh-Hans'].filter((l, i, a) => l && a.indexOf(l) === i);
+    for (const l of langs) out.push({ q: en, lang: l });
+  }
   return out;
 }
 
-async function youtube(q, { maxSearch = 3 } = {}) {
+async function youtube(q, { maxSearch = 6, skip = 0 } = {}) {
   if (!YT_KEY) return [];
   const cores = [coreOf(q.name), coreOf(q.en), coreOf(q.ja).split(' ')[0]].filter((k) => k && k.length >= 2);
   const after = new Date(Date.now() - YT_YEARS * 365 * 864e5).toISOString().replace(/\.\d+Z$/, 'Z');
@@ -79,7 +86,7 @@ async function youtube(q, { maxSearch = 3 } = {}) {
   };
   let items = [];
   const seen = new Set();
-  for (const s of ytQueries(q).slice(0, maxSearch)) {
+  for (const s of ytQueries(q).slice(skip, skip + maxSearch)) {
     for (const v of await search(s.q, s.lang)) if (hasCore(v.snippet.title, cores) && !seen.has(v.id.videoId) && seen.add(v.id.videoId)) items.push(v);
     if (items.length >= N) break;
   }
@@ -137,7 +144,9 @@ export function ytHas() { const now = Date.now(); return Object.entries(yt).filt
 async function ytGet(q, opt) {
   const key = `${q.country}|${q.name}`;
   if (ytFresh(yt[key])) return yt[key].v;
-  const v = await youtube(q, opt);
+  // 예전 방식(2: 한국어→영어)으로 못 찾은 곳은 이미 해 본 검색은 건너뛰고 새 언어만 찾습니다(검색 한도 아끼기).
+  const prev = yt[key], skip = prev && !prev.v.length && prev.ver === 2 ? Math.min(2, ytQueries(q).length) : 0;
+  const v = await youtube(q, { ...opt, skip });
   yt[key] = { at: Date.now(), v, ver: YT_VER }; ytSave();
   return v;
 }
