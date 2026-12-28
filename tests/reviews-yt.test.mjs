@@ -60,3 +60,26 @@ assert.deepEqual(m.ytQueries({ name: '수완', en: 'Suwan Golf & Country Club', 
 assert.deepEqual(m.ytQueries({ name: '가', en: 'Ba Na Hills Golf', country: 'VN' }).map((x) => x.lang), ['ko', 'en', 'vi', 'ja', 'zh-Hans']);
 assert.deepEqual(m.ytQueries({ name: '가', en: 'Abc', ja: 'あ', country: 'JP' }).map((x) => x.lang), ['ko', 'ja', 'ja']);
 console.log('reviews-yt langs ok');
+
+// 제목 맞추기(12-28): 고유 단어별로(순서 무관), '& · Spa · Villas · 앤' 같은 군더더기 빼고, 베트남어 성조 표시 무시.
+// 실제로 놓쳤던 영상 제목(태국·베트남 표본)으로 확인합니다.
+const hit = (name, title) => m.hasCore(title, [m.coreOf(name)]);
+assert.ok(hit('Royal Hills Golf Resort & Spa', 'What a Bargain!! 2 Rounds 1 Night | Royal Hills Golf Resort Review'));
+assert.ok(hit('Mission Hills Kanchanaburi Golf Club', 'Mission Hills Golf Club Kanchanaburi'));
+assert.ok(hit('Blue Sapphire Golf & Resort', 'Blue Sapphire Golf and Resort Kanchanaburi (Front 9)'));
+assert.ok(hit('Diamond Bay Golf & Villas', 'REVIEW DIAMOND BAY GOLF & VILLAS NHA TRANG VIETNAM'));
+assert.ok(hit('Vinpearl Golf Phu Quoc', 'Vinpearl Golf Phú Quốc'));
+assert.ok(hit('Vinpearl Golf Leman Cu Chi', 'Vinpearl Leman Golf Cu Chi'));
+assert.ok(hit('란초 찬비 리조트 앤 컨트리클럽', '란초 찬비 라운드 후기'));
+assert.ok(hit('빈펄 골프 푸꾸옥', '빈펄 푸꾸옥 라운딩'));
+assert.ok(hit('Mae Jo Golf Club & Resort', 'Mae Jo Golf Club (Chiang Mai)'));
+assert.ok(!hit('Mae Jo Golf Club & Resort', 'Jo and Mae play golf'), '짧은 이름은 붙어 있어야 함');
+assert.ok(!hit('Lake View Resort & Golf Club', 'View of the lake golf'), '짧은 이름은 붙어 있어야 함');
+assert.ok(!hit('Vinpearl Golf Leman Cu Chi', 'Vinpearl Golf Nam Hoi An'), '고유 단어가 다 있어야 함');
+assert.ok(!hit('Pha Sing Air Force Golf Course (Nan Golf)', 'Christmas UFO Encounters'));
+assert.ok(hit('서원힐스 컨트리클럽', '서원힐스CC 라운드'));
+console.log('reviews-yt title match ok');
+assert.ok(!hit('Udon Golf Club & Resort', 'Udon Thani, Royal Creek Golf Course and Resort'), '짧은 이름이 도시 이름이면 다른 골프장');
+assert.ok(hit('Udon Golf Club & Resort', 'Udon Golf Club round'));
+assert.ok(hit('Lake View Resort & Golf Club', 'LAKE VIEW RESORT & GOLF CLUB Huahin'));
+console.log('reviews-yt short name ok');

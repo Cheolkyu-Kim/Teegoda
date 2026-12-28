@@ -20,7 +20,7 @@ const KK_KEY = process.env.KAKAO_REST_KEY || '';
 const DIR = process.env.REVIEWS_DIR || '/opt/teegoda/cache';
 const YT_TTL = 30 * 864e5 - 36e5; // 30일보다 조금 짧게
 const YT_EMPTY_TTL = 14 * 864e5; // 영상이 없던 곳은 2주 뒤 다시 찾기
-const YT_VER = 3; // 3: 해외 골프장은 현지어·일본어·중국어로도 찾음(12-26 사용자) // 검색 방식이 바뀌면 올립니다(예전 방식으로 '없음'이 된 곳은 다시 찾음)
+const YT_VER = 4; // 4: 제목 맞추기 고침(12-28) · 3: 해외 골프장은 현지어·일본어·중국어로도 찾음(12-26 사용자) // 검색 방식이 바뀌면 올립니다(예전 방식으로 '없음'이 된 곳은 다시 찾음)
 const NV_TTL = 36e5;
 const N = 3;
 // 네이버 하루 호출 상한(유료 전환 대비). 넘으면 그날은 블로그 칸을 비웁니다.
@@ -31,8 +31,24 @@ let nvDay = '', nvCount = 0;
 const GENERIC = /\s*(골프\s*클럽|골프\s*클럽|컨트리\s*클럽|골프\s*리조트|골프\s*앤\s*컨트리\s*클럽|골프\s*코스|골프장|리조트|클럽|CC|GC|C\.C|G\.C|Golf\s*(and|&)?\s*(Country)?\s*Club|Country\s*Club|Golf\s*Course|Golf\s*Resort|Golf|Resort|Club|ゴルフ|カントリー|倶楽部|クラブ)\s*/gi;
 export const coreOf = (name) => (name || '').replace(/\(.*?\)/g, ' ').replace(GENERIC, ' ').replace(/\s+/g, ' ').trim();
 const norm = (s) => (s || '').toLowerCase().replace(/<\/?b>/g, '').replace(/&[a-z]+;|&#\d+;/g, ' ').replace(/[\s·\-_.,!?'"()[\]|｜:]/g, '');
-const hasCore = (text, cores) => cores.some((k) => k && norm(text).includes(norm(k)));
+// 제목 맞추기(12-28 고침): 예전엔 이름에서 '골프·리조트'만 빼고 남은 글자를 한 덩어리로 찾아서, 'Royal Hills Golf Resort & Spa' 는
+// 'royalhills&spa' 가 제목에 그대로 있어야 했습니다(→ 'Royal Hills Golf Resort Review' 를 놓침). 이제 고유 단어마다 따로 찾고(순서 무관),
+// '& · and · the · spa · villas · links · residences · 앤 · 더' 같은 군더더기는 빼며, 베트남어 성조 표시(Phú Quốc)는 지우고 맞춥니다.
+// 고유 단어가 짧으면(합쳐 10글자 미만, 예: Mae Jo·Lake View) 다른 곳과 헷갈리지 않게 예전처럼 붙어 있어야 맞다고 봅니다.
 const unb = (s) => (s || '').replace(/<\/?b>/g, '').replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+const FILL = new Set(['the', 'and', '&', 'at', 'of', 'spa', 'villas', 'villa', 'links', 'residence', 'residences', 'sports', 'sport', 'natural', 'hotel', 'resorts', '앤', '더', '디', '스파', '빌라스', '빌라', '링크스', '레지던스', '레지던시스', '스포츠', '내추럴', '호텔', '골프', '리조트', '클럽', '컨트리클럽', '코스']);
+const fold = (s) => unb(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC').replace(/đ/gi, 'd').toLowerCase();
+export const coreWords = (k) => fold(k).split(/[\s·\-_.,!?'"()[\]|｜:/+]+/).flatMap((w) => w.split(/(?=&)|(?<=&)/)).filter((w) => w && !FILL.has(w) && !/^[a-z0-9&]$/.test(w));
+export const hasCore = (text, cores) => {
+  const t = norm(fold(text));
+  return cores.some((k) => {
+    const ws = coreWords(k); if (!ws.length) return false;
+    const joined = ws.map(norm).join('');
+    // 짧은 영문 이름(Udon·Mae Jo)은 도시 이름과 헷갈리지 않게 바로 뒤에 golf·cc·resort 같은 말이 붙은 경우만 맞다고 봅니다.
+    if (joined.length < 10) return /[a-z]/.test(joined) ? new RegExp(joined.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(golf|gc|cc|country|resort|club|sports|골프|ゴルフ|カントリー)').test(t) : t.includes(joined);
+    return ws.every((w) => t.includes(norm(w)));
+  });
+};
 
 // 업체·홍보 글 판단(뒤로 미룸)과 내돈내산 후기(앞으로)
 const BIZ = /(여행사|투어|tour|골프\s*여행|해외\s*골프|전문|에이전시|항공|패키지|예약\s*대행|부킹\s*대행|공식|협찬|체험단|원고료|제공\s*받|이벤트|광고|프로모션|특가|할인\s*코드|문의|카톡|상담)/i;
@@ -144,9 +160,8 @@ export function ytHas() { const now = Date.now(); return Object.entries(yt).filt
 async function ytGet(q, opt) {
   const key = `${q.country}|${q.name}`;
   if (ytFresh(yt[key])) return yt[key].v;
-  // 예전 방식(2: 한국어→영어)으로 못 찾은 곳은 이미 해 본 검색은 건너뛰고 새 언어만 찾습니다(검색 한도 아끼기).
-  const prev = yt[key], skip = prev && !prev.v.length && prev.ver === 2 ? Math.min(2, ytQueries(q).length) : 0;
-  const v = await youtube(q, { ...opt, skip });
+  // 예전 방식으로 '영상 없음'이 된 곳은 제목 맞추기가 바뀌어서(4) 처음부터 다시 찾습니다.
+  const v = await youtube(q, opt);
   yt[key] = { at: Date.now(), v, ver: YT_VER }; ytSave();
   return v;
 }
