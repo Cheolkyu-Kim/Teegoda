@@ -1,0 +1,30 @@
+name: 매일 수집 시작
+
+# 새벽 5시부터 10분마다 깨어나, 오늘 매일 수집이 아직 없으면 시작합니다(있으면 아무것도 안 해요).
+# GitHub 예약이 밀리거나 건너뛰어도 그중 하나가 오면 시작되게 여러 번 겁니다. 이유는 scripts/daily-start.sh.
+on:
+  schedule:
+    - cron: '*/10 20-23 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: write
+
+concurrency:
+  group: daily-start
+  cancel-in-progress: false
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: scripts/daily-start.sh
+          sparse-checkout-cone-mode: false
+      - run: scripts/daily-start.sh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          R: ${{ github.repository }}

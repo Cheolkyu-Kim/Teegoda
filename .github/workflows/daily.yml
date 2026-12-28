@@ -3,8 +3,7 @@ name: 매일 자동 수집
 # 매일 새벽 5시(한국 시간)에 다가오는 주말 2번(토·일 4일치)의 국내·일본 가격을 모아
 # data 브랜치에 real-<날짜>.json 과 prototype/real.html 을 올립니다.
 on:
-  schedule:
-    - cron: '0 20 * * *'
+  # 새벽 5시 시작은 daily-start.yml 이 맡아요(GitHub 예약이 밀려도 시작되게 여러 번 깨어나 확인).
   workflow_dispatch:
     inputs:
       dates:
@@ -433,8 +432,8 @@ jobs:
           else echo "::warning::떼어 둔 지난 원본이 없어 지금 data 브랜치와 비교해요(오늘 먼저 올린 출처는 줄어든 걸 못 찾아요)"; mkdir -p /tmp/prev && git archive origin/data data 2>/dev/null | tar -x -C /tmp/prev || true; fi
           if [ -n "$ONLY" ]; then node scripts/gap-check.mjs data /tmp/prev/data; else node scripts/gap-check.mjs data /tmp/prev/data --fresh /tmp/fresh.txt --out /tmp/gap.json; fi
       - name: 누락이 있으면 그 출처만 1시간 뒤 자동으로 다시 받기 (하루 한 번)
-        # 매일 수집(예약 실행)에서만 합니다. 다시 받기 실행에서는 또 부르지 않아요(끝없이 돌지 않게).
-        if: inputs.only == '' && github.event_name == 'schedule'
+        # 모든 출처를 받는 매일 수집에서만 합니다. 다시 받기 실행에서는 또 부르지 않아요(끝없이 돌지 않게).
+        if: inputs.only == '' && inputs.dates == ''
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
