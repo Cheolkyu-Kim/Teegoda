@@ -184,6 +184,15 @@ jobs:
           path: accordia-fee-cache.json
           key: accordia-fee-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: accordia-fee-${{ matrix.part }}-
+      # 이 묶음의 캐시가 비었으면(2026-12-31: 막힌 묶음이 빈 값을 저장함) 다른 묶음 것을 빌려 써요. 같은 플랜·요일이면 금액이 같아요.
+      - id: fee
+        run: '[ -f accordia-fee-cache.json ] && [ "$(stat -c %s accordia-fee-cache.json)" -gt 10 ] || { rm -f accordia-fee-cache.json; echo "empty=1" >> "$GITHUB_OUTPUT"; }'
+      - uses: actions/cache/restore@v4
+        if: steps.fee.outputs.empty == '1'
+        with:
+          path: accordia-fee-cache.json
+          key: accordia-fee-other-${{ github.run_id }}
+          restore-keys: accordia-fee-${{ matrix.part == 0 && 1 || 0 }}-
       - name: 아코디아 골프 (모든 골프장, 날짜 묶음 ${{ matrix.part }}/2)
         continue-on-error: true
         timeout-minutes: 190
