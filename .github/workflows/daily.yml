@@ -11,7 +11,7 @@ on:
         description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
         required: false
       only:
-        description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
+        description: '이 출처만 다시 받기 (baigolf, golfsavers, accordia, directory=더블이글·그린라이트·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
       wait:
@@ -166,7 +166,7 @@ jobs:
     # 아코디아 골프는 라쿠텐과 다른 사이트라 따로, 동시에 받습니다. 날짜를 2묶음으로 나눠(골프장 목록은 묶음마다 한 번만)
     # 각 묶음은 요청 사이 1.5초 간격 그대로라 아코디아 서버에는 많아야 초당 1회 남짓입니다.
     needs: plan
-    if: inputs.only == '' && needs.plan.outputs.jpdates != '[]'
+    if: (inputs.only == '' || contains(inputs.only, 'accordia')) && needs.plan.outputs.jpdates != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:

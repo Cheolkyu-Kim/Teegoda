@@ -80,6 +80,8 @@ export function parsePlans(html) {
 if (import.meta.url === `file://${process.argv[1]}`) {
   const rows = [];
   let stopped = null;
+  // 할증 캐시는 첫 요청 전에 읽어요. 첫 요청에서 막혔을 때 빈 캐시로 덮어써 모아 둔 금액을 잃지 않게(2026-12-31).
+  fee = JSON.parse(await readFile(FEE_CACHE, 'utf8').catch(() => '{}'));
   try {
     const robots = await (await get(`${B}/robots.txt`)).text();
     const badGid = new Set([...robots.matchAll(/gid=(\d+)/g)].map((m) => m[1]));
@@ -105,7 +107,6 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     console.log(`골프장 ${courses.length}곳 (목록 ${list.length}곳, 번호 새로 찾음 ${added}곳) · 날짜 ${wanted.join(' ')}`);
     // 할증 금액은 플랜마다 잘 바뀌지 않아서, 읽은 값을 FEE_CACHE 파일에 FEE_DAYS(14)일 동안 두고 다시 씁니다(Actions 캐시로 다음 날 이어 씀).
     // 한 번에 상세 화면을 feeMax 번까지만 읽어요. 못 읽은 플랜은 '금액 미확인'으로 두고 다음 수집 때 채웁니다.
-    fee = JSON.parse(await readFile(FEE_CACHE, 'utf8').catch(() => '{}'));
     for (const c of courses.slice(0, maxCourses)) {
       for (const date of wanted) {
         const url = `${B}/search/regular/?/date/${date.replace(/-/g, '')}/term/1/gid/${c.gid}/exflpl/1`;
@@ -142,6 +143,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   for (const date of wanted) {
     const mine = rows.filter((r) => r.date === date);
     const f = `data/accordia-${date}.json`;
+    // 막혀서 못 받은 날짜는 빈 파일을 쓰지 않아요. 빈 파일은 '예약 마감'으로 읽혀 내일 날짜가 사이트에서 사라져요(2026-12-31: 1/1 이 빠짐).
+    if (stopped && !mine.length) { console.log(`${date}: 못 받음(${stopped}) · 지난 수집분을 그대로 둡니다`); continue; }
     await writeFile(f, JSON.stringify(mine, null, 1));
     console.log(`→ ${f} (${mine.length}건, 골프장 ${new Set(mine.map((r) => r.courseId)).size}곳)${stopped ? ' · 중간에 멈춤' : ''}`);
   }
