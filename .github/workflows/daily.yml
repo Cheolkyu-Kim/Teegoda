@@ -10,7 +10,7 @@ on:
         description: '날짜 직접 지정 (공백 구분, 비우면 다가오는 주말 2번)'
         required: false
       only:
-        description: '이 출처만 다시 받기 (baigolf, golfsavers, directory=더블이글·그린라이트·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
+        description: '이 출처만 다시 받기 (baigolf, golfsavers, accordia, directory=더블이글·그린라이트·자란 중 공백으로 여러 개). 비우면 전부. 나머지는 지금 사이트에 있는 데이터를 그대로 씁니다'
         required: false
         default: ''
       wait:
@@ -165,7 +165,7 @@ jobs:
     # 아코디아 골프는 라쿠텐과 다른 사이트라 따로, 동시에 받습니다. 날짜를 2묶음으로 나눠(골프장 목록은 묶음마다 한 번만)
     # 각 묶음은 요청 사이 1.5초 간격 그대로라 아코디아 서버에는 많아야 초당 1회 남짓입니다.
     needs: plan
-    if: inputs.only == '' && needs.plan.outputs.jpdates != '[]'
+    if: (inputs.only == '' || contains(inputs.only, 'accordia')) && needs.plan.outputs.jpdates != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 200
     strategy:
@@ -183,6 +183,15 @@ jobs:
           path: accordia-fee-cache.json
           key: accordia-fee-${{ matrix.part }}-${{ github.run_id }}
           restore-keys: accordia-fee-${{ matrix.part }}-
+      # 이 묶음의 캐시가 비었으면(2026-12-31: 막힌 묶음이 빈 값을 저장함) 다른 묶음 것을 빌려 써요. 같은 플랜·요일이면 금액이 같아요.
+      - id: fee
+        run: '[ -f accordia-fee-cache.json ] && [ "$(stat -c %s accordia-fee-cache.json)" -gt 10 ] || { rm -f accordia-fee-cache.json; echo "empty=1" >> "$GITHUB_OUTPUT"; }'
+      - uses: actions/cache/restore@v4
+        if: steps.fee.outputs.empty == '1'
+        with:
+          path: accordia-fee-cache.json
+          key: accordia-fee-other-${{ github.run_id }}
+          restore-keys: accordia-fee-${{ matrix.part == 0 && 1 || 0 }}-
       - name: 아코디아 골프 (모든 골프장, 날짜 묶음 ${{ matrix.part }}/2)
         continue-on-error: true
         timeout-minutes: 190
