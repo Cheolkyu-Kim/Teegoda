@@ -2,12 +2,13 @@
 const B='https://www.itsgolf.co.kr';
 const H={'User-Agent':'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)','Content-Type':'application/x-www-form-urlencoded'};
 const t=(s)=>s.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<!--[\s\S]*?-->/g,'').replace(/<[^>]+>/g,' ').replace(/\s+/g,' ').trim();
-async function go(label,path,o){await new Promise(r=>setTimeout(r,2500));const r=await fetch(B+path,o);const h=await r.text();
-console.log(`\n== ${label} ${r.status} ${r.url} ${h.length}자 go_popup ${(h.match(/go_popup/g)||[]).length} tr ${(h.match(/<tr/g)||[]).length}`);
-console.log('입력값',(h.match(/<input[^>]*(search|page|Page)[^>]*>/g)||[]).slice(0,12).join('\n'));
-const i=h.indexOf('<tbody');console.log('표',h.slice(i<0?0:i,(i<0?0:i)+1500));console.log('글',t(h).slice(0,1200));}
-const body=(d)=>new URLSearchParams({searchState:'00',searchGolfId:'0',searchStartDate:d,searchEndDate:d,searchField:'',orderingType:'',isAjax:'N',isPagingChkDate:'Y',currentPage:'1'});
-await go('첫 화면','/',{headers:{'User-Agent':H['User-Agent']}});
-await go('목록 GET','/time/time.getTimeList',{headers:{'User-Agent':H['User-Agent']}});
-await go('1/10','/time/time.getTimeList',{method:'POST',headers:H,body:body('2027.01.10')});
-await go('조인 1/10','/join/join.getJoinList',{method:'POST',headers:H,body:body('2027.01.10')});
+
+const g=async(p,o={})=>{await new Promise(r=>setTimeout(r,2500));const r=await fetch(B+p,{...o,headers:o.method?H:{'User-Agent':H['User-Agent']}});return r.text();};
+const h=await g('/time/time.getTimeList');
+const trs=[...h.matchAll(/<tr[\s\S]*?<\/tr>/g)].map(m=>m[0].replace(/\s+/g,' '));
+console.log('== 시작 행',trs.length);trs.forEach((x,i)=>{if(i<12||i>trs.length-6)console.log(i,x.slice(0,500));});
+console.log('== 폼/스크립트');
+for(const m of h.matchAll(/<script[^>]*src="([^"]+)"/g))console.log('src',m[1]);
+for(const m of h.matchAll(/<script(?![^>]*src)[^>]*>([\s\S]*?)<\/script>/g)){const c=m[1].replace(/\s*\n\s*/g,'\n');if(/search|ajax|paging|Page/i.test(c))console.log('--js',c.length,'\n'+c.slice(0,9000));}
+console.log('== 페이지',(h.match(/<div[^>]*pag[\s\S]{0,900}/)||[''])[0].replace(/\s+/g,' '));
+console.log('== 안내',(t(h).match(/.{0,120}(점검|조회된|없습니다|로그인 후|공지).{0,120}/g)||[]).slice(0,10).join('\n'));
