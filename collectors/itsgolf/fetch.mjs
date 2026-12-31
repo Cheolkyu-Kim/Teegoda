@@ -1,5 +1,5 @@
 // 이츠골프(www.itsgolf.co.kr) 할인부킹(대부분 양도)·조인플라자 목록 수집기.
-// 로그인 없이 공개된 목록 표(골프장·티업 시간·분류·1인 적용가·안내)만 읽습니다. robots.txt 없음(제한 없음).
+// 로그인 없이 공개된 목록 표(골프장·티업 시간·분류·1인 적용가·안내)만 읽습니다. robots.txt 에 막는 경로 없음(2027-01-01 확인).
 // 요청 사이 2.5초, 403/429 면 우회하지 않고 멈춥니다. 등록자 정보(아이디·연락처)는 읽지도 저장하지도 않습니다.
 // 사용법: node collectors/itsgolf/fetch.mjs --date 2026-12-08 [--delay 2500] [--max-pages 40]
 import { writeFile, mkdir } from 'node:fs/promises';
