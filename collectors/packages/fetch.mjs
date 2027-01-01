@@ -167,8 +167,8 @@ if (process.env.PKG_FEES !== '0') {
     if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
     await pg.waitForTimeout(1500);
     // 골프투어로는 '일정 · 골프장 · 숙박 호텔 자세히 보기'를 눌러야 일차별 일정이 글로 보여요(2027-01-01 확인).
-    const more = await pg.$('text=일정 · 골프장 · 숙박 호텔 자세히 보기').catch(() => null);
-    if (more) { await more.click().catch(() => {}); await pg.waitForTimeout(1500); }
+    if (x.seller === '골프투어로') { const more = pg.locator('text=일정 · 골프장 · 숙박 호텔 자세히 보기').first();
+      if (await more.count().catch(() => 0)) { await more.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(1200); } }
     const t = await pg.evaluate(() => document.body.innerText);
     const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
     const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 20000) : '') || x.rounds;
