@@ -55,7 +55,7 @@ export function baygolfCard(r, h) {
     base: { country: r.country, name, nameEn: name, area, ...(r.lat > 0 ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}) },
     offer: {
       site: '베이골프', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur, url: r.reserveUrl,
-      tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1, ...(r.surcharge > 0 || r.intlFee ? { fu: 1 } : {}), ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
+      tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1, fu: 1, ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
       note: [
         r.rate === 'korean' ? '한국인 요금' : r.rate === 'inbound' ? '외국인 요금' : null, `${Number(String(r.priceMonth).slice(5))}월 요금표 기준 · 예약 요청 후 확정`,
         !r.teeFrom && r.teeTo ? `${r.teeTo} 이전 티오프` : null, r.surcharge > 0 ? `추가금 ${cur} 안내가 있음(조건은 예약 때 확인)` : null, r.intlFee ? '해외 예약·송금 수수료 별도' : null, r.meal ? '식사 포함' : null,
