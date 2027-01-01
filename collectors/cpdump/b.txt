@@ -1,0 +1,26 @@
+https://web.gogolf.co.id/robots.txt
+https://web.gogolf.co.id/en/legal/terms
+https://web.gogolf.co.id/course/booking/23/royale-jakarta-golf-club?date=2027-01-16
+https://web.gogolf.co.id/en/price/all
+https://web.gogolf.co.id/price/get_all_price | date=2027-01-16&player_type=Standard&cart=Yes&lang=en&app_country=
+https://web.gogolf.co.id/price/get_all_price | date=2027-01-16&player_type=Standard&cart=Yes&lang=en&app_country=172
+https://web.gogolf.co.id/price/get_all_price | date=2027-01-16&player_type=Standard&cart=Yes&lang=en&app_country=1
+https://gogolf.co.id/en/golf-booking/thailand
+https://teetime.net/terms
+https://teetime.net/courses/ba-na-hills-golf-club
+https://imgtour.com/en/terms
+https://apidoc.bookingtee.com/js/teetimechoice2.js?v=20261125
+https://www.bookingtee.com/js/initDate.js
+https://www.golfunasia.com/course/detail/course_id/95/date/16-01-2027/hour/09?lang=1
+https://www.golfunasia.com/course/detail/course_id/8/date/18-01-2027/hour/09?lang=1
+https://www.golfunasia.com/robots.txt
+https://phuketsignaturetour.com/golf-courses/
+https://golfreservations.club/robots.txt
+https://golfreservations.club/Booking/Detail?CourtId=435
+https://en.govigolf.com/thai/golf_plan_detail.php?id=1389
+https://www.fairwaysofeden.com/terms-and-conditions/
+https://www.thailandgolfers.com/golf-courses/bangkok/
+https://elinkgolf.vn/khuyen-mai/teetime-khuyen-mai
+https://teetimes.vn/vietnam-golf-booking/
+https://flightgolf.com.vn/en/san-golf/
+https://www.golfzoncounty.com/policy/detail?policyType=TERMS
