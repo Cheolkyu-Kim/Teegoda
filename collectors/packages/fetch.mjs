@@ -170,7 +170,8 @@ if (process.env.PKG_FEES !== '0') {
     const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
     const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
     // 상품 설명 첫머리(골프장 이름 찾기용, 직접 예약 계산에서 씀). 나라를 못 정한 상품은 설명으로 한 번 더.
-    if (k >= 0) x.txt = t.slice(k, k + 2500);
+    // 2027-01-01 사용자: 골프장은 전부 표기. 골프장 목록이 설명 뒤쪽에 있는 상품이 있어 상세 글 전체(최대 20000자)를 봐요.
+    x.txt = k >= 0 ? t.slice(k, k + 20000) : t.slice(0, 20000);
     if (x.country === '기타' && k >= 0) x.country = countryOf(t.slice(k, k + 1500));
     // 목록 제목에 'N박'이 없으면(예: '[파타야5일]') 상세 첫머리의 'N박 M일'로 채워요.
     if (!x.nights && k >= 0) { const m = t.slice(k, k + 1500).match(/(\d{1,2})\s*박\s*(\d{1,2})\s*일/); if (m && +m[2] > +m[1]) { x.nights = +m[1]; x.days = +m[2]; } }
