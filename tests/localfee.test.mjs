@@ -46,3 +46,11 @@ console.log('localfee 3 ok');
 assert.deepEqual(roundsOf('[방콕] 아유타야 프리미엄 다색 골프 / 1일 36홀', '대표 일정 (3박 5일)\n1일차\t인천 → 방콕\n[18:05] 출발\n2일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n3일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n4일차\t방콕\n체크아웃 ▶ 중 1곳 36홀 라운딩 [23:55] 출발\n5일차\t인천\n도착'), { rounds: 6, holes: 18, from: 'days' });
 assert.equal(roundsOf('골프 5일', '1일차 출발\n2일차 관광'), null);
 console.log('localfee 4 ok');
+{ const { parseFees2 } = await import('../collectors/packages/localfee.mjs');
+  const a = parseFees2('', ['미팅/샌딩비용(공항 → 골프장 → 공항) : 4인 기준 - $50/1인', '캐디피 + 캐디팁 +카트피']);
+  assert.deepEqual(a.fees.map((f) => [f.kind, f.n, f.cur]), [['transfer', 50, 'USD']]); assert.deepEqual(a.unpriced.sort(), ['caddie', 'cart', 'tip']);
+  const b = parseFees2('', ['[카트피] 9홀-450바트/인, 18홀-900바트/인', '[캐디팁] 9홀-200바트/인, 18홀-300바트/인', '클럽 중식 약$10~15(1식)']);
+  assert.deepEqual(b.fees.map((f) => [f.kind, f.n]), [['cart', 900], ['tip', 300]]);
+  const c = parseFees2('', ['캐디피+ 카트피 $50 (2인1카트, 1인1캐디) / 캐디팁 $20', '기사 경비 (4인기준 1인/전일정/$50)']);
+  assert.deepEqual(c.fees.map((f) => [f.kind, f.n, f.per]).sort(), [['caddie+cart', 50, 'round'], ['guide', 50, 'trip'], ['tip', 20, 'round']]);
+  console.log('parseFees2 ok'); }

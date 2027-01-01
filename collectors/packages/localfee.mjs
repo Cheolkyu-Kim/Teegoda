@@ -112,3 +112,54 @@ export function localTotal(p, r, fx = {}) {
   // 금액이 안 적힌 비용(예: '캐디팁 별도')이 있으면 아는 만큼만 더하고 '일부 미확인'이에요.
   return { state: (p.unpriced || []).length ? 'partial' : 'ok', krw: Math.round(sum / 1000) * 1000, parts, unpriced: p.unpriced || [] };
 }
+
+// 2027-01-02 사용자: 불포함 중 꼭 내는 비용(캐디피·카트비·캐디팁·미팅/샌딩비·기사/가이드 경비)은 모두 현지 지불에 넣어요.
+// 예전 방식(parseLocalFees)이 못 읽던 적기 방식을 더 읽어요: '[카트피] 9홀-450바트/인, 18홀-900바트/인', '카트피(1인1대) : 18홀/600바트',
+// '캐디 및 카트 18홀/1인/$40', '$50/인(4인이상), $200/팀당(3인 이하)'(4인 기준 금액), '기사 경비 (4인기준 1인/전일정/$50)'.
+// 금액이 안 적힌 비용은 unpriced로 남겨요(화면에서 다른 상품 기준 추정으로 따로 표시). 선택·추가 비용은 섞지 않아요.
+const KIND2 = [[/캐디\s*팁|캐디팁/, 'tip'], [/캐디\s*(피|비|fee)|캐디\s*(및|&|\+|\/)\s*카트|\[캐디피\]|캐디\s*\(/i, 'caddie'], [/카트\s*(피|비|fee)|전동\s*카(트)?|카트\s*\(|\[카트피\]|(캐디\s*(및|&|\+|\/)\s*)카트/i, 'cart'], [/미팅|샌딩|센딩|송영/, 'transfer'], [/기사\s*(&|및|\/)?\s*(가이드)?\s*경비|가이드\s*경비|기사\s*팁|가이드\s*팁/, 'guide']];
+const OPT2 = /그린피|싱글\s*카트|1인\s*1?\s*카트\s*(이용|사용)?\s*시|추가\s*(시|라운드|라운딩|홀|요금|비용)|이용\s*시|선택|옵션|희망|원하시|별도\s*문의|야간|연장|업그레이드|매너\s*팁|클럽\s*랜탈|렌탈|중식|석식|개인\s*(경비|비용)|홀수\s*인원|업그레이드/;
+const AMT = String.raw`(?:(?:\$|US\$|USD|RM|NT\$|₱|฿|¥|VND)\s*)?\d{1,3}(?:,\d{3})+(?:\s*(?:바트|밧|THB|달러|불|USD|위안|위엔|元|CNY|RMB|페소|PHP|동|VND|엔|JPY|円|링깃|MYR|원))?|(?:(?:\$|US\$|USD|RM|NT\$|₱|฿|¥|VND)\s*)\d+(?:\.\d+)?|\d+(?:\.\d+)?\s*(?:바트|밧|THB|달러|불|USD|위안|위엔|元|CNY|RMB|페소|PHP|동|VND|엔|JPY|円|링깃|MYR|만\s*원|원)`;
+const amt2 = (s) => { const r = amountOf(s.replace(/(\d+)\s*만\s*원/, (_, n) => `${n}0000원`)); return r; };
+function pick18(line) {
+  // 18홀 금액을 먼저: '18홀-900바트', '18홀/600바트', '900바트/18홀', '$40/18홀'. 9홀 금액만 있으면 버려요.
+  const L = line.replace(/\d+\s*인\s*\d+\s*(카트|캐디|대|명)/g, ' ');
+  let m = L.match(new RegExp(String.raw`18\s*(?:홀|H)\s*[-/:]?\s*(?:1\s*인\s*[/:]?\s*|인당\s*)?(` + AMT + ')', 'i')) || L.match(new RegExp('(' + AMT + String.raw`)\s*(?:[/]\s*(?:1\s*인|인)\s*)?[/]?\s*18\s*(?:홀|H)`, 'i'));
+  if (m) return amt2(m[1]);
+  if (/9\s*홀/.test(L) && !/18\s*홀/.test(L)) return null;
+  // 인원별로 다른 금액이면 4인 기준 금액을 써요('4인 기준 1인 $50', '$50/인(4인이상)').
+  if (BYGROUP.test(L) || /\d\s*인\s*기준|\(\s*\d\s*인\s*이상/.test(L)) {
+    m = L.match(new RegExp(String.raw`4\s*인\s*(?:기준|이상)?\s*[:\-]?\s*(?:1\s*인\s*)?(` + AMT + ')')) || L.match(new RegExp('(' + AMT + String.raw`)\s*/\s*(?:1\s*)?인\s*\(\s*4\s*인\s*이상`));
+    if (m && amt2(m[1])) return { ...amt2(m[1]), g4: true };
+    return /1\s*인/.test(L) && !/[23]\s*인\s*(기준|이하|:)/.test(L) ? amt2(L.replace(/\d+\s*홀|\d+\s*인|18H|27H/gi, ' ')) : null;
+  }
+  return amt2(L.replace(/\d+\s*홀|\d+\s*인|18H|27H/gi, ' '));
+}
+export function parseFees2(text, excl = []) {
+  const sec = notIncludedSection(text) || '';
+  const strict = String(text || '').split('\n').map((l) => l.trim()).filter((l) => l.length < 160 && STRICT(l));
+  // '캐디피+카트피 $50 (…) / 캐디팁 $20'처럼 한 줄에 금액이 둘이면 나눠요.
+  const cand = [...excl, ...sec.split(/\n|\s+[■●○▶]\s*/), ...strict].map((l) => String(l).replace(/\s*단\s*,.*$/, '').trim()).flatMap((l) => { const ps = l.split(/\s+\/\s+(?=캐디|카트|미팅|샌딩|기사)/); return ps.length > 1 && ps.every((q) => /\d/.test(q)) ? ps : [l]; }).filter((l) => l.length >= 3 && l.length <= 200);
+  const fees = []; const unpriced = new Set(); let head = null;
+  for (let i = 0; i < cand.length; i++) {
+    const line = cand[i];
+    if (OPT2.test(line) && !/캐디|카트|미팅|샌딩|기사|가이드\s*경비/.test(line.replace(OPT2, ''))) continue;
+    if (/포함/.test(line.replace(/불\s*포\s*함|미\s*포\s*함/g, '')) && !/불\s*포\s*함|미\s*포\s*함|현지\s*지불/.test(line)) continue;
+    let kinds = KIND2.filter(([re]) => re.test(line)).map(([, k]) => k);
+    // 금액만 있는 다음 줄('4인 기준 : $60 , 3인 기준 : $70')은 바로 앞 제목 줄의 비용이에요.
+    if (!kinds.length && head && /\d/.test(line) && i === head.i + 1) kinds = head.kinds;
+    if (!kinds.length) continue;
+    const a = pick18(line);
+    if (!a) { kinds.forEach((k) => unpriced.add(k)); head = { i, kinds }; continue; }
+    const per = kinds.every((k) => k === 'transfer' || k === 'guide') ? 'trip' : 'round';
+    // 라운드 비용은 1인 금액일 때만('1인', '/인', '인당', 캐디팁은 보통 1인 1캐디). 팀·대당 금액은 금액 미확인으로.
+    if (per === 'round' && !/(1\s*인|\/\s*인|인당|per\s*person|1명|\d\s*인\s*1\s*(카트|캐디|대|명))/i.test(line) && !kinds.every((k) => k === 'tip')) { kinds.forEach((k) => unpriced.add(k)); continue; }
+    if (/팀\s*당|1\s*대\s*당|차량\s*1\s*대/.test(line) && !a.g4) { kinds.forEach((k) => unpriced.add(k)); continue; }
+    const kind = kinds.filter((k, j) => kinds.indexOf(k) === j).join('+');
+    if (fees.some((f) => f.kind.split('+').some((k) => kind.split('+').includes(k)))) continue;
+    fees.push({ kind, n: a.n, cur: a.cur, per, holes: 18, line: line.slice(0, 120), g4: a.g4 || undefined });
+  }
+  const priced = new Set(fees.flatMap((f) => f.kind.split('+')));
+  if (!fees.length && !unpriced.size && !sec) return null;
+  return { fees, unpriced: [...unpriced].filter((k) => !priced.has(k)) };
+}
