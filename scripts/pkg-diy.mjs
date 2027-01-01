@@ -86,7 +86,8 @@ for (const [s, c] of Object.entries(j.items.reduce((a, x) => { const f = x.facts
 for (const x of j.items.filter((x) => /아유타야 프리미엄/.test(x.title)).slice(0, 1)) console.log('확인용 아유타야', JSON.stringify({ golf: x.facts.golf, raw: x.facts.golfRaw, hotel: x.facts.hotel, incl: x.facts.incl, excl: x.facts.excl, len: (x.txt || '').length }));
 console.log('상품 정보 예시', JSON.stringify(j.items.slice(0, 400).filter((_, i) => i % 25 === 0).map((x) => [x.seller, x.title.slice(0, 24), x.facts.golf.concat(x.facts.golfRaw), x.facts.hotel, x.facts.air, x.facts.inc])));
 for (const x of j.items) {
-  const rounds = x.rounds?.rounds; const nights = x.nights;
+  // '5/6일'처럼 박 수가 안 정해진 상품은 가장 짧은 일정(N일 - 2박)으로 계산하고 화면에 '추정'이라고 적어요.
+  const rounds = x.rounds?.rounds; const nights = x.nights || (x.days >= 3 ? x.days - 2 : null); const nEst = !x.nights;
   if (!rounds || !nights || !(x.price > 0)) continue;
   const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const region = key ? REGION_KEY[key] : '';
   const ap = FEES.airports?.[region]; if (!region || !ap) continue;
@@ -108,7 +109,7 @@ for (const x of j.items) {
     const ret = addDays(dep, x.days ? x.days - 1 : nights);
     const f = await quote(ap, dep, ret);
     const air = f && f.ok ? f.total : null;
-    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, perDay: per > 1 ? per : undefined, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
+    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
   }
   if (Object.keys(out).length) { x.diy = out; n++; }
