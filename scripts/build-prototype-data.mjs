@@ -351,7 +351,7 @@ for (const f of files) {
       const g = gbvietnamCard(r, { gkArea });
       add(g.key, g.base, g.offer);
     } else if (AGENCY[r.source]) {
-      // 마이투어·블루투어·트래블라오·스윙치앙마이·타이골프·블루망고·투어파이브·말레이시아 골프부킹·골프푸켓·푸켓골프넷·푸켓골프레저: 여행사의 공개 요금표.
+      // 마이투어·블루투어·트래블라오·스윙치앙마이·타이골프·블루망고·투어파이브·말레이시아 골프부킹·골프푸켓·푸켓골프넷·푸켓골프레저·캄보디아 골프딜: 여행사의 공개 요금표.
       const a = agencyCard(r, { CNAME, seaArea });
       if (a.loc) r.location ||= a.loc;
       add(a.key, a.base, a.offer);

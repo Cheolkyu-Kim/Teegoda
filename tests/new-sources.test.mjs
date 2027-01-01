@@ -11,6 +11,7 @@ import { courseOf as bgCourse, rowOf as bgRow } from '../collectors/bookgolfvn/f
 import { tableOf as gpTable, rowsOf as gpRows } from '../collectors/golfphuket/fetch.mjs';
 import { courseOf as pnCourse, rowsOf as pnRows } from '../collectors/phuketgolfnet/fetch.mjs';
 import { courseOf as plCourse, rowsOf as plRows } from '../collectors/phuketleisure/fetch.mjs';
+import { listOf as cdList, rowsOf as cdRows } from '../collectors/cambodiagd/fetch.mjs';
 import { bookgolfvnCard, gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
 
 const h = { CNAME: { VN: '베트남', TH: '태국', ID: '인도네시아', MY: '말레이시아', SG: '싱가포르' }, seaArea: () => '태국 > 방콕', gkArea: () => '베트남 > 하노이' };
@@ -143,4 +144,30 @@ test('푸켓 요금표 세 곳: 픽업 없는 요금을 읽고, 기한이 지난
   assert.deepEqual([pnRows(n, '2027-01-20')[0].price, pnRows(n, '2027-04-01').length, pnRows(n, '2027-01-19').length], [3400, 0, 0]);
   const l = plCourse('<title>Aquella Golf &amp; Country Club - Phuket</title> Green Fee + Caddy Fee + Compulsory Golf Cart Golf Package 1 Golfer 2 Golfers 3 Golfers 4 Golfers 3400 THB 6,900 THB valid until 31 st March 2027.', 'a');
   assert.deepEqual([plRows(l, '2027-01-20')[0].price, plRows(l, '2027-04-01').length], [3400, 0]);
+});
+test('캄보디아 골프딜: 기간·공휴일(주말 요금)·카트별 요금, 닫힌 골프장과 야간 요금은 쓰지 않는다', () => {
+  const html = `const COURSES = {
+angkor_golf_resort: {
+name: "Angkor", city: "Siem Reap",
+status: "closed",
+},
+vattanac_west: {
+name: "Vattanac Golf Resort — West Course",
+city: "Phnom Penh",
+status: "open",
+rates: [
+{ start:"2026-08-01", end:"2027-04-30", buggy:"single", dayType:"weekday", price:155, teeWindow:"06:30–14:00", tier:"Day" },
+{ start:"2026-08-01", end:"2027-04-30", buggy:"single", dayType:"weekend", price:190, teeWindow:"06:30–08:30 & 11:30–14:00", tier:"Day" },
+{ start:"2026-08-01", end:"2027-04-30", buggy:"single", dayType:"weekday", price:165, teeWindow:"16:30–17:30", tier:"Night" }
+]
+}
+};
+const TRANSFER = {};
+const CAMBODIA_PUBLIC_HOLIDAYS = new Set(["2027-01-07"]);
+<strong>Includes:</strong> Value Added Tax, 18 holes green fee, single caddy fee, single cart fee`;
+  const l = cdList(html), p = (d) => cdRows(l, d).map((r) => [r.price, r.time]);
+  assert.deepEqual([p('2027-01-20'), p('2027-01-16'), p('2027-01-07'), p('2027-05-01')], [[[155, '06:30~14:00']], [[190, undefined]], [[190, undefined]], []]);
+  const c = agencyCard({ source: 'cambodiagd', ...cdRows(l, '2027-01-20')[0] }, { CNAME: { KH: '캄보디아' } });
+  assert.deepEqual([c.base.area, c.offer.tot, c.offer.ci, c.offer.ki], ['캄보디아 > 프놈펜', 155, 1, 1]);
+  assert.equal(cdList(html.replace('Value Added Tax, ', '')), null); // 포함 항목 안내가 바뀌면 멈춤
 });
