@@ -4,6 +4,7 @@
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { privacyBody } from './privacy-page.mjs';
 import { writeKeyFile } from './indexnow.mjs';
+import { LOCALES, loadLocales, localHub } from './seo-locales.mjs';
 // 방문 분석 애드온(GA4·클래리티): 홈과 같은 스크립트를 골프장 페이지에도 넣어 검색 유입을 셉니다.
 const ANALYTICS = await readFile(new URL('../prototype/addons/analytics/analytics.js', import.meta.url), 'utf8').catch(() => '');
 
@@ -136,7 +137,7 @@ const LOGO = '<svg viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13
 
 // 지역 페이지: 사이트 홈 화면(검색 결과 화면)을 그 지역으로 맞춰 연 것과 같아요. 검색엔진도 자바스크립트 없이 읽을 수 있게
 // 제목·설명·골프장별 최저가 표는 HTML 에 그대로 넣고, 방문자는 같은 표를 결과 화면 아래에서 봅니다(검색엔진과 방문자가 같은 내용).
-export function regionPage(home, { site, path, title, desc, ld, preset, heading, summary }) {
+export function regionPage(home, { site, path, title, desc, ld, preset, heading, summary, lang = 'ko', alts = [] }) {
   const url = `${site}${path}`;
   const hash = `#results?${new URLSearchParams(preset)}`;
   let h = home;
@@ -148,13 +149,23 @@ export function regionPage(home, { site, path, title, desc, ld, preset, heading,
   sub(/<meta property="og:title" content="[^"]*">/, `<meta property="og:title" content="${esc(title)}">`);
   sub(/<meta property="og:description" content="[^"]*">/, `<meta property="og:description" content="${esc(desc)}">`);
   sub(/<script type="application\/ld\+json">[\s\S]*?<\/script>/, `<script type="application/ld+json">${JSON.stringify(ld).replace(/</g, '\\u003c')}</script>`);
+  // 언어별 주소(hreflang): 일본어·중국어 주소는 브라우저 언어와 상관없이 그 언어로 열고, 서로를 가리키는 표시를 모든 언어 페이지에 똑같이 넣어요.
+  if (lang !== 'ko') {
+    sub(/<html lang="ko">/, `<html lang="${LOCALES[lang].html}">`);
+    sub(/<meta property="og:locale" content="[^"]*">/, `<meta property="og:locale" content="${LOCALES[lang].og}">`);
+    sub(/<meta property="og:site_name" content="[^"]*">/, '<meta property="og:site_name" content="Teegoda">');
+  }
+  if (alts.length) sub(/<\/head>/, `${altTags(site, alts)}</head>`);
   // 홈과 같은 파일(days/, crew/ 등)을 쓰도록 기준 주소를 / 로 두고, 주소의 #결과 부분은 이 페이지 주소에 붙게 합니다.
-  const pre = `<base href="/"><script>(function(){var f=function(u){return typeof u==='string'&&u.charAt(0)==='#'?location.pathname+location.search+u:u},r=history.replaceState.bind(history),p=history.pushState.bind(history);history.replaceState=function(s,t,u){return r(s,t,f(u))};history.pushState=function(s,t,u){return p(s,t,f(u))};if(location.hash.indexOf('#results')!==0)history.replaceState(null,'',${JSON.stringify(hash)})})()</script>`;
+  const pre = `<base href="/"><script>${lang !== 'ko' ? `window.TG_LANG='${lang}';` : ''}(function(){var f=function(u){return typeof u==='string'&&u.charAt(0)==='#'?location.pathname+location.search+u:u},r=history.replaceState.bind(history),p=history.pushState.bind(history);history.replaceState=function(s,t,u){return r(s,t,f(u))};history.pushState=function(s,t,u){return p(s,t,f(u))};if(location.hash.indexOf('#results')!==0)history.replaceState(null,'',${JSON.stringify(hash)})})()</script>`;
   sub(/<head>/, `<head>${pre}`);
   sub(/<h1>[\s\S]*?<\/h1>/, `<h1>${heading}</h1>`);
   sub(/<\/div><\/main>/, `<section class="seohub" style="margin:28px 0 8px">${summary}</section></div></main>`);
   return h;
 }
+
+// alts: [[언어, 주소]…]. 한국어 주소는 브라우저 언어를 따라 바뀌는 화면이라 x-default 로도 적어요.
+export const altTags = (site, alts) => alts.flatMap(([l, p]) => [l === 'ko' ? 'ko' : LOCALES[l].html, ...(l === 'ko' ? ['x-default'] : [])].map((x) => `<link rel="alternate" hreflang="${x}" href="${esc(encodeURI(`${site}${p}`))}">`)).join('');
 
 export function page({ site, path, title, desc, body, ld }) {
   const url = `${site}${path}`;
@@ -297,6 +308,8 @@ ${e.hub ? `<p><a href="${site}${e.hub.path}">${esc(e.hub.name)} 골프장 ${e.hu
   const hubTable = (list, mark) => `<table><thead><tr><th>골프장 · 날짜 · 예약처 · 포함 내역</th><th class="n">최저가(1인)</th></tr></thead><tbody>
 ${list.map((r, i) => `<tr${mark && i === 0 && r.b ? ' class="best"' : ''}><td><a href="${site}${r.e.path}">${esc(r.e.c.name)}</a><br><small>${[r.e.c.sub ? esc(r.e.c.sub.replace(/ > /g, ' · ')) : '', r.b ? `${dlabel(r.b.date)} · ${esc(r.b.o.site)} · ${esc(incLabel(r.b.o, r.e.c.country))}` : '가까운 7일 가격 없음'].filter(Boolean).join(' · ')}</small></td><td class="n">${r.b ? money(price(r.b.o), r.b.o.cur, r.b.fx).replace(' <small>', '<br><small>') : ''}</td></tr>`).join('\n')}
 </tbody></table>`;
+  const TR = HOME ? await loadLocales(HOME) : {};
+  const localPaths = [];
   for (const h of hubs) {
     const all = h.list.map((e) => ({ e, b: hubBest(e.days, hubTo) })).sort((x, y) => (x.b?.krw ?? 1e15) - (y.b?.krw ?? 1e15) || x.e.c.name.localeCompare(y.e.c.name, 'ko'));
     const rows = all.filter((r) => !isShort(r.e.c));
@@ -328,12 +341,22 @@ ${noteTxt}`;
     };
     await mkdir(`${outDir}/${h.path}`, { recursive: true });
     const heading = `<span class="l2">${esc(place)} 골프장</span> <span class="l2">${what} 최저가 비교</span>`;
-    const summary = `<style>.seohub table{width:100%;border-collapse:collapse;font-size:14px}.seohub th,.seohub td{padding:9px 10px;border-bottom:1px solid #e6ebe7;text-align:left;vertical-align:top}.seohub .n{text-align:right;white-space:nowrap}.seohub small{color:#5a6b60}.seohub h2{font-size:18px;margin:18px 0 8px}.seohub .note{font-size:12.5px;color:#5a6b60}.seohub .bc{font-size:13px;color:#5a6b60}.seohub .bc a{color:#5a6b60}</style>
+    const summary = `<style>.seohub table{width:100%;border-collapse:collapse;font-size:14px}.seohub th,.seohub td{padding:9px 10px;border-bottom:1px solid #e6ebe7;text-align:left;vertical-align:top}.seohub .n{text-align:right;white-space:nowrap}.seohub small{color:#5a6b60}.seohub th,.seohub td{white-space:normal}.seohub td.n,.seohub th.n{white-space:nowrap}.seohub h2{font-size:18px;margin:18px 0 8px}.seohub .note{font-size:12.5px;color:#5a6b60}.seohub .bc{font-size:13px;color:#5a6b60}.seohub .bc a{color:#5a6b60}</style>
 <p class="bc">${crumbs.slice(0, 3).map(([n, u]) => `<a href="${esc(u)}">${esc(n)}</a>`).join(' › ')} › ${esc(h.name)}</p>
 <h2>${esc(place)} 골프장 ${h.list.length}곳 · ${dlabel(hubFrom)} ~ ${dlabel(hubTo)} 최저가</h2>
 ${hubTable(rows, true)}${shorts.length ? `<h2>파3·쇼트·9홀 코스</h2>${hubTable(shorts, false)}` : ''}
 ${noteTxt}`;
-    await writeFile(`${outDir}/${h.path}index.html`, HOME ? regionPage(HOME, { site, path: h.path, title, desc, ld, preset: { c: h.country, r: h.preset, ...(h.country === 'KR' ? { rl: h.name } : {}) }, heading, summary }) : page({ site, path: h.path, title, desc, body, ld }));
+    // 동남아 지역은 일본어·중국어 페이지도 만들어요(/ja/golf/…, /zh/golf/…). 옮기지 못한 한국어가 남는 지역은 건너뛰고 기록만 남겨요.
+    const locals = Object.keys(TR).map((lang) => localHub({ lang, tr: TR[lang], h, rows, shorts, hubFrom, hubTo, price, toKrw, incLabel })).filter(Boolean);
+    const alts = locals.length ? [['ko', h.path], ...locals.map((l) => [l.lang, l.path])] : [];
+    for (const l of locals) {
+      await mkdir(`${outDir}/${l.path}`, { recursive: true });
+      const ldl = { '@context': 'https://schema.org', '@type': 'BreadcrumbList', itemListElement: [['Teegoda', site], [l.h1, `${site}${l.path}`]].map(([n, u], i) => ({ '@type': 'ListItem', position: i + 1, name: n, item: u })) };
+      await writeFile(`${outDir}/${l.path}index.html`, regionPage(HOME, { site, path: l.path, title: l.title, desc: l.desc, ld: ldl, preset: { c: h.country, r: h.preset }, heading: l.heading, summary: l.summary, lang: l.lang, alts }));
+      localPaths.push(l.path);
+    }
+    const langLinks = locals.length ? `<p class="bc">${locals.map((l) => `<a href="${site}${l.path}" hreflang="${LOCALES[l.lang].html}" translate="no">${LOCALES[l.lang].name}</a>`).join(' · ')}</p>` : '';
+    await writeFile(`${outDir}/${h.path}index.html`, HOME ? regionPage(HOME, { site, path: h.path, title, desc, ld, preset: { c: h.country, r: h.preset, ...(h.country === 'KR' ? { rl: h.name } : {}) }, heading, summary: summary + langLinks, alts }) : page({ site, path: h.path, title, desc, body, ld }));
   }
 
   // 전체 목록: 나라 > 지역 > 골프장. 검색엔진이 모든 골프장 페이지로 따라 들어올 수 있게 합니다.
@@ -374,7 +397,7 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   // 개인정보 처리방침
   await mkdir(`${outDir}/privacy`, { recursive: true });
   await writeFile(`${outDir}/privacy/index.html`, page({ site, path: 'privacy/', title: '개인정보 처리방침 | 티고다', desc: '티고다 개인정보 처리방침: 방문 통계(구글 애널리틱스·마이크로소프트 클래리티) 자동 수집 항목, 국외 이전, 거부 방법.', body: privacyBody(site) }));
-  const urls = ['', 'about/', 'golf/', 'privacy/', ...hubs.map((h) => h.path), ...entries.map((e) => e.path)];
+  const urls = ['', 'about/', 'golf/', 'privacy/', ...hubs.map((h) => h.path), ...localPaths, ...entries.map((e) => e.path)];
   await writeFile(`${outDir}/sitemap.xml`, `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${urls.map((u) => `  <url><loc>${esc(encodeURI(`${site}${u}`))}</loc><lastmod>${today}</lastmod></url>`).join('\n')}\n</urlset>\n`);
   // 모든 검색엔진 허용. AI 검색용 봇(ChatGPT·Claude·Perplexity 검색)도 이름으로 허용을 적어 둡니다.
   const aiSearch = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Yeti', 'Googlebot', 'Bingbot'];

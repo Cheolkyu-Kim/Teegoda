@@ -8,7 +8,9 @@
   const LANGS = { ko: '한국어', ja: '日本語', zh: '中文', en: 'English' };
   const IDX = { ja: 0, zh: 1, en: 2 };
   let L = 'ko';
-  try { L = localStorage.getItem('tg-lang') || ''; } catch (e) {}
+  // 일본어·중국어 주소(/ja/…, /zh/…)는 저장한 언어나 브라우저 언어보다 주소의 언어가 먼저예요.
+  const PAGE = LANGS[window.TG_LANG] ? window.TG_LANG : '';
+  try { L = PAGE || localStorage.getItem('tg-lang') || ''; } catch (e) { L = PAGE; }
   if (!LANGS[L]) { const n = (navigator.language || 'ko').toLowerCase(); L = n.startsWith('ko') ? 'ko' : n.startsWith('ja') ? 'ja' : n.startsWith('zh') ? 'zh' : 'en'; }
 
   // [한국어, 日本語, 中文, English]
@@ -86,7 +88,7 @@
     ['다른 팀과 함께', '他の組と一緒に', '与其他组同场', 'With another group'], ['우리 팀만', '自分の組だけ', '仅本组', 'Your group only'], ['부킹·양도', '予約・譲渡', '预订・转让', 'Booking · transfer'],
     ['외 #곳', 'ほか#件', '另有#家', '+# more'], ['외 #개', 'ほか#件', '另有#个', '+# more'], ['평소보다 싼 티타임 있음', 'いつもより安い枠あり', '有比平时便宜的开球时间', 'Below-usual tee times'], ['2주 평균보다 최대 #% 저렴', '2週間平均より最大#%安い', '比近两周均价最多便宜#%', 'Up to #% below 2-week average'], ['#일 평균보다 최대 #% 저렴', '#日間平均より最大#%安い', '比近#天均价最多便宜#%', '#-day average: up to #% lower'], ['#일 평균 ₩#', '#日間平均 ₩#', '近#天均价 ₩#', '#-day avg ₩#'], ['2주 평균 ₩#', '2週間平均 ₩#', '近两周均价 ₩#', '2-week avg ₩#'], ['최근 평균보다 싸게 나온 티타임', '最近の平均より安いティータイム', '比近期均价便宜的开球时间', 'Tee times below recent average'], ['평소보다 싸게 나온 티타임', 'いつもより安いティータイム', '比平时便宜的开球时间', 'Tee times cheaper than usual'], ['평소보다 싸거나 가격이 낮은 티타임', 'いつもより安い・料金が低いティータイム', '比平时便宜或价格较低的开球时间', 'Below-usual or low-priced tee times'], ['가격이 낮은 티타임', '料金が低いティータイム', '价格较低的开球时间', 'Low-priced tee times'], ['평소보다 싼 곳과 인기 골프장', 'いつもより安いコースと人気コース', '比平时便宜的球场与热门球场', 'Below-usual deals and popular courses'], ['지금 예약할 수 있는 인기 골프장', '今予約できる人気コース', '现在可预订的热门球场', 'Popular courses you can book now'],
     ['티타임 #개', 'ティータイム #件', '开球时间 #个', '# tee times'], ['플랜 #개', 'プラン #件', '套餐 #个', '# plans'], ['접기', '閉じる', '收起', 'Close'], ['실시간', 'リアルタイム', '实时', 'Live'], ['셀프 플레이 (노캐디)', 'セルフプレー（キャディなし）', '自助打球（无球童）', 'Self play (no caddie)'], ['#인 단독', '#名・単独プレー', '#人・单独成组', '# players · private group'], ['#인 조인', '#名・組み合わせ', '#人・拼组', '# players · joined with others'], ['단독', '単独', '单独', 'Private'], ['조인', '組み合わせ', '拼组', 'Joined'],
-    ['리뷰 #', 'レビュー #', '评价 #', '# reviews'], ['티고다 평점', 'ティーゴダ評価', 'Teegoda 评分', 'Teegoda score'], ['티고다 평점 #', 'ティーゴダ評価 #', 'Teegoda 评分 #', 'Teegoda score #'], ['#곳 종합', '#サイト総合', '综合#家', '# sites combined'], ['평점 출처', '評価の出典', '评分来源', 'Rating sources'], ['평점 #', '評価 #', '评分 #', 'Rating #'], ['없음', 'なし', '无', 'None'], ['대중제', 'パブリック', '公众球场', 'Public'],
+    ['리뷰 #', 'レビュー #', '评价 #', '# reviews'], ['티고다 평점', 'ティゴダ評価', 'Teegoda 评分', 'Teegoda score'], ['티고다 평점 #', 'ティゴダ評価 #', 'Teegoda 评分 #', 'Teegoda score #'], ['#곳 종합', '#サイト総合', '综合#家', '# sites combined'], ['평점 출처', '評価の出典', '评分来源', 'Rating sources'], ['평점 #', '評価 #', '评分 #', 'Rating #'], ['없음', 'なし', '无', 'None'], ['대중제', 'パブリック', '公众球场', 'Public'],
     ['약 ₩#', '約₩#', '约₩#', '≈₩#'], ['골프장 왕복 차량', 'ゴルフ場送迎', '球场往返接送', 'Course transfer'], ['상품 #개', '#商品', '#个产品', '# options'], ['#엔부터', '#円から', '#日元起', 'from ¥#'],
     // 펼친 카드·상세
     ['#~# · 현지 시간', '#〜# ・現地時間', '#~# ・当地时间', '#–# · local time'], ['~# · 현지 시간', '〜# ・現地時間', '~# ・当地时间', 'until # · local time'], ['현지 시간', '現地時間', '当地时间', 'local time'],
@@ -104,7 +106,7 @@
     ['이용객 리뷰 #개', '利用者レビュー#件', '用户评价#条', '# player reviews'], ['비중 #%', '比重#%', '占比#%', '#% weight'], ['예약처 #곳', '予約サイト#件', '#个预订网站', '# booking sites'],
     ['# 티타임 ₩# 예약처 #곳 중 가장 싸고, 가장 비싼 곳보다 ₩# 아껴요.', '#のティータイム ₩#。#サイト中で最安、最高値より₩#お得です。', '#开球 ₩#，是#个网站中最便宜的，比最贵的省₩#。', '# tee time at ₩#: cheapest of # sites, ₩# less than the priciest.'],
     ['에서 플랜 #개를 읽었어요. 최저가는 ¥#', 'でプラン#件を取得しました。最安値は¥#', '读取了#个套餐。最低价¥#', ': # plans read. Lowest ¥#'], ['에서 티타임 #개를 읽었어요. 최저가는 # 티타임 ฿#', 'でティータイム#件を取得しました。最安値は#の฿#', '读取了#个开球时间。最低价为#的฿#', ': # tee times read. Lowest: # at ฿#'],
-    ['티고다 크루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ティーゴダクルーのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', 'Teegoda小队读果岭・球离洞越远，网站越贵', 'Teegoda crew’s green read: the farther from the cup, the pricier the site'],
+    ['티고다 크루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ティゴダクルーのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', 'Teegoda小队读果岭・球离洞越远，网站越贵', 'Teegoda crew’s green read: the farther from the cup, the pricier the site'],
     ['동반자 범이의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'ボミのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友虎虎读果岭・球离洞越远，网站越贵', 'Caddie Beomi’s green read: the farther from the cup, the pricier the site'],
     ['동반자 마루의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'マルのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友丸丸读果岭・球离洞越远，网站越贵', 'Caddie Maru’s green read: the farther from the cup, the pricier the site'],
     ['동반자 창창의 그린 읽기 · 공이 홀컵에서 멀수록 비싼 예약처예요', 'チャンチャンのグリーンリーディング・ボールがカップから遠いほど高い予約サイトです', '球友象象读果岭・球离洞越远，网站越贵', 'Caddie Changchang’s green read: the farther from the cup, the pricier the site'],
@@ -217,6 +219,7 @@
     ['숙박객 전용', '宿泊者限定', '仅限住客', 'Resort guests only'],
     ['리조트 숙박객 전용 · 최저가 비교 제외', 'リゾート宿泊者限定・最安比較対象外', '仅限度假村住客・不参与最低价比较', 'Resort guests only · not in lowest-price comparison'],
     ['수수료 별도', '手数料別', '手续费另计', 'Fee extra'],
+    ['18홀 가격 확인 필요', '18ホールの料金か要確認', '是否为18洞价格待确认', '18-hole price to confirm'],
     ['다른 예약처보다 많이 낮아 예약 때 금액 확인(최저가 비교 제외)', '他の予約サイトよりかなり安いため予約時に要確認（最安比較対象外）', '比其他预订网站低很多，预订时请确认金额（不参与最低价比较）', 'Much lower than other sites, check when booking (not in lowest-price comparison)'],
     ['서비스 수수료 별도(최저가 비교 제외)', 'サービス手数料別（最安比較対象外）', '服务费另计（不参与最低价比较）', 'Service fee extra (not in lowest-price comparison)'],
     ['기준 다름(최저가 비교 제외)', '基準が異なる（最安比較対象外）', '标准不同（不参与最低价比较）', 'Different basis (not in lowest-price comparison)'],
@@ -852,7 +855,12 @@
     const sel = document.createElement('select');
     sel.id = 'lang'; sel.setAttribute('aria-label', 'Language'); sel.setAttribute('translate', 'no'); sel.className = 'langsel';
     sel.innerHTML = Object.entries(LANGS).map(([k, v]) => `<option value="${k}"${k === L ? ' selected' : ''}>${v}</option>`).join('');
-    sel.onchange = () => { try { localStorage.setItem('tg-lang', sel.value); } catch (e) {} location.reload(); };
+    // 언어별 주소가 따로 있는 페이지면 그 주소로 가요(없는 언어는 한국어 주소에서 고른 언어로 보여 줘요).
+    sel.onchange = () => {
+      try { localStorage.setItem('tg-lang', sel.value); } catch (e) {}
+      const alt = document.querySelector(`link[rel=alternate][hreflang^="${sel.value}"]`) || document.querySelector('link[rel=alternate][hreflang="x-default"]');
+      if (alt && new URL(alt.href).pathname !== location.pathname) location.href = new URL(alt.href).pathname + location.hash; else location.reload();
+    };
     return sel;
   }
   window.TGI18N = { lang: L, tr, data, start, picker };

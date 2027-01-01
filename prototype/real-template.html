@@ -1053,8 +1053,10 @@ async function acPick(it){acShow(false);
   if(it.k!==st.country)await setCountry(it.k);
   const m=regsOf(st.country);const regs=it.regs.filter(r=>m.has(r));
   st.region=regs.join('|');st.rlabel=regs.length>1?it.label:'';st.shown=30;syncPlace();render()}
+// 입력칸은 화면 번역이 닿지 않아서 지역 이름을 여기서 옮겨 적어요.
+function placeTxt(){const t=st.region?st.rlabel||st.region:'';return window.TGI18N?TGI18N.tr(t):t}
 function syncPlace(){const kr=st.country==='KR';$('q-region').hidden=!kr;$('q-place').hidden=kr;$('lb-region').htmlFor=kr?'q-region':'q-place';
-  $('q-place').value=st.region?(st.rlabel||st.region):'';$('q-place').placeholder=placeHint(st.country)}
+  $('q-place').value=placeTxt();$('q-place').placeholder=placeHint(st.country)}
 // 지역 칸 예시(모바일에서 잘리지 않게 '예: 도시, 도시'만): 고른 나라의 인기 도시(골프장 많고 잘 알려진 곳)를 보여 줍니다. 실제 데이터에 있고 입력하면 찾아지는 도시만 써요.
 const PHINT={JP:['도쿄','오사카'],CN:['상하이','하이난'],TH:['방콕','파타야'],VN:['호치민','다낭'],MY:['쿠알라룸푸르','조호르'],ID:['발리','자카르타'],AU:['시드니','멜버른'],NZ:['오클랜드','로토루아'],LA:['비엔티안','루앙프라방'],KH:['프놈펜','시엠립'],PH:['마닐라','세부']};
 function placeHint(k){const m=regsOf(k);
@@ -1065,7 +1067,7 @@ function placeHint(k){const m=regsOf(k);
 function placeInit(){const inp=$('q-place');
   // 지역이 이미 골라져 있으면, 칸을 누를 때 그 나라 지역 목록 전체를 바로 보여 줍니다(다시 눌러도 같아요).
   inp.addEventListener('focus',()=>{inp.select();acRender(!!st.region)});
-  inp.addEventListener('click',()=>{if(!inp.value.trim()||inp.value===(st.rlabel||st.region))acRender(true)});
+  inp.addEventListener('click',()=>{if(!inp.value.trim()||inp.value===placeTxt())acRender(true)});
   inp.addEventListener('input',()=>{if(!inp.value.trim()&&st.region){st.region='';st.rlabel='';st.shown=30;render()}acRender()});
   inp.addEventListener('keydown',e=>{if($('acl').hidden&&e.key!=='Escape')acRender();
     if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!acItems.length)return;acIdx=(acIdx+(e.key==='ArrowDown'?1:-1)+acItems.length)%acItems.length;
