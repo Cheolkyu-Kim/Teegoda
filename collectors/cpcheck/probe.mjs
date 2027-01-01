@@ -60,7 +60,7 @@ if (mode === 'run') {
   }, n);
   await Promise.all(Array.from({ length: 6 }, async () => {
     while (w < all.length) {
-      const t = all[w++], out = [`\n### ${t.n} ${t.u}`], ctx = await b.newContext({ locale: t.l || 'ko-KR', viewport: { width: 1280, height: 1600 } }), p = await ctx.newPage();
+      const t = all[w++], out = [`\n### ${t.n} ${t.u}`], ctx = await b.newContext({ userAgent: UA, locale: t.l || 'ko-KR', viewport: { width: 1280, height: 1600 } }), p = await ctx.newPage();
       p.on('dialog', (d) => { out.push('DIALOG ' + d.message().slice(0, 300)); d.dismiss().catch(() => {}); });
       if (t.x) p.on('response', async (r) => { if (r.request().method() !== 'GET' || /xhr|fetch/.test(r.request().resourceType())) { if (!new RegExp(t.x).test(r.url())) return; let x = ''; try { x = await r.text(); } catch { /* 없음 */ } out.push(`XHR ${r.status()} ${r.request().method()} ${r.url().slice(0, 300)} ${(r.request().postData() || '').slice(0, 400)} => ${x.slice(0, 1500).replace(/\s+/g, ' ')}`); } });
       try {
