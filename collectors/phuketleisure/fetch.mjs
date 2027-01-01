@@ -11,7 +11,7 @@ const MON = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'au
 export const slugsOf = (html) => [...new Set([...html.matchAll(/phuketgolfleisure\.com\/tour\/([a-z0-9-]+)\//g)].map((m) => m[1]))].filter((s) => !/\bdays?\b|\bnights?\b|rounds?/.test(s.replace(/-/g, ' ')));
 export function courseOf(html, slug) {
   const t = plain(html), name = plain((html.match(/<title>([\s\S]*?)<\/title>/) || [])[1]).split(/ [-|–] /)[0];
-  const until = t.match(/valid (?:until|till|to) (\d{1,2})\s*(?:st|nd|rd|th)? ([A-Za-z]+) (20\d\d)/), head = t.match(/Green Fee \+ Caddy Fee \+ (Compulsory|Optional) Golf Cart\s.*?4 Golfers\s+([\d,]{4,6})\s*(?:THB)?\s*(?:\+\s*([\d,]{3,5})\s*THB Cart)?/);
+  const until = t.match(/valid (?:to )?(?:until|till|to) (\d{1,2})\s*(?:st|nd|rd|th)? ([A-Za-z]+) (20\d\d)/), head = t.match(/Green Fee \+ Caddy Fee \+ (Compulsory|Optional) Golf Cart\s.*?4 Golfers\s+([\d,]{4,6})\s*(?:THB)?\s*(?:\+\s*([\d,]{3,5})\s*THB Cart)?/);
   const m = until ? MON.indexOf(until[2].toLowerCase()) : -1, price = num(head?.[2]), cart = num(head?.[3]);
   if (!name || m < 0 || !(price > 1000) || (head[1] === 'Optional') !== cart > 0) return null;
   return { slug, name, price, cart, until: `${until[3]}-${String(m + 1).padStart(2, '0')}-${until[1].padStart(2, '0')}` };
