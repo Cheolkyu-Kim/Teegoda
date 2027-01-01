@@ -83,8 +83,17 @@ export function roundsOf(title, text = '') {
     if (mm[1] && !/(라운드|라운딩|색|회)\s*$/.test(before)) continue;
     if (mm[1] && /(리조트|골프장|클럽|C\.?C|G\.?C|컨트리)\s*$/i.test(before)) continue;
     if (/리조트\s*$/.test(before)) continue;
+    // '1일 36홀'·'매일 36홀'은 하루에 치는 홀 수라 라운드 합계가 아니에요(2027-01-01 아유타야 다색 골프: 2회로 잘못 셌음). 골프 날 수를 모르면 비워 둬요.
+    if (/(1\s*일|하루|매일|일일|1\s*day)\s*\/?\s*$/i.test(before)) continue;
     return { rounds: n / 18, holes: 18 };
   }
+  // 일차별 일정표가 있으면 날마다 적힌 홀 수를 더해요('2일차 … 36홀 라운딩' × 3일 = 18홀 6회). 같은 일차가 두 번 나오면 처음 것만.
+  const days = new Map();
+  const parts = String(text).split(/(?=(?:^|\n|\s)\d{1,2}\s*일차)/);
+  for (const p of parts) { const d = p.match(/^\s*(\d{1,2})\s*일차/); if (!d || days.has(+d[1])) continue; const body = p.slice(0, 600);
+    const hs = [...body.matchAll(/(18|27|36|45|54)\s*홀\s*(?:라운드|라운딩|ROUND|플레이)/gi)].map((m) => +m[1]); days.set(+d[1], hs.length ? Math.max(...hs) : 0); }
+  const tot = [...days.values()].reduce((a, b) => a + b, 0);
+  if (days.size >= 2 && tot >= 18 && tot % 18 === 0) return { rounds: tot / 18, holes: 18, from: 'days' };
   return null;
 }
 

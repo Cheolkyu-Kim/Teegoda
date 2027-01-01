@@ -9,7 +9,9 @@ const MONEY = /(\d[\d,]*\s*(바트|밧|THB|달러|불|USD|\$|원|동|VND|페소|
 const NOTE = /^(※|\*)/;
 const clean = (s) => s.replace(BUL, '').replace(/^\s*[■□●○◆◇▶▷►•·\-*]\s*/, '').replace(/\s+/g, ' ').trim();
 const short = (s) => (s.length > 42 ? s.slice(0, 41).trim() + '…' : s);
-const uniq = (a) => [...new Set(a.map(clean).filter((s) => s.length >= 2 && !/^(포함|불포함)/.test(s)).map(short))];
+// 화면 버튼 글자('열기/닫기')나 보험사 이름만 있는 줄은 빼요. 보험 줄이 여러 개면 첫 줄만(2027-01-01).
+const JUNKL = /^(열기|닫기|열기\s*\/\s*닫기|더\s*보기|접기|펼치기|상세\s*보기|삼성화재|현대해상|DB손해보험|KB손해보험|메리츠화재|한화손해보험|롯데손해보험|AIG|에이스손해보험|흥국화재)$/i;
+const uniq = (a) => { let ins = false; return [...new Set(a.map(clean).filter((s) => s.length >= 2 && !/^(포함|불포함)/.test(s) && !JUNKL.test(s)).filter((s) => (/보험/.test(s) ? (ins ? false : (ins = true)) : true)).map(short))]; };
 
 export function incExc(text) {
   const L = text.split('\n').map((l) => l.replace(/\u00a0/g, ' ').trimEnd());

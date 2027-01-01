@@ -243,6 +243,7 @@ function card(x,i){
     if(sum){dsum+='<div class="pkr sm"><span>항공+골프 합계</span><span>'+W(sum)+'</span></div>';
       if(x.st==='ok'){const w=x.tot-sum;dsum+='<div class="pkr rs"><span>남는 몫 (호텔·차량·식사)</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div>'}
       dsum+='</div>';
+      if(y.perDay)ddet+='<span class="o">하루 '+(18*y.perDay)+'홀 일정이라 골프는 그 날 18홀 가격 × '+y.perDay+'로 계산했어요. 36홀 할인이 있으면 더 낮아요.</span>';
       if(x.tx)ddet+='<span class="o">이동: 공항↔방콕 시내 약 '+x.tx.ap+'km 왕복 + 시내↔골프장 약 '+x.tx.gk+'km 왕복 × '+x.r+'회, 방콕 택시 미터 공식 요금(첫 1km 40바트, km당 6.5~10.5바트, 공항 출발 50바트) 기준 약 '+x.tx.thb.toLocaleString('ko-KR')+'바트. 차 1대 값이고 막힘·톨비는 빠져 있어요. 그랩·렌트는 요금표가 공개되지 않아 앱에서 확인해 주세요.</span>';
       ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+x.n+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
   else if(x.dy)ddet='<span class="o">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요.</span>';

@@ -35,9 +35,14 @@ assert.equal(parseLocalFees('불포함사항\n- 평일 2,750엔  / 주말 및 �
 assert.deepEqual(f('불포함\n- 캐디팁 불포함 ($20/18홀/1인)'), ['tip:20:USD:round:18']);
 // '골프 리조트(108홀)'은 라운드 수가 아니에요
 assert.equal(roundsOf('치앙마이 골프 5일# 가싼레가시+파노라마C.C 2색 라운드# 골프 리조트(108홀)'), null);
+assert.equal(roundsOf('[방콕] 아유타야 프리미엄 다색 골프 / 1일 36홀 / 국내 유일 카트피 포함!'), null); // 하루 홀 수는 라운드 합계가 아님
 // 라운드 수를 모르면 18홀마다 원화만
 assert.equal(localTotal(parseLocalFees('불포함사항\n■ 캐디피 : 400바트/18홀/1인\n■ 캐디팁 : 250바트/18홀/1인'), null, fx).per18, 27000);
 console.log('localfee 2 ok');
 // 1인 금액인지 안 적힌 캐디피는 버리지 않고 '일부 미확인'으로 남겨요(합계를 낮게 보이지 않게)
 { const p = parseLocalFees('불포함사항\n■ 미팅샌딩비 1인 $20\n■ 캐디피 : 400바트/18홀'); assert.deepEqual(p.unpriced, ['caddie']); assert.equal(localTotal(p, { rounds: 3, holes: 18 }, fx).state, 'partial'); }
 console.log('localfee 3 ok');
+// 일차별 일정표에서 라운드 수 세기 (골프투어로 아유타야, 2027-01-01)
+assert.deepEqual(roundsOf('[방콕] 아유타야 프리미엄 다색 골프 / 1일 36홀', '대표 일정 (3박 5일)\n1일차\t인천 → 방콕\n[18:05] 출발\n2일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n3일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n4일차\t방콕\n체크아웃 ▶ 중 1곳 36홀 라운딩 [23:55] 출발\n5일차\t인천\n도착'), { rounds: 6, holes: 18, from: 'days' });
+assert.equal(roundsOf('골프 5일', '1일차 출발\n2일차 관광'), null);
+console.log('localfee 4 ok');
