@@ -1,0 +1,4 @@
+https://api.baygolf.vn/golf-booking-v5/v1/Filter/golf-course-detail?orderBy=ranking_asc&region=1,2,3,4,5&tags&name&cityId&cityCode&fromMoney=500000&toMoney=20000000&instantBooking=false&pageNumber=1&pageSize=9
+https://baygolf.vn/vi/san-golf
+https://baygolf.vn/sitemap_index.xml
+https://baygolf.vn/sitemap.xml
