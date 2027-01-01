@@ -7,6 +7,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { catalogOf, parsePackage, GROUP_CODES, REGION_KEY, regionOf, playDatesOf, golfTable, addDays } from '../prototype/calc/engine.mjs';
 import { flightQuote } from '../server/flight.mjs';
+import { incExc, stayNames } from './pkg-text.mjs';
 
 const [src, dir] = process.argv.slice(2);
 const j = JSON.parse(readFileSync(src, 'utf8'));
@@ -36,27 +37,34 @@ const AIRLINES = [['대한항공', 'KE'], ['아시아나', 'OZ'], ['제주항공
 const CODE2 = Object.fromEntries(AIRLINES.map(([n, c]) => [c, n]));
 // '시내 특급 호텔', '신기한 컨셉의 호텔'처럼 이름이 아닌 설명은 빼요.
 const HOTEL_DESC = /['"‘’“”]|시내|중심가|특급|일정|지역|컨셉|위치|편의|근교|인근|공항|[가-힣](의|한|은|는|된)\s/;
-const HOTEL_JUNK = /(이동|탑승|식사|석식|중식|조식|호텔식|셔틀|도착|출발|체크|투숙|으로|인접|근처|주변|부근|등급|동급|또는|예정|^호텔$|^리조트$)/;
+const HOTEL_JUNK = /(이동|취소|변경|환불|미팅|성급|:|탑승|식사|석식|중식|조식|호텔식|셔틀|도착|출발|체크|투숙|으로|인접|근처|주변|부근|등급|동급|또는|예정|^호텔$|^리조트$)/;
 let nHotel = 0, nAirName = 0, nGolf = 0;
 for (const x of j.items) {
   const t = x.title + '\n' + (x.txt || '');
   let p = null; try { p = parsePackage(t, CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title }); } catch {}
-  const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().replace(/^[&,·+\s]+/, '').trim()).filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
+  const stay = stayNames(t);
+  const hotels = [...stay, ...(p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().replace(/^[&,·+\s]+/, '').replace(/\s*\(.*$/, '').trim())].filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).filter((h, i, a) => a.indexOf(h) === i).slice(0, 3);
   const air = [...new Set([...AIRLINES.filter(([n]) => t.includes(n)).map(([n]) => n === '동방항공' ? '중국동방' : n), ...(p?.flights || []).map((f) => CODE2[f.slice(0, 2)]).filter(Boolean)])].slice(0, 2);
-  const golf = [...new Set((p?.courses || []).map((c) => c.name))];
+  // 골프장 이름 안에 다른 골프장 이름이 들어 있으면(방사이 컨트리클럽 ⊃ 사이 골프 클럽) 짧은 쪽은 잘못 찾은 것이라 빼요.
+  const core = (n) => n.replace(/(골프|컨트리|클럽|리조트|앤|엔|CC|GC|C\.C|G\.C|&|\s)/gi, '');
+  const golf0 = [...new Set((p?.courses || []).map((c) => c.name))];
+  const golf = golf0.filter((g) => !golf0.some((h) => h !== g && core(h).includes(core(g)) && core(h) !== core(g)));
   // 가격표에 있는 골프장 + 가격표에 없지만 설명에 'OO CC'로 적힌 골프장을 모두 보여요(2027-01-01 사용자: 골프장 전부 표기).
-  const raw = (p?.unmatched || []).map((n) => n + ' CC').filter((n) => !golf.some((g) => g.replace(/\s/g, '').includes(n.replace(/\s|CC$/g, ''))));
+  const GEN = /^(카트|방콕|파타야|하롱|하노이|다낭|나트랑|호치민|세부|클락|푸켓|치앙마이|인터내셔널|로얄|로열|골프|FLC|명문|국제|시내)$/i;
+  const raw = [...new Set((p?.unmatched || []).map((n) => n.replace(/\s*(CC|GC|C\.C|G\.C)$/i, '').trim()))].filter((n) => n.length >= 2 && !GEN.test(n) && !golf.some((g) => core(g).includes(core(n)) || core(n).includes(core(g)))).map((n) => n + ' CC');
   const inc = p?.includes || {};
+  const ie = incExc(x.txt || '');
   // 같은 호텔을 한글·영문으로 두 번 적은 경우('사파야 호텔', '로터스밸리 SAPPAYA HOTEL')는 한글 이름 하나만 남겨요.
-  if (hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
+  if (!stay.length && hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
   x.hotels = hotels;
   x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
+    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6),
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
 console.log('상품 정보: 골프장', nGolf, '· 호텔', nHotel, '· 항공사', nAirName, '/', j.items.length);
 for (const [s, c] of Object.entries(j.items.reduce((a, x) => { const f = x.facts; a[x.seller] ||= [0, 0, 0, 0]; a[x.seller][0]++; if (f.golf.length || f.golfRaw.length) a[x.seller][1]++; if (f.hotel.length) a[x.seller][2]++; if (f.air.length) a[x.seller][3]++; return a; }, {}))) console.log('  ', s, '골프장', c[1], '호텔', c[2], '항공', c[3], '/', c[0]);
-for (const x of j.items.filter((x) => /아유타야 프리미엄/.test(x.title)).slice(0, 1)) console.log('확인용 아유타야', JSON.stringify({ golf: x.facts.golf, raw: x.facts.golfRaw, txt: (x.txt || '').slice(0, 2500) }));
+for (const x of j.items.filter((x) => /아유타야 프리미엄/.test(x.title)).slice(0, 1)) console.log('확인용 아유타야', JSON.stringify({ golf: x.facts.golf, raw: x.facts.golfRaw, hotel: x.facts.hotel, incl: x.facts.incl, excl: x.facts.excl, len: (x.txt || '').length }));
 console.log('상품 정보 예시', JSON.stringify(j.items.slice(0, 400).filter((_, i) => i % 25 === 0).map((x) => [x.seller, x.title.slice(0, 24), x.facts.golf.concat(x.facts.golfRaw), x.facts.hotel, x.facts.air, x.facts.inc])));
 for (const x of j.items) {
   const rounds = x.rounds?.rounds; const nights = x.nights;

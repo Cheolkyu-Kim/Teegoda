@@ -117,7 +117,7 @@ const PKG_CSS = `
 .pkc h4{grid-column:1;margin:2px 0 4px;font-size:16px;line-height:1.45;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .pkc .fx{grid-column:1;margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:5px 12px;font-size:13.5px;align-content:start}
 .pkc .fx dt{color:var(--sub);font-weight:700;white-space:nowrap}.pkc .fx dd{margin:0;color:var(--ink);overflow-wrap:anywhere}
-.pkc .fx dd.no{color:#9aa6a0}.pkc .fx dd .ex{color:#9aa6a0}
+.pkc .fx dd.no{color:#9aa6a0}.pkc .fx dd.chs{display:flex;flex-wrap:wrap;gap:4px}.pkc .fx .ch{background:#eef6f1;color:#1d5c3a;border-radius:8px;padding:2px 7px;font-size:12.5px;line-height:1.45}.pkc .fx .ch.nx{background:#fff1e8;color:#a04a14}.pkc .fx dd .ex{color:#9aa6a0}
 .pkc .pp{grid-column:2;grid-row:2/6;align-self:start;background:var(--bg);border-radius:16px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 .pkc .pp small{font-size:12px;color:var(--sub)}.pkc .pp .big{font-size:24px;font-weight:900;letter-spacing:-.3px;color:var(--ink);white-space:nowrap}.pkc .pp .big.u{font-size:16px;color:var(--sub)}
 .pkc .pp .brk{font-size:12.5px;color:var(--sub)}
@@ -236,8 +236,11 @@ function card(x,i){
   const h=(f.hotel&&f.hotel.length)?'<dd>'+esc(f.hotel.join(', '))+'</dd>':no;
   const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+'</dd>':no;
   const inc=f.inc||{};const it=[['transfer','차량'],['breakfast','조식'],['lunch','중식'],['guide','가이드']].filter(([k])=>inc[k]!==null&&inc[k]!==undefined);
-  const ic=it.length?'<dd>'+it.map(([k,n])=>inc[k]?n+' 포함':'<span class="ex">'+n+' 별도</span>').join(' · ')+'</dd>':no;
-  const fx='<dl class="fx"><dt>골프장</dt>'+g+'<dt>호텔</dt>'+h+'<dt>항공</dt>'+a+'<dt>포함</dt>'+ic+'</dl>';
+  // 2027-01-01 사용자: 상세 페이지의 긴 글을 카드에서 한눈에. 상세 글의 '포함/불포함' 목록을 그대로 줄여 보여요(없으면 예전 방식).
+  const chips=(l,c)=>'<dd class="chs">'+l.map(t=>'<span class="ch'+(c?' '+c:'')+'">'+esc(t)+'</span>').join('')+'</dd>';
+  const ic=(f.incl&&f.incl.length)?chips(f.incl):it.length?'<dd>'+it.map(([k,n])=>inc[k]?n+' 포함':'<span class="ex">'+n+' 별도</span>').join(' · ')+'</dd>':no;
+  const xc=(f.excl&&f.excl.length)?chips(f.excl,'nx'):(f.incl&&f.incl.length)?no:'';
+  const fx='<dl class="fx"><dt>골프장</dt>'+g+'<dt>호텔</dt>'+h+'<dt>항공</dt>'+a+'<dt>포함</dt>'+ic+(xc?'<dt>불포함</dt>'+xc:'')+'</dl>';
   const ph='<div class="ph"><span class="sl">'+esc(x.s)+'</span><span>'+esc(sched(x))+'</span>'+(x.mon?'<span class="mo">· '+mm+'월 출발 가격</span>':'')+'</div>';
   const pp='<div class="pp"><div class="tot"><small>'+(known?'1인 총액 (현지 비용 포함)':'1인 상품가')+'</small><span class="big'+(known?'':' u')+'">'+big+'</span></div><span class="brk">'+brk+'</span>'+rk+dsum+'</div>';
   const more=(rows||det||ddet)?'<details><summary>계산 자세히 보기</summary><div class="in">'+rows+det+(ddet?'<div class="in">'+ddet+'</div>':'')+'<span class="o">환율은 티고다 가격표와 같은 값이에요. 포함 항목은 상품 설명에서 읽었어요.</span></div></details>':'';
