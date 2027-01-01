@@ -28,6 +28,17 @@ try {
 //  거리: 직선거리 × 1.3(도로 보정). 막힘(분당 3바트)·톨비는 빼고 계산해요. 방콕 시내 숙박, 상품 골프장 좌표가 있을 때만(지역 추정은 안 해요).
 const LL = new Map(), DT = new Map();
 try { for (const fn of readdirSync(dirname(dayFile)).filter((n) => /^real-.*\.json$/.test(n))) { const d = JSON.parse(readFileSync(join(dirname(dayFile), fn), 'utf8')); for (const c of d.courses || []) if (c.ll && c.area === '태국 > 방콕') for (const k of [c.id, ...String(c.id).split('+')]) if (k && !LL.has(k)) LL.set(k, c.ll); for (const c of d.courses || []) if (c.area === '태국 > 방콕' && Array.isArray(c.dt)) { const m = (c.dt.find((v) => v[0] === '방콕') || [])[1]; if (m) for (const k of [c.id, ...String(c.id).split('+')]) if (k && !DT.has(k)) DT.set(k, m); } } } catch {}
+// 호치민(2027-01-01, 코디네이터 결정): 공식 요금표가 없어 실제 차량 호출 이용 2건(2026년 12월 말, 골프장 구간, 시간대·차종 모름)으로 추정해요.
+//  시내→베트남CC 약 17.4km 265,200동(15,240동/km), 하모니 골프 파크→시내 약 37km+경유 514,800동(약 13,900동/km 이하). 표본이 적어 km당 12,000~18,000동으로 넉넉히 잡아요.
+//  거리: 1군 기준 직선거리 × 1.5(두 표본 실측 거리/직선거리 1.4~1.6). '호치민'에서 차로 시간이 있는 골프장만. 공항 이동은 넣지 않아요. 다른 도시(하노이·다낭 등)에는 쓰지 않아요.
+const HLL = new Map();
+try { for (const fn of readdirSync(dirname(dayFile)).filter((n) => /^real-.*\.json$/.test(n))) { const d = JSON.parse(readFileSync(join(dirname(dayFile), fn), 'utf8')); for (const c of d.courses || []) if (c.ll && /^베트남 > 호치민/.test(c.area || '') && Array.isArray(c.dt) && c.dt[0] && c.dt[0][0] === '호치민') for (const k of [c.id, ...String(c.id).split('+')]) if (k && !HLL.has(k)) HLL.set(k, c.ll); } } catch {}
+const HCM_C = [10.7769, 106.7009];
+const OUT_HCM = /(붕따우|푸꾸옥|판티엣|무이네|달랏|호짬|나트랑|냐짱|다낭|하노이|껀터|메콩)/;
+const hcmOf = (x) => { const f = x.facts; if (x.country !== '베트남' || !f || !/(호치민|사이공)/.test(x.title) || OUT_HCM.test(x.title + ' ' + (f.hotel || []).join(' ')) || !(x.rounds && x.rounds.rounds)) return null;
+  const ll = (f.golfIds || []).map((id) => [id, ...String(id).split('+')].map((k) => HLL.get(k)).find(Boolean)).filter(Boolean); if (!ll.length) return null;
+  const gk = ll.reduce((s, p) => s + hav(HCM_C, p) * 1.5, 0) / ll.length; const km = x.rounds.rounds * 2 * gk; const fx = FX.vndKrw; if (!(fx > 0)) return null;
+  return { vnd: Math.round(km * 12000 / 1000) * 1000, vndHi: Math.round(km * 18000 / 1000) * 1000, krw: Math.round(km * 12000 * fx / 1000) * 1000, krwHi: Math.round(km * 18000 * fx / 1000) * 1000, gk: Math.round(gk), n: x.rounds.rounds }; };
 const hav = (a, b) => { const R = 6371, r = Math.PI / 180, dl = (b[0] - a[0]) * r, dn = (b[1] - a[1]) * r; const h = Math.sin(dl / 2) ** 2 + Math.cos(a[0] * r) * Math.cos(b[0] * r) * Math.sin(dn / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const meter = (km) => { let f = 40, d = Math.max(0, km - 1); for (const [w, r] of [[9, 6.5], [10, 7], [20, 8], [20, 8.5], [20, 9], [1e9, 10.5]]) { const u = Math.min(d, w); f += u * r; d -= u; if (d <= 0) break; } return f; };
 const BKK_AP = [13.69, 100.7501], BKK_C = [13.7466, 100.5347];
@@ -57,7 +68,7 @@ const items = j.items.filter((x) => x.price > 0).map((x) => {
   return {
     s: x.seller, t: x.title, u: x.url, p: x.price, n: x.nights || null, d: x.days || null, c: ORDER.includes(x.country) ? x.country : '기타',
     r: x.rounds ? x.rounds.rounds : null, st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
-    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null, f: x.facts || null, im: imgOf(x.facts), tx: taxiOf(x),
+    kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null, f: x.facts || null, im: imgOf(x.facts), tx: taxiOf(x), hx: hcmOf(x),
   };
 });
 
@@ -242,12 +253,14 @@ function card(x,i){
     ddet='<b>직접 예약 참고 ('+dd(y.dep)+'~'+dd(y.ret)+' 기준, 호텔 빼고)</b><div class="pkr"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="pkr"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장 '+y.nGolf+'곳':'<b class="est">지역 추정</b> 이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>';
     // 2027-01-01 사용자: 항공·골프·호텔을 항목별로 한 줄씩. 호텔은 가격 연결 전이라 '준비 중'으로 자리만 둬요.
     dsum='<div class="dsum"><div class="dtl">직접 예약하면 ('+dd(y.dep)+'~'+dd(y.ret)+')</div><div class="pkr"><span>항공 왕복</span><span>'+(y.air?W(y.air):'<i class="nn">가격 없음</i>')+'</span></div><div class="pkr"><span>골프 '+x.r+'회'+(y.named?'':' <b class="est">지역 추정</b>')+'</span><span>'+W(y.golf)+'</span></div><div class="pkr"><span>호텔 '+x.n+'박</span><span><i class="nn">가격 준비 중</i></span></div>';
+    if(x.hx)dsum+='<div class="pkr"><span>이동 <b class="est">차량 호출 추정</b></span><span>약 '+W(x.hx.krw).replace(/원$/,'')+'~'+W(x.hx.krwHi)+'<i class="nn">/대 · 골프장 왕복 '+x.hx.n+'회</i></span></div>';
     if(x.tx)dsum+='<div class="pkr"><span>이동 <b class="est">택시 추정</b></span><span>약 '+W(x.tx.krw).replace(/원$/,'')+'~'+W(x.tx.krwHi)+'<i class="nn">/대</i></span></div>';
     if(!sum)dsum+='</div>';
     if(sum){dsum+='<div class="pkr sm"><span>항공+골프 합계</span><span>'+W(sum)+'</span></div>';
       if(x.st==='ok'){const w=x.tot-sum;dsum+='<div class="pkr rs"><span>남는 몫 (호텔·차량·식사)</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div>'}
       dsum+='</div>';
       if(y.perDay)ddet+='<span class="o">하루 '+(18*y.perDay)+'홀 일정이라 골프는 그 날 18홀 가격 × '+y.perDay+'로 계산했어요. 36홀 할인이 있으면 더 낮아요.</span>';
+      if(x.hx)ddet+='<span class="o">이동: 호치민 시내(1군)↔골프장 약 '+x.hx.gk+'km 왕복 × '+x.hx.n+'회, 약 '+x.hx.vnd.toLocaleString('ko-KR')+'~'+x.hx.vndHi.toLocaleString('ko-KR')+'동(차 1대). 공식 요금표가 없어, 차량 호출 앱 실제 이용 2건(2026년 12월 말, 골프장 구간 km당 약 13,900~15,200동)을 기준으로 km당 12,000~18,000동으로 넉넉히 잡았어요. 시간대와 차종에 따라 달라지고, 공항 이동은 빠져 있어요. 앱에서 확인해 주세요.</span>';
       if(x.tx)ddet+='<span class="o">이동: 공항↔방콕 시내 약 '+x.tx.ap+'km 왕복 + 시내↔골프장 약 '+x.tx.gk+'km 왕복 × '+x.r+'회, 방콕 택시 미터 공식 요금(첫 1km 40바트, km당 6.5~10.5바트, 공항 출발 50바트) 기준 약 '+x.tx.thb.toLocaleString('ko-KR')+'~'+x.tx.thbHi.toLocaleString('ko-KR')+'바트(차 1대). 낮은 값은 막힘 없는 경우, 높은 값은 가는 시간(골프장까지 약 '+x.tx.gmin+'분)의 절반을 막힌 길로 잡아 공식 대기 요금(분당 3바트)을 더한 값이에요. 톨비는 구간마다 달라 빠져 있어요. 그랩·렌트는 요금표가 공개되지 않아 앱에서 확인해 주세요.</span>';
       ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+x.n+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
   else if(x.dy)ddet='<span class="o">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요.</span>';
