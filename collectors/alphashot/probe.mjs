@@ -3,7 +3,7 @@ import { execSync } from 'node:child_process';
 import { mkdirSync, readFileSync, readdirSync } from 'node:fs';
 const K = process.env.CALC_ALPHA_KEY || '';
 if (K.length < 20) { console.log('키 없음'); process.exit(1); }
-const [C = '태국', M = '', N = '3'] = (process.argv[2] || '').split(',').filter((x, i, a) => a.length > 1 || x);
+const [C = '태국', M = '', N = '3', T = ''] = (process.argv[2] || '').split(',').filter((x, i, a) => a.length > 1 || x);
 execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'ignore' });
 const { chromium } = await import('playwright');
 mkdirSync('shots', { recursive: true });
@@ -29,6 +29,10 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   await pg.click('.go'); await pg.waitForTimeout(250); await pg.screenshot({ path: `shots/${nm}-2b-loading.png`, fullPage: false }); await pg.waitForTimeout(3500);
   await pg.screenshot({ path: `shots/${nm}-3-results.png`, fullPage: false });
   // 직접 예약 비교가 있는 첫 카드
+  // 4번째 인자(제목 일부)가 있으면 그 카드를 찾아 찍어요. 목록에 없으면 '더 보기'를 눌러 가며 찾아요.
+  if (T) { for (let i = 0; i < 15; i++) { const f = await pg.evaluate((T) => [...document.querySelectorAll('.pkc h4')].some((h) => h.textContent.includes(T)), T); if (f) break; const mb = await pg.$('text=더 보기'); if (!mb) break; await mb.click().catch(() => {}); await pg.waitForTimeout(600); }
+    const got = await pg.evaluate((T) => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('h4').textContent.includes(T)); if (!c) return null; c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.innerText.replace(/\s+/g, ' '); }, T);
+    console.log(nm, '찾은 카드', got ? got.slice(0, 1500) : '없음'); await pg.waitForTimeout(3500); await pg.screenshot({ path: `shots/${nm}-5-pick.png`, fullPage: false }); }
   const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs') && !e.querySelector('.fx dd.no')) || [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h4').textContent; } return null; });
   console.log(nm, '직접 예약 비교 카드', has);
   await pg.waitForTimeout(3500);
