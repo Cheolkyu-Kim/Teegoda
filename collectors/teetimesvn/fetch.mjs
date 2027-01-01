@@ -26,7 +26,8 @@ export const pagesOf = (html) => Math.max(1, ...[...html.matchAll(/vietnam-golf-
 export function idOf(html) {
   const js = [html, ...[...html.matchAll(/src="data:text\/javascript;base64,([^"]+)"/g)].map((m) => Buffer.from(m[1], 'base64').toString('utf8'))].find((t) => /api_marketing_golf/.test(t)) || '';
   const golfId = (js.match(/var golfId\s*=\s*"?(\d+)/) || [])[1], nonce = (js.match(/action\s*:\s*["']api_marketing_golf["']\s*,\s*security\s*:\s*["']([0-9a-f]+)["']/) || [])[1];
-  return golfId && nonce ? { golfId, nonce } : null;
+  const place = ent((html.match(/<th[^>]*>Position<\/th>\s*<td[^>]*>([^<]+)</i) || [])[1] || '');
+  return golfId && nonce ? { golfId, nonce, place } : null;
 }
 const hm = (t) => (t ? String(t).slice(0, 5) : null);
 // 기간 가격표 하나 + 날짜 → 가격 줄. 그린피·캐디·카트가 모두 적힌 18홀만, 여성·시니어 조건이나 무제한 라운드는 빼요.
@@ -38,7 +39,7 @@ export function rowsOf(e, c, date, now = Date.now()) {
     if (!(p.date_ranges || []).map(String).includes(dow) || !(Number(p.price_sell) > 0)) continue;
     if (!/green fee 18 holes/i.test(inc) || /lad(y|ies)|senior|junior|unlimited|36 holes|27 holes|member|stay/i.test(inc)) continue;
     out.push({
-      source: 'teetimesvn', country: 'VN', courseId: String(c.golfId), courseName: c.name, playDate: date, teeFrom: hm(p.time_from), teeTo: hm(p.time_to),
+      source: 'teetimesvn', country: 'VN', region: c.place || '', courseId: String(c.golfId), courseName: c.name, playDate: date, teeFrom: hm(p.time_from), teeTo: hm(p.time_to),
       price: Number(p.price_sell), cur: 'VND', holes: 18, caddie: /caddy|caddie/i.test(inc), cart: /cart|buggy/i.test(inc), meal: /meal|breakfast|lunch/i.test(inc), include: inc,
       reserveUrl: c.url, fetchedAt: new Date(now).toISOString(),
     });
@@ -76,7 +77,7 @@ export async function collect(dates, log = console.log) {
       if (!e.length) { if (!got.length && d !== dates[0]) break; continue; } // 두 날짜 연속 없으면 가격을 안 올린 골프장
       got.push(...e);
     }
-    entries.push({ c: { golfId: id.golfId, name, url }, got });
+    entries.push({ c: { golfId: id.golfId, name, url, place: id.place }, got });
   }
   return entries;
 }

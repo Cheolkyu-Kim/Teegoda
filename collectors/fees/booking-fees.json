@@ -152,6 +152,12 @@
    }
   }
  },
+ "teetimesvn": {
+  "_규칙": "teetimes.vn 예약 창의 결제 방법에 'Credit/Debit Card(2% fee)', 결제 안내(make-a-payment)에 '카드 결제는 2% service fee'라고 적혀 있습니다. 계좌이체는 수수료 없음(해외 송금 수수료는 보내는 사람 부담).",
+  "rate": 0.02,
+  "checked": "2027-01-01",
+  "how": "공개 예약 창과 결제 안내 화면(로그인 없음)"
+ },
  "golfsavers": {
   "rate": 0.04,
   "_규칙": "결제 단계(장바구니 → Checkout → 고객 정보 화면 Payment Summary)에서 'Processing Fee'로 결제 금액의 4%를 더해 받아요. 약관 10조: 결제 수단마다 수수료가 다르고 결제 단계에서 안내. 기본(카드) 기준 4%.",

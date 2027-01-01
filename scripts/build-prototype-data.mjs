@@ -5,7 +5,7 @@ import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { gogolfCard, baygolfCard } from './new-sources.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard } from './new-sources.mjs';
 import { localizeOverseas } from './overseas-names.mjs';
 import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
@@ -49,6 +49,7 @@ const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '�
 // (2026-12-23 사용자 결제 화면: 9,500,000동 주문에 323,000 / 114,000동). 한국 손님은 해외 카드로 내므로 3.4%를 씁니다.
 const GS_FEE_RATE = BOOKING_FEES.golfsavers?.rate ?? 0.04;
 const GK_FEE_RATE = BOOKING_FEES['golfbooking-vn']?.rate ?? 0.034;
+const TV_FEE_RATE = BOOKING_FEES.teetimesvn?.rate ?? 0.02;
 function rateFee(t, price, rate) {
   const base = t.tot ?? price;
   const sf = Math.round(base * rate * 100) / 100;
@@ -329,6 +330,16 @@ for (const f of files) {
       const b = baygolfCard(r, { CNAME, seaArea, gkArea });
       r.address ||= b.loc;
       add(b.key, b.base, b.offer);
+    } else if (r.source === 'flightgolf') {
+      // 플라이트골프(flightgolf.com.vn, 베트남): 이달 요금표의 외국인 1인 요금. 캐디·카트 포함.
+      // 요금표의 지역은 '빈푹·하이즈엉'처럼 가까운 곳을 묶은 이름이라 큰 지역(area)에만 쓰고 시·군 표시에는 쓰지 않아요.
+      const f = flightgolfCard(r, { gkArea });
+      add(f.key, f.base, f.offer);
+    } else if (r.source === 'teetimesvn') {
+      // 티타임스 베트남(teetimes.vn): 외국인용 예약 사이트의 기간·요일별 1인 요금. 카드 수수료 2%를 더합니다.
+      const t = teetimesvnCard(r, { gkArea }, (p) => rateFee({ tot: p }, p, TV_FEE_RATE));
+      r.address ||= t.loc;
+      add(t.key, t.base, t.offer);
     } else if (r.source === 'golfbooking-vn') {
       // 골프부킹(golfbooking.com.vn, 베트남): 날짜별 티타임 1인 외국인 요금(동). 포함 항목에 캐디·카트가 있으면 그 금액이 캐디·카트 포함 1인 금액이에요.
       const both = r.caddie && r.cart;

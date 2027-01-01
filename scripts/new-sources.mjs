@@ -63,3 +63,44 @@ export function baygolfCard(r, h) {
     },
   };
 }
+
+const dong = (n) => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, ',') + '동';
+const span = (r) => (r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null);
+
+// 플라이트골프(flightgolf.com.vn) 이달 요금표. 화면 안내: '18홀 티타임, 그린피·캐디·카트 1/2 포함'.
+// 캐디 별도라고 적힌 곳(붕따우 파라다이스)과 금액이 바우처에 따라 달라지는 곳(호이아나)은 옵션에만 둡니다.
+const FG_PLACE = { tp_hcm: 'Ho Chi Minh', vinpearlcourse: '', flccourse: '' };
+export function flightgolfCard(r, h) {
+  const region = FG_PLACE[r.region] ?? String(r.region || '').replace(/_/g, ' ');
+  const place = ascii(`${region || r.courseName}${/sam son/i.test(ascii(r.courseName)) ? ', Thanh Hoa' : ''}, Vietnam`);
+  const sub = /Legend Valley/i.test(r.courseName) ? r.course : null; // 정식 이름 표가 한 이름으로 둔 골프장은 코스를 안내 글에 적어요
+  const name = r.course && !sub ? `${r.courseName} - ${r.course}` : r.courseName;
+  return {
+    key: `sea-fg-${r.courseId}${r.course && !sub ? `-${r.course.toLowerCase().replace(/[^a-z]+/g, '-')}` : ''}`, loc: place,
+    base: { country: r.country, name, nameEn: name, area: h.gkArea(place) },
+    offer: {
+      site: '플라이트골프', time: span(r), price: r.price, cur: r.cur, url: r.reserveUrl, ki: 1, cart: 1,
+      ...(r.caddie ? { tot: r.price, xc: 0, ci: 1 } : {}), ...(r.voucher ? { fu: 1 } : {}), ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
+      note: [
+        sub, r.rate === 'korean' ? '한국인 요금' : r.rate === 'inbound' ? '외국인 요금' : null, `${Number(String(r.priceMonth).slice(5))}월 요금표 기준 · 예약 요청 후 확정`,
+        !r.teeFrom && r.teeTo ? `${r.teeTo} 이전 티오프` : null, r.caddie ? null : '캐디피 별도', r.voucher ? '바우처에 따라 금액이 달라짐' : null,
+        r.leadDays ? `${r.leadDays}일 전까지 예약` : null, r.oddCartFee > 0 ? `카트를 혼자 타면 ${dong(r.oddCartFee)} 추가` : null,
+      ].filter(Boolean).join(' · '),
+    },
+  };
+}
+
+// 티타임스 베트남(teetimes.vn). 포함 항목에 적힌 것만 포함. 카드로 내면 2% 수수료가 붙는다고 안내되어 있어 booking-fees.json 의 비율로 더합니다.
+// fee: (합계) → { tot, sf, sfr }
+export function teetimesvnCard(r, h, fee) {
+  const place = ascii(`${r.region || r.courseName}, Vietnam`), ok = r.caddie && r.cart;
+  return {
+    key: `sea-tv-${r.courseId}`, loc: place,
+    base: { country: r.country, name: r.courseName, nameEn: r.courseName, area: h.gkArea(place) },
+    offer: {
+      site: '티타임스 베트남', time: span(r), price: r.price, cur: r.cur, url: r.reserveUrl, ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}),
+      ...(ok ? { xc: 0, ...fee(r.price) } : {}),
+      note: ['희망 시간 요청 후 확정', !r.teeFrom && r.teeTo ? `${r.teeTo} 이전 티오프` : null, r.meal ? '식사 포함' : null, ok ? null : '캐디·카트 포함 여부 미확인'].filter(Boolean).join(' · '),
+    },
+  };
+}

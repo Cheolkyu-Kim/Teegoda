@@ -14,6 +14,7 @@ export const SOURCES = {
   'golfbooking-vn': { days: 120, files: ['golfbooking-vn-D.json'], cmd: 'node collectors/golfbooking-vn/fetch.mjs --dates "$D"' },
   golft: { days: 100, files: ['golft-D.json'], cmd: 'node collectors/golft/fetch.mjs --dates "$D"' },
   gogolf: { days: 45, files: ['gogolf-D.json'], cmd: 'node collectors/gogolf/fetch.mjs --dates "$D"' },
+  teetimesvn: { days: 90, files: ['teetimesvn-D.json'], cmd: 'node collectors/teetimesvn/fetch.mjs --dates "$D"' },
   golfsavers: { days: 120, files: ['golfsavers-D.json'], cmd: 'node collectors/golfsavers/fetch.mjs --dates "$D" --budget 200' },
   teeup: { days: 45, files: ['teeup-D.json'], cmd: each('node collectors/teeup/fetch.mjs --date $d') },
   official: { days: 45, files: ['official-D.json'], cmd: each('node collectors/official/fetch.mjs --date $d') },

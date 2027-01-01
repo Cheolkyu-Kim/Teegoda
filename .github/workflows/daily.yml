@@ -235,6 +235,8 @@ jobs:
           그린라이트 양도·조인 (모든 날짜 한 번에)|node collectors/greenlight/fetch.mjs
           고골프 (인도네시아·태국·말레이시아·싱가포르)|timeout 40m node collectors/gogolf/fetch.mjs --dates "$DATES"
           베이골프 (베트남 이달 요금표 한 번에)|node collectors/baygolf/fetch.mjs --dates "$DATES"
+          플라이트골프 (베트남 이달 요금표 한 번에)|node collectors/flightgolf/fetch.mjs --dates "$DATES"
+          티타임스 베트남 (기간별 요금)|timeout 40m node collectors/teetimesvn/fetch.mjs --dates "$DATES"
           자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES" --plan-cache jalan-plan-cache.json
           L
       - uses: actions/cache/save@v4
