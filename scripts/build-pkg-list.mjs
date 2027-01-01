@@ -60,7 +60,7 @@ const r1k = (n) => Math.round(n / 1000) * 1000;
 
 // 2027-01-02 사용자: 꼭 내는 현지 비용은 금액이 안 적혀 있어도 총액에 넣어야 해요. 금액이 없는 비용은 같은 나라 다른 여행사 상품 설명에 적힌 금액의 중간값으로 추정하고 '추정'이라고 적어요.
 const EST = {};
-{ const acc = {}; for (const x of j.items) for (const f of x.fees || []) { if (f.kind.includes('+')) continue; const k = f.cur === 'KRW' ? 1 : FX.krw?.[f.cur]; if (!k) continue; (acc[x.country + '|' + f.kind] ||= []).push(f.n * k * (f.per === 'round' ? 18 / (f.holes || 18) : 1)); }
+{ const acc = {}; for (const x of j.items) for (const f of x.fees || []) { if (f.kind.includes('+') || (f.per === 'trip') !== ['transfer', 'guide'].includes(f.kind)) continue; const k = f.cur === 'KRW' ? 1 : FX.krw?.[f.cur]; if (!k) continue; (acc[x.country + '|' + f.kind] ||= []).push(f.n * k * (f.per === 'round' ? 18 / (f.holes || 18) : 1)); }
   for (const [key, v] of Object.entries(acc)) if (v.length >= 3) { v.sort((a, b) => a - b); EST[key] = { krw: v[Math.floor(v.length / 2)], n: v.length }; } }
 const PER_TRIP = new Set(['transfer', 'guide']);
 // 상품마다 화면에 쓸 값만 추려요. 현지 비용 상태(st): ok 합계 확인 / partial 일부 금액 미확인 / perRound 라운드 수 모름 / none 못 찾음 / unknown 미확인.

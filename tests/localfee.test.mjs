@@ -54,3 +54,9 @@ console.log('localfee 4 ok');
   const c = parseFees2('', ['캐디피+ 카트피 $50 (2인1카트, 1인1캐디) / 캐디팁 $20', '기사 경비 (4인기준 1인/전일정/$50)']);
   assert.deepEqual(c.fees.map((f) => [f.kind, f.n, f.per]).sort(), [['caddie+cart', 50, 'round'], ['guide', 50, 'trip'], ['tip', 20, 'round']]);
   console.log('parseFees2 ok'); }
+{ const { parseFees2 } = await import('../collectors/packages/localfee.mjs');
+  const d = parseFees2('', ['[캐디피]', 'ㅇ 1인당 전일정 $90', '홀수인원 라운드시 싱글카트피 $20/인당', '캐디팁 / 매너팁']);
+  assert.deepEqual(d.fees.map((f) => [f.kind, f.n, f.per]), [['caddie', 90, 'trip']]); assert.deepEqual(d.unpriced, ['tip']);
+  const e = parseFees2('', ['캐디피 $30+카트피 $20 =$50/인(18홀) *3회 라운딩 = $150']);
+  assert.deepEqual(e.fees.map((f) => [f.kind, f.n, f.per]), [['caddie+cart', 50, 'round']]);
+  console.log('parseFees2 2 ok'); }

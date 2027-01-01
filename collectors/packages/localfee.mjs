@@ -143,15 +143,18 @@ export function parseFees2(text, excl = []) {
   const fees = []; const unpriced = new Set(); let head = null;
   for (let i = 0; i < cand.length; i++) {
     const line = cand[i];
-    if (OPT2.test(line) && !/캐디|카트|미팅|샌딩|기사|가이드\s*경비/.test(line.replace(OPT2, ''))) continue;
+    // 매너팁·클럽 렌탈은 떼고 봐요('캐디팁 / 매너팁'의 캐디팁은 남겨요). 싱글카트·홀수 인원 등 선택 비용 줄은 통째로 빼요.
+    if (OPT2.test(line.replace(/매너\s*팁|클럽\s*랜탈|렌탈|개인\s*(경비|비용)/g, ''))) continue;
     if (/포함/.test(line.replace(/불\s*포\s*함|미\s*포\s*함/g, '')) && !/불\s*포\s*함|미\s*포\s*함|현지\s*지불/.test(line)) continue;
     let kinds = KIND2.filter(([re]) => re.test(line)).map(([, k]) => k);
     // 금액만 있는 다음 줄('4인 기준 : $60 , 3인 기준 : $70')은 바로 앞 제목 줄의 비용이에요.
     if (!kinds.length && head && /\d/.test(line) && i === head.i + 1) kinds = head.kinds;
     if (!kinds.length) continue;
-    const a = pick18(line);
+    // '캐디피 $30+카트피 $20 =$50/인(18홀)'처럼 합계가 적혀 있으면 합계를 써요.
+    const a = pick18(/=\s*\$?\s*\d/.test(line) ? line.replace(/^.*?=\s*/, (m) => kinds.join(' ') + ' ') : line);
     if (!a) { kinds.forEach((k) => unpriced.add(k)); head = { i, kinds }; continue; }
-    const per = kinds.every((k) => k === 'transfer' || k === 'guide') ? 'trip' : 'round';
+    // '1인당 전일정 $90'처럼 전 일정 금액이면 여행 1번이에요.
+    const per = kinds.every((k) => k === 'transfer' || k === 'guide') || /전\s*일정|전일정/.test(line) ? 'trip' : 'round';
     // 라운드 비용은 1인 금액일 때만('1인', '/인', '인당', 캐디팁은 보통 1인 1캐디). 팀·대당 금액은 금액 미확인으로.
     if (per === 'round' && !/(1\s*인|\/\s*인|인당|per\s*person|1명|\d\s*인\s*1\s*(카트|캐디|대|명))/i.test(line) && !kinds.every((k) => k === 'tip')) { kinds.forEach((k) => unpriced.add(k)); continue; }
     if (/팀\s*당|1\s*대\s*당|차량\s*1\s*대/.test(line) && !a.g4) { kinds.forEach((k) => unpriced.add(k)); continue; }
