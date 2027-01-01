@@ -25,6 +25,7 @@ export const SOURCES = {
   bookgolfvn: { days: 90, files: ['bookgolfvn-D.json'], cmd: 'node collectors/bookgolfvn/fetch.mjs --dates "$D"' },
   golfphuket: { days: 90, files: ['golfphuket-D.json'], cmd: 'node collectors/golfphuket/fetch.mjs --dates "$D"' },
   phuketgolfnet: { days: 90, files: ['phuketgolfnet-D.json'], cmd: 'node collectors/phuketgolfnet/fetch.mjs --dates "$D"' },
+  cambodiagd: { days: 90, files: ['cambodiagd-D.json'], cmd: 'node collectors/cambodiagd/fetch.mjs --dates "$D"' },
   phuketleisure: { days: 90, files: ['phuketleisure-D.json'], cmd: 'node collectors/phuketleisure/fetch.mjs --dates "$D"' },
   teetimesvn: { days: 90, files: ['teetimesvn-D.json'], cmd: 'node collectors/teetimesvn/fetch.mjs --dates "$D"' },
   golfsavers: { days: 120, files: ['golfsavers-D.json'], cmd: 'node collectors/golfsavers/fetch.mjs --dates "$D" --budget 200' },

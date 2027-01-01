@@ -34,6 +34,7 @@ const META = {
   bookgolfvn: ['북골프 베트남', 'bookgolf.vn', '공개 예약 창의 날짜별 요금'],
   golfphuket: ['골프푸켓 (태국)', 'golfphuket.com', '공개 시즌 요금표'],
   phuketgolfnet: ['푸켓골프넷 (태국)', 'phuketgolf.net', '공개 골프장 요금표'],
+  cambodiagd: ['캄보디아 골프딜 (캄보디아)', 'cambodiagolfdeal.com', '공개 골프장 요금표'],
   phuketleisure: ['푸켓골프레저 (태국)', 'phuketgolfleisure.com', '공개 골프장 요금표'],
   gbvietnam: ['골프부킹비엣남', 'golf-booking.vn', '공개 예약 목록과 티타임 화면'],
   golface: ['Golface (대만)', 'golface.com', '공개 티켓 목록'],

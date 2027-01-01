@@ -138,15 +138,17 @@ export const AGENCY = {
   maitour: ['마이투어', 'mt'], bluelao: ['블루투어', 'bl'], travellao: ['트래블라오', 'tl'], swingcm: ['스윙치앙마이', 'sc'],
   thaigolfjp: ['타이골프', 'tj'], bluemango: ['블루망고투어', 'bm'], tour5: ['투어파이브', 't5'], mgb: ['말레이시아 골프부킹', 'mb'],
   golfphuket: ['골프푸켓', 'gp'], phuketgolfnet: ['푸켓골프넷', 'pn'], phuketleisure: ['푸켓골프레저', 'pl'],
+  cambodiagd: ['캄보디아 골프딜', 'cd'],
 };
 const LA_AREA = { Vientiane: '비엔티안', 'Luang Prabang': '루앙프라방', 'Vang Vieng': '비엔티안' };
 const MY_AREA = { 'Kuala Lumpur': '슬랑오르', Langkawi: '케다', Ipoh: '페락', Penang: '페낭', Johor: '조호르', Malacca: '말라카', 'Kota Kinabalu': '사바', Kuching: '사라왁', Pahang: '파항' };
+const KH_AREA = { 'Siem Reap': '시엠립', 'Phnom Penh': '프놈펜' };
 const PH_AREA = { Clark: '클락', Manila: '마닐라', Cebu: '세부' };
 const won = (v, cur) => (cur === 'KRW' ? `${Math.round(v).toLocaleString('en-US')}원` : cur === 'JPY' ? `${Math.round(v).toLocaleString('en-US')}엔` : money(v, cur));
 // h: { CNAME, seaArea }
 export function agencyCard(r, h) {
   const [site, k] = AGENCY[r.source], country = h.CNAME[r.country] || r.country, place = r.country === 'TH' ? [r.address, r.area].filter(Boolean).join(', ') : '';
-  const area = r.country === 'TH' ? h.seaArea({ location: place, courseName: r.courseNameEn || r.courseName }) : `${country} > ${{ LA: LA_AREA, MY: MY_AREA, PH: PH_AREA }[r.country]?.[r.area] || (/Cavite|Laguna|Rizal|Batangas/i.test(r.address || '') ? '마닐라' : '기타 지역')}`;
+  const area = r.country === 'TH' ? h.seaArea({ location: place, courseName: r.courseNameEn || r.courseName }) : `${country} > ${{ LA: LA_AREA, MY: MY_AREA, PH: PH_AREA, KH: KH_AREA }[r.country]?.[r.area] || (/Cavite|Laguna|Rizal|Batangas/i.test(r.address || '') ? '마닐라' : '기타 지역')}`;
   // 캐디: 포함(ci) · 필수 금액을 더함(xc) · 없음. 카트: 포함(ki) · 선택 금액(ko) · 필수 금액을 더함(xk) · 카트 없는 골프장.
   const cad = r.caddie ? { ci: 1, xc: 0 } : r.caddieFee > 0 ? { xc: r.caddieFee } : r.noCaddie ? { xc: 0 } : null;
   const cart = r.cart ? { ki: 1, cart: 1 } : r.cartFee > 0 ? (r.cartOptional ? { ko: r.cartFee } : { xk: r.cartFee }) : r.noCart ? {} : null;
@@ -160,7 +162,7 @@ export function agencyCard(r, h) {
   return {
     key: `sea-${k}-${r.courseId}`, loc: place, base: { country: r.country, name: r.courseName, area },
     offer: {
-      site, time: null, price: r.price, cur: r.cur, url: r.reserveUrl, ...(tot != null ? { ...cad, ...cart, tot } : { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) }), ...(r.minPlayers > 1 ? { pmin: r.minPlayers } : {}), note,
+      site, time: r.time || null, price: r.price, cur: r.cur, url: r.reserveUrl, ...(tot != null ? { ...cad, ...cart, tot } : { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) }), ...(r.minPlayers > 1 ? { pmin: r.minPlayers } : {}), note,
     },
   };
 }
