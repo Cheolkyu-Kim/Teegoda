@@ -9,6 +9,7 @@ import { pathToFileURL } from 'node:url';
 
 const B = 'https://teetimes.vn';
 const H = { 'User-Agent': 'Mozilla/5.0 (compatible; TigodaBot/0.1; golf price comparison)' };
+const HOLIDAY = /-(01-01|04-30|05-01|09-02)$|^2027-02-0[4-9]$|^2027-02-1[01]$/; // 공휴일 요금은 따로라 비워 둡니다
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const ent = (s = '') => s.replace(/&amp;|&#0?38;/g, '&').replace(/&#8217;|&#0?39;/g, "'").replace(/&#8211;/g, '–').replace(/\s+/g, ' ').trim();
 
@@ -32,7 +33,7 @@ export function idOf(html) {
 const hm = (t) => (t ? String(t).slice(0, 5) : null);
 // 기간 가격표 하나 + 날짜 → 가격 줄. 그린피·캐디·카트가 모두 적힌 18홀만, 여성·시니어 조건이나 무제한 라운드는 빼요.
 export function rowsOf(e, c, date, now = Date.now()) {
-  if (!e || (e.lang && e.lang !== 'en') || date < e.date_from || date > e.date_to) return [];
+  if (!e || HOLIDAY.test(date) || (e.lang && e.lang !== 'en') || date < e.date_from || date > e.date_to) return [];
   const dow = String(new Date(`${date}T00:00:00Z`).getUTCDay() || 7), out = [];
   for (const p of e.marketing_prices || []) {
     const inc = (p.include || []).join(', ');
@@ -61,8 +62,11 @@ export async function collect(dates, log = console.log) {
     return '';
   }
   const list = new Map(), entries = [];
-  const first = await req(`${B}/vietnam-golf-courses/`);
-  for (let p = 1, n = pagesOf(first); p <= n; p++) for (const [u, name] of listOf(p === 1 ? first : await req(`${B}/vietnam-golf-courses/page/${p}/`))) list.set(u, name);
+  for (let p = 1, n = 2; p <= n && p <= 20; p++) {
+    const html = await req(`${B}/vietnam-golf-courses/${p > 1 ? `page/${p}/` : ''}`);
+    n = Math.max(n, pagesOf(html)); // 쪽 번호는 둘째 쪽부터 끝까지 나와요
+    for (const [u, name] of listOf(html)) list.set(u, name);
+  }
   log(`골프장 ${list.size}곳`);
   for (const [url, name] of list) {
     if (blocked) break;
