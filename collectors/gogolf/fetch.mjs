@@ -23,6 +23,7 @@ const DAY = 86400000;
 // 포함이라고 화면에 적힌 것만 incl 로 두고, 적혀 있지 않은 것은 unknown 으로 남깁니다(추측하지 않음).
 export function caddieOf(c, cc) {
   const m = num(c.caddy_mandatory), fee = num(c.caddy_rate);
+  if (c.caddy_mandatory == null || c.caddy_mandatory === '') return { caddie: 'unknown', caddieFee: 0 }; // 값이 없으면 추측하지 않아요
   if (m === 1) return { caddie: 'incl', caddieFee: 0 };
   if (m === 4) return fee > 0 ? { caddie: 'req', caddieFee: fee } : { caddie: 'yes', caddieFee: 0 };
   if (m === 0 || m === 2) return { caddie: 'opt', caddieFee: fee };
