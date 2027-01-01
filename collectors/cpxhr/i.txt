@@ -1,6 +1,0 @@
-https://golfreservations.club/Order/CourtOrder?CourtId=435&OfferId=109785&TeeDate=2027-01-20&TimeSlot=07%3A30-23%3A59&x=/terms
-https://golfreservations.club/Account/Login
-https://golfreservations.club/Account/Register
-https://web.gogolf.co.id/login
-https://web.gogolf.co.id/register
-https://web.gogolf.co.id/course/booking/23/royale-jakarta-golf-club?date=2027-01-20&x=/terms

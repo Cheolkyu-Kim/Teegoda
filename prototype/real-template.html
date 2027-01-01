@@ -1257,7 +1257,7 @@ function slotRows(c,o){// 시간대별 티타임(플랜) 버튼
 const RMAX=7;
 // 동남아 등 해외는 캐디·카트를 더한 1인 금액(있을 때)으로 비교합니다. 없는 예약처는 그린피 그대로.
 // 해외 칸 아래 캐디·카트 내역(짧게)과 전체 내역(카드·툴팁용)
-const feeS=x=>x.fu?' · 서비스 수수료 별도(최저가 비교 제외)':x.sf?` · ${x.sfr?`결제 수수료 ${x.sfr}%`:'수수료'} ${money(x.sf,x.cur)} 포함`:'';
+const feeS=x=>x.lq?' · 다른 예약처보다 많이 낮아 예약 때 금액 확인(최저가 비교 제외)':x.fu?' · 서비스 수수료 별도(최저가 비교 제외)':x.sf?` · ${x.sfr?`결제 수수료 ${x.sfr}%`:'수수료'} ${money(x.sf,x.cur)} 포함`:'';
 const incS=x=>{if(x.tot==null)return '그린피만 · 캐디·카트 확인필요'+(x.nb?'(최저가 비교 제외)':'')+feeS(x);if(x.ci&&x.ki)return '캐디·카트 모두 포함'+feeS(x);const c=x.ci?'캐디 포함':x.xc?`캐디 ${money(x.xc,x.cur)}${x.ct?'(티고다 조사)':''}`:x.cx?'캐디피 별도':x.co?'캐디 선택':'노캐디 셀프라운드',k=x.ki?'카트 포함':x.xk?`카트 ${money(x.xk,x.cur)}${x.kt?'(티고다 조사)':''}`:x.ko?`카트 ${money(x.ko,x.cur)}`:x.kop?'카트 선택':x.kx?'카트 현장 별도':'카트 없음';return c+' · '+k+(x.nb?' · 기준 다름(최저가 비교 제외)':'')+feeS(x)};
 const incL=x=>x.tot==null?`그린피 ${money(x.price,x.cur)} · 캐디·카트 확인필요`:`그린피 ${money(x.price,x.cur)} · ${incS(x)}${x.ko?' (카트 선택)':''}${x.ko?` · 걸어서 치면 ${money(x.tot,x.cur)}`:''}${x.ci||x.xc?' · 캐디 팁 별도':''}`;
 const addD=(d,n)=>{const x=new Date(d+'T12:00:00');x.setDate(x.getDate()+n);return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`};

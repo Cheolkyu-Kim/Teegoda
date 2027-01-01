@@ -6,7 +6,7 @@ import { caddieOf, stdPrice } from '../collectors/gogolf/fetch.mjs';
 import { rowsOf as fgRows } from '../collectors/flightgolf/fetch.mjs';
 import { rowsOf as tvRows } from '../collectors/teetimesvn/fetch.mjs';
 import { listOf as gvList, slotsOf, rowOf } from '../collectors/gbvietnam/fetch.mjs';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard } from '../scripts/new-sources.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful } from '../scripts/new-sources.mjs';
 
 const h = { CNAME: { VN: '베트남', TH: '태국', ID: '인도네시아', MY: '말레이시아', SG: '싱가포르' }, seaArea: () => '태국 > 방콕', gkArea: () => '베트남 > 하노이' };
 const q = (o) => ({ golfCourseId: 1, golfCourseName: 'Test Golf', serviceQuotationTypeName: 'MIỀN BẮC', dayOfWeek: 'Mon - Sun', time: 'All tee times', dealerPrice: 0, weekenDealerPrice: 0, ...o });
@@ -86,4 +86,11 @@ test('플라이트골프: 내국인 줄 대신 외국인 줄, 평일·주말 금
   assert.equal(r.price, 4500000); assert.equal(o.tot, 4500000); assert.match(o.note, /외국인 요금/); assert.match(o.note, /300,000동 추가/);
   assert.equal(fgRows([{ ...g, gia_tee_time: g.gia_tee_time.slice(0, 1) }], '2027-01-20', now).length, 0); // 내국인 요금뿐이면 없음
   assert.equal(flightgolfCard({ ...r, caddie: false }, h).offer.tot, undefined);
+});
+test('요청 예약 가격이 다른 예약처보다 지나치게 낮으면 최저가 비교에서 뺀다', () => {
+  const krw = { THB: 40, USD: 1400 }, o = (site, tot, cur = 'THB') => ({ site, tot, price: tot, cur });
+  const c = { offers: [o('고골프', 3300), o('골프T', 5000), o('골프딕', 5200), o('골프세이버스', 150, 'USD')] };
+  assert.equal(markDoubtful([c], krw), 1); assert.equal(c.offers[0].fu, 1); assert.equal(c.offers[1].fu, undefined);
+  assert.equal(markDoubtful([{ offers: [o('고골프', 4000), o('골프T', 5000)] }], krw), 0); // 조금 싼 것은 그대로 비교
+  assert.equal(markDoubtful([{ offers: [o('고골프', 1000), o('베이골프', 5000)] }], krw), 0); // 비교할 다른 예약처가 없으면 판단하지 않음
 });

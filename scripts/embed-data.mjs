@@ -14,6 +14,7 @@ import { unifyBasis, checkBasis } from './price-basis.mjs';
 import { buildSeoPages, page as seoPage } from './seo-pages.mjs';
 import { buildCalcPage } from './calc-page.mjs';
 import { isHalf } from './half.mjs';
+import { markDoubtful } from './new-sources.mjs';
 const argv = process.argv.slice(2);
 let maxOffers = 25;
 const i = argv.indexOf('--max-offers');
@@ -379,6 +380,7 @@ for (const data of raw) {
       delete c.sido;
     }
   }
+  { const n = markDoubtful(data.courses, data.fx?.krw); if (n) console.log(`${data.date || ''}: 다른 예약처보다 많이 낮아 최저가 비교에서 뺀 요청 예약 가격 ${n}개`); }
   {
     const bs = unifyBasis(data.courses, FEES);
     if (data === raw[0]) console.log(`가격 기준 통일(${data.date || ''}): 해외 ${bs.cards}곳 가격 ${bs.offers}개 · 모두 포함 ${bs.allIn} · 카트비 더함 ${bs.addCart} · 캐디피 더함 ${bs.addCad} · 기준 다름(최저가 제외) ${bs.nb}(그린피만 ${bs.nbNoTot})`, JSON.stringify(bs.bySite));

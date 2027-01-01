@@ -1,5 +1,0 @@
-https://golfreservations.club/Account/Register
-https://golfreservations.club/Account/Login
-https://golfreservations.club/view-resources/Views/Account/Register.js
-https://golfreservations.club/view-resources/Views/Account/Login.js
-https://web.gogolf.co.id/en

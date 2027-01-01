@@ -1,5 +1,0 @@
-https://baygolf.vn/robots.txt
-https://api.baygolf.vn/golf-booking-v5/v2/ServiceQuotation/service-quotation?dealId
-https://www.golfgle.com/course/date/2027-01-20/hour/10/page/1/region/all
-https://www.golfgle.com/course/date/2027-01-20/hour/10/page/2/region/all
-https://www.golfgle.com/robots.txt

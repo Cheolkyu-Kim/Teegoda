@@ -118,3 +118,18 @@ export function gbvietnamCard(r, h) {
     },
   };
 }
+
+// 요금표만 공개하고 예약 요청 뒤에 확정하는 예약처는 지난 요금이 남아 있을 수 있어요. 같은 날 같은 골프장의 다른 예약처 최저가보다
+// 훨씬 낮으면(비교할 곳이 둘 이상이면 70% 미만, 하나면 60% 미만) 옵션에는 두고 최저가 비교에서 뺍니다(fu + lq).
+const BY_REQUEST = new Set(['고골프', '베이골프', '플라이트골프', '티타임스 베트남', '골프부킹비엣남']);
+export function markDoubtful(courses, krw) {
+  let n = 0;
+  for (const c of courses) {
+    const won = (o) => (o.tot > 0 && krw?.[o.cur] && !o.guest && !o.fu && !o.lh && o.price > 0 ? o.tot * krw[o.cur] : 0), low = new Map();
+    for (const o of c.offers || []) { const w = won(o); if (w && !BY_REQUEST.has(o.site)) low.set(o.site, Math.min(w, low.get(o.site) ?? Infinity)); }
+    if (!low.size) continue;
+    const line = Math.min(...low.values()) * (low.size > 1 ? 0.7 : 0.6);
+    for (const o of c.offers) if (BY_REQUEST.has(o.site)) { const w = won(o); if (w && w < line) { o.fu = 1; o.lq = 1; n++; } }
+  }
+  return n;
+}
