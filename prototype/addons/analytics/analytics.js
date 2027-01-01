@@ -15,7 +15,7 @@
   if (navigator.globalPrivacyControl === true) off = true;
   var on = (live || debug) && !off;
   var lang = 'ko';
-  try { lang = localStorage.getItem('tg-lang') || (navigator.language || 'ko').slice(0, 2); } catch (e) {}
+  try { lang = window.TG_LANG || localStorage.getItem('tg-lang') || (navigator.language || 'ko').slice(0, 2); } catch (e) {}
   var log = [];
 
   if (on && GA_ID && live) {

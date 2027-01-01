@@ -46,6 +46,11 @@ const [chan, dev, evs, search, views, book, miss, noRes] = await Promise.all([
   top('customEvent:query', 'course_search_miss', 10),
   top('customEvent:country', 'search_no_results', 10, ['customEvent:region']),
 ]);
+// 일본어(/ja/)·중국어(/zh/) 페이지로 들어온 세션. 이 조회만 실패하면 리포트는 그대로 쓰고 '미확인'으로 적어요.
+const byLang = await Promise.all([['일본어', '/ja/'], ['중국어', '/zh/']].map(async ([name, path]) => {
+  const n = await run({ dateRanges: range(DAY), metrics: [{ name: 'sessions' }], dimensionFilter: { filter: { fieldName: 'landingPage', stringFilter: { matchType: 'BEGINS_WITH', value: path } } } }).then((r) => fmt(r[0]?.[0] || 0), () => '미확인');
+  return `${name} ${n}`;
+}));
 const AUTO = new Set(['page_view', 'session_start', 'first_visit', 'user_engagement', 'scroll', 'form_start', 'form_submit', 'click']);
 const KO = { search: '검색', search_no_results: '결과 0곳 검색', course_view: '골프장 열기', booking_click: '예약처로 이동', booking_cancel: '이동 안내에서 취소', rec_click: '추천 골프장 클릭', map_open: '지도', transfer_open: '왕복 차량 열기', transfer_partner_click: '차량 업체로 이동', sort_change: '정렬 변경', filter: '필터', country_select: '국가 선택', region_select: '지역 선택', date_select: '날짜 선택', course_expand: '골프장 펼치기', load_more: '더 보기', course_search_pick: '이름 검색 선택', course_search_miss: '없는 골프장 검색', currency_change: '통화 변경', detail_tab: '상세 탭', video_play: '영상 재생', review_click: '후기 링크', quick_go: '지역 바로가기', seo_cta_click: '골프장 페이지→홈', analytics_opt_out: '분석 거부' };
 const evRows = evs.filter(([n]) => !AUTO.has(n));
@@ -58,6 +63,8 @@ const md = `**${Number(DAY.slice(5, 7))}/${Number(DAY.slice(8))} 티고다 방�
 ${table(['유입', '세션'], chan.map(([a, b]) => [a, fmt(b)]))}
 
 **기기**: ${dev.map(([a, b]) => `${{ mobile: '모바일', desktop: 'PC', tablet: '태블릿' }[a] || a} ${fmt(b)}명`).join(' · ') || '없음'}
+
+**외국어 페이지로 들어온 세션**: ${byLang.join(' · ')}
 
 **무엇을 했나**
 ${table(['행동', '횟수'], evRows.map(([n, c]) => [KO[n] || n, fmt(c)]))}
