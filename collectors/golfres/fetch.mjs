@@ -14,7 +14,7 @@ const PID = { 3334: 'MY', 3339: 'SG', 3352: 'ID', 3301: 'TH', 3312: 'VN' };
 const ent = (s = '') => s.replace(/&#x([0-9a-f]+);/gi, (_, h) => String.fromCodePoint(parseInt(h, 16))).replace(/&amp;/g, '&').replace(/&quot;/g, '"').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim();
 
 export function parseList(html) {
-  return [...html.matchAll(/class="court-box"\s+href="\/Booking\/Detail\?CourtId=(\d+)"([\s\S]*?)<\/a>/g)].map(([, id, s]) => {
+  return [...html.matchAll(/<a[^>]*href="\/Booking\/Detail\?CourtId=(\d+)"[^>]*>([\s\S]*?)<\/a>/g)].map(([, id, s]) => {
     const t = [...s.matchAll(/class="court-box-title[^"]*"[^>]*>([\s\S]*?)<\/div>/g)].map((m) => ent(m[1]));
     return { id, name: t[0] || '', nameEn: t[1] || '', image: (s.match(/<img src="(https:\/\/oss[^"]+)"/) || [])[1] || null, price: Number((s.match(/￥<\/span>\s*([\d.]+)/) || [])[1]) || 0 };
   });
