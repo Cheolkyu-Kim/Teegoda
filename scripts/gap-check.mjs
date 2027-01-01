@@ -17,6 +17,9 @@ const tomorrow = new Date(Date.parse(today) + 86400e3).toISOString().slice(0, 10
 const SKIP = /^(doubleeagle|raw-sample)/;
 
 // 파일 이름 → 출처 이름(골프세이버스는 묶음 s0~s3 따로: 묶음 하나가 통째로 빠진 것도 보이게), 날짜
+// 이달 요금표만 공개하는 예약처: 다음 달 날짜가 비어 있는 게 정상이라 '뒤 날짜·일부 날짜 비어 있음' 검사에서 뺍니다.
+// 티타임스 베트남·골프부킹비엣남은 공휴일(설 연휴 등) 요금을 따로 알려 줘서 그날을 비워 두는 게 정상이에요.
+const MONTH_ONLY = new Set(['baygolf', 'flightgolf', 'teetimesvn', 'gbvietnam']);
 const keyOf = (f) => {
   const d = (f.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || null;
   const src = f.replace(/\.json$/, '').replace(/-?\d{4}-\d{2}-\d{2}/, '').replace(/-japan$/, '');
@@ -86,7 +89,7 @@ for (const [src, list] of srcDates) {
   list.sort((x, y) => (x[0] < y[0] ? -1 : 1));
   const last = list.findLastIndex(([, n]) => n > 0);
   const empty = list.slice(last + 1);
-  if (last >= 0 && empty.length >= 5) issues.push({ kind: '뒤 날짜가 계속 비어 있음', src, dates: empty.length, detail: `${list[last][0]} ${list[last][1]}곳 → ${empty[0][0]}부터 0곳` });
+  if (last >= 0 && empty.length >= 5 && !MONTH_ONLY.has(src)) issues.push({ kind: '뒤 날짜가 계속 비어 있음', src, dates: empty.length, detail: `${list[last][0]} ${list[last][1]}곳 → ${empty[0][0]}부터 0곳` });
 }
 // 3-2) 다른 날짜는 거의 다 있는데 몇 날짜만 비었거나 파일이 없는 출처(차단·끊김). 새로 들어온 날짜는 지난번과 비교할 게 없어 따로 봅니다.
 const allDates = [...fileDates].filter((d) => d >= today && !isNear(d)).sort();
@@ -95,7 +98,7 @@ for (const [src, list] of srcDates) {
   const got = allDates.filter((d) => n.get(d) > 0);
   const lost = allDates.filter((d) => !n.get(d));
   const typical = got.map((d) => n.get(d)).sort((x, y) => x - y)[got.length >> 1] || 0;
-  if (lost.length && typical >= 20 && got.length >= allDates.length * 0.6 && !issues.some((i) => i.src === src && i.kind === '뒤 날짜가 계속 비어 있음')) issues.push({ kind: '일부 날짜만 비어 있음', src, dates: lost.length, detail: `${lost.slice(0, 6).join(', ')} (다른 날짜는 보통 ${typical}곳)` });
+  if (!MONTH_ONLY.has(src) && lost.length && typical >= 20 && got.length >= allDates.length * 0.6 && !issues.some((i) => i.src === src && i.kind === '뒤 날짜가 계속 비어 있음')) issues.push({ kind: '일부 날짜만 비어 있음', src, dates: lost.length, detail: `${lost.slice(0, 6).join(', ')} (다른 날짜는 보통 ${typical}곳)` });
 }
 // 4) 이번에 새로 못 받아 지난 수집분으로 채운 파일
 if (freshList) {

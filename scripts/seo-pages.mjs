@@ -51,6 +51,7 @@ export function refNote(o) {
   if (o.hu) return '9홀 코스 · 18홀 가격인지 미확인';
   if (o.h9) return '9홀 하프';
   if (o.dk) return '늦은 티타임 · 해 지기 전 18홀 확인 필요';
+  if (o.lq) return '예약 때 금액 확인(다른 예약처보다 많이 낮음)';
   if (o.fu) return '결제 수수료 별도(금액 미확인)';
   if (o.nb) return '캐디·카트 포함 여부 확인 필요';
   if (o.guest) return '숙박객 전용';
