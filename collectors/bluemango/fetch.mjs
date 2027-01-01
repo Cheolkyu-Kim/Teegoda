@@ -26,12 +26,14 @@ function grid(table) {
 }
 export function courseOf(html, c) {
   const t = plain(html), out = { ...c, rates: [], caddie: 0, cart: 0 };
-  for (const m of html.replace(/<caption[\s\S]*?<\/caption>/g, '').matchAll(/<table[^>]*busanweb_items_cost_list[\s\S]*?<\/table>/g)) {
-    const g = grid(m[0]), head = g[0] || [], iCad = head.indexOf('캐디피'), iCart = head.indexOf('카트피');
+  for (const m of html.matchAll(/<table[^>]*busanweb_items_cost_list[\s\S]*?<\/table>/g)) {
+    // '2인 예약 요금'·'3인 예약 요금'처럼 인원별 표가 따로 있는 골프장(아마타 스프링)이 있어 표 제목의 인원을 함께 읽어요
+    const party = Number((plain((m[0].match(/<caption[\s\S]*?<\/caption>/) || [''])[0]).replace(/\u200b/g, '').match(/(\d)\s*인\s*예약\s*요금/) || [])[1]) || null;
+    const g = grid(m[0].replace(/<caption[\s\S]*?<\/caption>/g, '')), head = g[0] || [], iCad = head.indexOf('캐디피'), iCart = head.indexOf('카트피');
     const cols = head.map((h, i) => [i, h.match(/(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})/)]).filter(([, p]) => p);
     for (const r of g.slice(1)) {
       if (!/^18\s*홀/.test(r[0] || '') || !/^(주중|주말)$/.test(r[1] || '')) continue;
-      for (const [i, p] of cols) { const v = baht(r[i] || ''); if (v > 0) out.rates.push({ from: p[1], to: p[2], we: r[1] === '주말', slot: r[2], price: v }); }
+      for (const [i, p] of cols) { const v = baht(r[i] || ''); if (v > 0) out.rates.push({ from: p[1], to: p[2], we: r[1] === '주말', slot: r[2], price: v, party }); }
       out.caddie ||= iCad > 0 ? baht(r[iCad] || '') : 0; out.cart ||= iCart > 0 ? baht(r[iCart] || '') : 0;
       if (iCad > 0 && /포함/.test(r[iCad] || '')) out.caddieIncl = true; if (iCart > 0 && /포함/.test(r[iCart] || '')) out.cartIncl = true;
     }
@@ -46,9 +48,12 @@ export function rowsOf(c, d) {
   const we = isWeekend('TH', d), cad = c.caddieIncl ? 0 : c.caddie, out = [];
   for (const r of c.rates.filter((x) => x.we === we && d >= x.from && d <= x.to)) {
     if (we && c.noWeekendMorning && r.slot === '오전') continue;
+    const pair = r.party === 2 && c.rates.find((x) => x.party === 3 && x.we === we && x.slot === r.slot && d >= x.from && d <= x.to);
+    if (pair) continue; // 2인 금액은 3인 줄의 안내(price2)로 보여 줍니다
+    const two = r.party === 3 && c.rates.find((x) => x.party === 2 && x.we === we && x.slot === r.slot && d >= x.from && d <= x.to);
     if (out.some((x) => x.price === r.price)) { out.find((x) => x.price === r.price).slot = null; continue; } // 오전·오후 같은 금액이면 한 줄
     out.push({
-      country: 'TH', courseId: c.id, courseName: c.name, area: c.area, price: r.price, cur: 'THB', holes: 18, slot: r.slot, caddieFee: cad || null, caddie: !!c.caddieIncl, cartFee: c.cartIncl ? null : c.cart || null, cart: !!c.cartIncl, cartOptional: c.cartOptional,
+      country: 'TH', courseId: c.id, courseName: c.name, area: c.area, price: r.price, cur: 'THB', holes: 18, slot: r.slot, caddieFee: cad || null, caddie: !!c.caddieIncl, cartFee: c.cartIncl ? null : c.cart || null, cart: !!c.cartIncl, cartOptional: c.cartOptional, ...(r.party > 1 ? { party: r.party, minPlayers: r.party } : {}), ...(two ? { price2: two.price } : {}),
       reserveUrl: `${B}/item.php?id=${c.id}`,
     });
   }

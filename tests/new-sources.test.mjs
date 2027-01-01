@@ -12,6 +12,7 @@ import { tableOf as gpTable, rowsOf as gpRows } from '../collectors/golfphuket/f
 import { courseOf as pnCourse, rowsOf as pnRows } from '../collectors/phuketgolfnet/fetch.mjs';
 import { courseOf as plCourse, rowsOf as plRows } from '../collectors/phuketleisure/fetch.mjs';
 import { listOf as cdList, rowsOf as cdRows } from '../collectors/cambodiagd/fetch.mjs';
+import { courseOf as bmCourse, rowsOf as bmRows } from '../collectors/bluemango/fetch.mjs';
 import { bookgolfvnCard, gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
 
 const h = { CNAME: { VN: '베트남', TH: '태국', ID: '인도네시아', MY: '말레이시아', SG: '싱가포르' }, seaArea: () => '태국 > 방콕', gkArea: () => '베트남 > 하노이' };
@@ -170,4 +171,9 @@ const CAMBODIA_PUBLIC_HOLIDAYS = new Set(["2027-01-07"]);
   const c = agencyCard({ source: 'cambodiagd', ...cdRows(l, '2027-01-20')[0] }, { CNAME: { KH: '캄보디아' } });
   assert.deepEqual([c.base.area, c.offer.tot, c.offer.ci, c.offer.ki], ['캄보디아 > 프놈펜', 155, 1, 1]);
   assert.equal(cdList(html.replace('Value Added Tax, ', '')), null); // 포함 항목 안내가 바뀌면 멈춤
+});
+test('블루망고투어: 2인·3인 표가 따로 있으면 3인 줄 하나에 2인 금액을 함께 적는다', () => {
+  const tb = (n, p) => `<table class="busanweb_items_cost_list"><caption><b>\u200b${n}인 예약 요금 /1인당</b></caption><tr><th>홀수</th><th>주중/주말</th><th>구분</th><th>2026-11-01 ~ 2027-03-31</th><th>캐디피</th><th>카트피</th></tr><tr><td>18홀</td><td>주중</td><td>오전</td><td>1원 (${p} 바트)</td><td></td><td></td></tr></table>`;
+  const r = bmRows(bmCourse(tb(2, '8,650') + tb(3, '7,550'), { id: 'TC1', name: '아마타', area: 'Pattaya' }), '2027-01-20');
+  assert.deepEqual(r.map((x) => [x.price, x.party, x.minPlayers, x.price2]), [[7550, 3, 3, 8650]]);
 });
