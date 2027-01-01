@@ -1,0 +1,4 @@
+01 200 https://teegoda.com/ja/golf/th/pattaya/#results?c=TH&r=%ED%8C%8C%ED%83%80%EC%95%BC&d=2027-01-03&p=4 | パタヤのゴルフ場 料金比較・22コースの1人総額最安値（タイ）| Teegoda | errors: none
+02 200 https://teegoda.com/zh/golf/th/bangkok/#results?c=TH&r=%EB%B0%A9%EC%BD%95&d=2027-01-03&p=4 | 曼谷高尔夫球场价格对比・61家球场每人总价最低价（泰国）| Teegoda | errors: none
+03 200 https://teegoda.com/zh/golf/vn/da-nang-hoi-an/#results?c=VN&r=%EB%8B%A4%EB%82%AD%C2%B7%ED%98%B8%EC%9D%B4%EC%95%88&d=2027-01-03&p=4 | 岘港・会安高尔夫球场价格对比・7家球场每人总价最低价（越南）| Teegoda | errors: none
+04 200 https://teegoda.com/golf/th/%ED%8C%8C%ED%83%80%EC%95%BC-%EA%B3%A8%ED%94%84%EC%9E%A5/#results?c=TH&r=%ED%8C%8C%ED%83%80%EC%95%BC&d=2027-01-03&p=4 | 파타야 골프 가격 비교 · 골프장 22곳 1인 총액 최저가 (태국) | 티고다 | errors: none
