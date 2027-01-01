@@ -44,17 +44,19 @@ for (const x of j.items) {
   const hotels = (p?.hotels || []).map((h) => h.replace(/\s+/g, ' ').trim().replace(/^POINT\s*\d+\.?\s*/i, '').split(/\s[-–~]\s/).pop().replace(/^[&,·+\s]+/, '').trim()).filter((h) => !HOTEL_DESC.test(h)).filter((h) => h.length >= 4 && h.length <= 30 && !HOTEL_JUNK.test(h)).slice(0, 2);
   const air = [...new Set([...AIRLINES.filter(([n]) => t.includes(n)).map(([n]) => n === '동방항공' ? '중국동방' : n), ...(p?.flights || []).map((f) => CODE2[f.slice(0, 2)]).filter(Boolean)])].slice(0, 2);
   const golf = [...new Set((p?.courses || []).map((c) => c.name))];
-  const raw = golf.length ? [] : (p?.unmatched || []).slice(0, 3).map((n) => n + ' CC');
+  // 가격표에 있는 골프장 + 가격표에 없지만 설명에 'OO CC'로 적힌 골프장을 모두 보여요(2027-01-01 사용자: 골프장 전부 표기).
+  const raw = (p?.unmatched || []).map((n) => n + ' CC').filter((n) => !golf.some((g) => g.replace(/\s/g, '').includes(n.replace(/\s|CC$/g, ''))));
   const inc = p?.includes || {};
   // 같은 호텔을 한글·영문으로 두 번 적은 경우('사파야 호텔', '로터스밸리 SAPPAYA HOTEL')는 한글 이름 하나만 남겨요.
   if (hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
   x.hotels = hotels;
-  x.facts = { golf: golf.slice(0, 3), golfIds: [...new Set((p?.courses || []).map((c) => c.id))].slice(0, 3), golfMore: Math.max(0, golf.length - 3), golfRaw: raw, hotel: hotels, air,
+  x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
 console.log('상품 정보: 골프장', nGolf, '· 호텔', nHotel, '· 항공사', nAirName, '/', j.items.length);
 for (const [s, c] of Object.entries(j.items.reduce((a, x) => { const f = x.facts; a[x.seller] ||= [0, 0, 0, 0]; a[x.seller][0]++; if (f.golf.length || f.golfRaw.length) a[x.seller][1]++; if (f.hotel.length) a[x.seller][2]++; if (f.air.length) a[x.seller][3]++; return a; }, {}))) console.log('  ', s, '골프장', c[1], '호텔', c[2], '항공', c[3], '/', c[0]);
+for (const x of j.items.filter((x) => /아유타야 프리미엄/.test(x.title)).slice(0, 1)) console.log('확인용 아유타야', JSON.stringify({ golf: x.facts.golf, raw: x.facts.golfRaw, txt: (x.txt || '').slice(0, 2500) }));
 console.log('상품 정보 예시', JSON.stringify(j.items.slice(0, 400).filter((_, i) => i % 25 === 0).map((x) => [x.seller, x.title.slice(0, 24), x.facts.golf.concat(x.facts.golfRaw), x.facts.hotel, x.facts.air, x.facts.inc])));
 for (const x of j.items) {
   const rounds = x.rounds?.rounds; const nights = x.nights;

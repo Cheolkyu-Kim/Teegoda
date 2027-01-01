@@ -229,7 +229,7 @@ function card(x,i){
   else if(x.dy)ddet='<span class="o">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요.</span>';
   // 골프장·호텔·항공·포함: 상품 설명에 적힌 것만. 없으면 '설명에 없음'.
   const no='<dd class="no">설명에 없음</dd>';
-  const g=(f.golf&&f.golf.length)?'<dd>'+esc(f.golf.join(', '))+(f.golfMore?' 외 '+f.golfMore+'곳':'')+'</dd>':(f.golfRaw&&f.golfRaw.length)?'<dd>'+esc(f.golfRaw.join(', '))+'</dd>':no;
+  const gl=[...(f.golf||[]),...(f.golfRaw||[])];const g=gl.length?'<dd>'+esc(gl.join(', '))+(gl.length>1?' <span class="ex">('+gl.length+'곳)</span>':'')+'</dd>':no;
   const h=(f.hotel&&f.hotel.length)?'<dd>'+esc(f.hotel.join(', '))+'</dd>':no;
   const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+'</dd>':no;
   const inc=f.inc||{};const it=[['transfer','차량'],['breakfast','조식'],['lunch','중식'],['guide','가이드']].filter(([k])=>inc[k]!==null&&inc[k]!==undefined);
