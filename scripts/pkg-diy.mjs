@@ -92,10 +92,12 @@ for (const x of j.items) {
     let golf = 0, ok = true;
     for (const r of rows) { const v = r.cells.filter((c) => c.best && c.best.date === r.date).map((c) => c.best.krw); if (!v.length) { ok = false; break; } golf += median(v); }
     if (!ok) continue;
+    // 하루에 두 번 치는 상품(1일 36홀 × 3일 = 6회)은 그 날 18홀 가격을 라운드 수만큼 곱해요(36홀 할인 여부는 몰라서 18홀 가격 × 2).
+    const per = rows.length && rounds > rows.length ? rounds / rows.length : 1; golf *= per;
     const ret = addDays(dep, x.days ? x.days - 1 : nights);
     const f = await quote(ap, dep, ret);
     const air = f && f.ok ? f.total : null;
-    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
+    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, perDay: per > 1 ? per : undefined, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
   }
   if (Object.keys(out).length) { x.diy = out; n++; }

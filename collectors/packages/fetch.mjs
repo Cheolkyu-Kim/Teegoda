@@ -166,9 +166,12 @@ if (process.env.PKG_FEES !== '0') {
     await pg.goto(x.url, { waitUntil: 'domcontentloaded', timeout: 40e3 });
     if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
     await pg.waitForTimeout(1500);
+    // 골프투어로는 '일정 · 골프장 · 숙박 호텔 자세히 보기'를 눌러야 일차별 일정이 글로 보여요(2027-01-01 확인).
+    const more = await pg.$('text=일정 · 골프장 · 숙박 호텔 자세히 보기').catch(() => null);
+    if (more) { await more.click().catch(() => {}); await pg.waitForTimeout(1500); }
     const t = await pg.evaluate(() => document.body.innerText);
     const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
-    const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 3000) : '') || x.rounds;
+    const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 20000) : '') || x.rounds;
     // 상품 설명 첫머리(골프장 이름 찾기용, 직접 예약 계산에서 씀). 나라를 못 정한 상품은 설명으로 한 번 더.
     // 2027-01-01 사용자: 골프장은 전부 표기. 골프장 목록이 설명 뒤쪽에 있는 상품이 있어 상세 글 전체(최대 20000자)를 봐요.
     x.txt = k >= 0 ? t.slice(k, k + 20000) : t.slice(0, 20000);
