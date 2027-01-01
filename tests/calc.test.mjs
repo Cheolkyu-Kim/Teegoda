@@ -39,7 +39,8 @@ assert.equal(far[0].sub, true); assert.equal(far[0].cells[0].best.date, '2027-01
 
 const fees = JSON.parse(readFileSync(new URL('../prototype/calc/fees.json', import.meta.url), 'utf8'));
 const tr = E.transferCost(fees, 'TH', 'pattaya', 3, 4);
-assert.equal(tr.car, 22300 * 2 + 104000 * 3); assert.equal(tr.perPerson, Math.round(tr.car / 4));
+// 골프장 왕복(golfDay)은 출처 확인이 안 돼 2027-01-01에 뺐어요: 공항 픽업 왕복만 남아요.
+assert.equal(tr.car, 22300 * 2); assert.equal(tr.perPerson, Math.round(tr.car / 4));
 assert.deepEqual(E.totalOf({ a: 1, b: null, c: 2 }), { sum: 3, missing: ['b'] });
 // 통화 섞인 예약처(사용자 요청 2026-12-22: 환전 실수 재발 금지): 숫자 그대로가 아니라 원으로 바꾼 뒤 최저가를 고릅니다.
 // 1,000위안(약 20만원)이 1,500바트(6만원)보다 숫자는 작아도 최저가가 되면 안 되고, 환율을 모르는 통화는 아예 쓰지 않아요.
