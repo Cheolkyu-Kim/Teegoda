@@ -1,0 +1,52 @@
+name: 새 페이지를 네이버·빙에 알리기 (IndexNow)
+# 사이트가 새로 올라간 뒤, 실제 사이트의 sitemap.xml 에서 처음 보는 주소만 네이버와 빙에 보냅니다(scripts/indexnow.mjs).
+# 이미 본 주소와 아직 못 보낸 주소, 보낸 기록은 indexnow-state 브랜치의 state.json 에 남깁니다.
+# 방금 만든 주소가 아직 배포 중이면 다음 실행 때 보냅니다.
+on:
+  workflow_run:
+    workflows:
+      - 사이트 다시 만들기 (매시간 · 머지 직후)
+      - 매일 자동 수집
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: indexnow
+  cancel-in-progress: false
+
+jobs:
+  notify:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: 지난 기록 받기
+        run: |
+          # 기록 브랜치가 정말 없을 때만 첫 실행으로 봅니다. 받기에 실패하면 여기서 멈춰 같은 주소를 또 보내지 않아요.
+          mkdir -p /tmp/inow
+          if [ -n "$(git ls-remote --heads origin indexnow-state)" ]; then
+            git fetch -q --depth 1 origin indexnow-state
+            git show FETCH_HEAD:state.json > /tmp/inow/state.json
+          else echo "첫 실행이에요"; fi
+      - name: 새 주소 알리기
+        run: node scripts/indexnow.mjs /tmp/inow/state.json
+      - name: 기록 남기기
+        if: always()
+        run: |
+          [ -s /tmp/inow/state.json ] || exit 0
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -q --orphan indexnow-tmp
+          cp /tmp/inow/state.json .
+          git add state.json
+          git commit -qm "indexnow $(TZ=Asia/Seoul date '+%F %H:%M')"
+          git push -qf origin HEAD:indexnow-state
