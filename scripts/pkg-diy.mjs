@@ -51,11 +51,19 @@ for (const x of j.items) {
   const golf = golf0.filter((g) => !golf0.some((h) => h !== g && core(h).includes(core(g)) && core(h) !== core(g)));
   // 가격표에 있는 골프장 + 가격표에 없지만 설명에 'OO CC'로 적힌 골프장을 모두 보여요(2027-01-01 사용자: 골프장 전부 표기).
   const GEN = /^(카트|방콕|파타야|하롱|하노이|다낭|나트랑|호치민|세부|클락|푸켓|치앙마이|인터내셔널|로얄|로열|골프|FLC|명문|국제|시내)$/i;
-  const raw = [...new Set((p?.unmatched || []).map((n) => n.replace(/\s*(CC|GC|C\.C|G\.C)$/i, '').trim()))].filter((n) => n.length >= 2 && !GEN.test(n) && !golf.some((g) => core(g).includes(core(n)) || core(n).includes(core(g)))).map((n) => n + ' CC');
+  // 가격표 이름과 한 글자만 다른 표기(람차방 ↔ 랭차방)도 같은 골프장으로 봐요.
+  const near = (r, g) => { const a = core(r), b = core(g); if (b.includes(a) || a.includes(b)) return true; if (a.length < 3) return false; const p = [...b].slice(0, [...a].length); let d = 0; [...a].forEach((ch, i) => { if (p[i] !== ch) d++; }); return p.length === [...a].length && d <= 1; };
+  const raw = [...new Set((p?.unmatched || []).map((n) => n.replace(/\s*(CC|GC|C\.C|G\.C)$/i, '').trim()))].filter((n) => n.length >= 2 && !GEN.test(n) && !golf.some((g) => near(n, g))).map((n) => n + ' CC');
   const inc = p?.includes || {};
   const ie = incExc(x.txt || '');
   // 같은 호텔을 한글·영문으로 두 번 적은 경우('사파야 호텔', '로터스밸리 SAPPAYA HOTEL')는 한글 이름 하나만 남겨요.
   if (!stay.length && hotels.length === 2 && /[가-힣]/.test(hotels[0]) && /[A-Za-z]{4,}/.test(hotels[1])) hotels.splice(1, 1);
+  // 같은 호텔의 다른 표기('아카라 호텔', '신상 아카라 호텔', 'Akara Hotel')는 하나로: 꾸밈말을 떼고, 한글 이름이 있으면 영문만인 이름은 빼고, 다른 이름에 들어 있는 이름은 합쳐요.
+  { const hk = (h) => h.replace(/^(신상|신규|신축|특급|최고급|\d성급?)\s+/, '').replace(/\s/g, '').toLowerCase();
+    let hs = hotels.map((h) => h.replace(/^(신상|신규|신축|특급|최고급|\d성급?)\s+/, ''));
+    if (hs.some((h) => /[가-힣]/.test(h))) hs = hs.filter((h) => /[가-힣]/.test(h));
+    hs = hs.filter((h, i) => hs.findIndex((o) => hk(o) === hk(h)) === i).filter((h) => !hs.some((o) => o !== h && hk(o) !== hk(h) && hk(h).includes(hk(o).replace(/(호텔|리조트)$/, '')) && hk(h).length > hk(o).length));
+    hotels.splice(0, hotels.length, ...hs); }
   x.hotels = hotels;
   x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
     incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6),
@@ -84,10 +92,12 @@ for (const x of j.items) {
     let golf = 0, ok = true;
     for (const r of rows) { const v = r.cells.filter((c) => c.best && c.best.date === r.date).map((c) => c.best.krw); if (!v.length) { ok = false; break; } golf += median(v); }
     if (!ok) continue;
+    // 하루에 두 번 치는 상품(1일 36홀 × 3일 = 6회)은 그 날 18홀 가격을 라운드 수만큼 곱해요(36홀 할인 여부는 몰라서 18홀 가격 × 2).
+    const per = rows.length && rounds > rows.length ? rounds / rows.length : 1; golf *= per;
     const ret = addDays(dep, x.days ? x.days - 1 : nights);
     const f = await quote(ap, dep, ret);
     const air = f && f.ok ? f.total : null;
-    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
+    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, perDay: per > 1 ? per : undefined, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
   }
   if (Object.keys(out).length) { x.diy = out; n++; }

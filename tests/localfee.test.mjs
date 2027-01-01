@@ -42,3 +42,7 @@ console.log('localfee 2 ok');
 // 1인 금액인지 안 적힌 캐디피는 버리지 않고 '일부 미확인'으로 남겨요(합계를 낮게 보이지 않게)
 { const p = parseLocalFees('불포함사항\n■ 미팅샌딩비 1인 $20\n■ 캐디피 : 400바트/18홀'); assert.deepEqual(p.unpriced, ['caddie']); assert.equal(localTotal(p, { rounds: 3, holes: 18 }, fx).state, 'partial'); }
 console.log('localfee 3 ok');
+// 일차별 일정표에서 라운드 수 세기 (골프투어로 아유타야, 2027-01-01)
+assert.deepEqual(roundsOf('[방콕] 아유타야 프리미엄 다색 골프 / 1일 36홀', '대표 일정 (3박 5일)\n1일차\t인천 → 방콕\n[18:05] 출발\n2일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n3일차\t방콕\n조식 후 골프장 이동 ▶ 아유타야/노턴랑싯/방사이CC 중 1곳 36홀 라운딩\n4일차\t방콕\n체크아웃 ▶ 중 1곳 36홀 라운딩 [23:55] 출발\n5일차\t인천\n도착'), { rounds: 6, holes: 18, from: 'days' });
+assert.equal(roundsOf('골프 5일', '1일차 출발\n2일차 관광'), null);
+console.log('localfee 4 ok');
