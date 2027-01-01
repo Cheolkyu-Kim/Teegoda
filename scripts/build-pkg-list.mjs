@@ -12,7 +12,7 @@ let FX = {}; try { FX = JSON.parse(readFileSync(dayFile, 'utf8')).fx || {}; } ca
 let j = { items: [], sellers: {} }; try { j = JSON.parse(readFileSync(src, 'utf8')); } catch {}
 const esc = (s = '') => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const ORDER = ['일본', '태국', '베트남', '필리핀', '중국·홍콩·마카오', '대만', '말레이시아', '라오스', '캄보디아', '인도네시아·싱가포르', '괌·사이판', '하와이·미주', '호주·뉴질랜드', '유럽·중동', '기타'];
-const KN = { caddie: '캐디피', cart: '카트비', tip: '캐디팁', transfer: '미팅·샌딩비' };
+const KN = { caddie: '캐디피', cart: '카트비', tip: '캐디팁', transfer: '미팅·샌딩비', guide: '기사·가이드 경비' };
 // 카드 사진: 상품에 적힌 골프장 중 티고다 가격표에 사진이 있는 첫 곳(2026-12-25 사용자: 호텔·골프장 이미지를 간단히).
 // 호텔 사진은 아직 가져올 곳이 없어요(아고다 제휴 승인 후). 참고 이미지(stock)는 쓰지 않아요.
 const IMG = new Map();
@@ -58,16 +58,25 @@ const CS = { USD: '$', THB: '바트', CNY: '위안', PHP: '페소', VND: '동', 
 const amt = (f) => (f.cur === 'USD' ? '$' + f.n : f.n.toLocaleString('ko-KR') + (CS[f.cur] || ' ' + f.cur));
 const r1k = (n) => Math.round(n / 1000) * 1000;
 
+// 2027-01-02 사용자: 꼭 내는 현지 비용은 금액이 안 적혀 있어도 총액에 넣어야 해요. 금액이 없는 비용은 같은 나라 다른 여행사 상품 설명에 적힌 금액의 중간값으로 추정하고 '추정'이라고 적어요.
+const EST = {};
+{ const acc = {}; for (const x of j.items) for (const f of x.fees || []) { if (f.kind.includes('+')) continue; const k = f.cur === 'KRW' ? 1 : FX.krw?.[f.cur]; if (!k) continue; (acc[x.country + '|' + f.kind] ||= []).push(f.n * k * (f.per === 'round' ? 18 / (f.holes || 18) : 1)); }
+  for (const [key, v] of Object.entries(acc)) if (v.length >= 3) { v.sort((a, b) => a - b); EST[key] = { krw: v[Math.floor(v.length / 2)], n: v.length }; } }
+const PER_TRIP = new Set(['transfer', 'guide']);
 // 상품마다 화면에 쓸 값만 추려요. 현지 비용 상태(st): ok 합계 확인 / partial 일부 금액 미확인 / perRound 라운드 수 모름 / none 못 찾음 / unknown 미확인.
 const items = j.items.filter((x) => x.price > 0).map((x) => {
   let L = { state: 'unknown' };
   if (x.seller !== '하나투어' && 'fees' in x) L = localTotal({ fees: x.fees, unpriced: x.unpriced || [] }, x.rounds, FX);
+  let est = [];
+  if (L.state === 'partial' && x.rounds) { const miss = L.unpriced.filter((k) => EST[x.country + '|' + k]);
+    if (miss.length) { est = miss.map((k) => { const e = EST[x.country + '|' + k]; const times = PER_TRIP.has(k) ? 1 : x.rounds.rounds; return { kind: k, krw: r1k(e.krw * times), times, per: PER_TRIP.has(k) ? 'trip' : 'round', n18: Math.round(e.krw), from: e.n }; });
+      L = { ...L, krw: r1k(L.krw + est.reduce((a, b) => a + b.krw, 0)), unpriced: L.unpriced.filter((k) => !miss.includes(k)) }; if (!L.unpriced.length) L.state = 'ok'; } }
   const parts = L.parts || (L.state === 'perRound' ? x.fees : []) || [];
   const det = parts.map((f) => `${kn(f.kind)} ${amt(f)}${f.per === 'round' ? ` (${f.holes}홀당)` : ' (1회)'}${f.times ? ` × ${f.times}${f.per === 'round' ? '회' : ''} ≈ ${(f.krw || 0).toLocaleString('ko-KR')}원` : ''}|${f.line}`);
   const tot = L.state === 'ok' || L.state === 'partial' ? r1k(x.price + L.krw) : null;
   return {
     s: x.seller, t: x.title, u: x.url, p: x.price, n: x.nights || null, d: x.days || null, c: ORDER.includes(x.country) ? x.country : '기타',
-    r: x.rounds ? x.rounds.rounds : null, st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
+    r: x.rounds ? x.rounds.rounds : null, rEst: !!(x.rounds && x.rounds.est), est, parts: (L.parts || []).map((f) => ({ k: kn(f.kind), krw: r1k(f.krw), t: f.times, pr: f.per, g4: !!f.g4 })), st: L.state, lk: L.krw ?? null, per18: L.per18 ?? null,
     kinds: [...new Set(parts.map((f) => kn(f.kind)))], unk: (L.unpriced || []).map(kn), det, tot, mo: x.months || null, dy: x.diy || null, f: x.facts || null, im: imgOf(x.facts), tx: taxiOf(x), hx: hcmOf(x),
   };
 });
@@ -116,6 +125,8 @@ const PKG_CSS = `
 .rec .rp small{flex-basis:100%;text-align:right;font-size:11px;color:var(--sub)}
 .rec .rt .cc{position:absolute;z-index:1;right:8px;top:8px;background:#fff;color:#0f1a14;font-size:11px;font-weight:800;border-radius:6px;padding:2px 6px}
 .rec .rt .rcr{position:absolute;z-index:1;left:6px;bottom:2px;height:62px;width:auto}
+.rec .rt .rim{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.rec .rt .rimn{position:absolute;z-index:1;right:8px;bottom:6px;font-size:11px;font-weight:700;color:#fff;background:rgba(0,0,0,.5);border-radius:6px;padding:1px 6px;max-width:70%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#land[hidden],#res[hidden]{display:none!important}
 .rec .rb b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
 #res .rhead{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:20px 0 8px}#res .rhead h2{display:block;font-size:20px;margin:0}
 #res .rhead select{margin-left:auto;border:1px solid var(--line);border-radius:12px;background:var(--card);padding:8px 10px;font-size:14px;min-height:40px}
@@ -139,7 +150,7 @@ const PKG_CSS = `
 #list .card.pk .prices .big{white-space:nowrap}#list .card.pk{grid-template-rows:auto 1fr}#list .card.pk .thumb{grid-column:1;grid-row:1/3}#list .card.pk .info{grid-column:2;grid-row:1;padding-bottom:0}#list .card.pk .prices{grid-column:3;grid-row:1/3}#list .card.pk .pkx{grid-column:2;grid-row:2;padding:0 18px 16px}#list .card.pk .plinks{margin-top:10px}#list .card.pk .prices .low>div{align-items:flex-end}
 @container (max-width:780px){#list .card.pk{grid-template-columns:minmax(0,1fr)!important}#list .card.pk>*{grid-column:1!important;grid-row:auto!important}#list .card.pk .thumb{min-height:110px}#list .card.pk .info{padding:14px 16px 8px!important}#list .card.pk .prices{display:flex!important;border-left:0;border-top:1px solid var(--line);padding:12px 16px 14px}#list .card.pk .prices>*{margin:0!important}#list .card.pk .prices .low{padding:0!important;align-self:stretch}#list .card.pk .prices .low>div{flex-direction:row;flex-wrap:wrap;justify-content:space-between;align-items:baseline;width:100%;gap:0 8px}#list .card.pk .pkx{padding:0 16px 16px!important}}
 /* 결과 카드(2026-12-25 사용자: 깔끔하고 한눈에, 골프장·호텔·항공을 앞에 간단히) */
-.pkc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:14px;display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:6px 22px;grid-template-rows:auto auto auto auto 1fr}
+.pkc{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 18px;margin-bottom:14px;display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:6px 22px;grid-template-rows:auto auto auto auto 1fr}
 .pkc .ph{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--sub)}
 .pkc .ph .sl{font-weight:800;color:var(--green);background:var(--soft);border-radius:8px;padding:3px 9px}
 .pkc .ph .mo{color:#14653a;font-weight:700}
@@ -159,8 +170,12 @@ const PKG_CSS = `
 .pkc .plinks{grid-column:1;margin-top:6px;align-self:start}.pkc details{align-self:start}
 .pkc .pim{position:relative;border-radius:14px;overflow:hidden;background:var(--soft)}.pkc .pim img{width:100%;height:100%;object-fit:cover;display:block}
 .pkc .pim span{position:absolute;left:8px;bottom:8px;max-width:calc(100% - 16px);font-size:11.5px;font-weight:700;color:#fff;background:rgba(0,0,0,.5);border-radius:7px;padding:2px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.pkc.hasim{grid-template-columns:190px minmax(0,1fr) 300px}.pkc.hasim .pim{grid-column:1;grid-row:1/6;align-self:start;height:170px}
+.pkc.hasim{grid-template-columns:190px minmax(0,1fr) 360px}.pkc.hasim .pim{grid-column:1;grid-row:1/6;align-self:start;height:170px}
 .pkc.hasim .ph,.pkc.hasim h4,.pkc.hasim .fx,.pkc.hasim details,.pkc.hasim .plinks{grid-column:2}.pkc.hasim .pp{grid-column:3;grid-row:1/6}
+.pkc .pp{gap:8px;background:none;padding:0}.pkc .bx{background:var(--bg);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:3px;font-size:13px}.pkc .bx.dv{background:#eef5ff}.pkc .bh{font-weight:800;font-size:13.5px;margin-bottom:2px}.pkc .bh small{font-weight:500;color:var(--sub);font-size:11.5px}
+.pkc .bx .pkr span:last-child{font-weight:700;white-space:nowrap}.pkc .bx .sm{border-top:1px dashed var(--line);padding-top:5px;margin-top:2px;font-size:14px}.pkc .bx .sm span{font-weight:800}.pkc .bx .u span:last-child{font-weight:500}.pkc .bx .nn,.pkc .bx p.nn{font-style:normal;font-weight:500;color:#889;font-size:11.5px;margin:0}
+.pkc .vd{border-radius:12px;padding:7px 12px;font-weight:800;font-size:15px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px}.pkc .vd small{font-weight:500;font-size:11.5px}.pkc .vd.lo{background:#e6f6ec;color:#15803d}.pkc .vd.mid{background:#f1f3f5;color:#374151}.pkc .vd.hi{background:#fdeee6;color:#c2410c}.pkc .vd.na{background:#f5f5f5;color:#667}
+.pkc .sumry{font-size:12.5px;line-height:1.55;background:#fffbea;border-radius:12px;padding:9px 12px;color:#333}.pkc .star{color:#e0a100;font-size:12px;font-weight:700;white-space:nowrap}
 @media(max-width:780px){.pkc{grid-template-columns:minmax(0,1fr);grid-template-rows:none;padding:14px}.pkc .pp{grid-column:1;grid-row:auto}.pkc details,.pkc .plinks{grid-column:1;align-self:start}.pkc.hasim{grid-template-columns:minmax(0,1fr)}.pkc.hasim>*{grid-column:1!important;grid-row:auto!important}.pkc.hasim .pim{height:150px}.pkc .pp .tot{display:flex;flex-direction:column;gap:2px}}
 .tee .pkrow{display:flex;justify-content:center;align-items:flex-end;gap:14px;padding:26px 16px 6px;background:linear-gradient(#ffffff,#eef8f1)}
 .tee .pkrow img{height:84px;width:auto;animation:pkhop 1s ease-in-out infinite}.tee .pkrow img:nth-child(2){animation-delay:.15s}.tee .pkrow img:nth-child(3){animation-delay:.3s}
@@ -219,10 +234,12 @@ $('q-m').innerHTML=ms.map((m,i)=>'<option value="'+m+'"'+(i===1?' selected':'')+
 $('stats').innerHTML='<span><b>'+D.sellers.length+'<small>곳</small></b>비교 여행사</span><span><b>'+D.items.length+'<small>개</small></b>골프 패키지</span><span><b>'+D.items.filter(x=>x.st==='ok').length+'<small>개</small></b>현지 비용까지 총액 확인</span>';
 $('foot').textContent=D.kst+' 기준 '+D.sellers.join(' · ')+' 상품 목록. 가격은 각 여행사 목록의 1인 최저 출발가예요(유류할증료·세금은 대부분 포함, 일부 상품은 불포함). 출발일·인원에 따라 달라지니 예약 전 상품 페이지에서 꼭 확인하세요.';
 const calcUrl=x=>'./?url='+encodeURIComponent(x.u)+'&c='+encodeURIComponent(x.c)+'&t='+encodeURIComponent(x.t)+($('q-m').value?'&m='+$('q-m').value:'');
-const sched=x=>(x.n?x.n+'박'+(x.d?' '+x.d+'일':''):'')+(x.r?' · '+x.r+'라운드':'');
+const r1=n=>Math.round(n/1000)*1000;
+const dd2=s=>(+s.slice(5,7))+'/'+(+s.slice(8));
+const sched=x=>(x.n?x.n+'박'+(x.d?' '+x.d+'일':''):'')+(x.r?' · '+x.r+'라운드'+(x.rEst?' (추정)':''):'');
 const RCR=['tee-blue','putt-pink','tee-yellow','basket'];
 // 추천 패키지(메인의 추천 골프장 카드와 같은 모양)
-$('quick').innerHTML=D.rec.length?'<div class="qh"><div><span class="eb">추천 패키지</span><h2 class="sech">현지 비용까지 더해도 저렴한 편인 상품</h2></div><small>현지 비용 금액을 확인한 상품 중 같은 국가·같은 일정보다 총액이 낮은 상품</small></div><div class="recs">'+D.rec.map(i=>{const x=D.items[i];return '<button type="button" class="rec" data-i="'+i+'"><span class="rt">'+sc(x,'r'+i)+'<span class="cc">'+esc(x.c)+'</span></span><span class="rb"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>같은 '+x.n+'박 '+x.of+'개 중 '+(x.rank===1?'가장 저렴':x.rank+'번째')+'</em><small>최저 출발가 + 현지 비용</small></span></span></button>'}).join('')+'</div>':'';
+$('quick').innerHTML=D.rec.length?'<div class="qh"><div><span class="eb">추천 패키지</span><h2 class="sech">현지 비용까지 더해도 저렴한 편인 상품</h2></div><small>현지 비용 금액을 확인한 상품 중 같은 국가·같은 일정보다 총액이 낮은 상품</small></div><div class="recs">'+D.rec.map(i=>{const x=D.items[i];return '<button type="button" class="rec" data-i="'+i+'"><span class="rt">'+(x.im?'<img class="rim" src="'+esc(x.im[0])+'" alt="'+esc(x.im[1])+'" loading="lazy" referrerpolicy="no-referrer"><span class="rimn">'+esc(x.im[1])+'</span>':sc(x,'r'+i))+'<span class="cc">'+esc(x.c)+'</span></span><span class="rb"><b>'+esc(x.t)+'</b><small>'+esc(x.s)+' · '+esc(sched(x))+'</small><span class="rp"><strong>'+W(x.tot)+'</strong><em>같은 '+x.n+'박 '+x.of+'개 중 '+(x.rank===1?'가장 저렴':x.rank+'번째')+'</em><small>최저 출발가 + 현지 비용</small></span></span></button>'}).join('')+'</div>':'';
 document.querySelectorAll('.rec').forEach(b=>b.onclick=()=>{const x=D.items[+b.dataset.i];go({c:x.c,n:x.n>=5?'5':String(x.n||''),m:$('q-m').value,focus:+b.dataset.i})});
 // 검색: 메인 화면처럼 잠깐 캐디들이 모으는 장면을 보여 줘요(데이터는 이미 페이지 안에 있어요).
 let Q={},shown=20;
@@ -267,8 +284,8 @@ function card(x,i){
   // 골프장·호텔·항공·포함: 상품 설명에 적힌 것만. 없으면 '설명에 없음'.
   const no='<dd class="no">설명에 없음</dd>';
   const gl=[...(f.golf||[]),...(f.golfRaw||[])];const g=gl.length?'<dd>'+esc(gl.join(', '))+(gl.length>1?' <span class="ex">('+gl.length+'곳)</span>':'')+'</dd>':no;
-  const h=(f.hotel&&f.hotel.length)?'<dd>'+esc(f.hotel.join(', '))+'</dd>':no;
-  const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+'</dd>':no;
+  const h=(f.hotel&&f.hotel.length)?'<dd>'+esc(f.hotel.join(', '))+(f.stars?' <span class="star" title="상품 설명 기준">'+'★'.repeat(f.stars)+' '+f.stars+'성급</span>':'')+'</dd>':f.stars?'<dd><span class="star">'+'★'.repeat(f.stars)+' '+f.stars+'성급</span> <span class="ex">(호텔 이름은 설명에 없음)</span></dd>':no;
+  const bag=f.bagKg&&f.bagKg.length?' <span class="ex">· 위탁 수하물 '+(f.bagKg.length>1?f.bagKg[0]+'~'+f.bagKg[f.bagKg.length-1]+'kg (항공사별)':f.bagKg[0]+'kg')+'</span>':' <span class="ex">· 위탁 수하물 kg 설명에 없음</span>';const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+bag+'</dd>':f.bagKg?'<dd>'+bag+'</dd>':no;
   const inc=f.inc||{};const it=[['transfer','차량'],['breakfast','조식'],['lunch','중식'],['guide','가이드']].filter(([k])=>inc[k]!==null&&inc[k]!==undefined);
   // 2027-01-01 사용자: 상세 페이지의 긴 글을 카드에서 한눈에. 상세 글의 '포함/불포함' 목록을 그대로 줄여 보여요(없으면 예전 방식).
   const chips=(l,c)=>'<dd class="chs">'+l.map(t=>'<span class="ch'+(c?' '+c:'')+'">'+esc(t)+'</span>').join('')+'</dd>';
@@ -276,8 +293,36 @@ function card(x,i){
   const xc=(f.excl&&f.excl.length)?chips(f.excl,'nx'):(f.incl&&f.incl.length)?no:'';
   const fx='<dl class="fx"><dt>골프장</dt>'+g+'<dt>호텔</dt>'+h+'<dt>항공</dt>'+a+'<dt>포함</dt>'+ic+(xc?'<dt>불포함</dt>'+xc:'')+'</dl>';
   const ph='<div class="ph"><span class="sl">'+esc(x.s)+'</span><span>'+esc(sched(x))+'</span>'+(x.mon?'<span class="mo">· '+mm+'월 출발 가격</span>':'')+'</div>';
-  const pp='<div class="pp"><div class="tot"><small>'+(known?'1인 총액 (현지 비용 포함)':'1인 상품가')+'</small><span class="big'+(known?'':' u')+'">'+big+'</span></div><span class="brk">'+brk+'</span>'+rk+dsum+'</div>';
-  const more=(rows||det||ddet)?'<details><summary>계산 자세히 보기</summary><div class="in">'+rows+det+(ddet?'<div class="in">'+ddet+'</div>':'')+'<span class="o">환율은 티고다 가격표와 같은 값이에요. 포함 항목은 상품 설명에서 읽었어요.</span></div></details>':'';
+  // 2027-01-02 사용자: 오른쪽에 '패키지 가격 구성'과 '티고다 기준 직접 예약 시'를 같은 항목 순서로 나란히, 아래에 정리 문장.
+  const R=(a,b,c)=>'<div class="pkr'+(c?' '+c:'')+'"><span>'+a+'</span><span>'+b+'</span></div>';
+  const EB='<b class="est">추정</b>';
+  let pk='<div class="bx pk"><div class="bh">패키지 가격 구성 <small>1인</small></div>'+R(x.mon?'상품가 ('+mm+'월 출발 최저가)':'상품가 (최저 출발가)',W(x.p));
+  const tipK=[];
+  for(const q of x.parts){pk+=R(esc(q.k)+(q.pr==='round'&&q.t>1?' '+q.t+'회':'')+(q.g4?' <i class="nn">4인 기준</i>':''),'+'+W(q.krw));if(/캐디팁/.test(q.k))tipK.push(q.krw)}
+  for(const e of x.est){const nm=({caddie:'캐디피',cart:'카트비',tip:'캐디팁',transfer:'미팅·샌딩비',guide:'기사·가이드 경비'})[e.kind]||e.kind;pk+=R(nm+(e.per==='round'&&e.times>1?' '+e.times+'회':'')+' '+EB,'+'+W(e.krw),'e');if(e.kind==='tip')tipK.push(e.krw)}
+  for(const u of x.unk)pk+=R(esc(u),'<i class="nn">금액 미확인</i>','u');
+  if(!known)pk+=R('현지 필수 비용','<i class="nn">'+(x.st==='perRound'?'라운드 수 미확인':x.st==='none'?'설명에서 못 찾음':'미확인')+'</i>','u');
+  pk+=R(known?'1인 총액'+(x.st==='partial'?' (일부 빠짐)':''):'1인 상품가',known?W(x.tot)+(x.st==='partial'?' 이상':''):W(x.p),'sm')+'</div>';
+  // 직접 예약: 항공(최근 검색가)·골프(티고다 수집가, 캐디·카트 포함)·캐디팁(직접 가도 내요)·호텔(준비 중)·이동(추정).
+  let dv='',sum=null,note='';const y2=y;
+  if(y2){const tip=tipK.reduce((a,b)=>a+b,0);sum=y2.air?y2.air+y2.golf+tip:null;
+    dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시 <small>1인 · '+dd2(y2.dep)+'~'+dd2(y2.ret)+'</small></div>'
+      +R('항공 왕복'+(y2.air?' <i class="nn">'+(y2.direct?'직항':'경유 포함')+' 최근 검색가</i>':''),y2.air?W(y2.air):'<i class="nn">가격 없음</i>')
+      +R('골프 '+x.r+'회'+(x.rEst?' '+EB:'')+' <i class="nn">캐디·카트 포함</i>'+(y2.named?'':' <b class="est">지역 추정</b>'),W(y2.golf))
+      +(tip?R('캐디팁 <i class="nn">직접 가도 내요</i>',W(tip)):'')
+      +R('호텔 '+x.n+'박','<i class="nn">가격 준비 중</i>','u')
+      +(x.hx?R('이동 '+EB+' <i class="nn">차량 1대</i>','약 '+W(x.hx.krw).replace(/원$/,'')+'~'+W(x.hx.krwHi),'e'):x.tx?R('이동 '+EB+' <i class="nn">택시 1대</i>','약 '+W(x.tx.krw).replace(/원$/,'')+'~'+W(x.tx.krwHi),'e'):R('이동','<i class="nn">앱에서 확인</i>','u'))
+      +(sum?R('합계 (호텔·이동 제외)',W(sum),'sm'):'')+'</div>';
+  }else dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시</div><p class="nn">'+(x.dy?mm+'월은 골프 가격을 아직 못 모아 계산하지 못했어요.':!x.r?'라운드 수를 몰라 계산하지 못했어요.':'이 지역은 항공·골프 가격을 아직 연결하지 못했어요.')+'</p></div>';
+  // 비싼지 아닌지: 무엇과 비교했는지 같이 적어요. 호텔이 빠진 직접 예약 합계와 바로 싸다·비싸다 하지 않아요.
+  let vd='';
+  if(x.rk&&x.of)vd='<div class="vd '+(x.rk<=Math.ceil(x.of/3)?'lo':x.rk>x.of*2/3?'hi':'mid')+'">'+(x.rk<=Math.ceil(x.of/3)?'저렴한 편':x.rk>x.of*2/3?'비싼 편':'중간')+' <small>같은 '+esc(Q.c)+' '+x.n+'박 총액 확인 '+x.of+'개 중 '+x.rk+'번째</small></div>';
+  else vd='<div class="vd na"><small>'+(known?'같은 일정 상품이 3개 미만이라 순위를 매기지 않았어요':'현지 비용 금액을 다 못 읽어 순위에서 뺐어요')+'</small></div>';
+  if(known&&sum&&x.st==='ok'){const w=x.tot-sum;note='패키지는 상품가 '+W(x.p)+'에 현지에서 내는 '+W(x.tot-x.p)+'을 더해 1인 '+W(x.tot)+'이에요. 티고다가 찾아본 직접 예약은 항공 '+W(y2.air)+'(최근 검색가)와 골프 '+W(y2.golf)+'(티고다가 모은 캐디·카트 포함 가격)'+(tipK.length?', 캐디팁':'')+'을 더해 호텔과 이동을 빼고 '+W(sum)+'이에요. '+(w>0?'차이 '+W(w)+'로 호텔 '+x.n+'박과 이동을 해결하는 셈이라, 호텔을 1박 약 '+W(Math.round(w/x.n/1000)*1000)+'보다 싸게 구하면 직접 예약이 더 싸요.':'호텔을 빼도 직접 예약이 '+W(-w)+' 더 들어요. 이 패키지가 유리한 편이에요.')+(x.est.length||x.rEst?' 추정 표시가 있는 금액은 실제와 다를 수 있어요.':'')}
+  else if(sum)note='현지 비용 금액을 다 못 읽어 패키지 총액과 직접 예약을 바로 견주지 않았어요.';
+  const pp='<div class="pp">'+vd+pk+dv+(note?'<div class="sumry"><b>정리</b> '+note+'</div>':'')+'</div>';
+  const estd=(x.est.length?'<span class="o">추정: '+x.est.map(e=>(({caddie:'캐디피',cart:'카트비',tip:'캐디팁',transfer:'미팅·샌딩비',guide:'기사·가이드 경비'})[e.kind]||e.kind)+' '+(e.per==='round'?'18홀당 ':'')+W(r1(e.n18))).join(', ')+'. 이 상품 설명에는 금액이 없어서, 같은 나라 다른 여행사 상품 설명에 적힌 금액의 중간값으로 넣었어요.</span>':'')+(x.rEst?'<span class="o">라운드 수가 설명에 없어서(무제한 라운드 등) '+(x.d||'')+'일 일정에서 첫날·마지막 날을 빼고 하루 18홀로 잡았어요.</span>':'');
+  const more=(rows||det||ddet||estd)?'<details><summary>계산 자세히 보기</summary><div class="in">'+rows+det+(ddet?'<div class="in">'+ddet+'</div>':'')+estd+'<span class="o">환율은 티고다 가격표와 같은 값이에요. 포함 항목은 상품 설명에서 읽었어요.</span></div></details>':'';
   const pim=x.im?'<div class="pim"><img src="'+esc(x.im[0])+'" alt="'+esc(x.im[1])+'" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.remove()"><span>'+esc(x.im[1])+'</span></div>':'';
   return '<article class="pkc'+(x.im?' hasim':'')+'">'+pim+ph+'<h4>'+esc(x.t)+'</h4>'+fx+pp+more+'<div class="plinks"><a class="pv" href="'+esc(x.u)+'" target="_blank" rel="noopener noreferrer">상품 보기</a><a class="cl" href="'+esc(calcUrl(x))+'">직접 예약하면 얼마?</a></div></article>'}
 function render(){
@@ -302,4 +347,5 @@ function render(){
 const P=new URLSearchParams(location.search);if(P.get('c')&&D.counts[P.get('c')])go({c:P.get('c'),m:P.get('m')||'',n:P.get('n')||''},false,false);
 </script></body></html>`;
 writeFileSync(`${out}/list.html`, html);
+console.log('현지 비용 상태', JSON.stringify(items.reduce((a, x) => (a[x.st] = (a[x.st] || 0) + 1, a), {})), '· 추정 넣은 상품', items.filter((x) => x.est.length).length, '· 라운드 추정', items.filter((x) => x.rEst).length, '· 사진 없는 상품', items.filter((x) => !x.im).length, '· 성급', items.filter((x) => x.f && x.f.stars).length, '· 수하물kg', items.filter((x) => x.f && x.f.bagKg).length, '· 추정 기준', JSON.stringify(EST));
 console.log('패키지 모아보기 화면', items.length, '개 · 총액 확인', nOk, '· 순위 표시', items.filter((x) => x.rank).length, '· 추천', rec.length, '· 크기', Math.round(html.length / 1024) + 'KB');
