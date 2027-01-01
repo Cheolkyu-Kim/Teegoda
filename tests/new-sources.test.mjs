@@ -12,6 +12,7 @@ import { tableOf as gpTable, rowsOf as gpRows } from '../collectors/golfphuket/f
 import { courseOf as pnCourse, rowsOf as pnRows } from '../collectors/phuketgolfnet/fetch.mjs';
 import { courseOf as plCourse, rowsOf as plRows } from '../collectors/phuketleisure/fetch.mjs';
 import { listOf as cdList, rowsOf as cdRows } from '../collectors/cambodiagd/fetch.mjs';
+import { rowOf as blRow } from '../collectors/bluelao/fetch.mjs';
 import { courseOf as bmCourse, rowsOf as bmRows } from '../collectors/bluemango/fetch.mjs';
 import { bookgolfvnCard, gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
 
@@ -173,7 +174,23 @@ const CAMBODIA_PUBLIC_HOLIDAYS = new Set(["2027-01-07"]);
   assert.equal(cdList(html.replace('Value Added Tax, ', '')), null); // 포함 항목 안내가 바뀌면 멈춤
 });
 test('블루망고투어: 2인·3인 표가 따로 있으면 3인 줄 하나에 2인 금액을 함께 적는다', () => {
-  const tb = (n, p) => `<table class="busanweb_items_cost_list"><caption><b>\u200b${n}인 예약 요금 /1인당</b></caption><tr><th>홀수</th><th>주중/주말</th><th>구분</th><th>2026-11-01 ~ 2027-03-31</th><th>캐디피</th><th>카트피</th></tr><tr><td>18홀</td><td>주중</td><td>오전</td><td>1원 (${p} 바트)</td><td></td><td></td></tr></table>`;
+  const tb = (n, p) => `<table class="busanweb_items_cost_list"><caption><b>\u200b${n}인 예약 요금 /1인당</b></caption><tr><th>홀수</th><th>주중/주말</th><th>구분</th><th>2026-11-01 ~ 2027-03-31</th><th>캐디피</th><th>카트피</th></tr><tr><td>18홀</td><td>주중</td><td>오전</td><td>(${p} 바트)</td><td></td><td></td></tr></table>`;
   const r = bmRows(bmCourse(tb(2, '8,650') + tb(3, '7,550'), { id: 'TC1', name: '아마타', area: 'Pattaya' }), '2027-01-20');
   assert.deepEqual(r.map((x) => [x.price, x.party, x.minPlayers, x.price2]), [[7550, 3, 3, 8650]]);
+});
+
+test('블루망고투어: 예약 화면이 원화로 받는 금액(자체 환율)을 씁니다. 원화가 빠진 곳은 바트 그대로', () => {
+  const html = (w) => `<table class="busanweb_items_cost_list"><thead><tr><th rowspan="2">홀수</th><th rowspan="2">주중/주말</th><th rowspan="2">구분</th><th>2026-11-01 ~ 2027-03-31</th><th rowspan="2">캐디피</th><th rowspan="2">카트피</th></tr><tr><th>그린피</th></tr></thead><tbody><tr><td>18홀</td><td>주중</td><td>오전</td><td><b>${w}</b> (1,800 바트)</td><td><b>18,463원</b><br>(450바트)</td><td><b>32,824원</b><br>(800바트)</td></tr></tbody></table>`;
+  const at = (w) => bmRows(bmCourse(html(w), { id: 'TC1', name: '더 빈티지 클럽', area: 'Bangkok' }), '2027-01-20')[0];
+  const r = at('73,854원');
+  assert.deepEqual([r.price, r.caddieFee, r.cartFee, r.cur], [73854, 18463, 32824, 'KRW']);
+  const o = agencyCard({ ...r, source: 'bluemango' }, H2).offer;
+  assert.equal(o.tot, 125141);
+  assert.match(o.note, /캐디피 18,463원 · 카트비 32,824원/);
+  const b = at('');
+  assert.deepEqual([b.price, b.caddieFee, b.cartFee, b.cur], [1800, 450, 800, 'THB']);
+});
+
+test('블루투어: 예약 링크에 날짜가 들어가야 상품이 열립니다', () => {
+  assert.match(blRow({ id: '33', name: '라오스 비엔티안 롱비엔CC 골프장 예약', price: 131100 }, [], '2027-01-20').reserveUrl, /productid=33&startdate=2027-01-20$/);
 });

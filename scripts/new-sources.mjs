@@ -155,7 +155,7 @@ export function agencyCard(r, h) {
   const tot = cad && cart ? r.price + (cad.xc || 0) + (cart.xk || 0) : null;
   const note = [
     r.slot || null, r.party > 2 ? `${r.party}인 예약 기준` : null, r.price2 ? `2인 예약은 1인 ${won(r.price2, r.cur)}` : null, r.transfer ? '숙소 왕복 단독 차량 포함' : null,
-    r.caddieFee > 0 ? `캐디피 ${money(r.caddieFee, r.cur)}` : r.noCaddie ? '캐디 없음' : null, r.cartFee > 0 ? `카트비 ${money(r.cartFee, r.cur)}` : r.noCart ? '카트 없는 골프장' : null,
+    r.caddieFee > 0 ? `캐디피 ${won(r.caddieFee, r.cur)}` : r.noCaddie ? '캐디 없음' : null, r.cartFee > 0 ? `카트비 ${won(r.cartFee, r.cur)}` : r.noCart ? '카트 없는 골프장' : null,
     r.onsiteCaddie ? `캐디피 ${r.onsiteCaddie}페소 현장 별도` : null, r.onsiteCart ? `카트비 1대 ${r.onsiteCart}페소 현장 별도` : null,
     tot == null && !r.onsiteCaddie && !r.onsiteCart ? (r.transfer ? '캐디피·카트비 현장 별도' : '캐디·카트 포함 여부 미확인') : null, r.crew ? '기사 수고비·식대 현장 별도' : null, r.oddCart ? '홀수 인원은 카트 추가 요금' : null, r.meal ? '식사 포함' : null, r.nineTwice ? '9홀을 두 번 도는 18홀' : null, r.handicap ? '핸디캡 증명서 필요' : null, '예약 요청 후 확정',
   ].filter(Boolean).join(' · ');
