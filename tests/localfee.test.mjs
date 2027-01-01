@@ -35,6 +35,7 @@ assert.equal(parseLocalFees('불포함사항\n- 평일 2,750엔  / 주말 및 �
 assert.deepEqual(f('불포함\n- 캐디팁 불포함 ($20/18홀/1인)'), ['tip:20:USD:round:18']);
 // '골프 리조트(108홀)'은 라운드 수가 아니에요
 assert.equal(roundsOf('치앙마이 골프 5일# 가싼레가시+파노라마C.C 2색 라운드# 골프 리조트(108홀)'), null);
+assert.equal(roundsOf('[방콕] 아유타야 프리미엄 다색 골프 / 1일 36홀 / 국내 유일 카트피 포함!'), null); // 하루 홀 수는 라운드 합계가 아님
 // 라운드 수를 모르면 18홀마다 원화만
 assert.equal(localTotal(parseLocalFees('불포함사항\n■ 캐디피 : 400바트/18홀/1인\n■ 캐디팁 : 250바트/18홀/1인'), null, fx).per18, 27000);
 console.log('localfee 2 ok');
