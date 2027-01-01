@@ -27,6 +27,8 @@ function grid(table) {
 }
 export function courseOf(html, c) {
   const t = plain(html), out = { ...c, rates: [], caddie: 0, cart: 0, caddieWon: 0, cartWon: 0 };
+  // 표 제목 안에 안내 표가 또 들어 있는 골프장(니칸티 등)이 있어 제목은 글자만 남긴 뒤 요금표를 찾습니다
+  html = html.replace(/<caption[\s\S]*?<\/caption>/g, (x) => `<caption>${plain(x)}</caption>`);
   for (const m of html.matchAll(/<table[^>]*busanweb_items_cost_list[\s\S]*?<\/table>/g)) {
     // '2인 예약 요금'·'3인 예약 요금'처럼 인원별 표가 따로 있는 골프장(아마타 스프링)이 있어 표 제목의 인원을 함께 읽어요
     const party = Number((plain((m[0].match(/<caption[\s\S]*?<\/caption>/) || [''])[0]).replace(/\u200b/g, '').match(/(\d)\s*인\s*예약\s*요금/) || [])[1]) || null;

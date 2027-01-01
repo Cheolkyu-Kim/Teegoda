@@ -187,6 +187,8 @@ test('블루망고투어: 예약 화면이 원화로 받는 금액(자체 환율
   const o = agencyCard({ ...r, source: 'bluemango' }, H2).offer;
   assert.equal(o.tot, 125141);
   assert.match(o.note, /캐디피 18,463원 · 카트비 32,824원/);
+  const nested = html('73,854원').replace('<thead>', '<caption><div><table><tr><td>업체 안내</td></tr></table></div></caption><thead>');
+  assert.equal(bmRows(bmCourse(nested, { id: 'TC2', name: '니칸티', area: 'Bangkok' }), '2027-01-20')[0].price, 73854);
   const b = at('');
   assert.deepEqual([b.price, b.caddieFee, b.cartFee, b.cur], [1800, 450, 800, 'THB']);
 });
