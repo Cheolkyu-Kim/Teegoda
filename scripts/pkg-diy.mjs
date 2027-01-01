@@ -8,6 +8,7 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { catalogOf, parsePackage, GROUP_CODES, REGION_KEY, regionOf, playDatesOf, golfTable, addDays } from '../prototype/calc/engine.mjs';
 import { flightQuote } from '../server/flight.mjs';
 import { incExc, stayNames } from './pkg-text.mjs';
+import { parseFees2 } from '../collectors/packages/localfee.mjs';
 
 const [src, dir] = process.argv.slice(2);
 const j = JSON.parse(readFileSync(src, 'utf8'));
@@ -65,8 +66,18 @@ for (const x of j.items) {
     hs = hs.filter((h, i) => hs.findIndex((o) => hk(o) === hk(h)) === i).filter((h) => !hs.some((o) => o !== h && hk(o) !== hk(h) && hk(h).includes(hk(o).replace(/(호텔|리조트)$/, '')) && hk(h).length > hk(o).length));
     hotels.splice(0, hotels.length, ...hs); }
   x.hotels = hotels;
+  // 2027-01-02: 불포함 필수 비용을 다시 읽어요(상세 글 + 불포함 목록). 못 읽으면 수집 때 값을 그대로 둬요. 금액 없는 비용은 unpriced로.
+  { const f2 = parseFees2(x.txt || '', ie.exc); if (f2 && (f2.fees.length || f2.unpriced.length)) { x.fees = f2.fees; x.unpriced = f2.unpriced; } }
+  // 라운드 수를 못 읽은 상품('무제한 라운드' 등)은 N일 일정에서 첫날·마지막 날을 빼고 하루 18홀로 추정해요(화면에 '추정' 표시).
+  if (!x.rounds && x.days >= 3) x.rounds = { rounds: x.days - 2, holes: 18, est: true };
+  // 호텔 성급·위탁 수하물 kg: 상품 설명에 적힌 것만. 여러 값이면 범위로.
+  { const txt = x.title + '\n' + (x.txt || '').slice(0, 12000);
+    const kg = [...new Set([...txt.matchAll(/(?:위탁\s*수하물|무료\s*수하물|수하물|위탁)[^\n]{0,40}?(\d{2})\s*kg/gi)].map((m) => +m[1]).filter((n) => n >= 10 && n <= 40))].sort((a, b) => a - b);
+    const st = []; for (const h of hotels) { const k = h.replace(/\s*(호텔|리조트)$/, ''); const i = txt.indexOf(k); if (i < 0) continue; const w = txt.slice(Math.max(0, i - 30), i + k.length + 40); const m = w.match(/([3-5])\s*성(?:급)?(?![가-힣]*\s*호텔\s*(?:업그레이드|변경))/); if (m) st.push(+m[1]); }
+    if (!st.length) { const m = x.title.match(/([3-5])\s*성급/); if (m) st.push(+m[1]); }
+    x.bagKg = kg.length ? kg : null; x.stars = st.length ? Math.max(...st) : null; }
   x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
-    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6),
+    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6), bagKg: x.bagKg, stars: x.stars,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
