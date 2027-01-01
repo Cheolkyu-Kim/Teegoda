@@ -119,9 +119,41 @@ export function gbvietnamCard(r, h) {
   };
 }
 
+// 현지·한국·일본 여행사의 공개 요금표(2027-01 두 번째 묶음). 모두 예약 요청 뒤 확정이고, 포함 항목은 화면에 적힌 것만 포함으로 둡니다.
+// 골프장 이름이 한국어·일본어라 정식 영어 이름은 collectors/geo/overseas-names.json 의 byId(sea-<줄임말>-<번호>)로 잇습니다.
+export const AGENCY = {
+  maitour: ['마이투어', 'mt'], bluelao: ['블루투어', 'bl'], travellao: ['트래블라오', 'tl'], swingcm: ['스윙치앙마이', 'sc'],
+  thaigolfjp: ['타이골프', 'tj'], bluemango: ['블루망고투어', 'bm'], tour5: ['투어파이브', 't5'], mgb: ['말레이시아 골프부킹', 'mb'],
+};
+const LA_AREA = { Vientiane: '비엔티안', 'Luang Prabang': '루앙프라방', 'Vang Vieng': '비엔티안' };
+const MY_AREA = { 'Kuala Lumpur': '슬랑오르', Langkawi: '케다', Ipoh: '페락', Penang: '페낭', Johor: '조호르', Malacca: '말라카', 'Kota Kinabalu': '사바', Kuching: '사라왁', Pahang: '파항' };
+const PH_AREA = { Clark: '클락', Manila: '마닐라', Cebu: '세부' };
+const won = (v, cur) => (cur === 'KRW' ? `${Math.round(v).toLocaleString('en-US')}원` : cur === 'JPY' ? `${Math.round(v).toLocaleString('en-US')}엔` : money(v, cur));
+// h: { CNAME, seaArea }
+export function agencyCard(r, h) {
+  const [site, k] = AGENCY[r.source], country = h.CNAME[r.country] || r.country, place = r.country === 'TH' ? [r.address, r.area].filter(Boolean).join(', ') : '';
+  const area = r.country === 'TH' ? h.seaArea({ location: place, courseName: r.courseNameEn || r.courseName }) : `${country} > ${{ LA: LA_AREA, MY: MY_AREA, PH: PH_AREA }[r.country]?.[r.area] || (/Cavite|Laguna|Rizal|Batangas/i.test(r.address || '') ? '마닐라' : '기타 지역')}`;
+  // 캐디: 포함(ci) · 필수 금액을 더함(xc) · 없음. 카트: 포함(ki) · 선택 금액(ko) · 필수 금액을 더함(xk) · 카트 없는 골프장.
+  const cad = r.caddie ? { ci: 1, xc: 0 } : r.caddieFee > 0 ? { xc: r.caddieFee } : r.noCaddie ? { xc: 0 } : null;
+  const cart = r.cart ? { ki: 1, cart: 1 } : r.cartFee > 0 ? (r.cartOptional ? { ko: r.cartFee } : { xk: r.cartFee }) : r.noCart ? {} : null;
+  const tot = cad && cart ? r.price + (cad.xc || 0) + (cart.xk || 0) : null;
+  const note = [
+    r.slot || null, r.party > 2 ? `${r.party}인 예약 기준` : null, r.price2 ? `2인 예약은 1인 ${won(r.price2, r.cur)}` : null, r.transfer ? '숙소 왕복 단독 차량 포함' : null,
+    r.caddieFee > 0 ? `캐디피 ${money(r.caddieFee, r.cur)}` : r.noCaddie ? '캐디 없음' : null, r.cartFee > 0 ? `카트비 ${money(r.cartFee, r.cur)}` : r.noCart ? '카트 없는 골프장' : null,
+    r.onsiteCaddie ? `캐디피 ${r.onsiteCaddie}페소 현장 별도` : null, r.onsiteCart ? `카트비 1대 ${r.onsiteCart}페소 현장 별도` : null,
+    tot == null && !r.onsiteCaddie && !r.onsiteCart ? (r.transfer ? '캐디피·카트비 현장 별도' : '캐디·카트 포함 여부 미확인') : null, r.crew ? '기사 수고비·식대 현장 별도' : null, r.oddCart ? '홀수 인원은 카트 추가 요금' : null, r.meal ? '식사 포함' : null, r.nineTwice ? '9홀을 두 번 도는 18홀' : null, r.handicap ? '핸디캡 증명서 필요' : null, '예약 요청 후 확정',
+  ].filter(Boolean).join(' · ');
+  return {
+    key: `sea-${k}-${r.courseId}`, loc: place, base: { country: r.country, name: r.courseName, area },
+    offer: {
+      site, time: null, price: r.price, cur: r.cur, url: r.reserveUrl, ...(tot != null ? { ...cad, ...cart, tot } : { ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}) }), ...(r.minPlayers > 1 ? { pmin: r.minPlayers } : {}), note,
+    },
+  };
+}
+
 // 요금표만 공개하고 예약 요청 뒤에 확정하는 예약처는 지난 요금이 남아 있을 수 있어요. 같은 날 같은 골프장의 다른 예약처 최저가보다
 // 훨씬 낮으면(비교할 곳이 둘 이상이면 70% 미만, 하나면 60% 미만) 옵션에는 두고 최저가 비교에서 뺍니다(fu + lq).
-const BY_REQUEST = new Set(['고골프', '베이골프', '플라이트골프', '티타임스 베트남', '골프부킹비엣남']);
+const BY_REQUEST = new Set(['고골프', '베이골프', '플라이트골프', '티타임스 베트남', '골프부킹비엣남', ...Object.values(AGENCY).map(([site]) => site)]);
 export function markDoubtful(courses, krw) {
   let n = 0;
   for (const c of courses) {

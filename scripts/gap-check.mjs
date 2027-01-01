@@ -18,8 +18,8 @@ const SKIP = /^(doubleeagle|raw-sample)/;
 
 // 파일 이름 → 출처 이름(골프세이버스는 묶음 s0~s3 따로: 묶음 하나가 통째로 빠진 것도 보이게), 날짜
 // 이달 요금표만 공개하는 예약처: 다음 달 날짜가 비어 있는 게 정상이라 '뒤 날짜·일부 날짜 비어 있음' 검사에서 뺍니다.
-// 티타임스 베트남·골프부킹비엣남은 공휴일(설 연휴 등) 요금을 따로 알려 줘서 그날을 비워 두는 게 정상이에요.
-const MONTH_ONLY = new Set(['baygolf', 'flightgolf', 'teetimesvn', 'gbvietnam']);
+// 티타임스 베트남·골프부킹비엣남은 공휴일(설 연휴 등) 요금을 따로 알려 줘서 그날을 비워 두는 게 정상이에요. 기간별 요금표를 쓰는 동남아 여행사도 같아요.
+const MONTH_ONLY = new Set(['baygolf', 'flightgolf', 'teetimesvn', 'gbvietnam', 'travellao', 'swingcm', 'thaigolfjp', 'bluemango', 'mgb']);
 const keyOf = (f) => {
   const d = (f.match(/\d{4}-\d{2}-\d{2}/) || [])[0] || null;
   const src = f.replace(/\.json$/, '').replace(/-?\d{4}-\d{2}-\d{2}/, '').replace(/-japan$/, '');

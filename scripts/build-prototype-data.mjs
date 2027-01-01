@@ -5,7 +5,7 @@ import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard } from './new-sources.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, agencyCard, AGENCY } from './new-sources.mjs';
 import { localizeOverseas } from './overseas-names.mjs';
 import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
@@ -344,6 +344,11 @@ for (const f of files) {
       // 골프부킹비엣남(golf-booking.vn, 베트남): 평일·주말로 나뉜 외국인 1인 요금. 캐디·카트 포함.
       const g = gbvietnamCard(r, { gkArea });
       add(g.key, g.base, g.offer);
+    } else if (AGENCY[r.source]) {
+      // 마이투어·블루투어·트래블라오·스윙치앙마이·타이골프·블루망고·투어파이브·말레이시아 골프부킹: 여행사의 공개 요금표.
+      const a = agencyCard(r, { CNAME, seaArea });
+      if (a.loc) r.location ||= a.loc;
+      add(a.key, a.base, a.offer);
     } else if (r.source === 'golfbooking-vn') {
       // 골프부킹(golfbooking.com.vn, 베트남): 날짜별 티타임 1인 외국인 요금(동). 포함 항목에 캐디·카트가 있으면 그 금액이 캐디·카트 포함 1인 금액이에요.
       const both = r.caddie && r.cart;

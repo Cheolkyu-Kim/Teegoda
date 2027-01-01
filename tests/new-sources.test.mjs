@@ -6,7 +6,8 @@ import { caddieOf, stdPrice } from '../collectors/gogolf/fetch.mjs';
 import { rowsOf as fgRows } from '../collectors/flightgolf/fetch.mjs';
 import { rowsOf as tvRows } from '../collectors/teetimesvn/fetch.mjs';
 import { listOf as gvList, slotsOf, rowOf } from '../collectors/gbvietnam/fetch.mjs';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful } from '../scripts/new-sources.mjs';
+import { inclusion } from '../collectors/tour5/fetch.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
 
 const h = { CNAME: { VN: '베트남', TH: '태국', ID: '인도네시아', MY: '말레이시아', SG: '싱가포르' }, seaArea: () => '태국 > 방콕', gkArea: () => '베트남 > 하노이' };
 const q = (o) => ({ golfCourseId: 1, golfCourseName: 'Test Golf', serviceQuotationTypeName: 'MIỀN BẮC', dayOfWeek: 'Mon - Sun', time: 'All tee times', dealerPrice: 0, weekenDealerPrice: 0, ...o });
@@ -93,4 +94,26 @@ test('요청 예약 가격이 다른 예약처보다 지나치게 낮으면 최�
   assert.equal(markDoubtful([c], krw), 1); assert.equal(c.offers[0].fu, 1); assert.equal(c.offers[1].fu, undefined);
   assert.equal(markDoubtful([{ offers: [o('고골프', 4000), o('골프T', 5000)] }], krw), 0); // 조금 싼 것은 그대로 비교
   assert.equal(markDoubtful([{ offers: [o('고골프', 1000), o('베이골프', 5000)] }], krw), 0); // 비교할 다른 예약처가 없으면 판단하지 않음
+});
+
+// 두 번째 묶음(여행사 요금표)
+const H2 = { CNAME: { PH: '필리핀', TH: '태국', LA: '라오스', MY: '말레이시아' }, seaArea: () => '태국 > 방콕' };
+const row = (o) => ({ source: 'bluemango', country: 'TH', courseId: 'A', courseName: '가 골프', area: 'Bangkok', price: 2500, cur: 'THB', reserveUrl: 'https://x/', ...o });
+test('여행사 요금표: 캐디피를 더하고, 선택 카트는 따로 두고, 모르면 합계를 만들지 않는다', () => {
+  const a = agencyCard(row({ caddieFee: 450, cartFee: 850, cartOptional: true }), H2).offer;
+  assert.deepEqual([a.tot, a.xc, a.ko, a.xk], [2950, 450, 850, undefined]);
+  const b = agencyCard(row({ caddieFee: 450, cartFee: 850 }), H2).offer;
+  assert.deepEqual([b.tot, b.xk, b.ko], [3800, 850, undefined]);
+  const c = agencyCard(row({ source: 'mgb', country: 'MY', area: 'Penang', cur: 'JPY', noCaddie: true, cart: true }), H2);
+  assert.deepEqual([c.offer.tot, c.offer.ki, c.base.area], [2500, 1, '말레이시아 > 페낭']);
+  assert.equal(agencyCard(row({ cart: true }), H2).offer.tot, undefined);
+  assert.equal(agencyCard(row({ source: 'bluelao', country: 'LA', area: 'Vientiane', cur: 'KRW', caddie: true, noCart: true }), H2).offer.tot, 2500);
+});
+test('투어파이브: 포함사항에 이름이 있어도 별도 결제라고 적혀 있으면 포함이 아니다', () => {
+  assert.deepEqual(inclusion('포함사항 18홀 그린피 카트피 캐디피 보험료 불포함사항 팁'), { caddie: true, cart: true });
+  assert.deepEqual(inclusion('포함사항 선택한 홀 수의 그린피 차량. 캐디피, 카트피, 보험료 등 현장 추가비용은 별도로 결제해 주시면 됩니다. 현장 추가비용 안내'), { caddie: false, cart: false });
+  assert.deepEqual(inclusion('포함사항 그린피 캐디피 불포함사항 카트피 — 2인 1카트 1,200페소'), { caddie: true, cart: false });
+  const o = agencyCard(row({ source: 'tour5', country: 'PH', area: 'Manila', cur: 'KRW', price: 130000, price2: 180000, party: 4, transfer: true, onsiteCaddie: '600', onsiteCart: '1,000' }), H2).offer;
+  assert.equal(o.tot, undefined);
+  assert.match(o.note, /2인 예약은 1인 180,000원.*캐디피 600페소 현장 별도 · 카트비 1대 1,000페소 현장 별도/);
 });
