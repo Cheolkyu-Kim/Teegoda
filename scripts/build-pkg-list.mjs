@@ -122,7 +122,7 @@ const PKG_CSS = `
 .pkc .pp small{font-size:12px;color:var(--sub)}.pkc .pp .big{font-size:24px;font-weight:900;letter-spacing:-.3px;color:var(--ink);white-space:nowrap}.pkc .pp .big.u{font-size:16px;color:var(--sub)}
 .pkc .pp .brk{font-size:12.5px;color:var(--sub)}
 .pkc .dsum{margin-top:4px;border-top:1px solid var(--line);padding-top:8px;font-size:13px;display:flex;flex-direction:column;gap:3px}
-.pkc .dsum .pkr span:last-child{font-weight:800;color:var(--ink)}.pkc .dsum .rs{background:#eaf2ff;border-radius:10px;padding:6px 9px}
+.pkc .dsum .pkr span:last-child{font-weight:800;color:var(--ink)}.pkc .dsum .dtl{color:var(--mut,#667);font-size:12px}.pkc .dsum .nn{font-style:normal;font-weight:500;color:#98a}.pkc .dsum .sm{border-top:1px dashed var(--line);padding-top:4px}.pkc .dsum .rs{background:#eaf2ff;border-radius:10px;padding:6px 9px}
 .pkc details{grid-column:1;font-size:13px;color:var(--sub)}.pkc details summary{cursor:pointer;font-weight:700;color:var(--green);list-style:none}.pkc details summary::-webkit-details-marker{display:none}
 .pkc details summary:before{content:'+ '}.pkc details[open] summary:before{content:'− '}
 .pkc details .in{margin-top:8px;display:flex;flex-direction:column;gap:4px}.pkc details ul{margin:4px 0;padding-left:18px}.pkc details .o{display:block;font-size:11.5px;color:#9aa6a0}
@@ -222,7 +222,10 @@ function card(x,i){
   let dsum='',ddet='';const y=x.dy&&Q.m?x.dy[Q.m]:null;
   if(y){const dd=s=>(+s.slice(5,7))+'/'+(+s.slice(8));const sum=y.air?y.air+y.golf:null;
     ddet='<b>직접 예약 참고 ('+dd(y.dep)+'~'+dd(y.ret)+' 기준, 호텔 빼고)</b><div class="pkr"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="pkr"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장 '+y.nGolf+'곳':'<b class="est">지역 추정</b> 이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>';
-    if(sum){dsum='<div class="dsum"><div class="pkr"><span>직접 예약 (항공+골프)</span><span>'+W(sum)+'</span></div>';
+    // 2027-01-01 사용자: 항공·골프·호텔을 항목별로 한 줄씩. 호텔은 가격 연결 전이라 '준비 중'으로 자리만 둬요.
+    dsum='<div class="dsum"><div class="dtl">직접 예약하면 ('+dd(y.dep)+'~'+dd(y.ret)+')</div><div class="pkr"><span>항공 왕복</span><span>'+(y.air?W(y.air):'<i class="nn">가격 없음</i>')+'</span></div><div class="pkr"><span>골프 '+x.r+'회'+(y.named?'':' <b class="est">지역 추정</b>')+'</span><span>'+W(y.golf)+'</span></div><div class="pkr"><span>호텔 '+x.n+'박</span><span><i class="nn">가격 준비 중</i></span></div>';
+    if(!sum)dsum+='</div>';
+    if(sum){dsum+='<div class="pkr sm"><span>항공+골프 합계</span><span>'+W(sum)+'</span></div>';
       if(x.st==='ok'){const w=x.tot-sum;dsum+='<div class="pkr rs"><span>남는 몫 (호텔·차량·식사)</span><span>'+(w>=0?W(w):'-'+W(-w))+'</span></div>'}
       dsum+='</div>';
       ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+x.n+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
