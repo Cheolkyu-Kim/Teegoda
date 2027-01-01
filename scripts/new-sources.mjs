@@ -37,3 +37,29 @@ export function gogolfCard(r, h) {
     },
   };
 }
+
+// 베이골프(baygolf.vn) 이달 요금표. 표 안내: '18홀 티타임 기준, 그린피·캐디·카트(2인 1대) 포함'.
+// 표의 '추가금(Surcharge)'은 어떤 경우에 붙는지 적혀 있지 않고, 해외 골프장은 '해외 예약 수수료·송금 수수료 별도'라고 적혀 있어요.
+// 결제 때 더 붙을 수 있는 금액을 모르므로 그런 가격은 fu(수수료 금액 모름)로 두어 옵션에만 보이고 최저가 비교에서는 빠집니다.
+// h: { CNAME, seaArea, vnArea, gkArea }
+const ascii = (s = '') => String(s).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').replace(/Đ/g, 'D');
+const BY_NAME = [[/Sky Lake.*\(S[âa]n Lake\)/i, 'Sky Lake Golf Resort - Lake Course'], [/Sky Lake.*\(S[âa]n Sky\)/i, 'Sky Lake Golf Resort - Sky Course']];
+export function baygolfCard(r, h) {
+  const country = h.CNAME[r.country] || r.country, place = ascii([r.address, r.region, r.courseNameFull].filter(Boolean).join(', '));
+  const area = r.country === 'VN' ? h.gkArea(place) : r.country === 'TH' ? h.seaArea({ location: place, courseName: r.courseName }) : `${country} > ${country}`;
+  let name = (BY_NAME.find(([re]) => re.test(r.courseNameFull || '')) || [])[1] || r.courseName;
+  if (r.course && /Laguna National/i.test(name)) name = `Laguna National Golf & Country Club - ${r.course === 'MASTER' ? 'Masters' : 'Classic'} Course`;
+  const cur = r.cur === 'VND' ? `${Math.round(r.surcharge / 1000) * 1000}`.replace(/\B(?=(\d{3})+$)/g, ',') + '동' : '';
+  return {
+    key: `sea-by-${r.courseId}${r.course ? `-${r.course.toLowerCase()}` : ''}`, loc: place,
+    base: { country: r.country, name, nameEn: name, area, ...(r.lat > 0 ? { lat: r.lat, lng: r.lng } : {}), ...(r.imageUrl ? { image: r.imageUrl } : {}) },
+    offer: {
+      site: '베이골프', time: r.teeFrom && r.teeTo ? `${r.teeFrom}~${r.teeTo}` : r.teeFrom || null, price: r.price, cur: r.cur, url: r.reserveUrl,
+      tot: r.price, xc: 0, ci: 1, ki: 1, cart: 1, ...(r.surcharge > 0 || r.intlFee ? { fu: 1 } : {}), ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
+      note: [
+        r.rate === 'korean' ? '한국인 요금' : r.rate === 'inbound' ? '외국인 요금' : null, `${Number(String(r.priceMonth).slice(5))}월 요금표 기준 · 예약 요청 후 확정`,
+        !r.teeFrom && r.teeTo ? `${r.teeTo} 이전 티오프` : null, r.surcharge > 0 ? `추가금 ${cur} 안내가 있음(조건은 예약 때 확인)` : null, r.intlFee ? '해외 예약·송금 수수료 별도' : null, r.meal ? '식사 포함' : null,
+      ].filter(Boolean).join(' · '),
+    },
+  };
+}
