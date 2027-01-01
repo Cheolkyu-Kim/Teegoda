@@ -219,6 +219,7 @@
     ['숙박객 전용', '宿泊者限定', '仅限住客', 'Resort guests only'],
     ['리조트 숙박객 전용 · 최저가 비교 제외', 'リゾート宿泊者限定・最安比較対象外', '仅限度假村住客・不参与最低价比较', 'Resort guests only · not in lowest-price comparison'],
     ['수수료 별도', '手数料別', '手续费另计', 'Fee extra'],
+    ['평점·영상 후기', '評価・動画レビュー', '评分·视频评价', 'Ratings & videos'],
     ['18홀 가격 확인 필요', '18ホールの料金か要確認', '是否为18洞价格待确认', '18-hole price to confirm'],
     ['다른 예약처보다 많이 낮아 예약 때 금액 확인(최저가 비교 제외)', '他の予約サイトよりかなり安いため予約時に要確認（最安比較対象外）', '比其他预订网站低很多，预订时请确认金额（不参与最低价比较）', 'Much lower than other sites, check when booking (not in lowest-price comparison)'],
     ['서비스 수수료 별도(최저가 비교 제외)', 'サービス手数料別（最安比較対象外）', '服务费另计（不参与最低价比较）', 'Service fee extra (not in lowest-price comparison)'],
@@ -731,6 +732,9 @@
     [/^해외 골프장은 카드와 같이 캐디·카트를 더한 1인 금액으로 비교합니다\.$/, '海外ゴルフ場はキャディ・カートを加えた1人料金で比較します。', '海外球场按含球童和球车的每人价格比较。', 'Overseas courses are compared per player including caddie & cart.'],
     [/^가격 칸을 누르면 해당 예약처 화면으로 이동합니다\.$/, '料金のマスを押すと予約サイトへ移動します。', '点击价格格子即可前往对应的预订网站。', 'Tap a price to open that booking site.'],
     [/^가격은 (\d+)\. (\d+)\. (\d+)\. (오전|오후) (\d+:\d+)(?::\d+)? 기준으로 각 예약처 공개 화면에서 모은 값이라 실제와 다를 수 있습니다\.$/, '料金は%T時点で各予約サイトの公開画面から集めたもので、実際と異なる場合があります。', '价格为%T时从各预订网站公开页面采集，可能与实际不同。', 'Prices were collected from public booking pages as of %T and may differ from the current price.'],
+    [/^환산은 1엔=(.+?)(?:위안|달러) 참고 환율입니다\.$/, '換算は参考レートです。', '人民币按1日元=$1元的参考汇率换算。', 'USD uses a reference rate of ¥1 = US$$1.'],
+    [/^표시 금액은 예약처의 엔화 금액 그대로이며 실제 결제도 엔화로 진행됩니다\.$/, '表示金額は予約サイトの円建て料金そのままで、実際の決済も日本円です。', '显示金额为预订网站的日元价格，实际也以日元结算。', 'Prices are the booking site’s own yen prices; you also pay in yen.'],
+    [/^표시 금액은 (?:(.+?) )?환율 1엔=(.+?)(?:위안|달러)\((.+?)\) 기준으로 환산한 금액이며 실제 결제는 엔화로 진행됩니다\.$/, '表示金額は@1のレートで換算したもので、実際の決済は日本円です。', '显示金额按@1汇率1日元=$2元人民币（@3）换算，实际以日元结算。', 'Amounts are converted at ¥1 = US$$2 (@1, @3); you pay in yen.'],
     [/^원화는 1엔=(.+)원 참고 환율입니다\.$/, 'ウォン換算は1円=$1ウォンの参考レートです。', '韩元按1日元=$1韩元的参考汇率换算。', 'KRW uses a reference rate of ¥1 = ₩$1.'],
     [/^표시 금액은 (?:(.+?) )?환율 1엔=(.+?)원\((.+?)\) 기준으로 환산한 금액이며 실제 결제는 엔화로 진행됩니다\.$/, '表示金額は@1のレート（1円=$2ウォン、@3）で換算したもので、実際の決済は日本円です。', '显示金额按@1汇率1日元=$2韩元（@3）换算，实际以日元结算。', 'Amounts are converted at ¥1 = ₩$2 (@1, @3); you pay in yen.'],
     [/^플랜명·취소 규정 번역은 골프 용어 사전으로 옮긴 참고용이니, 정확한 내용은 원문과 예약 페이지에서 확인해 주세요\.$/, 'プラン名・キャンセル規定は原文と予約ページでご確認ください。', '方案名称和取消规定的译文仅供参考，请以原文和预订页面为准。', 'Plan names and cancellation terms are translated for reference; please check the original and the booking page.'],
@@ -752,7 +756,17 @@
     const o = ps.map((q) => { const v = sent(q); if (v != null) return v; const w = tr(q.replace(/\.$/, '')); return HAN.test(w) ? null : /[.。!?]$/.test(w) ? w : w + (L === 'en' ? '.' : '。'); });
     return o.includes(null) ? null : o.join(L === 'en' ? ' ' : '');
   }
+  // 사전의 금액 문구는 대부분 ₩로 적혀 있어요. 엔·위안·달러로 적힌 같은 문구는 ₩로 바꿔 찾은 뒤 원래 기호로 되돌립니다.
+  const SYM = /CN¥|US\$|¥|฿/g;
   function tr(text) {
+    const out = tr0(text);
+    if (!HAN.test(out) || text.includes('₩')) return out;
+    const sy = [...new Set(text.match(SYM) || [])];
+    if (sy.length !== 1) return out;
+    const v = tr0(text.replace(SYM, '₩'));
+    return HAN.test(v) ? out : v.split('₩').join(sy[0]);
+  }
+  function tr0(text) {
     if (!HAN.test(text)) return text;
     const lead = text.match(/^\s*/)[0], tail = text.match(/\s*$/)[0];
     let s = text.trim().replace(/\s+/g, ' ');
