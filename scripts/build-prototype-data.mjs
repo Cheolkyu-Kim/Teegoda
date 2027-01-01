@@ -5,7 +5,7 @@ import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, agencyCard, AGENCY } from './new-sources.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, bookgolfvnCard, agencyCard, AGENCY } from './new-sources.mjs';
 import { localizeOverseas } from './overseas-names.mjs';
 import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
@@ -50,6 +50,7 @@ const PROV = { 경상남도: '경남', 경상북도: '경북', 전라남도: '�
 const GS_FEE_RATE = BOOKING_FEES.golfsavers?.rate ?? 0.04;
 const GK_FEE_RATE = BOOKING_FEES['golfbooking-vn']?.rate ?? 0.034;
 const TV_FEE_RATE = BOOKING_FEES.teetimesvn?.rate ?? 0.02;
+const BG_FEE_RATE = BOOKING_FEES.bookgolfvn?.rate ?? 0.03;
 function rateFee(t, price, rate) {
   const base = t.tot ?? price;
   const sf = Math.round(base * rate * 100) / 100;
@@ -340,12 +341,17 @@ for (const f of files) {
       const t = teetimesvnCard(r, { gkArea }, (p) => rateFee({ tot: p }, p, TV_FEE_RATE));
       r.address ||= t.loc;
       add(t.key, t.base, t.offer);
+    } else if (r.source === 'bookgolfvn') {
+      // 북골프 베트남(bookgolf.vn): 해외 손님용 예약 창의 날짜별 1인 요금(캐디·카트 포함). 카드 수수료 3%를 더합니다.
+      const b = bookgolfvnCard(r, { gkArea }, (p) => rateFee({ tot: p }, p, BG_FEE_RATE));
+      r.address ||= b.loc;
+      add(b.key, b.base, b.offer);
     } else if (r.source === 'gbvietnam') {
       // 골프부킹비엣남(golf-booking.vn, 베트남): 평일·주말로 나뉜 외국인 1인 요금. 캐디·카트 포함.
       const g = gbvietnamCard(r, { gkArea });
       add(g.key, g.base, g.offer);
     } else if (AGENCY[r.source]) {
-      // 마이투어·블루투어·트래블라오·스윙치앙마이·타이골프·블루망고·투어파이브·말레이시아 골프부킹: 여행사의 공개 요금표.
+      // 마이투어·블루투어·트래블라오·스윙치앙마이·타이골프·블루망고·투어파이브·말레이시아 골프부킹·골프푸켓·푸켓골프넷·푸켓골프레저: 여행사의 공개 요금표.
       const a = agencyCard(r, { CNAME, seaArea });
       if (a.loc) r.location ||= a.loc;
       add(a.key, a.base, a.offer);

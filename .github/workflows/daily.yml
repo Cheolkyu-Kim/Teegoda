@@ -246,6 +246,10 @@ jobs:
           블루망고투어 (태국 기간별 요금)|timeout 20m node collectors/bluemango/fetch.mjs --dates "$DATES"
           투어파이브 (필리핀 날짜별 요금)|timeout 20m node collectors/tour5/fetch.mjs --dates "$DATES"
           말레이시아 골프부킹 (평일·주말 요금)|timeout 30m node collectors/mgb/fetch.mjs --dates "$DATES"
+          북골프 베트남 (날짜별 요금)|timeout 15m node collectors/bookgolfvn/fetch.mjs --dates "$DATES"
+          골프푸켓 (태국 푸켓 시즌 요금)|timeout 5m node collectors/golfphuket/fetch.mjs --dates "$DATES"
+          푸켓골프넷 (태국 푸켓 기간별 요금)|timeout 5m node collectors/phuketgolfnet/fetch.mjs --dates "$DATES"
+          푸켓골프레저 (태국 푸켓 기간별 요금)|timeout 5m node collectors/phuketleisure/fetch.mjs --dates "$DATES"
           자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES" --plan-cache jalan-plan-cache.json
           L
       - uses: actions/cache/save@v4

@@ -46,3 +46,5 @@ export async function save(source, dates, rowsOf) {
     console.log(`${d}: ${rows.length}건 · 골프장 ${new Set(rows.map((r) => r.courseId)).size}곳`);
   }
 }
+// 날짜 없는 요금표라 정기 휴장일을 따로 뺍니다. 아퀠라는 화요일 휴장(phuketgolfleisure.com 코스 안내 'Open Daily (Closed Tues)', 2027-01-01 확인).
+export const closedOn = (name, d) => /aquella/i.test(name) && new Date(`${d}T00:00:00Z`).getUTCDay() === 2;

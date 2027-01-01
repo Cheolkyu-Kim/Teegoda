@@ -7,7 +7,11 @@ import { rowsOf as fgRows } from '../collectors/flightgolf/fetch.mjs';
 import { rowsOf as tvRows } from '../collectors/teetimesvn/fetch.mjs';
 import { listOf as gvList, slotsOf, rowOf } from '../collectors/gbvietnam/fetch.mjs';
 import { inclusion } from '../collectors/tour5/fetch.mjs';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
+import { courseOf as bgCourse, rowOf as bgRow } from '../collectors/bookgolfvn/fetch.mjs';
+import { tableOf as gpTable, rowsOf as gpRows } from '../collectors/golfphuket/fetch.mjs';
+import { courseOf as pnCourse, rowsOf as pnRows } from '../collectors/phuketgolfnet/fetch.mjs';
+import { courseOf as plCourse, rowsOf as plRows } from '../collectors/phuketleisure/fetch.mjs';
+import { bookgolfvnCard, gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, markDoubtful, agencyCard } from '../scripts/new-sources.mjs';
 
 const h = { CNAME: { VN: '베트남', TH: '태국', ID: '인도네시아', MY: '말레이시아', SG: '싱가포르' }, seaArea: () => '태국 > 방콕', gkArea: () => '베트남 > 하노이' };
 const q = (o) => ({ golfCourseId: 1, golfCourseName: 'Test Golf', serviceQuotationTypeName: 'MIỀN BẮC', dayOfWeek: 'Mon - Sun', time: 'All tee times', dealerPrice: 0, weekenDealerPrice: 0, ...o });
@@ -116,4 +120,27 @@ test('투어파이브: 포함사항에 이름이 있어도 별도 결제라고 �
   const o = agencyCard(row({ source: 'tour5', country: 'PH', area: 'Manila', cur: 'KRW', price: 130000, price2: 180000, party: 4, transfer: true, onsiteCaddie: '600', onsiteCart: '1,000' }), H2).offer;
   assert.equal(o.tot, undefined);
   assert.match(o.note, /2인 예약은 1인 180,000원.*캐디피 600페소 현장 별도 · 카트비 1대 1,000페소 현장 별도/);
+});
+
+// 세 번째 묶음
+test('북골프 베트남: 평일·주말·날짜별 금액, 설 연휴는 날짜 금액이 있을 때만, 카드 수수료를 더한다', () => {
+  const html = (wd, we, day = '[]') => `<div class="golf-booking-widget" data-course-title="A Golf | B Course" data-currency-label="VND" data-weekday-base-price="${wd}" data-friday-base-price="${wd}" data-weekend-base-price="${we}" data-date-prices="${day.replace(/"/g, '&quot;')}" data-date-slot-prices="[]" data-weekday-slot-prices="[]" data-friday-slot-prices="[]" data-weekend-slot-prices="[]"></div><p data-role="summary-features">Green fee 18 holes, Caddy fee, Shared golf cart</p>`;
+  const c = bgCourse(html(2000000, 3000000, '{"2027-01-21":2500000}'), 'a');
+  assert.equal(c.name, 'A Golf - B Course');
+  assert.deepEqual(['2027-01-20', '2027-01-16', '2027-01-21'].map((d) => bgRow(c, d).price), [2000000, 3000000, 2500000]);
+  assert.equal(bgRow(c, '2027-02-06'), null); // 설날
+  assert.equal(bgRow(bgCourse(html(300000, 2000000), 'a'), '2027-01-20'), null); // 0이 빠진 금액
+  const o = bookgolfvnCard(bgRow(c, '2027-01-20'), h, (p) => ({ sf: p * 0.03, tot: p * 1.03 })).offer;
+  assert.deepEqual([o.tot, o.ci, o.ki], [2060000, 1, 1]);
+});
+test('푸켓 요금표 세 곳: 픽업 없는 요금을 읽고, 기한이 지난 표와 휴장일은 쓰지 않는다', () => {
+  const t = gpTable('Green Fees & Golf Packages 2026/2027 Green Fee + Caddy Fee + Golf Cart (No Transfers) 4 Golfers Aquella Golf & Country Club (Phang Nga) 2,300 + 400 + 700 = ฿3,400 Compulsory Golf Cart ฿6,900 ฿5,200 Laguna Golf Phuket 4,750+ 450 = ฿5,200 Optional Golf Cart +฿700 ฿6,700');
+  const r = gpRows(t, '2027-01-20');
+  assert.deepEqual(r.map((x) => [x.price, x.caddieFee, x.cartFee, !!x.cartOptional]), [[2300, 400, 700, false], [4750, 450, 700, true]]);
+  assert.equal(gpRows(t, '2027-01-19').length, 1); // 아퀠라 화요일 휴장
+  assert.equal(gpRows(t, '2027-11-01').length, 0);
+  const n = pnCourse('Aquella Golf & Country Club - Discounted Rates Green Fee + Caddy Fee + Golf Cart Golf Package 1 Golfer 2 Golfers 3 Golfers 4 Golfers 3,400 THB BOOK NOW 6,800 THB notes Valid untill 31 March 2027', 'a');
+  assert.deepEqual([pnRows(n, '2027-01-20')[0].price, pnRows(n, '2027-04-01').length, pnRows(n, '2027-01-19').length], [3400, 0, 0]);
+  const l = plCourse('<title>Aquella Golf &amp; Country Club - Phuket</title> Green Fee + Caddy Fee + Compulsory Golf Cart Golf Package 1 Golfer 2 Golfers 3 Golfers 4 Golfers 3400 THB 6,900 THB valid until 31 st March 2027.', 'a');
+  assert.deepEqual([plRows(l, '2027-01-20')[0].price, plRows(l, '2027-04-01').length], [3400, 0]);
 });

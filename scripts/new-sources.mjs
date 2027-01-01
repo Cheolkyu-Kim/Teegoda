@@ -105,6 +105,19 @@ export function teetimesvnCard(r, h, fee) {
   };
 }
 
+// 북골프 베트남(bookgolf.vn). 예약 창에서 날짜를 고르면 나오는 1인 요금. 카드로 내면 3%가 붙어 booking-fees.json 의 비율로 더합니다. fee 는 위와 같습니다.
+export function bookgolfvnCard(r, h, fee) {
+  const place = ascii(`${r.region || r.courseName}, Vietnam`), ok = r.caddie && r.cart;
+  return {
+    key: `sea-bg-${r.courseId}`, loc: place,
+    base: { country: r.country, name: r.courseName, nameEn: r.courseName, area: h.gkArea(place) },
+    offer: {
+      site: '북골프 베트남', time: null, price: r.price, cur: r.cur, url: r.reserveUrl, ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}), ...(ok ? { xc: 0, ...fee(r.price) } : {}),
+      note: ['예약 요청 후 확정', ok ? null : '캐디·카트 포함 여부 미확인'].filter(Boolean).join(' · '),
+    },
+  };
+}
+
 // 골프부킹비엣남(golf-booking.vn). 외국인 상품이 따로 있으면 그것만, 없으면 국적 구분 없는 요금입니다. 포함 항목은 예약 화면의 'Green Fee & Caddie Fee & 1/2 Buggy'.
 export function gbvietnamCard(r, h) {
   const place = ascii(`${r.courseName}, ${r.address || ''}, Vietnam`), ok = r.caddie && r.cart;
@@ -124,6 +137,7 @@ export function gbvietnamCard(r, h) {
 export const AGENCY = {
   maitour: ['마이투어', 'mt'], bluelao: ['블루투어', 'bl'], travellao: ['트래블라오', 'tl'], swingcm: ['스윙치앙마이', 'sc'],
   thaigolfjp: ['타이골프', 'tj'], bluemango: ['블루망고투어', 'bm'], tour5: ['투어파이브', 't5'], mgb: ['말레이시아 골프부킹', 'mb'],
+  golfphuket: ['골프푸켓', 'gp'], phuketgolfnet: ['푸켓골프넷', 'pn'], phuketleisure: ['푸켓골프레저', 'pl'],
 };
 const LA_AREA = { Vientiane: '비엔티안', 'Luang Prabang': '루앙프라방', 'Vang Vieng': '비엔티안' };
 const MY_AREA = { 'Kuala Lumpur': '슬랑오르', Langkawi: '케다', Ipoh: '페락', Penang: '페낭', Johor: '조호르', Malacca: '말라카', 'Kota Kinabalu': '사바', Kuching: '사라왁', Pahang: '파항' };
@@ -153,7 +167,7 @@ export function agencyCard(r, h) {
 
 // 요금표만 공개하고 예약 요청 뒤에 확정하는 예약처는 지난 요금이 남아 있을 수 있어요. 같은 날 같은 골프장의 다른 예약처 최저가보다
 // 훨씬 낮으면(비교할 곳이 둘 이상이면 70% 미만, 하나면 60% 미만) 옵션에는 두고 최저가 비교에서 뺍니다(fu + lq).
-const BY_REQUEST = new Set(['고골프', '베이골프', '플라이트골프', '티타임스 베트남', '골프부킹비엣남', ...Object.values(AGENCY).map(([site]) => site)]);
+const BY_REQUEST = new Set(['고골프', '베이골프', '플라이트골프', '티타임스 베트남', '골프부킹비엣남', '북골프 베트남', ...Object.values(AGENCY).map(([site]) => site)]);
 export function markDoubtful(courses, krw) {
   let n = 0;
   for (const c of courses) {
