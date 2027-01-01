@@ -3,6 +3,7 @@
 // 가격은 그날 수집한 실제 값만 씁니다. embed-data.mjs --split 이 부릅니다.
 import { writeFile, mkdir, readFile } from 'node:fs/promises';
 import { privacyBody } from './privacy-page.mjs';
+import { writeKeyFile } from './indexnow.mjs';
 // 방문 분석 애드온(GA4·클래리티): 홈과 같은 스크립트를 골프장 페이지에도 넣어 검색 유입을 셉니다.
 const ANALYTICS = await readFile(new URL('../prototype/addons/analytics/analytics.js', import.meta.url), 'utf8').catch(() => '');
 
@@ -377,5 +378,6 @@ ${Object.entries(groups[k]).sort(([a], [b]) => a.localeCompare(b, 'ko')).map(([a
   // 모든 검색엔진 허용. AI 검색용 봇(ChatGPT·Claude·Perplexity 검색)도 이름으로 허용을 적어 둡니다.
   const aiSearch = ['OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Yeti', 'Googlebot', 'Bingbot'];
   await writeFile(`${outDir}/robots.txt`, `${aiSearch.map((b) => `User-agent: ${b}\nAllow: /\n`).join('\n')}\nUser-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
+  await writeKeyFile(outDir); // 네이버·빙 새 페이지 알림(IndexNow)용 열쇠 파일
   return entries.length;
 }
