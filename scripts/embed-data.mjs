@@ -207,12 +207,15 @@ function mergeCourses(all) {
   }
   // 해외: 이름표로 정식 영어 이름이 똑같아진 카드(한 골프장의 코스별 카드, 같은 예약처에 두 번 오른 곳)는 지역이 같으면 한 카드로 합쳐요
   // (사용자 요청 2026-12-10: '같은 골프장이면 하나로 뭉치고 코스별 가격만 다르게'). 기본 출처끼리는 위에서 이름으로 묶지 않아서 여기서 합칩니다.
+  // 동남아는 이름표의 정식 이름이 골프장마다 하나뿐이라 지역이 달라도 합쳐요. 예약처마다 지역 나누는 법이 달라(치앙마이/치앙라이, 기타 지역)
+  // 지역까지 보면 한 골프장이 카드 두 장으로 갈라집니다(2027-01-01 새 예약처를 붙이며 확인).
   {
+    const ONE_NAME = new Set(['TH', 'VN', 'MY', 'ID', 'SG', 'PH', 'KH', 'LA']);
     const first = new Map();
     for (const [key, g] of [...groups]) {
       const c = g[0];
       if (!ovc(c.country) || !c.nameEn) continue;
-      const k = `${c.country}|${c.nameEn}|${String(c.area || '').split(' > ').pop()}`;
+      const k = `${c.country}|${c.nameEn}|${ONE_NAME.has(c.country) ? '' : String(c.area || '').split(' > ').pop()}`;
       if (!first.has(k)) { first.set(k, key); continue; }
       groups.get(first.get(k)).push(...g);
       groups.delete(key);
@@ -231,7 +234,8 @@ function mergeCourses(all) {
     const cnt = new Map();
     for (const c of named) if (c.sub) cnt.set(c.area, (cnt.get(c.area) || 0) + 1);
     if (cnt.size) return [...cnt].sort((a, b) => b[1] - a[1] || b[0].length - a[0].length)[0][0];
-    return named.map((c) => c.area).sort((a, b) => b.length - a.length)[0];
+    const known = named.map((c) => c.area).filter((a) => !/기타 지역$/.test(a || ''));
+    return (known.length ? known : named.map((c) => c.area)).sort((a, b) => b.length - a.length)[0];
   }
   function mergeGroup(g) {
     if (g.length === 1) return g[0];
