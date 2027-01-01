@@ -16,3 +16,4 @@ let n = 0;
 for (const x of D.items) { if (x.st === 'ok' || !(x.c === '태국' || x.c === '베트남' || x.c === '필리핀')) continue; if (n++ > 40) break;
   console.log('ITEM ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), st: x.st, unk: x.unk, det: x.det.map((d) => d.slice(0, 100)), excl: (x.f && x.f.excl) || [], incl: (x.f && x.f.incl) || [], hotel: x.f && x.f.hotel, air: x.f && x.f.air })); }
 for (const x of D.items.filter((x) => x.st === 'ok').slice(0, 15)) console.log('OK ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), det: x.det.map((d) => d.slice(0, 110)), excl: (x.f && x.f.excl) || [] }));
+for (const x of D.items) if (x.c === '베트남') for (const d of x.det) if (/^캐디피|^카트비/.test(d)) console.log('VNC ' + x.s + ' | ' + x.t.slice(0, 30) + ' | ' + d.slice(0, 160));
