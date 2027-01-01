@@ -23,6 +23,7 @@ const META = {
   baygolf: ['베이골프 (베트남)', 'baygolf.vn', '공개 이달 요금표'],
   flightgolf: ['플라이트골프 (베트남)', 'flightgolf.com.vn', '공개 이달 요금표'],
   teetimesvn: ['티타임스 베트남', 'teetimes.vn', '공개 예약 화면의 날짜 조회'],
+  gbvietnam: ['골프부킹비엣남', 'golf-booking.vn', '공개 예약 목록과 티타임 화면'],
   golface: ['Golface (대만)', 'golface.com', '공개 티켓 목록'],
   teeup: ['티업', 'teeupnjoy.com', '사이트맵 + 골프장 화면 구조화 데이터'],
   kakaogolf: ['카카오골프예약', 'golf.kakao.com', '공개 티타임 검색'],

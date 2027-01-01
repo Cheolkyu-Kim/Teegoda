@@ -104,3 +104,17 @@ export function teetimesvnCard(r, h, fee) {
     },
   };
 }
+
+// 골프부킹비엣남(golf-booking.vn). 외국인 상품이 따로 있으면 그것만, 없으면 국적 구분 없는 요금입니다. 포함 항목은 예약 화면의 'Green Fee & Caddie Fee & 1/2 Buggy'.
+export function gbvietnamCard(r, h) {
+  const place = ascii(`${r.courseName}, ${r.address || ''}, Vietnam`), ok = r.caddie && r.cart;
+  return {
+    key: `sea-gv-${r.courseId}`, loc: place,
+    base: { country: r.country, name: r.courseName, nameEn: r.courseName, area: h.gkArea(ascii(r.address || r.courseName)), ...(r.imageUrl ? { image: r.imageUrl } : {}) },
+    offer: {
+      site: '골프부킹비엣남', time: span(r), price: r.price, cur: r.cur, url: r.reserveUrl, ...(r.caddie ? { ci: 1 } : {}), ...(r.cart ? { ki: 1, cart: 1 } : {}),
+      ...(ok ? { tot: r.price, xc: 0 } : {}),
+      note: [r.rate === 'inbound' ? '외국인 요금' : null, '예약 요청 후 확정', ok ? null : '캐디·카트 포함 여부 미확인'].filter(Boolean).join(' · '),
+    },
+  };
+}
