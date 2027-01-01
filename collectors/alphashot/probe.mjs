@@ -32,8 +32,8 @@ for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width:
   // 4번째 인자(제목 일부)가 있으면 그 카드를 찾아 찍어요. 목록에 없으면 '더 보기'를 눌러 가며 찾아요.
   if (T) { for (let i = 0; i < 15; i++) { const f = await pg.evaluate((T) => [...document.querySelectorAll('.pkc h4')].some((h) => h.textContent.includes(T)), T); if (f) break; const mb = await pg.$('text=더 보기'); if (!mb) break; await mb.click().catch(() => {}); await pg.waitForTimeout(600); }
     const got = await pg.evaluate((T) => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('h4').textContent.includes(T)); if (!c) return null; c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.innerText.replace(/\s+/g, ' '); }, T);
-    console.log(nm, '찾은 카드', got ? got.slice(0, 1500) : '없음'); await pg.waitForTimeout(3500); await pg.screenshot({ path: `shots/${nm}-5-pick.png`, fullPage: false }); }
-  const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs') && !e.querySelector('.fx dd.no')) || [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.dsum .rs')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h4').textContent; } return null; });
+    console.log(nm, '찾은 카드', got ? got.slice(0, 1500) : '없음'); await pg.waitForTimeout(3500); const el = await pg.evaluateHandle((T) => [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('h4').textContent.includes(T)) || document.body, T); await el.asElement().screenshot({ path: `shots/${nm}-5-pick.png` }); }
+  const has = await pg.evaluate(() => { const c = [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.sumry') && !e.querySelector('.fx dd.no')) || [...document.querySelectorAll('.pkc')].find((e) => e.querySelector('.sumry')); if (c) { c.scrollIntoView({ block: 'start' }); window.scrollBy(0, -10); return c.querySelector('h4').textContent; } return null; });
   console.log(nm, '직접 예약 비교 카드', has);
   await pg.waitForTimeout(3500);
   await pg.screenshot({ path: `shots/${nm}-4-card.png`, fullPage: false });
