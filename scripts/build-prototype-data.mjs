@@ -5,6 +5,7 @@ import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
+import { gogolfCard } from './new-sources.mjs';
 import { localizeOverseas } from './overseas-names.mjs';
 import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
@@ -318,6 +319,11 @@ for (const f of files) {
         ...(r.minPlayers ? { pmin: r.minPlayers } : {}),
         note: [`${r.teeFrom}~${r.teeTo} 중 배정 · 요청 예약`, r.caddyFee ? `캐디피 ฿${r.caddyFee}` : null, r.cartFee ? `카트비 ฿${r.cartFee}` : null].filter(Boolean).join(' · '),
       });
+    } else if (r.source === 'gogolf') {
+      // 고골프(web.gogolf.co.id, 인도네시아): 날짜별 오전·오후 1인 외국인(Standard) 요금. 카트 포함, 캐디는 골프장마다 달라요.
+      const g = gogolfCard(r, { CNAME, seaArea });
+      r.location ||= g.loc;
+      add(g.key, g.base, g.offer);
     } else if (r.source === 'golfbooking-vn') {
       // 골프부킹(golfbooking.com.vn, 베트남): 날짜별 티타임 1인 외국인 요금(동). 포함 항목에 캐디·카트가 있으면 그 금액이 캐디·카트 포함 1인 금액이에요.
       const both = r.caddie && r.cart;
