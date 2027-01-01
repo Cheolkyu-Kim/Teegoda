@@ -269,7 +269,7 @@ function card(x,i){
   if(y){const dd=s=>(+s.slice(5,7))+'/'+(+s.slice(8));const sum=y.air?y.air+y.golf:null;
     ddet='<b>직접 예약 참고 ('+dd(y.dep)+'~'+dd(y.ret)+' 기준, 호텔 빼고)</b><div class="pkr"><span>항공 왕복 '+(y.air?(y.direct?'직항':'경유 포함')+' 최근 검색가':'')+'</span><span>'+(y.air?W(y.air):'가격 없음')+'</span></div><div class="pkr"><span>골프 '+x.r+'회 ('+(y.named?'상품 골프장 '+y.nGolf+'곳':'<b class="est">지역 추정</b> 이 지역 골프장 '+y.nGolf+'곳')+' 중간값, 캐디·카트 포함)</span><span>'+W(y.golf)+'</span></div>';
     // 2027-01-01 사용자: 항공·골프·호텔을 항목별로 한 줄씩. 호텔은 가격 연결 전이라 '준비 중'으로 자리만 둬요.
-    dsum='<div class="dsum"><div class="dtl">직접 예약하면 ('+dd(y.dep)+'~'+dd(y.ret)+')</div><div class="pkr"><span>항공 왕복</span><span>'+(y.air?W(y.air):'<i class="nn">가격 없음</i>')+'</span></div><div class="pkr"><span>골프 '+x.r+'회'+(y.named?'':' <b class="est">지역 추정</b>')+'</span><span>'+W(y.golf)+'</span></div><div class="pkr"><span>호텔 '+x.n+'박</span><span><i class="nn">가격 준비 중</i></span></div>';
+    dsum='<div class="dsum"><div class="dtl">직접 예약하면 ('+dd(y.dep)+'~'+dd(y.ret)+')</div><div class="pkr"><span>항공 왕복</span><span>'+(y.air?W(y.air):'<i class="nn">가격 없음</i>')+'</span></div><div class="pkr"><span>골프 '+x.r+'회'+(y.named?'':' <b class="est">지역 추정</b>')+'</span><span>'+W(y.golf)+'</span></div><div class="pkr"><span>호텔 '+(x.n||y.nights)+'박</span><span><i class="nn">가격 준비 중</i></span></div>';
     if(x.hx)dsum+='<div class="pkr"><span>이동 <b class="est">차량 호출 추정</b></span><span>약 '+W(x.hx.krw).replace(/원$/,'')+'~'+W(x.hx.krwHi)+'<i class="nn">/대 · 골프장 왕복 '+x.hx.n+'회</i></span></div>';
     if(x.tx)dsum+='<div class="pkr"><span>이동 <b class="est">택시 추정</b></span><span>약 '+W(x.tx.krw).replace(/원$/,'')+'~'+W(x.tx.krwHi)+'<i class="nn">/대</i></span></div>';
     if(!sum)dsum+='</div>';
@@ -279,7 +279,7 @@ function card(x,i){
       if(y.perDay)ddet+='<span class="o">하루 '+(18*y.perDay)+'홀 일정이라 골프는 그 날 18홀 가격 × '+y.perDay+'로 계산했어요. 36홀 할인이 있으면 더 낮아요.</span>';
       if(x.hx)ddet+='<span class="o">이동: 호치민 시내(1군)↔골프장 약 '+x.hx.gk+'km 왕복 × '+x.hx.n+'회, 약 '+x.hx.vnd.toLocaleString('ko-KR')+'~'+x.hx.vndHi.toLocaleString('ko-KR')+'동(차 1대). 공식 요금표가 없어, 차량 호출 앱 실제 이용 2건(2026년 12월 말, 골프장 구간 km당 약 13,900~15,200동)을 기준으로 km당 12,000~18,000동으로 넉넉히 잡았어요. 시간대와 차종에 따라 달라지고, 공항 이동은 빠져 있어요. 앱에서 확인해 주세요.</span>';
       if(x.tx)ddet+='<span class="o">이동: 공항↔방콕 시내 약 '+x.tx.ap+'km 왕복 + 시내↔골프장 약 '+x.tx.gk+'km 왕복 × '+x.r+'회, 방콕 택시 미터 공식 요금(첫 1km 40바트, km당 6.5~10.5바트, 공항 출발 50바트) 기준 약 '+x.tx.thb.toLocaleString('ko-KR')+'~'+x.tx.thbHi.toLocaleString('ko-KR')+'바트(차 1대). 낮은 값은 막힘 없는 경우, 높은 값은 가는 시간(골프장까지 약 '+x.tx.gmin+'분)의 절반을 막힌 길로 잡아 공식 대기 요금(분당 3바트)을 더한 값이에요. 톨비는 구간마다 달라 빠져 있어요. 그랩·렌트는 요금표가 공개되지 않아 앱에서 확인해 주세요.</span>';
-      ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+x.n+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
+      ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+(x.n||y.nights)+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
   else if(x.dy)ddet='<span class="o">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요.</span>';
   // 골프장·호텔·항공·포함: 상품 설명에 적힌 것만. 없으면 '설명에 없음'.
   const no='<dd class="no">설명에 없음</dd>';
@@ -306,19 +306,19 @@ function card(x,i){
   // 직접 예약: 항공(최근 검색가)·골프(티고다 수집가, 캐디·카트 포함)·캐디팁(직접 가도 내요)·호텔(준비 중)·이동(추정).
   let dv='',sum=null,note='';const y2=y;
   if(y2){const tip=tipK.reduce((a,b)=>a+b,0);sum=y2.air?y2.air+y2.golf+tip:null;
-    dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시 <small>1인 · '+dd2(y2.dep)+'~'+dd2(y2.ret)+'</small></div>'
+    dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시 <small>1인 · '+dd2(y2.dep)+'~'+dd2(y2.ret)+(y2.nEst?' ('+y2.nights+'박으로 계산)':'')+'</small></div>'
       +R('항공 왕복'+(y2.air?' <i class="nn">'+(y2.direct?'직항':'경유 포함')+' 최근 검색가</i>':''),y2.air?W(y2.air):'<i class="nn">가격 없음</i>')
       +R('골프 '+x.r+'회'+(x.rEst?' '+EB:'')+' <i class="nn">캐디·카트 포함</i>'+(y2.named?'':' <b class="est">지역 추정</b>'),W(y2.golf))
       +(tip?R('캐디팁 <i class="nn">직접 가도 내요</i>',W(tip)):'')
-      +R('호텔 '+x.n+'박','<i class="nn">가격 준비 중</i>','u')
+      +R('호텔 '+(x.n||y2.nights)+'박'+(y2.nEst?' '+EB:''),'<i class="nn">가격 준비 중</i>','u')
       +(x.hx?R('이동 '+EB+' <i class="nn">차량 1대</i>','약 '+W(x.hx.krw).replace(/원$/,'')+'~'+W(x.hx.krwHi),'e'):x.tx?R('이동 '+EB+' <i class="nn">택시 1대</i>','약 '+W(x.tx.krw).replace(/원$/,'')+'~'+W(x.tx.krwHi),'e'):R('이동','<i class="nn">앱에서 확인</i>','u'))
       +(sum?R('합계 (호텔·이동 제외)',W(sum),'sm'):'')+'</div>';
-  }else dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시</div><p class="nn">'+(x.dy?mm+'월은 골프 가격을 아직 못 모아 계산하지 못했어요.':!x.r?'라운드 수를 몰라 계산하지 못했어요.':'이 지역은 항공·골프 가격을 아직 연결하지 못했어요.')+'</p></div>';
+  }else dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시</div><p class="nn">'+(x.dy?mm+'월은 골프 가격을 아직 못 모아 계산하지 못했어요.':!x.r?'라운드 수를 몰라 계산하지 못했어요.':!x.n&&!x.d?'박 수를 몰라 계산하지 못했어요.':'이 지역은 항공·골프 가격을 아직 연결하지 못했어요.')+'</p></div>';
   // 비싼지 아닌지: 무엇과 비교했는지 같이 적어요. 호텔이 빠진 직접 예약 합계와 바로 싸다·비싸다 하지 않아요.
   let vd='';
   if(x.rk&&x.of)vd='<div class="vd '+(x.rk<=Math.ceil(x.of/3)?'lo':x.rk>x.of*2/3?'hi':'mid')+'">'+(x.rk<=Math.ceil(x.of/3)?'저렴한 편':x.rk>x.of*2/3?'비싼 편':'중간')+' <small>같은 '+esc(Q.c)+' '+x.n+'박 총액 확인 '+x.of+'개 중 '+x.rk+'번째</small></div>';
   else vd='<div class="vd na"><small>'+(known?'같은 일정 상품이 3개 미만이라 순위를 매기지 않았어요':'현지 비용 금액을 다 못 읽어 순위에서 뺐어요')+'</small></div>';
-  if(known&&sum&&x.st==='ok'){const w=x.tot-sum;note='패키지는 상품가 '+W(x.p)+'에 현지에서 내는 '+W(x.tot-x.p)+'을 더해 1인 '+W(x.tot)+'이에요. 티고다가 찾아본 직접 예약은 항공 '+W(y2.air)+'(최근 검색가)와 골프 '+W(y2.golf)+'(티고다가 모은 캐디·카트 포함 가격)'+(tipK.length?', 캐디팁':'')+'을 더해 호텔과 이동을 빼고 '+W(sum)+'이에요. '+(w>0?'차이 '+W(w)+'로 호텔 '+x.n+'박과 이동을 해결하는 셈이라, 호텔을 1박 약 '+W(Math.round(w/x.n/1000)*1000)+'보다 싸게 구하면 직접 예약이 더 싸요.':'호텔을 빼도 직접 예약이 '+W(-w)+' 더 들어요. 이 패키지가 유리한 편이에요.')+(x.est.length||x.rEst?' 추정 표시가 있는 금액은 실제와 다를 수 있어요.':'')}
+  if(known&&sum&&x.st==='ok'){const w=x.tot-sum;note='패키지는 상품가 '+W(x.p)+'에 현지에서 내는 '+W(x.tot-x.p)+'을 더해 1인 '+W(x.tot)+'이에요. 티고다가 찾아본 직접 예약은 항공 '+W(y2.air)+'(최근 검색가)와 골프 '+W(y2.golf)+'(티고다가 모은 캐디·카트 포함 가격)'+(tipK.length?', 캐디팁':'')+'을 더해 호텔과 이동을 빼고 '+W(sum)+'이에요. '+(w>0?'차이 '+W(w)+'로 호텔 '+(x.n||y2.nights)+'박과 이동을 해결하는 셈이라, 호텔을 1박 약 '+W(Math.round(w/(x.n||y2.nights)/1000)*1000)+'보다 싸게 구하면 직접 예약이 더 싸요.':'호텔을 빼도 직접 예약이 '+W(-w)+' 더 들어요. 이 패키지가 유리한 편이에요.')+(x.est.length||x.rEst?' 추정 표시가 있는 금액은 실제와 다를 수 있어요.':'')}
   else if(sum)note='현지 비용 금액을 다 못 읽어 패키지 총액과 직접 예약을 바로 견주지 않았어요.';
   const pp='<div class="pp">'+vd+pk+dv+(note?'<div class="sumry"><b>정리</b> '+note+'</div>':'')+'</div>';
   const estd=(x.est.length?'<span class="o">추정: '+x.est.map(e=>(({caddie:'캐디피',cart:'카트비',tip:'캐디팁',transfer:'미팅·샌딩비',guide:'기사·가이드 경비'})[e.kind]||e.kind)+' '+(e.per==='round'?'18홀당 ':'')+W(r1(e.n18))).join(', ')+'. 이 상품 설명에는 금액이 없어서, 같은 나라 다른 여행사 상품 설명에 적힌 금액의 중간값으로 넣었어요.</span>':'')+(x.rEst?'<span class="o">라운드 수가 설명에 없어서(무제한 라운드 등) '+(x.d||'')+'일 일정에서 첫날·마지막 날을 빼고 하루 18홀로 잡았어요.</span>':'');
