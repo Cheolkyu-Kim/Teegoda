@@ -83,6 +83,8 @@ export function roundsOf(title, text = '') {
     if (mm[1] && !/(라운드|라운딩|색|회)\s*$/.test(before)) continue;
     if (mm[1] && /(리조트|골프장|클럽|C\.?C|G\.?C|컨트리)\s*$/i.test(before)) continue;
     if (/리조트\s*$/.test(before)) continue;
+    // '1일 36홀'·'매일 36홀'은 하루에 치는 홀 수라 라운드 합계가 아니에요(2027-01-01 아유타야 다색 골프: 2회로 잘못 셌음). 골프 날 수를 모르면 비워 둬요.
+    if (/(1\s*일|하루|매일|일일|1\s*day)\s*\/?\s*$/i.test(before)) continue;
     return { rounds: n / 18, holes: 18 };
   }
   return null;
