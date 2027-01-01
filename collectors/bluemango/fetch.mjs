@@ -10,6 +10,7 @@ const AREA = { b14: 'Bangkok', b8: 'Pattaya', b968: 'Chiang Mai', b971: 'Koh Sam
 export const listOf = (html) => [...html.matchAll(/<a href="https:\/\/bluemango\.kr\/item\.php\?id=(TC\d+)">\s*<li>([\s\S]*?)<\/li>/g)].map((m) => ({ id: m[1], name: plain((m[2].match(/<strong>([\s\S]*?)<\/strong>/) || [])[1]) })).filter((x) => x.name);
 export const areasOf = (html) => [...new Map([...(html.match(/<ol id="items_mid_tab">[\s\S]*?<\/ol>/)?.[0] || '').matchAll(/items\.php\?ca=(b\d+)"[^>]*><li>([^<]+)</g)].map((m) => [m[1], m[2].trim()])).entries()];
 const baht = (s) => num((s.match(/\(\s*([\d,]+)\s*바트\)/) || [])[1]);
+const wonOf = (s) => num((s.match(/([\d,]+)\s*원/) || [])[1]);
 // 표 하나를 rowspan·colspan 을 펼쳐 칸으로 만듭니다.
 function grid(table) {
   const g = [];
@@ -25,7 +26,9 @@ function grid(table) {
   return g;
 }
 export function courseOf(html, c) {
-  const t = plain(html), out = { ...c, rates: [], caddie: 0, cart: 0 };
+  const t = plain(html), out = { ...c, rates: [], caddie: 0, cart: 0, caddieWon: 0, cartWon: 0 };
+  // 표 제목 안에 안내 표가 또 들어 있는 골프장(니칸티 등)이 있어 제목은 글자만 남긴 뒤 요금표를 찾습니다
+  html = html.replace(/<caption[\s\S]*?<\/caption>/g, (x) => `<caption>${plain(x)}</caption>`);
   for (const m of html.matchAll(/<table[^>]*busanweb_items_cost_list[\s\S]*?<\/table>/g)) {
     // '2인 예약 요금'·'3인 예약 요금'처럼 인원별 표가 따로 있는 골프장(아마타 스프링)이 있어 표 제목의 인원을 함께 읽어요
     const party = Number((plain((m[0].match(/<caption[\s\S]*?<\/caption>/) || [''])[0]).replace(/\u200b/g, '').match(/(\d)\s*인\s*예약\s*요금/) || [])[1]) || null;
@@ -33,8 +36,9 @@ export function courseOf(html, c) {
     const cols = head.map((h, i) => [i, h.match(/(\d{4}-\d{2}-\d{2})\s*~\s*(\d{4}-\d{2}-\d{2})/)]).filter(([, p]) => p);
     for (const r of g.slice(1)) {
       if (!/^18\s*홀/.test(r[0] || '') || !/^(주중|주말)$/.test(r[1] || '')) continue;
-      for (const [i, p] of cols) { const v = baht(r[i] || ''); if (v > 0) out.rates.push({ from: p[1], to: p[2], we: r[1] === '주말', slot: r[2], price: v, party }); }
+      for (const [i, p] of cols) { const v = baht(r[i] || ''); if (v > 0) out.rates.push({ from: p[1], to: p[2], we: r[1] === '주말', slot: r[2], price: v, won: wonOf(r[i]), party }); }
       out.caddie ||= iCad > 0 ? baht(r[iCad] || '') : 0; out.cart ||= iCart > 0 ? baht(r[iCart] || '') : 0;
+      out.caddieWon ||= iCad > 0 ? wonOf(r[iCad] || '') : 0; out.cartWon ||= iCart > 0 ? wonOf(r[iCart] || '') : 0;
       if (iCad > 0 && /포함/.test(r[iCad] || '')) out.caddieIncl = true; if (iCart > 0 && /포함/.test(r[iCart] || '')) out.cartIncl = true;
     }
   }
@@ -45,15 +49,17 @@ export function courseOf(html, c) {
 }
 export function rowsOf(c, d) {
   if (!c?.rates.length || c.night || c.pending) return []; // 야간 상품은 낮 요금과 섞이지 않게 뺍니다
-  const we = isWeekend('TH', d), cad = c.caddieIncl ? 0 : c.caddie, out = [];
+  // 예약 화면의 총 금액은 이 회사 환율로 바꾼 원화예요(2027-01-02 확인: 1바트 41.03원, 시장 환율보다 약 5% 높음). 실제 낼 금액을 쓰려고 원화가 모두 적힌 곳은 원화로 담습니다.
+  const krw = c.rates.every((x) => x.won > 0) && (c.caddieIncl || !c.caddie || c.caddieWon > 0) && (c.cartIncl || !c.cart || c.cartWon > 0), amt = (x) => (krw ? x.won : x.price);
+  const we = isWeekend('TH', d), cad = c.caddieIncl ? 0 : krw ? c.caddieWon : c.caddie, kart = c.cartIncl ? 0 : krw ? c.cartWon : c.cart, out = [];
   for (const r of c.rates.filter((x) => x.we === we && d >= x.from && d <= x.to)) {
     if (we && c.noWeekendMorning && r.slot === '오전') continue;
     const pair = r.party === 2 && c.rates.find((x) => x.party === 3 && x.we === we && x.slot === r.slot && d >= x.from && d <= x.to);
     if (pair) continue; // 2인 금액은 3인 줄의 안내(price2)로 보여 줍니다
     const two = r.party === 3 && c.rates.find((x) => x.party === 2 && x.we === we && x.slot === r.slot && d >= x.from && d <= x.to);
-    if (out.some((x) => x.price === r.price)) { out.find((x) => x.price === r.price).slot = null; continue; } // 오전·오후 같은 금액이면 한 줄
+    if (out.some((x) => x.price === amt(r))) { out.find((x) => x.price === amt(r)).slot = null; continue; } // 오전·오후 같은 금액이면 한 줄
     out.push({
-      country: 'TH', courseId: c.id, courseName: c.name, area: c.area, price: r.price, cur: 'THB', holes: 18, slot: r.slot, caddieFee: cad || null, caddie: !!c.caddieIncl, cartFee: c.cartIncl ? null : c.cart || null, cart: !!c.cartIncl, cartOptional: c.cartOptional, ...(r.party > 1 ? { party: r.party, minPlayers: r.party } : {}), ...(two ? { price2: two.price } : {}),
+      country: 'TH', courseId: c.id, courseName: c.name, area: c.area, price: amt(r), cur: krw ? 'KRW' : 'THB', holes: 18, slot: r.slot, caddieFee: cad || null, caddie: !!c.caddieIncl, cartFee: kart || null, cart: !!c.cartIncl, cartOptional: c.cartOptional, ...(r.party > 1 ? { party: r.party, minPlayers: r.party } : {}), ...(two ? { price2: amt(two) } : {}),
       reserveUrl: `${B}/item.php?id=${c.id}`,
     });
   }

@@ -10,14 +10,14 @@ const tag = (b, t) => plain((b.match(new RegExp(`<${t}>([\\s\\S]*?)</${t}>`)) ||
 export const listOf = (xml) => xml.split('<product>').slice(1).map((b) => ({ id: tag(b, 'productid'), name: tag(b, 'name'), active: /true/i.test(tag(b, 'active')), exist: /true/i.test(tag(b, 'priceexist')), price: num(tag(b, 'pricesell')) })).filter((x) => x.id && x.active && x.exist && x.price > 0);
 // 옵션: [{ name:'10월~3월 18홀', min: 4 }]
 export const optionsOf = (xml) => xml.split('<option>').slice(1).map((b) => ({ name: tag(b, 'name'), min: num((tag(b, 'info1').match(/(\d)\s*people/i) || [])[1]), price: num(tag(b, 'pricesell_time1')) })).filter((x) => x.name);
-export function rowOf(p, opts) {
+export function rowOf(p, opts, d) {
   const o = opts?.find((x) => x.price === p.price) || opts?.[0];
   if (opts?.length && !opts.some((x) => /18\s*홀/.test(x.name))) return null; // 18홀 상품이 아니면 뺍니다
   const walk = /노카트|워킹/.test(p.name);
   return {
     country: 'LA', courseId: p.id, courseName: p.name.replace(/^라오스\s*/, '').replace(/\s*(골프장\s*)?예약.*$/, '').trim(), area: /방비엥/.test(p.name) ? 'Vang Vieng' : /루앙프라방/.test(p.name) ? 'Luang Prabang' : 'Vientiane',
     price: p.price, cur: 'KRW', holes: 18, caddie: true, cart: !walk, ...(walk ? { noCart: true } : {}), ...(o?.min ? { minPlayers: o.min } : {}), includes: walk ? '그린피·캐디피 포함, 카트 없음' : '그린피·카트비·캐디피 포함',
-    reserveUrl: `${B}/Product/GolfSingle/View.aspx?ProductId=${p.id}`,
+    reserveUrl: `${B}/Product/GolfSingle/View.aspx?productid=${p.id}&startdate=${d}`, // startdate 가 없으면 '존재하지 않는 상품입니다'가 떠요,
   };
 }
 async function main() {
@@ -29,6 +29,6 @@ async function main() {
       got.set(d, list);
     }
   } catch (e) { if (!(e instanceof Blocked)) throw e; console.log(`블루투어 수집 중단: ${e.message}`); }
-  await save('bluelao', dates, (d) => (got.get(d) || []).map((p) => rowOf(p, opt.get(p.id))));
+  await save('bluelao', dates, (d) => (got.get(d) || []).map((p) => rowOf(p, opt.get(p.id), d)));
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) await main();
