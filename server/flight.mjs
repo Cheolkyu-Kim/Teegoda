@@ -6,6 +6,7 @@
 const API = 'https://api.travelpayouts.com/aviasales/v3/prices_for_dates';
 const cache = new Map();
 const KEEP = 6 * 3600e3;
+export const stats = { retry: 0, fail: 0 };
 
 async function leg(origin, destination, date, direct) {
   const token = process.env.TRAVELPAYOUTS_TOKEN;
@@ -13,8 +14,14 @@ async function leg(origin, destination, date, direct) {
   const u = new URL(API);
   Object.entries({ origin, destination, departure_at: date, one_way: 'true', direct: String(direct), currency: 'krw', sorting: 'price', limit: '1', token })
     .forEach(([k, v]) => u.searchParams.set(k, v));
-  const r = await fetch(u, { signal: AbortSignal.timeout(10e3) });
-  if (!r.ok) return null;
+  // 2027-01-02: 한꺼번에 많이 물으면 429(너무 많은 요청)가 와서 '가격 없음'으로 잘못 남았어요. 429·5xx·끊김은 잠깐 쉬고 두 번 더 물어요.
+  let r = null;
+  for (let i = 0; i < 3; i++) {
+    r = await fetch(u, { signal: AbortSignal.timeout(10e3) }).catch(() => null);
+    if (r && r.status !== 429 && r.status < 500) break;
+    stats.retry++; if (i < 2) await new Promise((res) => setTimeout(res, 1500 * (i + 1) ** 2));
+  }
+  if (!r || !r.ok) { stats.fail++; return null; }
   const j = await r.json();
   if (!j.success || String(j.currency).toLowerCase() !== 'krw') return null;
   const d = (j.data || [])[0];

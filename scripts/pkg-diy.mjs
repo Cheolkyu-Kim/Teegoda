@@ -6,7 +6,7 @@
 // 사용: TRAVELPAYOUTS_TOKEN=... node scripts/pkg-diy.mjs packages.json alpha/calc
 import { readFileSync, writeFileSync } from 'node:fs';
 import { catalogOf, parsePackage, GROUP_CODES, REGION_KEY, regionOf, playDatesOf, golfTable, addDays } from '../prototype/calc/engine.mjs';
-import { flightQuote } from '../server/flight.mjs';
+import { flightQuote, stats as airStats } from '../server/flight.mjs';
 import { incExc, stayNames } from './pkg-text.mjs';
 import { parseFees2 } from '../collectors/packages/localfee.mjs';
 
@@ -145,4 +145,4 @@ for (const x of j.items) {
 }
 writeFileSync(src, JSON.stringify(j));
 console.log('호텔 요금 조회', nHotelQ, '번 · 요금 받음', nHotelOk);
-console.log('직접 예약(항공+골프) 계산', n, '개 상품 · 항공 가격 있는 달', nAir, '· 항공 조회', legsCache.size, '· 비슷한 날짜로 채운 달', nFlex, process.env.TRAVELPAYOUTS_TOKEN ? '' : '(항공 토큰 없음: 골프만)');
+console.log('직접 예약(항공+골프) 계산', n, '개 상품 · 항공 가격 있는 달', nAir, '· 항공 조회', legsCache.size, '· 비슷한 날짜로 채운 달', nFlex, '· 다시 물음', airStats.retry, '· 끝내 실패', airStats.fail, process.env.TRAVELPAYOUTS_TOKEN ? '' : '(항공 토큰 없음: 골프만)');
