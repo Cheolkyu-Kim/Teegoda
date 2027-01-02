@@ -24,7 +24,10 @@ export const REGION_KEY = { 샤먼: 'xiamen', 하문: 'xiamen', 파타야: 'patt
   후쿠오카: 'fukuoka', 기타큐슈: 'fukuoka', 하카타: 'fukuoka', 사가: 'fukuoka', 구마모토: 'kumamoto', 미야자키: 'miyazaki', 가고시마: 'kagoshima', 오이타: 'oita', 벳푸: 'oita', 나가사키: 'nagasaki', 오키나와: 'okinawa', 나하: 'okinawa',
   오사카: 'osaka', 고베: 'osaka', 교토: 'osaka', 와카야마: 'osaka', 시라하마: 'osaka', 나고야: 'nagoya', 시즈오카: 'shizuoka', 도쿄: 'tokyo', 나리타: 'tokyo', 요코하마: 'tokyo', 도치기: 'tokyo', 야마나시: 'tokyo', 다카마쓰: 'takamatsu', 다카마츠: 'takamatsu', 가가와: 'takamatsu', 후쿠시마: 'fukushima',
   클락: 'clark', 마닐라: 'manila', 타가이타이: 'manila', 세부: 'cebu', 코타키나발루: 'kotakinabalu', 사바: 'kotakinabalu', 쿠알라룸푸르: 'kualalumpur', 슬랑오르: 'kualalumpur', 발리: 'bali', 비엔티안: 'vientiane', 시엠립: 'siemreap', 씨엠립: 'siemreap', 프놈펜: 'phnompenh', 괌: 'guam',
-  하이커우: 'haikou', 해구: 'haikou', 싼야: 'sanya', 산야: 'sanya', 칭다오: 'qingdao', 웨이하이: 'weihai', 옌타이: 'yantai', 연태: 'yantai', 쿤밍: 'kunming', 곤명: 'kunming', 상하이: 'shanghai', 광저우: 'guangzhou', 선전: 'shenzhen', 심천: 'shenzhen', 구이린: 'guilin', 계림: 'guilin' };
+  하이커우: 'haikou', 해구: 'haikou', 싼야: 'sanya', 산야: 'sanya', 칭다오: 'qingdao', 웨이하이: 'weihai', 옌타이: 'yantai', 연태: 'yantai', 쿤밍: 'kunming', 곤명: 'kunming', 상하이: 'shanghai', 광저우: 'guangzhou', 선전: 'shenzhen', 심천: 'shenzhen', 구이린: 'guilin', 계림: 'guilin',
+  // 2027-01-02 (2차): 지역 더 잇기. 짧은 한자 읽기(청도·위해·동경)는 다른 말과 겹쳐서 pkg-diy의 상품명 전용 목록에 둬요.
+  도쿠시마: 'tokushima', 자카르타: 'jakarta', 보고르: 'jakarta', 싱가포르: 'singapore', 타이페이: 'taipei', 타이베이: 'taipei', 타오위안: 'taipei',
+  오아후: 'honolulu', 호놀룰루: 'honolulu', 골드코스트: 'brisbane', 브리즈번: 'brisbane', 제남: 'jinan', 염성: 'yancheng', 옌청: 'yancheng', 정저우: 'zhengzhou', 푸저우: 'fuzhou', 복주: 'fuzhou', 벳부: 'oita', 치바: 'tokyo' };
 export const regionOf = (area = '', sub = '') => { const a = (area.split(' > ')[1] || area) + ' ' + (sub || ''); for (const [k, v] of Object.entries(REGION_KEY)) if (a.includes(k)) return v; return ''; };
 
 // 계산기 가격표(buildCalcIndex)로 골프장 목록(이름 → id)을 만듭니다. 국내는 패키지 대상이 아니라 뺍니다.

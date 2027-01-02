@@ -15,6 +15,7 @@ const j = JSON.parse(readFileSync(src, 'utf8'));
 const IDX = JSON.parse(readFileSync(`${dir}/prices.json`, 'utf8'));
 const FEES = JSON.parse(readFileSync(`${dir}/fees.json`, 'utf8'));
 const CAT = catalogOf(IDX);
+const TITLE_KEY = { '[위해]': 'weihai', '[청도]': 'qingdao', '중국 청도': 'qingdao', 동경: 'tokyo', 라오스: 'vientiane', 하이난: 'haikou', 하와이: 'honolulu', 차층사오: 'bangkok', 나콘파톰: 'bangkok' };
 const have = new Set(IDX.dates);
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2)) : null; };
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -101,7 +102,9 @@ for (const x of j.items) {
   // '5/6일'처럼 박 수가 안 정해진 상품은 가장 짧은 일정(N일 - 2박)으로 계산하고 화면에 '추정'이라고 적어요.
   const rounds = x.rounds?.rounds; const nights = x.nights || (x.days >= 3 ? x.days - 2 : null); const nEst = !x.nights;
   if (!rounds || !nights || !(x.price > 0)) continue;
-  const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const region = key ? REGION_KEY[key] : '';
+  // 상품명에만 쓰는 말(나라 이름·섬 이름): 골프장 지역 이름에 쓰면 다른 도시까지 묶여서 여기서만 봐요.
+  const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const tkey = !key && Object.keys(TITLE_KEY).find((k) => x.title.includes(k));
+  const region = key ? REGION_KEY[key] : tkey ? TITLE_KEY[tkey] : '';
   const ap = FEES.airports?.[region]; if (!region || !ap) continue;
   // 상품명 + 상세 설명 첫머리에서 골프장 이름을 찾아요. 찾으면 그 골프장 가격, 못 찾으면 지역 골프장 중간값(지역 추정).
   const p = parsePackage(x.title + '\n' + (x.txt || ''), CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title });
