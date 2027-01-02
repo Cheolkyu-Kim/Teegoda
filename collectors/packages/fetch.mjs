@@ -174,6 +174,20 @@ if (process.env.PKG_FEES !== '0') {
     // 골프투어로는 '일정 · 골프장 · 숙박 호텔 자세히 보기'를 눌러야 일차별 일정이 글로 보여요(2027-01-01 확인).
     if (x.seller === '골프투어로') { const more = pg.locator('text=일정 · 골프장 · 숙박 호텔 자세히 보기').first();
       if (await more.count().catch(() => 0)) { await more.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(1200); } }
+    // 2027-01-02 사용자: 여행사 화면의 호텔 정보(영문 이름·주소)로 어느 지점인지 정해요.
+    //  - 한진관광: 일정표 호텔 버튼에 '한글(English)'과 별 개수가 있어요.
+    //  - 노랑풍선: 일정표 '숙소' 칸의 링크를 누르면 숙소 창에 '한글 (ENGLISH)'와 주소가 떠요.
+    try {
+      if (x.seller === '한진관광') x.hotelInfo = await pg.evaluate(() => { const seen = new Set(); return [...document.querySelectorAll('button.text--size-16')].filter((e) => !e.classList.contains('text--bold')).map((e) => { const t = (e.innerText || '').trim(); const m = t.match(/^(.+?)\s*\(([A-Za-z][^)]*)\)\s*$/); if (!m || seen.has(t)) return null; seen.add(t); const box = e.parentElement && e.parentElement.parentElement; const st = box ? ((box.innerText || '').match(/★+/) || [''])[0].length : 0; return { ko: m[1].trim(), en: m[2].trim(), stars: st || null }; }).filter(Boolean).slice(0, 4); });
+      if (x.seller === '노랑풍선') { const info = []; const links = await pg.$$('a[href="#"]');
+        for (const a of links) { if (info.length >= 3) break; const ok = await a.evaluate((e) => { const t = (e.innerText || '').trim(); const box = e.closest('div'); const prev = box && box.previousElementSibling; return /예정$/.test(t) && t.length < 60 && !!prev && /숙소/.test(prev.innerText || '') && t; }).catch(() => false);
+          if (!ok || info.some((i) => i.raw === ok)) continue;
+          await a.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(1200);
+          const d = await pg.evaluate(() => { const t = document.body.innerText; const k = t.lastIndexOf('숙소\n닫기'); if (k < 0) return null; const w = t.slice(k, k + 1500); const nm = (w.match(/\n\s*([^\n]+?)\s*\(\s*([A-Za-z][^)]*?)\s*\)\s*\n/) || []); const ad = (w.match(/주소\s*\t?\s*([^\n]+)/) || [])[1]; return nm[2] ? { ko: nm[1].trim(), en: nm[2].trim(), addr: ad ? ad.trim().slice(0, 160) : null } : null; });
+          if (d) info.push({ ...d, raw: ok });
+          await pg.keyboard.press('Escape').catch(() => {}); const c = await pg.$('text=닫기'); if (c) await c.click({ timeout: 1500 }).catch(() => {}); await pg.waitForTimeout(300); }
+        x.hotelInfo = info.map(({ raw, ...r }) => r); }
+    } catch {}
     const t = await pg.evaluate(() => document.body.innerText);
     return readText(x, t);
   };
@@ -199,7 +213,7 @@ if (process.env.PKG_FEES !== '0') {
   console.log('현지 비용 다시 시도', again.length + '개 남음', '추가로 읽음', ok - n1);
   console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
   // 판매처별로 상세 글을 읽은 수(2027-01-02: 한진관광 상세가 한 번에 거의 빠진 적이 있어 확인용).
-  console.log('상세 글 읽음', JSON.stringify(todo.reduce((a, x) => { const k = x.seller; a[k] ||= [0, 0, 0]; a[k][2]++; if ((x.txt || '').length > 500) a[k][0]++; if (x.fees) a[k][1]++; return a; }, {})), '[글, 불포함, 전체]');
+  console.log('상세 글 읽음', JSON.stringify(todo.reduce((a, x) => { const k = x.seller; a[k] ||= [0, 0, 0]; a[k][2]++; if ((x.txt || '').length > 500) a[k][0]++; if (x.hotelInfo && x.hotelInfo.length) a[k][3] = (a[k][3] || 0) + 1; if (x.fees) a[k][1]++; return a; }, {})), '[글, 불포함, 전체, 호텔 영문]');
 }
 await b.close();
 const out = { builtAt: new Date().toISOString(), sellers: log, items };
