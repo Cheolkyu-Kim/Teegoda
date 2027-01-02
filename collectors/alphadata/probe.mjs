@@ -27,3 +27,7 @@ console.log('ALL ' + JSON.stringify(Object.entries(all).sort((a, b) => b[1] - a[
 console.log('BYC ' + JSON.stringify(byC));
 const byCountry = {}; for (const x of D.items) add(byCountry, x.c); console.log('CNT ' + JSON.stringify(byCountry));
 for (const x of D.items.filter((x) => LINK.has(x.c) && !x.dy).slice(0, 25)) console.log('NODY ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), r: x.r, n: x.n, d: x.d, g: x.f && x.f.golf, gr: x.f && x.f.golfRaw }));
+const B = {}; for (const x of D.items) { const y = x.dy && Object.values(x.dy).find((v) => v && v.air && v.golf); const k = [x.c, x.s, x.dy ? (y ? 'dyok' : 'dypart') : ('nody:' + (x.dw || '-')), 'st:' + x.st].join(' | '); add(B, k); }
+console.log('DETAIL ' + JSON.stringify(Object.entries(B).sort((a, b) => b[1] - a[1]).slice(0, 80)));
+const H = { has: 0, tax: 0, n: 0 }; for (const x of D.items) { if (!x.dy) continue; H.n++; const v = Object.values(x.dy).find((v) => v && v.hotel); if (v) { H.has++; if (v.hotel.tax) H.tax++; } } console.log('HOTEL ' + JSON.stringify(H));
+for (const x of D.items.filter((x) => x.c === '일본').slice(0, 8)) console.log('JP ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), dw: x.dw, g: x.f && x.f.golf, gr: x.f && x.f.golfRaw && x.f.golfRaw.slice(0, 3), st: x.st, dy: !!x.dy }));
