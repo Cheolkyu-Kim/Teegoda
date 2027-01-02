@@ -4,6 +4,7 @@
 // 사용법: node scripts/gap-check.mjs <이번 data> <지난 data> [--fresh 새로 받은 파일 목록.txt] [--out 결과.json]
 // 결과: 표준 출력에 "누락 의심 N건"과 목록, GITHUB_STEP_SUMMARY 가 있으면 같은 내용을 표로. 종료 코드는 늘 0.
 import { readdir, readFile, writeFile, appendFile } from 'node:fs/promises';
+import { ovKey } from './overseas-names.mjs';
 import { AGENCY } from './new-sources.mjs';
 
 const [cur, prev] = process.argv.slice(2).filter((a, i, arr) => !a.startsWith('--') && !(arr[i - 1] || '').startsWith('--'));
@@ -102,13 +103,14 @@ for (const [src, list] of srcDates) {
   if (!MONTH_ONLY.has(src) && lost.length && typical >= 20 && got.length >= allDates.length * 0.6 && !issues.some((i) => i.src === src && i.kind === '뒤 날짜가 계속 비어 있음')) issues.push({ kind: '일부 날짜만 비어 있음', src, dates: lost.length, detail: `${lost.slice(0, 6).join(', ')} (다른 날짜는 보통 ${typical}곳)` });
 }
 // 3-3) 골프장 이름이 한국어·일본어뿐인 여행사(AGENCY)는 번호로 정식 이름을 잇는데, 새 골프장이 안 이어지면 같은 골프장 카드가 둘로 갈라져요(2027-01-01 블루망고투어 32곳).
-const LINK = JSON.parse(await readFile(new URL('../collectors/geo/overseas-names.json', import.meta.url), 'utf8')).byId;
+// 영어 이름도 이름표에 없으면 갈라집니다(2027-01-02 푸켓골프레저가 새해 요금을 올리면서 2곳).
+const { byId: LINK, names: NAMES } = JSON.parse(await readFile(new URL('../collectors/geo/overseas-names.json', import.meta.url), 'utf8'));
 const loose = new Map();
 for (const f of await readdir(cur)) {
   const { src } = keyOf(f);
   if (!AGENCY[src] || !f.endsWith('.json')) continue;
   let rows; try { rows = JSON.parse(await readFile(`${cur}/${f}`, 'utf8')); } catch { continue; }
-  for (const r of Array.isArray(rows) ? rows : []) if (/[가-힣ぁ-んァ-ヶ一-龥]/.test(r.courseName || '') && !LINK[`sea-${AGENCY[src][1]}-${r.courseId}`]) { if (!loose.has(src)) loose.set(src, new Set()); loose.get(src).add(`${r.courseName}(${r.courseId})`); }
+  for (const r of Array.isArray(rows) ? rows : []) if (r.courseName && !LINK[`sea-${AGENCY[src][1]}-${r.courseId}`] && !NAMES[ovKey(r.country, r.courseName)]) { if (!loose.has(src)) loose.set(src, new Set()); loose.get(src).add(`${r.courseName}(${r.courseId})`); }
 }
 for (const [src, set] of loose) issues.push({ kind: '골프장 이름 연결 안 됨', src, detail: `${set.size}곳: ${[...set].slice(0, 5).join(', ')}${set.size > 5 ? ' …' : ''}` });
 // 4) 이번에 새로 못 받아 지난 수집분으로 채운 파일

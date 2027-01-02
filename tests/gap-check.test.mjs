@@ -37,7 +37,7 @@ test('새로 들어온 마지막 날짜만 비면 알려요(빈 파일·파일 �
 });
 test('한국어 이름만 오는 여행사의 새 골프장이 정식 이름에 안 이어지면 알려요', () => {
   const dir = mkdtempSync(join(tmpdir(), 'gap-'));
-  for (const n of ['cur', 'prev']) { mkdirSync(join(dir, n)); writeFileSync(join(dir, n, `bluemango-${day(9)}.json`), JSON.stringify([{ courseId: 'TC34931873', courseName: '치찬 골프 리조트' }, { courseId: 'TC0', courseName: '새 골프장' }])); }
+  for (const n of ['cur', 'prev']) { mkdirSync(join(dir, n)); writeFileSync(join(dir, n, `bluemango-${day(9)}.json`), JSON.stringify([{ courseId: 'TC34931873', courseName: '치찬 골프 리조트' }, { courseId: 'TC0', courseName: '새 골프장' }, { country: 'TH', courseId: 'TC1', courseName: 'Katathong Golf Resort' }, { country: 'TH', courseId: 'TC2', courseName: 'Brand New Links' }])); }
   const out = execFileSync('node', ['scripts/gap-check.mjs', join(dir, 'cur'), join(dir, 'prev')], { encoding: 'utf8', env: { ...process.env, GITHUB_STEP_SUMMARY: '' } });
-  assert.match(out, /골프장 이름 연결 안 됨\] bluemango · 1곳: 새 골프장\(TC0\)/);
+  assert.match(out, /골프장 이름 연결 안 됨\] bluemango · 2곳: 새 골프장\(TC0\), Brand New Links\(TC2\)/);
 });
