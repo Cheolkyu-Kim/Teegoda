@@ -198,6 +198,8 @@ if (process.env.PKG_FEES !== '0') {
   const n1 = ok; await Promise.all([1, 2, 3, 4, 5].map(() => worker(again)()));
   console.log('현지 비용 다시 시도', again.length + '개 남음', '추가로 읽음', ok - n1);
   console.log('현지 비용', `${ok}/${todo.length} 불포함 사항 읽음`, Math.round((Date.now() - t0) / 1000) + '초');
+  // 판매처별로 상세 글을 읽은 수(2027-01-02: 한진관광 상세가 한 번에 거의 빠진 적이 있어 확인용).
+  console.log('상세 글 읽음', JSON.stringify(todo.reduce((a, x) => { const k = x.seller; a[k] ||= [0, 0, 0]; a[k][2]++; if ((x.txt || '').length > 500) a[k][0]++; if (x.fees) a[k][1]++; return a; }, {})), '[글, 불포함, 전체]');
 }
 await b.close();
 const out = { builtAt: new Date().toISOString(), sellers: log, items };
