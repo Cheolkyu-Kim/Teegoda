@@ -2,6 +2,7 @@
 import { execSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 const br = process.argv[2] || 'claude/pkg-hotel-en';
+execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'ignore' });
 execSync(`git fetch -q origin ${br} && git checkout FETCH_HEAD -- collectors/packages`, { stdio: 'inherit' });
 execSync('node collectors/packages/fetch.mjs /tmp/p.json', { stdio: 'inherit', env: { ...process.env, PKG_ONLY: '한진관광,노랑풍선' }, timeout: 40 * 60e3 });
 const j = JSON.parse(readFileSync('/tmp/p.json', 'utf8'));
