@@ -1,6 +1,6 @@
 // Xotelo: 나라 목록(최대 3000)에서 도시 코드(gXXXX)를 모으고, 호텔마다 도시 힌트에 맞는 도시 목록까지 뒤져 이름을 맞춰요. 1/15 1박(2인 1실) 요금, 아고다 유무.
 import { readFileSync } from 'node:fs';
-const H = JSON.parse(readFileSync(new URL('./hotels.json', import.meta.url)));
+const H = JSON.parse(readFileSync(new URL(process.argv[2] && process.argv[2] !== 'x' ? './' + process.argv[2] : './hotels.json', import.meta.url)));
 const GEO = { 일본: ['g294232'], 태국: ['g293915'], 베트남: ['g293921'], 필리핀: ['g294245'], 말레이시아: ['g293951', 'g293937'], '인도네시아·싱가포르': ['g294225', 'g294262'], '괌·사이판': ['g60668', 'g60716'], 라오스: ['g293949'], 캄보디아: ['g293939'], 대만: ['g293910'], '중국·홍콩·마카오': ['g297404', 'g297415', 'g297407', 'g297405', 'g294211'] };
 const KNOWN = { Singapore: 'g294265', Da_Nang: 'g298085', Ho_Chi_Minh: 'g293925', Phuket: 'g293920', Kagoshima: 'g298211', Miyazaki: 'g298221', Fukuoka: 'g298207', Kobe: 'g298562', Naha: 'g298224', Okinawa: 'g298224', Osaka: 'g298566', Tokyo: 'g298184', Guangzhou: 'g298555', Xiamen: 'g297407', Shenzhen: 'g297415', Taipei: 'g293913', Manila: 'g298573', Cebu: 'g294261', Clark: 'g1234564', Kota_Kinabalu: 'g298307', Bali: 'g294226', Brunei: 'g293937',  Bangkok: 'g293916', Pattaya: 'g293919', Chiang_Mai: 'g293917', Nha_Trang: 'g293928', Hanoi: 'g293924', Hue: 'g293926', Haikou: 'g297404' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
