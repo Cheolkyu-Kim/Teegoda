@@ -5,7 +5,8 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { buildCalcPage } from './calc-page.mjs';
 import { page } from './seo-pages.mjs';
 const [out, ...files] = process.argv.slice(2);
-const days = files.sort().map((f) => JSON.parse(readFileSync(f, 'utf8')));
+// 2027-01-02: 120일치를 한꺼번에 들고 있으면 메모리가 모자라서, 계산기에 필요한 것(한국 밖 골프장 가격)만 남겨요.
+const days = files.sort().map((f) => { const d = JSON.parse(readFileSync(f, 'utf8')); return { date: d.date, fx: d.fx, courses: (d.courses || []).filter((c) => c.country !== 'KR' && c.offers?.length) }; });
 const alphaPage = (o) => page(o)
   .replace(/<script>(?:(?!<\/script>)[\s\S])*?(?:googletagmanager|gtag|clarity)[\s\S]*?<\/script>/gi, '')
   .replace(/<script[^>]+googletagmanager[^>]*><\/script>/gi, '')
