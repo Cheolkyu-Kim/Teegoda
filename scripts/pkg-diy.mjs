@@ -88,9 +88,11 @@ for (const x of j.items) {
     const kg = [...new Set([...txt.matchAll(/(?:위탁\s*수하물|무료\s*수하물|수하물|위탁)[^\n]{0,40}?(\d{2})\s*kg/gi)].map((m) => +m[1]).filter((n) => n >= 10 && n <= 40))].sort((a, b) => a - b);
     const st = []; for (const h of hotels) { const k = h.replace(/\s*(호텔|리조트)$/, ''); const i = txt.indexOf(k); if (i < 0) continue; const w = txt.slice(Math.max(0, i - 30), i + k.length + 40); const m = w.match(/([3-5])\s*성(?:급)?(?![가-힣]*\s*호텔\s*(?:업그레이드|변경))/); if (m) st.push(+m[1]); }
     if (!st.length) { const m = x.title.match(/([3-5])\s*성급/); if (m) st.push(+m[1]); }
-    x.bagKg = kg.length ? kg : null; x.stars = st.length ? Math.max(...st) : null; }
+    x.bagKg = kg.length ? kg : null; x.stars = st.length ? Math.max(...st) : null;
+    // 한진관광은 숙박정보 칸에 호텔마다 별 아이콘을 달아 둬서 그걸 먼저 써요.
+    const hs = (x.hotelInfo || []).map((h) => h.stars).filter((n) => n > 0); if (hs.length) { x.stars = Math.max(...hs); x.starSrc = '여행사 숙박정보의 별 표시 기준'; } }
   x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
-    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6), bagKg: x.bagKg, stars: x.stars,
+    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6), bagKg: x.bagKg, stars: x.stars, starSrc: x.starSrc,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
