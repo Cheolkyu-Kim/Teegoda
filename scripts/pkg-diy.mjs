@@ -15,6 +15,7 @@ const j = JSON.parse(readFileSync(src, 'utf8'));
 const IDX = JSON.parse(readFileSync(`${dir}/prices.json`, 'utf8'));
 const FEES = JSON.parse(readFileSync(`${dir}/fees.json`, 'utf8'));
 const CAT = catalogOf(IDX);
+const TITLE_KEY = { '[위해]': 'weihai', '[청도]': 'qingdao', '중국 청도': 'qingdao', 동경: 'tokyo', 라오스: 'vientiane', 하이난: 'haikou', 하와이: 'honolulu', 차층사오: 'bangkok', 나콘파톰: 'bangkok' };
 const have = new Set(IDX.dates);
 const median = (a) => { const s = [...a].sort((x, y) => x - y); const n = s.length; return n ? (n % 2 ? s[(n - 1) / 2] : Math.round((s[n / 2 - 1] + s[n / 2]) / 2)) : null; };
 const today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
@@ -87,9 +88,11 @@ for (const x of j.items) {
     const kg = [...new Set([...txt.matchAll(/(?:위탁\s*수하물|무료\s*수하물|수하물|위탁)[^\n]{0,40}?(\d{2})\s*kg/gi)].map((m) => +m[1]).filter((n) => n >= 10 && n <= 40))].sort((a, b) => a - b);
     const st = []; for (const h of hotels) { const k = h.replace(/\s*(호텔|리조트)$/, ''); const i = txt.indexOf(k); if (i < 0) continue; const w = txt.slice(Math.max(0, i - 30), i + k.length + 40); const m = w.match(/([3-5])\s*성(?:급)?(?![가-힣]*\s*호텔\s*(?:업그레이드|변경))/); if (m) st.push(+m[1]); }
     if (!st.length) { const m = x.title.match(/([3-5])\s*성급/); if (m) st.push(+m[1]); }
-    x.bagKg = kg.length ? kg : null; x.stars = st.length ? Math.max(...st) : null; }
+    x.bagKg = kg.length ? kg : null; x.stars = st.length ? Math.max(...st) : null;
+    // 한진관광은 숙박정보 칸에 호텔마다 별 아이콘을 달아 둬서 그걸 먼저 써요.
+    const hs = (x.hotelInfo || []).map((h) => h.stars).filter((n) => n > 0); if (hs.length) { x.stars = Math.max(...hs); x.starSrc = '여행사 숙박정보의 별 표시 기준'; } }
   x.facts = { golf, golfIds: [...new Set((p?.courses || []).map((c) => c.id))], golfMore: 0, golfRaw: raw, hotel: hotels, air,
-    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6), bagKg: x.bagKg, stars: x.stars,
+    incl: ie.inc.slice(0, 8), excl: ie.exc.slice(0, 6), bagKg: x.bagKg, stars: x.stars, starSrc: x.starSrc,
     inc: { transfer: inc.transfer ?? null, breakfast: inc.breakfast ?? null, lunch: inc.lunch ?? null, guide: inc.guide ?? null } };
   if (hotels.length) nHotel++; if (air.length) nAirName++; if (golf.length || raw.length) nGolf++;
 }
@@ -101,7 +104,9 @@ for (const x of j.items) {
   // '5/6일'처럼 박 수가 안 정해진 상품은 가장 짧은 일정(N일 - 2박)으로 계산하고 화면에 '추정'이라고 적어요.
   const rounds = x.rounds?.rounds; const nights = x.nights || (x.days >= 3 ? x.days - 2 : null); const nEst = !x.nights;
   if (!rounds || !nights || !(x.price > 0)) continue;
-  const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const region = key ? REGION_KEY[key] : '';
+  // 상품명에만 쓰는 말(나라 이름·섬 이름): 골프장 지역 이름에 쓰면 다른 도시까지 묶여서 여기서만 봐요.
+  const key = Object.keys(REGION_KEY).find((k) => x.title.includes(k)); const tkey = !key && Object.keys(TITLE_KEY).find((k) => x.title.includes(k));
+  const region = key ? REGION_KEY[key] : tkey ? TITLE_KEY[tkey] : '';
   const ap = FEES.airports?.[region]; if (!region || !ap) continue;
   // 상품명 + 상세 설명 첫머리에서 골프장 이름을 찾아요. 찾으면 그 골프장 가격, 못 찾으면 지역 골프장 중간값(지역 추정).
   const p = parsePackage(x.title + '\n' + (x.txt || ''), CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title });
