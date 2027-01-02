@@ -38,10 +38,10 @@ jobs:
             d=$(basename "$f" .json); d=${d#real-}
             [[ "$d" < "$T" ]] && continue
             git show "origin/data:$f" > "days/$(basename "$f")"
-            [ "$(ls days | wc -l)" -ge 45 ] && break
+            [ "$(ls days | wc -l)" -ge 120 ] && break  # 2027-01-02: 31일 이후(주 1회 받는 날짜)까지 넣어 봄 출발 상품도 골프 가격을 찾아요
           done
           ls days | head -3; ls days | wc -l
-      - run: node --max-old-space-size=6000 scripts/build-calc-alpha.mjs alpha days/real-*.json
+      - run: node --max-old-space-size=12000 scripts/build-calc-alpha.mjs alpha days/real-*.json
       - name: 지난 실행의 패키지 목록 받기
         if: inputs.pkg_from != ''
         uses: actions/download-artifact@v4

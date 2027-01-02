@@ -330,7 +330,7 @@ function card(x,i){
   if(y2){const tip=tipK.reduce((a,b)=>a+b,0);sum=y2.air?y2.air+y2.golf+tip+(y2.hotel?y2.hotel.krw:0):null;
     dv='<div class="bx dv"><div class="bh">티고다 기준 직접 예약 시 <small>1인 · '+dd2(y2.dep)+'~'+dd2(y2.ret)+(y2.nEst?' ('+y2.nights+'박으로 계산)':'')+'</small></div>'
       +R('항공 왕복'+(y2.air?' <i class="nn">'+(y2.direct?'직항':'경유 포함')+' 최근 검색가</i>'+(y2.flex?' <b class="est">비슷한 날짜 기준</b>':''):''),y2.air?W(y2.air):'<i class="nn">가격 없음</i>')
-      +R('골프 '+x.r+'회'+(x.rEst?' '+EB:'')+' <i class="nn">캐디·카트 포함</i>'+(y2.named?(y2.cov&&y2.cov[0]<y2.cov[1]?' <b class="est">'+y2.cov[1]+'곳 중 '+y2.cov[0]+'곳 가격 기준</b>':''):' <b class="est">지역 추정</b>'),W(y2.golf))
+      +R('골프 '+x.r+'회'+(x.rEst?' '+EB:'')+' <i class="nn">'+(x.c==='일본'?'카트 포함 · 2인 플레이 기준':'캐디·카트 포함')+'</i>'+(y2.named?(y2.cov&&y2.cov[0]<y2.cov[1]?' <b class="est">'+y2.cov[1]+'곳 중 '+y2.cov[0]+'곳 가격 기준</b>':''):' <b class="est">지역 추정</b>'),W(y2.golf))
       +(tip?R('캐디팁 <i class="nn">직접 가도 내요</i>',W(tip)):'')
       +(y2.hotel?R('호텔 '+(x.n||y2.nights)+'박'+(y2.nEst?' '+EB:'')+' <i class="nn">'+esc(y2.hotel.src)+' 참고가 · 2인 1실 · '+(y2.hotel.tax?'세금 추정 포함':'세금 별도')+'</i>',W(y2.hotel.krw),y2.hotel.tax?'e':''):R('호텔 '+(x.n||y2.nights)+'박'+(y2.nEst?' '+EB:''),'<i class="nn">'+((x.f&&x.f.hotel&&x.f.hotel.length)?'가격 못 찾음':'호텔 이름 없음')+'</i>','u'))
       +(x.hx?R('이동 '+EB+' <i class="nn">차량 1대</i>','약 '+W(x.hx.krw).replace(/원$/,'')+'~'+W(x.hx.krwHi),'e'):x.tx?R('이동 '+EB+' <i class="nn">택시 1대</i>','약 '+W(x.tx.krw).replace(/원$/,'')+'~'+W(x.tx.krwHi),'e'):R('이동','<i class="nn">앱에서 확인</i>','u'))

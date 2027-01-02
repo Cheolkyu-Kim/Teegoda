@@ -173,6 +173,13 @@ export const addDays = plus;
 export const playDatesOf = (dep, rounds, nights) => Array.from({ length: Math.max(0, Math.min(rounds, nights || rounds)) }, (_, i) => plus(dep, i + 1));
 
 const fxOf = (fx = {}) => (cur) => (cur === 'KRW' ? 1 : cur === 'JPY' ? fx.jpyKrw : cur === 'THB' ? fx.thbKrw : cur === 'VND' ? fx.vndKrw : cur === 'USD' ? fx.usdKrw : fx.krw?.[cur]) || null;
+// 2027-01-02: 일본 골프장(라쿠텐·아코디아·자란)은 캐디 없이 카트 포함 가격이라 tot(캐디·카트 더한 값)가 비어 있어서 계산기에서 다 빠졌어요.
+// 사이트 일본 화면과 같은 기준으로, 세금 포함 플레이 요금 + 2인 할증(f2)을 써요. 2인으로 못 치거나(pmin>2·x2) 조인(g2)·나이 한정·컴페 플랜은 빼요.
+const jpUsable = (o) => o.price > 0 && !o.nb && !o.guest && !o.fu && !o.h9 && o.round !== '0.5R' && (o.pmin || 1) <= 2 && (o.pmax || 4) >= 2 && !o.x2 && !o.g2 && !o.ag && !o.compe;
+function localTotal(c, o) {
+  if (o.tot == null && o.cur === 'JPY' && c.country === 'JP') return jpUsable(o) ? o.price + (o.f2 || 0) : null;
+  return usable(o) ? o.tot + (o.ko || 0) : null;
+}
 const usable = (o) => o.price > 0 && o.tot != null && !o.nb && !o.guest && !o.fu && !o.h9 && o.round !== '0.5R';
 
 // 그 날짜 파일에서 골프장 하나의 최저가(캐디·카트 포함 1인, 원). 없으면 null.
@@ -183,10 +190,10 @@ export function bestOffer(day, id) {
   const k = fxOf(day.fx);
   let best = null;
   for (const o of c.offers || []) {
-    if (!usable(o)) continue;
+    const loc = localTotal(c, o); if (loc == null) continue;
     const r = k(o.cur); if (!r) continue;
-    const v = (o.tot + (o.ko || 0)) * r;
-    if (!best || v < best.krw) best = { krw: Math.round(v), site: o.site, cur: o.cur, local: o.tot + (o.ko || 0), time: o.time || '', url: o.url || c.urls?.[o.site] || '' };
+    const v = loc * r;
+    if (!best || v < best.krw) best = { krw: Math.round(v), site: o.site, cur: o.cur, local: loc, time: o.time || '', url: o.url || c.urls?.[o.site] || '' };
   }
   return best;
 }
