@@ -236,21 +236,15 @@ jobs:
           고골프 (인도네시아·태국·말레이시아·싱가포르)|timeout 40m node collectors/gogolf/fetch.mjs --dates "$DATES"
           베이골프 (베트남 이달 요금표 한 번에)|node collectors/baygolf/fetch.mjs --dates "$DATES"
           플라이트골프 (베트남 이달 요금표 한 번에)|node collectors/flightgolf/fetch.mjs --dates "$DATES"
-          티타임스 베트남 (기간별 요금)|timeout 40m node collectors/teetimesvn/fetch.mjs --dates "$DATES"
           골프부킹비엣남 (평일·주말 요금)|timeout 20m node collectors/gbvietnam/fetch.mjs --dates "$DATES"
-          마이투어 (태국 치앙마이·치앙라이)|timeout 15m node collectors/maitour/fetch.mjs --dates "$DATES"
           블루투어 (라오스)|timeout 15m node collectors/bluelao/fetch.mjs --dates "$DATES"
           트래블라오 (라오스 평일·주말 요금)|timeout 10m node collectors/travellao/fetch.mjs --dates "$DATES"
-          스윙치앙마이 (태국 치앙마이 기간별 요금)|timeout 10m node collectors/swingcm/fetch.mjs --dates "$DATES"
           타이골프 (태국 평일·주말 요금)|timeout 15m node collectors/thaigolfjp/fetch.mjs --dates "$DATES"
           블루망고투어 (태국 기간별 요금)|timeout 20m node collectors/bluemango/fetch.mjs --dates "$DATES"
           투어파이브 (필리핀 날짜별 요금)|timeout 20m node collectors/tour5/fetch.mjs --dates "$DATES"
           말레이시아 골프부킹 (평일·주말 요금)|timeout 30m node collectors/mgb/fetch.mjs --dates "$DATES"
           북골프 베트남 (날짜별 요금)|timeout 15m node collectors/bookgolfvn/fetch.mjs --dates "$DATES"
-          골프푸켓 (태국 푸켓 시즌 요금)|timeout 5m node collectors/golfphuket/fetch.mjs --dates "$DATES"
-          푸켓골프넷 (태국 푸켓 기간별 요금)|timeout 5m node collectors/phuketgolfnet/fetch.mjs --dates "$DATES"
           캄보디아 골프딜 (캄보디아 평일·주말 요금)|timeout 5m node collectors/cambodiagd/fetch.mjs --dates "$DATES"
-          푸켓골프레저 (태국 푸켓 기간별 요금)|timeout 5m node collectors/phuketleisure/fetch.mjs --dates "$DATES"
           자란골프 (일본 전국, 한 달 달력 한 번에)|timeout 40m node collectors/jalan/fetch.mjs --dates "$DATES" --plan-cache jalan-plan-cache.json
           L
       - uses: actions/cache/save@v4

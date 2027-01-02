@@ -196,3 +196,10 @@ test('블루망고투어: 예약 화면이 원화로 받는 금액(자체 환율
 test('블루투어: 예약 링크에 날짜가 들어가야 상품이 열립니다', () => {
   assert.match(blRow({ id: '33', name: '라오스 비엔티안 롱비엔CC 골프장 예약', price: 131100 }, [], '2027-01-20').reserveUrl, /productid=33&startdate=2027-01-20$/);
 });
+
+test('뺀 예약처(DROPPED)는 매일 수집·먼 날짜 수집에도 없다', async () => {
+  const { DROPPED } = await import('../scripts/new-sources.mjs'), { SOURCES } = await import('../scripts/far/sources.mjs');
+  const { readFile } = await import('node:fs/promises'), yml = await readFile(new URL('../.github/workflows/daily.yml', import.meta.url), 'utf8');
+  assert.equal(DROPPED.size, 6);
+  for (const s of DROPPED) { assert.ok(!SOURCES[s], s); assert.ok(!yml.includes(`collectors/${s}/`), s); }
+});

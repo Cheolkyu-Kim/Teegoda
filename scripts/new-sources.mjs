@@ -134,6 +134,9 @@ export function gbvietnamCard(r, h) {
 
 // 현지·한국·일본 여행사의 공개 요금표(2027-01 두 번째 묶음). 모두 예약 요청 뒤 확정이고, 포함 항목은 화면에 적힌 것만 포함으로 둡니다.
 // 골프장 이름이 한국어·일본어라 정식 영어 이름은 collectors/geo/overseas-names.json 의 byId(sea-<줄임말>-<번호>)로 잇습니다.
+// 2027-01-02 사용자 결정으로 뺀 예약처: 골프장이 7~14곳뿐이고 모두 다른 예약처에도 있으며, 1월 3~31일 비교에서 최저가인 날이 거의 없었습니다.
+// 수집도 멈췄습니다(daily.yml · far/sources.mjs). 전에 받아 둔 원본이 남아 있어도 사이트·리포트·누락 검사에 넣지 않습니다. 수집기 코드는 다시 쓸 수 있게 둡니다.
+export const DROPPED = new Set(['maitour', 'swingcm', 'teetimesvn', 'golfphuket', 'phuketgolfnet', 'phuketleisure']);
 export const AGENCY = {
   maitour: ['마이투어', 'mt'], bluelao: ['블루투어', 'bl'], travellao: ['트래블라오', 'tl'], swingcm: ['스윙치앙마이', 'sc'],
   thaigolfjp: ['타이골프', 'tj'], bluemango: ['블루망고투어', 'bm'], tour5: ['투어파이브', 't5'], mgb: ['말레이시아 골프부킹', 'mb'],
