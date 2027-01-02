@@ -2,6 +2,7 @@
 // 사용법: node scripts/collect-report.mjs <data 폴더> [--fresh 새로 받은 파일 목록.txt] [--out-md 파일] [--out-json 파일]
 // 결과는 매일 수집이 data 브랜치 site/days/collect-report.md·json 으로 올리고, 실행 요약(GITHUB_STEP_SUMMARY)에도 붙입니다.
 import { readdir, readFile, writeFile, appendFile } from 'node:fs/promises';
+import { DROPPED } from './new-sources.mjs';
 
 const dir = process.argv[2];
 const opt = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -22,20 +23,14 @@ const META = {
   gogolf: ['고골프', 'web.gogolf.co.id', '공개 가격 비교 화면의 조회'],
   baygolf: ['베이골프 (베트남)', 'baygolf.vn', '공개 이달 요금표'],
   flightgolf: ['플라이트골프 (베트남)', 'flightgolf.com.vn', '공개 이달 요금표'],
-  teetimesvn: ['티타임스 베트남', 'teetimes.vn', '공개 예약 화면의 날짜 조회'],
-  maitour: ['마이투어 (태국)', 'maitour.co.kr', '공개 가격 조회'],
   bluelao: ['블루투어 (라오스)', 'bluelao.co.kr', '공개 골프 예약 목록의 날짜 조회'],
   travellao: ['트래블라오 (라오스)', 'travellao.com', '공개 골프장 요금표'],
-  swingcm: ['스윙치앙마이 (태국)', 'swingchiangmai.com', '공개 골프장 요금표'],
   thaigolfjp: ['타이골프 (태국)', 'thaigolf.jp', '공개 골프장 요금표'],
   bluemango: ['블루망고투어 (태국)', 'bluemango.kr', '공개 골프장 요금표'],
   tour5: ['투어파이브 (필리핀)', 'tour5.co.kr', '공개 상품 화면의 날짜별 요금'],
   mgb: ['말레이시아 골프부킹', 'malaysiagolfbooking.com', '공개 골프장 요금표'],
   bookgolfvn: ['북골프 베트남', 'bookgolf.vn', '공개 예약 창의 날짜별 요금'],
-  golfphuket: ['골프푸켓 (태국)', 'golfphuket.com', '공개 시즌 요금표'],
-  phuketgolfnet: ['푸켓골프넷 (태국)', 'phuketgolf.net', '공개 골프장 요금표'],
   cambodiagd: ['캄보디아 골프딜 (캄보디아)', 'cambodiagolfdeal.com', '공개 골프장 요금표'],
-  phuketleisure: ['푸켓골프레저 (태국)', 'phuketgolfleisure.com', '공개 골프장 요금표'],
   gbvietnam: ['골프부킹비엣남', 'golf-booking.vn', '공개 예약 목록과 티타임 화면'],
   golface: ['Golface (대만)', 'golface.com', '공개 티켓 목록'],
   teeup: ['티업', 'teeupnjoy.com', '사이트맵 + 골프장 화면 구조화 데이터'],
@@ -57,7 +52,7 @@ const srcOf = (f) => f.replace(/\.json$/, '').replace(/-?\d{4}-\d{2}-\d{2}/, '')
 const S = new Map();
 for (const f of (await readdir(dir)).filter((x) => x.endsWith('.json'))) {
   const src = srcOf(f);
-  if (/^(doubleeagle-courses|raw-sample)$/.test(src)) continue;
+  if (/^(doubleeagle-courses|raw-sample)$/.test(src) || DROPPED.has(src)) continue;
   const d = (f.match(/\d{4}-\d{2}-\d{2}/) || [])[0];
   if (d && d < today) continue;
   let rows;

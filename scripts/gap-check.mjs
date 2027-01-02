@@ -5,7 +5,7 @@
 // 결과: 표준 출력에 "누락 의심 N건"과 목록, GITHUB_STEP_SUMMARY 가 있으면 같은 내용을 표로. 종료 코드는 늘 0.
 import { readdir, readFile, writeFile, appendFile } from 'node:fs/promises';
 import { ovKey } from './overseas-names.mjs';
-import { AGENCY } from './new-sources.mjs';
+import { AGENCY, DROPPED } from './new-sources.mjs';
 
 const [cur, prev] = process.argv.slice(2).filter((a, i, arr) => !a.startsWith('--') && !(arr[i - 1] || '').startsWith('--'));
 const opt = (k) => { const i = process.argv.indexOf(`--${k}`); return i > 0 ? process.argv[i + 1] : null; };
@@ -34,6 +34,7 @@ async function load(dir) {
   try { files = (await readdir(dir)).filter((f) => f.endsWith('.json') && !SKIP.test(f)); } catch { return out; }
   for (const f of files) {
     const { src, d } = keyOf(f);
+    if (DROPPED.has(src)) continue; // 일부러 뺀 예약처는 '출처 없음'으로 알리지 않아요
     if (d && dir === cur) fileDates.add(d);
     let rows;
     try { rows = JSON.parse(await readFile(`${dir}/${f}`, 'utf8')); } catch { continue; }

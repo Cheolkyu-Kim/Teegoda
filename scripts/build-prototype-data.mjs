@@ -5,7 +5,7 @@ import { groupFee } from './group-fee.mjs';
 import { fixBgCountry } from './bg-country.mjs';
 import { readdir, readFile, writeFile, mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, bookgolfvnCard, agencyCard, AGENCY } from './new-sources.mjs';
+import { gogolfCard, baygolfCard, flightgolfCard, teetimesvnCard, gbvietnamCard, bookgolfvnCard, agencyCard, AGENCY, DROPPED } from './new-sources.mjs';
 import { localizeOverseas } from './overseas-names.mjs';
 import { baigolfFee, feeNote, BOOKING_FEES } from './booking-fee.mjs';
 import { overseasPlace } from './overseas-sub.mjs';
@@ -207,6 +207,7 @@ for (const f of files) {
     if (!(Number(r.priceKrw ?? r.priceJpy ?? r.price) > 0)) continue;
     // 티스캐너는 제휴 전까지 사이트에 싣지 않습니다(약관상 자동 수집 금지). 예전 원본 파일이 섞여도 건너뜁니다.
     if (r.source === 'teescanner') continue;
+    if (DROPPED.has(r.source)) continue; // 가격 이점이 없어 뺀 예약처(2027-01-02)
     if (r.source === 'golfrock') continue; // 로그인 수집이라 내렸어요(2026-12-04).
     // 일본 현지 주민·회원만 쓸 수 있는 플랜(県民·市民 한정, 国内在住者 전용 등)은 한국 손님이 못 써서 뺍니다(라쿠텐 GORA, 2026-12-10).
     if (r.source === 'rakuten-gora' && localOnlyPlan(r.planName)) { localOnlySkip['라쿠텐 GORA'] = (localOnlySkip['라쿠텐 GORA'] || 0) + 1; continue; }
