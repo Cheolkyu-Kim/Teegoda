@@ -19,7 +19,12 @@ export const norm = (s = '') => {
 
 // 도시 이름과 골프장 핵심 이름이 같은 경우(파타야 컨트리클럽 → '파타야')는 'CC·컨트리클럽'이 붙은 경우만 골프장으로 봅니다.
 const CITY = new Set(['파타야', '방콕', '후아힌', '치앙마이', '푸켓', '다낭', '나트랑', '하노이', '호치민', '푸꾸옥', '세부', '클락', '마닐라', 'pattaya', 'bangkok', 'huahin', 'phuket', 'danang']);
-export const REGION_KEY = { 샤먼: 'xiamen', 파타야: 'pattaya', 방콕: 'bangkok', 후아힌: 'huahin', 치앙마이: 'chiangmai', 푸켓: 'phuket', 다낭: 'danang', 나트랑: 'nhatrang', 호치민: 'hcm', 하노이: 'hanoi', 푸꾸옥: 'phuquoc' };
+export const REGION_KEY = { 샤먼: 'xiamen', 하문: 'xiamen', 파타야: 'pattaya', 방콕: 'bangkok', 후아힌: 'huahin', 치앙마이: 'chiangmai', 치앙라이: 'chiangrai', 푸켓: 'phuket', 푸껫: 'phuket', 카오야이: 'khaoyai', 깐짜나부리: 'kanchanaburi', 칸차나부리: 'kanchanaburi', 다낭: 'danang', 나트랑: 'nhatrang', 호치민: 'hcm', 하노이: 'hanoi', 하이퐁: 'hanoi', 하롱: 'hanoi', 푸꾸옥: 'phuquoc',
+  // 2027-01-02: 모든 패키지를 직접 예약과 비교하려고 지역을 넓혀요. 골프장 지역 이름(예: '사가현 (후쿠오카 근교·사가)')에 들어 있는 말로 묶고, 공항은 fees.json airports.
+  후쿠오카: 'fukuoka', 기타큐슈: 'fukuoka', 하카타: 'fukuoka', 사가: 'fukuoka', 구마모토: 'kumamoto', 미야자키: 'miyazaki', 가고시마: 'kagoshima', 오이타: 'oita', 벳푸: 'oita', 나가사키: 'nagasaki', 오키나와: 'okinawa', 나하: 'okinawa',
+  오사카: 'osaka', 고베: 'osaka', 교토: 'osaka', 와카야마: 'osaka', 시라하마: 'osaka', 나고야: 'nagoya', 시즈오카: 'shizuoka', 도쿄: 'tokyo', 나리타: 'tokyo', 요코하마: 'tokyo', 도치기: 'tokyo', 야마나시: 'tokyo', 다카마쓰: 'takamatsu', 다카마츠: 'takamatsu', 가가와: 'takamatsu', 후쿠시마: 'fukushima',
+  클락: 'clark', 마닐라: 'manila', 타가이타이: 'manila', 세부: 'cebu', 코타키나발루: 'kotakinabalu', 사바: 'kotakinabalu', 쿠알라룸푸르: 'kualalumpur', 슬랑오르: 'kualalumpur', 발리: 'bali', 비엔티안: 'vientiane', 시엠립: 'siemreap', 씨엠립: 'siemreap', 프놈펜: 'phnompenh', 괌: 'guam',
+  하이커우: 'haikou', 해구: 'haikou', 싼야: 'sanya', 산야: 'sanya', 칭다오: 'qingdao', 웨이하이: 'weihai', 옌타이: 'yantai', 연태: 'yantai', 쿤밍: 'kunming', 곤명: 'kunming', 상하이: 'shanghai', 광저우: 'guangzhou', 선전: 'shenzhen', 심천: 'shenzhen', 구이린: 'guilin', 계림: 'guilin' };
 export const regionOf = (area = '', sub = '') => { const a = (area.split(' > ')[1] || area) + ' ' + (sub || ''); for (const [k, v] of Object.entries(REGION_KEY)) if (a.includes(k)) return v; return ''; };
 
 // 계산기 가격표(buildCalcIndex)로 골프장 목록(이름 → id)을 만듭니다. 국내는 패키지 대상이 아니라 뺍니다.

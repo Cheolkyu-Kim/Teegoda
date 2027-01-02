@@ -94,6 +94,9 @@ for (const x of j.items) {
   // 상품명 + 상세 설명 첫머리에서 골프장 이름을 찾아요. 찾으면 그 골프장 가격, 못 찾으면 지역 골프장 중간값(지역 추정).
   const p = parsePackage(x.title + '\n' + (x.txt || ''), CAT, new Date(), { countries: GROUP_CODES[x.country] || null, hint: x.title });
   const named = p.courses.filter((c) => { const e = CAT.find((k) => k.id === c.id); return e && regionOf(e.area, e.sub) === region; });
+  // 상품이 골프장 이름을 댔는데 그 골프장 가격이 하나도 없으면 지역 평균으로 채우지 않아요(2027-01-02 옌바이 사례: 먼 리조트를 하노이 평균으로 계산).
+  const nNamed = (x.facts?.golf?.length || 0) + (x.facts?.golfRaw?.length || 0);
+  if (!named.length && nNamed) { x.diyWhy = 'nogolf'; continue; }
   const pool = named.length ? named : CAT.filter((c) => regionOf(c.area, c.sub) === region && (!GROUP_CODES[x.country] || GROUP_CODES[x.country].includes(c.country)));
   if (!pool.length) continue;
   const out = {};
@@ -109,7 +112,7 @@ for (const x of j.items) {
     const ret = addDays(dep, x.days ? x.days - 1 : nights);
     const f = await quote(ap, dep, ret);
     const air = f && f.ok ? f.total : null;
-    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
+    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
   }
   if (Object.keys(out).length) { x.diy = out; n++; }

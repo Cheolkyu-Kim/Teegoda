@@ -157,19 +157,27 @@ await seller('하나투어', async () => {
   await pg.close();
 });
 // 상품 상세의 '불포함' 사항에서 현지 지불 골프 비용을 읽어요(5개 화면 동시에, 상품당 1번).
-// 하나투어는 상세가 출발일 선택 뒤에만 열려서 아직 못 읽어요 → 미확인.
+// 하나투어 주소는 대표상품 목록 화면이라 불포함 내역이 없어요. '상세일정보기'를 눌러 맨 위(출발확정순) 출발일의 상품 화면을 읽어요(2027-01-02 확인, robots 허용).
 if (process.env.PKG_FEES !== '0') {
-  const t0 = Date.now(); const todo = items.filter((x) => x.seller !== '하나투어'); let i = 0, ok = 0;
+  const t0 = Date.now(); const todo = items.slice(); let i = 0, ok = 0;
   // 한진관광 상세는 내용을 늦게 그려요. 'networkidle'은 광고 스크립트 때문에 자주 시간 초과라, 화면이 뜬 뒤 '불포함' 글자가 나올 때까지(최대 12초) 기다려요.
   // 못 읽은 상품은 시간이 남으면 한 번 더 시도해요.
   const read = async (pg, x) => {
     await pg.goto(x.url, { waitUntil: 'domcontentloaded', timeout: 40e3 });
+    if (x.seller === '하나투어') { await pg.waitForTimeout(6000); const l = pg.locator('text=상세일정보기').first();
+      if (await l.count().catch(() => 0)) { const [np] = await Promise.all([pg.context().waitForEvent('page', { timeout: 8000 }).catch(() => null), l.click({ timeout: 5000 }).catch(() => {})]);
+        const p2 = np || pg; await p2.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 15e3 }).catch(() => {});
+        if (np) { const t2 = await np.evaluate(() => document.body.innerText).catch(() => ''); x.durl = np.url(); await np.close(); return readText(x, t2); }
+        x.durl = pg.url(); } }
     if (x.seller === '한진관광') await pg.waitForFunction(() => /불\s*포\s*함/.test(document.body.innerText), null, { timeout: 12e3 }).catch(() => {});
     await pg.waitForTimeout(1500);
     // 골프투어로는 '일정 · 골프장 · 숙박 호텔 자세히 보기'를 눌러야 일차별 일정이 글로 보여요(2027-01-01 확인).
     if (x.seller === '골프투어로') { const more = pg.locator('text=일정 · 골프장 · 숙박 호텔 자세히 보기').first();
       if (await more.count().catch(() => 0)) { await more.click({ timeout: 3000 }).catch(() => {}); await pg.waitForTimeout(1200); } }
     const t = await pg.evaluate(() => document.body.innerText);
+    return readText(x, t);
+  };
+  const readText = (x, t) => {
     const f = parseLocalFees(t); if (f) { x.fees = f.fees; ok++; }
     const k = t.indexOf(x.title.slice(0, 12)); x.rounds = roundsOf(x.title, k >= 0 ? t.slice(k, k + 20000) : '') || x.rounds;
     // 상품 설명 첫머리(골프장 이름 찾기용, 직접 예약 계산에서 씀). 나라를 못 정한 상품은 설명으로 한 번 더.
