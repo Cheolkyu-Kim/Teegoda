@@ -25,7 +25,6 @@ const META = {
   flightgolf: ['플라이트골프 (베트남)', 'flightgolf.com.vn', '공개 이달 요금표'],
   bluelao: ['블루투어 (라오스)', 'bluelao.co.kr', '공개 골프 예약 목록의 날짜 조회'],
   travellao: ['트래블라오 (라오스)', 'travellao.com', '공개 골프장 요금표'],
-  thaigolfjp: ['타이골프 (태국)', 'thaigolf.jp', '공개 골프장 요금표'],
   bluemango: ['블루망고투어 (태국)', 'bluemango.kr', '공개 골프장 요금표'],
   tour5: ['투어파이브 (필리핀)', 'tour5.co.kr', '공개 상품 화면의 날짜별 요금'],
   mgb: ['말레이시아 골프부킹', 'malaysiagolfbooking.com', '공개 골프장 요금표'],
