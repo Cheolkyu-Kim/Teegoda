@@ -10,7 +10,8 @@ const OPTIONAL = /그린피|추가(?!\s*경비\s*$)|9\s*홀|싱글|1인\s*(1)?�
 export function notIncludedSection(text) {
   const t = String(text || '');
   // '가이드불포함' 같은 상품 꼬리표가 아니라 '불포함 사항' 제목을 찾아요.
-  let i = t.search(/불\s*포\s*함\s*(사항|내역|내용)/);
+  // 2027-01-02 한진관광: 가격 아래 '기타 추가 요금은 아래 [불포함 사항]을 확인해 주시기 바랍니다.' 안내문이 먼저 나와요. 대괄호 안의 안내 문구는 제목이 아니라 건너뛰어요.
+  let i = -1; for (const m of t.matchAll(/불\s*포\s*함\s*(사항|내역|내용)/g)) { if (t[m.index - 1] === '[' || t[m.index + m[0].length] === ']') continue; i = m.index; break; }
   if (i < 0) { const m = t.match(/(^|\n)[ \t■●\[]*(불\s*포\s*함|미\s*포\s*함|현지\s*(지불|경비)|별도\s*경비)[ \t\]]*(:|\n)/); if (m) i = m.index; }
   if (i < 0) return null;
   const rest = t.slice(i, i + 2500);
