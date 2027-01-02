@@ -2,7 +2,7 @@
 import { execSync } from 'node:child_process';
 execSync('npm i --no-save playwright@1 && npx playwright install --with-deps chromium', { stdio: 'ignore' });
 const { chromium } = await import('playwright');
-const urls = process.argv.slice(2);
+const urls = process.argv.slice(2).map((a) => { const [g, e] = a.split(':'); return `https://www.hanjintravel.com/dp/display/displayDetail?gdsNo=${g}const urls = process.argv.slice(2);evtNo=${e}`; });
 const b = await chromium.launch(); const pg = await b.newPage();
 for (const u of urls) {
   await pg.goto(u, { waitUntil: 'networkidle', timeout: 60e3 }).catch(() => {});
