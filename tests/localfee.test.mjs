@@ -60,3 +60,7 @@ console.log('localfee 4 ok');
   const e = parseFees2('', ['캐디피 $30+카트피 $20 =$50/인(18홀) *3회 라운딩 = $150']);
   assert.deepEqual(e.fees.map((f) => [f.kind, f.n, f.per]), [['caddie+cart', 50, 'round']]);
   console.log('parseFees2 2 ok'); }
+
+// 한진관광: 가격 아래 안내문 속 [불포함 사항]은 건너뛰고 진짜 불포함 표를 읽어요(2027-01-02 화면)
+{ const r = parseLocalFees('상품가격\n1,290,000원\n기타 추가 요금은 아래 [불포함 사항]을 확인해 주시기 바랍니다.\n포함/불포함/추가경비 정보\n포함사항\nO\n포함\n왕복항공료\n포함\n일정표 상 명시된 식사\n포함\n그린피/카트비 포함\n불포함 사항\nX\n불포함\n캐디피 : 1인 400바트/18홀\n불포함\n개인 경비 및 매너팁\n추가경비\n');
+  assert.ok(r && r.fromSection && /캐디피/.test(r.section), r && r.section); assert.deepEqual(r.fees.map((x) => [x.kind, x.n, x.cur].join(':')), ['caddie:400:THB']); }
