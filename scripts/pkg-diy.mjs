@@ -37,7 +37,7 @@ const hotelQuote = async (key, ci, co) => { const k = `${key}|${ci}|${co}`; if (
   try { const r = await fetch(`https://data.xotelo.com/api/rates?hotel_key=${key}&chk_in=${ci}&chk_out=${co}&currency=USD&adults=2`, { signal: AbortSignal.timeout(20000) }); const j = await r.json(); const rs = (j && j.result && j.result.rates) || [];
     const ag = rs.find((q) => q.code === 'Agoda'); const mn = rs.length ? rs.reduce((a, b) => (b.rate < a.rate ? b : a)) : null; const pick = ag || mn; if (pick) { v = { usd: pick.rate, src: pick.name, agoda: !!ag, n: rs.length }; nHotelOk++; } } catch {}
   hotelCache.set(k, v); await new Promise((r) => setTimeout(r, 200)); } return hotelCache.get(k); };
-const legsCache = new Map();
+const legsCache = new Map(); let nFlex = 0;
 const quote = async (to, dep, ret) => { const k = `${to}|${dep}|${ret}`; if (!legsCache.has(k)) { legsCache.set(k, await flightQuote({ to, dep, ret }).catch(() => null)); await new Promise((r) => setTimeout(r, 150)); } return legsCache.get(k); };
 // 카드 맨 앞에 짧게 보여 줄 상품 정보(2026-12-25 사용자: 어디 골프장, 어디 호텔, 어느 항공인지 앞에 간단히).
 // 상품 설명에 적힌 것만 써요. 못 찾으면 비워 두고 화면에는 '설명에 없음'으로 보여요.
@@ -120,8 +120,10 @@ for (const x of j.items) {
     let f = await quote(ap, dep, ret); let flex = null;
     // 2027-01-02 사용자: 그 날짜 항공 가격이 없으면 출발일 앞뒤 3일(같은 일정 길이) 최근 검색가의 중간값. 최저가는 쓰지 않아요(직접 예약이 싸 보이지 않게). 화면에 '비슷한 날짜 기준'.
     if (!(f && f.ok)) { const vs = [];
-      for (const d of [-3, -2, -1, 1, 2, 3]) { const g = await quote(ap, addDays(dep, d), addDays(ret, d)); if (g && g.ok) vs.push({ d, g }); }
-      if (vs.length) { vs.sort((a, b) => a.g.total - b.g.total); const mid = vs[Math.floor(vs.length / 2)]; f = mid.g; flex = { n: vs.length, lo: vs[0].g.total, hi: vs[vs.length - 1].g.total }; } }
+      // 6개 날짜를 한꺼번에 물어요(하나씩 물으면 계산 단계 15분을 넘겨요, 2027-01-02).
+      const gs = await Promise.all([-3, -2, -1, 1, 2, 3].map((d) => quote(ap, addDays(dep, d), addDays(ret, d))));
+      gs.forEach((g, i) => { if (g && g.ok) vs.push({ d: i, g }); });
+      if (vs.length) { vs.sort((a, b) => a.g.total - b.g.total); const mid = vs[Math.floor(vs.length / 2)]; f = mid.g; flex = { n: vs.length, lo: vs[0].g.total, hi: vs[vs.length - 1].g.total }; nFlex++; } }
     const air = f && f.ok ? f.total : null;
     out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null, flex: flex || undefined };
     if (air) nAir++;
@@ -133,4 +135,4 @@ for (const x of j.items) {
 }
 writeFileSync(src, JSON.stringify(j));
 console.log('호텔 요금 조회', nHotelQ, '번 · 요금 받음', nHotelOk);
-console.log('직접 예약(항공+골프) 계산', n, '개 상품 · 항공 가격 있는 달', nAir, '· 항공 조회', legsCache.size, process.env.TRAVELPAYOUTS_TOKEN ? '' : '(항공 토큰 없음: 골프만)');
+console.log('직접 예약(항공+골프) 계산', n, '개 상품 · 항공 가격 있는 달', nAir, '· 항공 조회', legsCache.size, '· 비슷한 날짜로 채운 달', nFlex, process.env.TRAVELPAYOUTS_TOKEN ? '' : '(항공 토큰 없음: 골프만)');
