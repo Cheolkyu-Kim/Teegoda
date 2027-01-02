@@ -1,320 +1,377 @@
 {
- "_note": "패키지 호텔 이름(한글) → Xotelo(트립어드바이저) 호텔 키. 2027-01-02 영어 이름으로 나라·도시 목록에서 찾은 것 중 후보가 하나로 정해진 것만. 지점이 여러 곳인 브랜드는 넣지 않고 사용자 확인을 기다려요.",
+ "_note": "패키지 호텔 이름(나라|한글) → Xotelo(트립어드바이저) 호텔 키. 2027-01-02 영어 이름으로 나라·도시 목록에서 찾고, 브랜드만 적힌 호텔은 상품명의 도시로 정했어요. 지점이 여러 곳이라 확실하지 않은 호텔은 넣지 않고 사용자 확인을 기다려요.",
  "hotels": {
-  "시로야마 호텔": {
+  "일본|썬로얄 호텔": {
+   "key": "g298211-d324646",
+   "name": "Kagoshima Sun Royal Hotel"
+  },
+  "일본|사츠마 리조트": {
+   "key": "g298211-d13270886",
+   "name": "Business Hotels Satsuma"
+  },
+  "일본|시로야마 호텔": {
    "key": "g294232-d324645",
-   "name": "Shiroyama Hotel Kagoshima",
-   "c": "일본"
+   "name": "Shiroyama Hotel Kagoshima"
   },
-  "이부스키 백수관 호텔": {
+  "일본|이부스키 백수관 호텔": {
    "key": "g294232-d321232",
-   "name": "Kagoshima Sunamushi Onsen Ibusuki Hakusuikan",
-   "c": "일본"
+   "name": "Kagoshima Sunamushi Onsen Ibusuki Hakusuikan"
   },
-  "시기라베이 사이드 스위트 알라만다 호텔": {
+  "일본|가고시마 선 로열 호텔": {
+   "key": "g298211-d324646",
+   "name": "Kagoshima Sun Royal Hotel"
+  },
+  "일본|시기라베이 사이드 스위트 알라만다 호텔": {
    "key": "g294232-d1091994",
-   "name": "Shigira Bayside Suite Allamanda",
-   "c": "일본"
+   "name": "Shigira Bayside Suite Allamanda"
   },
-  "카누차 베이 호텔": {
+  "일본|르와지르 나하 호텔": {
+   "key": "g298224-d506272",
+   "name": "Loisir Hotel Naha"
+  },
+  "일본|카누차 베이 호텔": {
    "key": "g294232-d1086223",
-   "name": "Kanucha Resort, Kanucha Bay Hotel and Villas",
-   "c": "일본"
+   "name": "Kanucha Resort, Kanucha Bay Hotel and Villas"
   },
-  "엑셀 도큐 하카타": {
+  "일본|엑셀 도큐 하카타": {
    "key": "g294232-d505437",
-   "name": "Hakata Excel Hotel Tokyu",
-   "c": "일본"
+   "name": "Hakata Excel Hotel Tokyu"
   },
-  "라이징 썬 호텔": {
+  "일본|라이징 썬 호텔": {
    "key": "g294232-d6650782",
-   "name": "Hotel Rising Sun Miyakojima",
-   "c": "일본"
+   "name": "Hotel Rising Sun Miyakojima"
   },
-  "마츠야마 아나크라운 호텔": {
+  "일본|마츠야마 아나크라운 호텔": {
    "key": "g294232-d300484",
-   "name": "ANA Crowne Plaza Matsuyama by IHG",
-   "c": "일본"
+   "name": "ANA Crowne Plaza Matsuyama by IHG"
   },
-  "타운 인 타운 호텔": {
+  "태국|타운 인 타운 호텔": {
    "key": "g293916-d584875",
-   "name": "Town in Town Hotel Bangkok",
-   "c": "태국"
+   "name": "Town in Town Hotel Bangkok"
   },
-  "두앙타완 호텔": {
+  "태국|두앙타완 호텔": {
    "key": "g293917-d539542",
-   "name": "Duangtawan Hotel Chiang Mai",
-   "c": "태국"
+   "name": "Duangtawan Hotel Chiang Mai"
   },
-  "두앙따완 호텔": {
+  "태국|두앙따완 호텔": {
    "key": "g293917-d539542",
-   "name": "Duangtawan Hotel Chiang Mai",
-   "c": "태국"
+   "name": "Duangtawan Hotel Chiang Mai"
   },
-  "센타라 아유타야 호텔": {
+  "태국|아카라 호텔": {
+   "key": "g293915-d27538111",
+   "name": "Akara Hotel Pattaya"
+  },
+  "태국|센타라 아유타야 호텔": {
    "key": "g293915-d26858033",
-   "name": "Centara Ayutthaya",
-   "c": "태국"
+   "name": "Centara Ayutthaya"
   },
-  "칸타리 호텔": {
+  "태국|칸타리 호텔": {
    "key": "g293915-d1426471",
-   "name": "Kantary Hotel, Ayutthaya",
-   "c": "태국"
+   "name": "Kantary Hotel, Ayutthaya"
   },
-  "센타라 리버사이드 호텔": {
+  "태국|센타라 리버사이드 호텔": {
    "key": "g293917-d301807",
-   "name": "Centara Riverside Hotel Chiang Mai",
-   "c": "태국"
+   "name": "Centara Riverside Hotel Chiang Mai"
   },
-  "라띠란나 리버사이드 스파 리조트": {
+  "태국|라띠란나 리버사이드 스파 리조트": {
    "key": "g293915-d657136",
-   "name": "RatiLanna Riverside Spa Resort",
-   "c": "태국"
+   "name": "RatiLanna Riverside Spa Resort"
   },
-  "아속 맨하탄 호텔": {
+  "태국|아속 맨하탄 호텔": {
    "key": "g293916-d309887",
-   "name": "The Manhattan Sukhumvit Bangkok",
-   "c": "태국"
+   "name": "The Manhattan Sukhumvit Bangkok"
   },
-  "인터컨티넨탈 방콕 스쿰빗 호텔": {
+  "태국|인터컨티넨탈 방콕 스쿰빗 호텔": {
    "key": "g293915-d25369044",
-   "name": "InterContinental Bangkok Sukhumvit By IHG",
-   "c": "태국"
+   "name": "InterContinental Bangkok Sukhumvit By IHG"
   },
-  "샹그릴라 치앙마이": {
+  "태국|샹그릴라 치앙마이": {
    "key": "g293915-d816502",
-   "name": "Shangri-La Chiang Mai",
-   "c": "태국"
+   "name": "Shangri-La Chiang Mai"
   },
-  "Westin Sukhumvit Hotel": {
+  "태국|Westin Sukhumvit Hotel": {
    "key": "g293915-d304495",
-   "name": "The Westin Grande Sukhumvit, Bangkok",
-   "c": "태국"
+   "name": "The Westin Grande Sukhumvit, Bangkok"
   },
-  "브라이튼 그랜드 호텔": {
+  "태국|브라이튼 그랜드 호텔": {
    "key": "g293919-d12879986",
-   "name": "Brighton Grand Hotel & Convention Pattaya",
-   "c": "태국"
+   "name": "Brighton Grand Hotel & Convention Pattaya"
   },
-  "블루캐빈호텔 Blue Cabin Hotel": {
+  "태국|블루캐빈호텔 Blue Cabin Hotel": {
    "key": "g293919-d10664373",
-   "name": "Blue Cabin Hotel",
-   "c": "태국"
+   "name": "Blue Cabin Hotel"
   },
-  "미트비치 호텔 Mytt Hotel": {
+  "태국|미트비치 호텔 Mytt Hotel": {
    "key": "g293915-d12862206",
-   "name": "Mytt Hotel Pattaya",
-   "c": "태국"
+   "name": "Mytt Hotel Pattaya"
   },
-  "JC 케빈 사톤 호텔": {
+  "태국|JC 케빈 사톤 호텔": {
    "key": "g293916-d23511482",
-   "name": "JC Kevin Sathorn Bangkok Hotel",
-   "c": "태국"
+   "name": "JC Kevin Sathorn Bangkok Hotel"
   },
-  "센타라 리버사이드호텔 Centara Riverside": {
+  "태국|센타라 리버사이드호텔 Centara Riverside": {
    "key": "g293917-d301807",
-   "name": "Centara Riverside Hotel Chiang Mai",
-   "c": "태국"
+   "name": "Centara Riverside Hotel Chiang Mai"
   },
-  "엠 소셜 파통 호텔": {
+  "태국|엠 소셜 파통 호텔": {
    "key": "g293915-d878006",
-   "name": "M Social Hotel Phuket",
-   "c": "태국"
+   "name": "M Social Hotel Phuket"
   },
-  "SC PARK 호텔": {
+  "태국|SC PARK 호텔": {
    "key": "g293916-d653010",
-   "name": "SC Park Hotel",
-   "c": "태국"
+   "name": "SC Park Hotel"
   },
-  "샹그릴라 라사리아리조트": {
+  "말레이시아|엠파이어 호텔": {
+   "key": "g293937-d302006",
+   "name": "The Empire Brunei"
+  },
+  "말레이시아|샹그릴라 라사리아리조트": {
    "key": "g293951-d306368",
-   "name": "Shangri-La Rasa Ria Kota Kinabalu",
-   "c": "말레이시아"
+   "name": "Shangri-La Rasa Ria Kota Kinabalu"
   },
-  "넥서스 리조트": {
+  "말레이시아|넥서스 리조트": {
    "key": "g293951-d317756",
-   "name": "Nexus Resort & Spa Karambunai",
-   "c": "말레이시아"
+   "name": "Nexus Resort & Spa Karambunai"
   },
-  "수트라하버 마젤란 리조트": {
+  "말레이시아|수트라하버 마젤란 리조트": {
    "key": "g293951-d16659663",
-   "name": "The Magellan Sutera Resort",
-   "c": "말레이시아"
+   "name": "The Magellan Sutera Resort"
   },
-  "더 리즈쿤 인터내셔널 호텔": {
+  "말레이시아|더 리즈쿤 인터내셔널 호텔": {
    "key": "g293951-d582314",
-   "name": "Le Méridien Kota Kinabalu",
-   "c": "말레이시아"
+   "name": "Le Méridien Kota Kinabalu"
   },
-  "레오팔레스 리조트": {
+  "괌·사이판|레오팔레스 리조트": {
    "key": "g60668-d455320",
-   "name": "LeoPalace Resort Guam",
-   "c": "괌·사이판"
+   "name": "LeoPalace Resort Guam"
   },
-  "코럴 오션 리조트": {
+  "괌·사이판|코럴 오션 리조트": {
    "key": "g60716-d598653",
-   "name": "Coral Ocean Resort",
-   "c": "괌·사이판"
+   "name": "Coral Ocean Resort"
   },
-  "힐튼 괌": {
+  "괌·사이판|크라운 플라자 리조트": {
+   "key": "g60716-d499932",
+   "name": "Crowne Plaza Resort Saipan by IHG"
+  },
+  "괌·사이판|힐튼 괌": {
    "key": "g60668-d307181",
-   "name": "Hilton Guam Resort & Spa",
-   "c": "괌·사이판"
+   "name": "Hilton Guam Resort & Spa"
   },
-  "PIC리조트 골드패스": {
+  "괌·사이판|PIC리조트 골드패스": {
    "key": "g60668-d310591",
-   "name": "Pacific Islands Club Guam",
-   "c": "괌·사이판"
+   "name": "Pacific Islands Club Guam"
   },
-  "해구 미션힐 리조트": {
+  "중국·홍콩·마카오|해구 미션힐 리조트": {
    "key": "g294211-d1942657",
-   "name": "Mission Hills Resort Haikou",
-   "c": "중국·홍콩·마카오"
+   "name": "Mission Hills Resort Haikou"
   },
-  "심천 미션힐 둥관 리조트": {
+  "중국·홍콩·마카오|심천 미션힐 둥관 리조트": {
    "key": "g294211-d1968977",
-   "name": "Mission Hills Resort Dongguan",
-   "c": "중국·홍콩·마카오"
+   "name": "Mission Hills Resort Dongguan"
   },
-  "샤먼 메리어트 호텔": {
+  "중국·홍콩·마카오|샤먼 메리어트 호텔": {
    "key": "g297404-d13480411",
-   "name": "Xiamen Marriott Hotel & Conference Centre",
-   "c": "중국·홍콩·마카오"
+   "name": "Xiamen Marriott Hotel & Conference Centre"
   },
-  "로사미아 다낭 호텔": {
+  "베트남|로사미아 다낭 호텔": {
    "key": "g293921-d15327970",
-   "name": "Rosamia Da Nang Hotel",
-   "c": "베트남"
+   "name": "Rosamia Da Nang Hotel"
   },
-  "앙사나랑코 리조트": {
+  "베트남|앙사나랑코 리조트": {
    "key": "g293921-d3504912",
-   "name": "Angsana Lang Co",
-   "c": "베트남"
+   "name": "Angsana Lang Co"
   },
-  "신라 모노그램 다낭 호텔": {
+  "베트남|신라 모노그램 다낭 호텔": {
    "key": "g293921-d20100319",
-   "name": "Shilla Monogram Danang",
-   "c": "베트남"
+   "name": "Shilla Monogram Danang"
   },
-  "프레이저 레지던스 하노이": {
+  "베트남|프레이저 레지던스 하노이": {
    "key": "g293921-d23827908",
-   "name": "Fraser Residence Hanoi",
-   "c": "베트남"
+   "name": "Fraser Residence Hanoi"
   },
-  "그랜드 비스타 하노이": {
+  "베트남|그랜드 비스타 하노이": {
    "key": "g293921-d18995502",
-   "name": "Grand Vista Hanoi",
-   "c": "베트남"
+   "name": "Grand Vista Hanoi"
   },
-  "윈덤 스카이 레이크 리조트": {
+  "베트남|윈덤 스카이 레이크 리조트": {
    "key": "g293924-d21360235",
-   "name": "Wyndham Sky Lake Resort And Villas",
-   "c": "베트남"
+   "name": "Wyndham Sky Lake Resort And Villas"
   },
-  "그랜드 플라자 하노이 호텔": {
+  "베트남|그랜드 플라자 하노이 호텔": {
    "key": "g293924-d1910132",
-   "name": "Grand Plaza Hanoi Hotel",
-   "c": "베트남"
+   "name": "Grand Plaza Hanoi Hotel"
   },
-  "나트랑 호라이즌 호텔": {
+  "베트남|나트랑 호라이즌 호텔": {
    "key": "g293928-d15612351",
-   "name": "Nha Trang Horizon Hotel",
-   "c": "베트남"
+   "name": "Nha Trang Horizon Hotel"
   },
-  "빈펄 나트랑 베이 리조트": {
+  "베트남|빈펄 나트랑 베이 리조트": {
    "key": "g293921-d7620255",
-   "name": "Vinpearl Resort & Spa Nha Trang Bay",
-   "c": "베트남"
+   "name": "Vinpearl Resort & Spa Nha Trang Bay"
   },
-  "알마리조트 깜란": {
+  "베트남|알마리조트 깜란": {
    "key": "g293921-d20359633",
-   "name": "Alma Resort Cam Ranh",
-   "c": "베트남"
+   "name": "Alma Resort Cam Ranh"
   },
-  "더 엠피리언 깜란 비치 리조트": {
+  "베트남|더 엠피리언 깜란 비치 리조트": {
    "key": "g293921-d25287500",
-   "name": "The Empyrean Cam Ranh Beach Resort",
-   "c": "베트남"
+   "name": "The Empyrean Cam Ranh Beach Resort"
   },
-  "푹 롱 럭셔리 다낭 호텔": {
+  "베트남|푹 롱 럭셔리 다낭 호텔": {
    "key": "g293921-d32900788",
-   "name": "PHUC LONG LUXURY",
-   "c": "베트남"
+   "name": "PHUC LONG LUXURY"
   },
-  "뉴월드 사이공 호텔": {
+  "베트남|뉴월드 사이공 호텔": {
    "key": "g293921-d302784",
-   "name": "New World Saigon Hotel",
-   "c": "베트남"
+   "name": "New World Saigon Hotel"
   },
-  "애스턴 바탐 호텔": {
+  "베트남|FLC 럭셔리 리조트": {
+   "key": "g293921-d11698018",
+   "name": "FLC Luxury Resort Quy Nhon"
+  },
+  "인도네시아·싱가포르|애스턴 바탐 호텔": {
    "key": "g294225-d12838319",
-   "name": "Aston Batam Hotel & Residences",
-   "c": "인도네시아·싱가포르"
+   "name": "Aston Batam Hotel & Residences"
   },
-  "솔레아리조트": {
+  "필리핀|솔레아리조트": {
    "key": "g294245-d19998992",
-   "name": "Solea Mactan Resort and Waterpark",
-   "c": "필리핀"
+   "name": "Solea Mactan Resort and Waterpark"
   },
-  "위더스 호텔": {
+  "필리핀|위더스 호텔": {
    "key": "g294245-d1418632",
-   "name": "Widus Hotel Clark",
-   "c": "필리핀"
+   "name": "Widus Hotel Clark"
   },
-  "클락 메리어트 호텔": {
+  "필리핀|클락 메리어트 호텔": {
    "key": "g294245-d15142069",
-   "name": "Clark Marriott Hotel",
-   "c": "필리핀"
+   "name": "Clark Marriott Hotel"
   },
-  "원 텍토나 호텔": {
+  "필리핀|원 텍토나 호텔": {
    "key": "g294245-d26228781",
-   "name": "One Tectona Hotel",
-   "c": "필리핀"
+   "name": "One Tectona Hotel"
   },
-  "바이 호텔 Bai Hotel": {
+  "필리핀|바이 호텔 Bai Hotel": {
    "key": "g294245-d11687524",
-   "name": "Bai Hotel Cebu",
-   "c": "필리핀"
+   "name": "Bai Hotel Cebu"
   },
-  "안야 리조트": {
+  "필리핀|안야 리조트": {
    "key": "g294245-d12667928",
-   "name": "Anya Resort Tagaytay",
-   "c": "필리핀"
+   "name": "Anya Resort Tagaytay"
   },
-  "따알 비스타 호텔": {
+  "필리핀|따알 비스타 호텔": {
    "key": "g294245-d320846",
-   "name": "Taal Vista Hotel",
-   "c": "필리핀"
+   "name": "Taal Vista Hotel"
   },
-  "따가이따이 써밋 리지 호텔": {
+  "필리핀|따가이따이 써밋 리지 호텔": {
    "key": "g294245-d1485031",
-   "name": "Summit Ridge Tagaytay",
-   "c": "필리핀"
+   "name": "Summit Ridge Tagaytay"
   },
-  "퀘스트 호텔": {
+  "필리핀|퀘스트 호텔": {
    "key": "g294245-d308322",
-   "name": "Quest Plus Conference Center, Clark",
-   "c": "필리핀"
+   "name": "Quest Plus Conference Center, Clark"
   },
-  "그린파파야리조트": {
+  "필리핀|아카시아 호텔": {
+   "key": "g294245-d1547904",
+   "name": "Acacia Hotel Manila"
+  },
+  "필리핀|그린파파야리조트": {
    "key": "g294245-d7799797",
-   "name": "Scent of Green Papaya Resort",
-   "c": "필리핀"
+   "name": "Scent of Green Papaya Resort"
   },
-  "무엉탄 럭셔리 비엔티엔 호텔": {
+  "라오스|무엉탄 럭셔리 비엔티엔 호텔": {
    "key": "g293949-d10524672",
-   "name": "Muong Thanh Luxury Vientiane Hotel",
-   "c": "라오스"
+   "name": "Muong Thanh Luxury Vientiane Hotel"
   },
-  "로얄 앙코르리조트 호텔": {
+  "캄보디아|로얄 앙코르리조트 호텔": {
    "key": "g293939-d583557",
-   "name": "Royal Angkor Resort & Spa",
-   "c": "캄보디아"
+   "name": "Royal Angkor Resort & Spa"
   },
-  "한시엔 인터내셔널 호텔": {
+  "대만|한시엔 인터내셔널 호텔": {
    "key": "g293910-d536127",
-   "name": "Han-Hsien International Hotel",
-   "c": "대만"
+   "name": "Han-Hsien International Hotel"
+  },
+  "태국|뫼벤픽 호텔": {
+   "key": "g293915-d7910036",
+   "name": "Mövenpick Hotel Sukhumvit 15 Bangkok"
+  },
+  "태국|모벤펙 호텔": {
+   "key": "g293915-d7910036",
+   "name": "Mövenpick Hotel Sukhumvit 15 Bangkok"
+  },
+  "태국|센타라 호텔": {
+   "key": "g293915-d26858033",
+   "name": "Centara Ayutthaya"
+  },
+  "태국|샹그릴라 호텔": {
+   "key": "g293915-d816502",
+   "name": "Shangri-La Chiang Mai"
+  },
+  "태국|멜리아호텔": {
+   "key": "g293915-d23373136",
+   "name": "Meliá Chiang Mai"
+  },
+  "괌·사이판|힐튼 호텔": {
+   "key": "g60668-d307181",
+   "name": "Hilton Guam Resort & Spa"
+  },
+  "중국·홍콩·마카오|쉐라톤 호텔": {
+   "key": "g294211-d1826615",
+   "name": "Sheraton Guangzhou Hotel"
+  },
+  "인도네시아·싱가포르|래디슨 호텔": {
+   "key": "g294225-d8779105",
+   "name": "Radisson Golf & Convention Center Batam"
+  },
+  "인도네시아·싱가포르|모벤픽 리조트": {
+   "key": "g294225-d11679425",
+   "name": "Movenpick Resort & Spa Jimbaran Bali"
+  },
+  "인도네시아·싱가포르|안다즈 호텔": {
+   "key": "g294262-d12700216",
+   "name": "Andaz Singapore"
+  },
+  "인도네시아·싱가포르|아스톤 호텔": {
+   "key": "g294225-d12838319",
+   "name": "Aston Batam Hotel & Residences"
+  },
+  "일본|도미인 호텔": {
+   "key": "g298562-d23243423",
+   "name": "Hotel Dormy Inn Kobe Motomachi"
+  },
+  "일본|오쿠라 호텔": {
+   "key": "g294232-d301673",
+   "name": "Hotel Okura Kobe"
+  },
+  "일본|콜렉티브 호텔": {
+   "key": "g298224-d19255537",
+   "name": "Hotel Collective"
+  },
+  "중국·홍콩·마카오|르메르디앙 호텔": {
+   "key": "g294211-d4311577",
+   "name": "Le Méridien Zhengzhou"
+  },
+  "중국·홍콩·마카오|미션 힐스 리조트": {
+   "key": "g294211-d1968977",
+   "name": "Mission Hills Resort Dongguan"
+  },
+  "중국·홍콩·마카오|미션힐스 리조트": {
+   "key": "g294211-d1942657",
+   "name": "Mission Hills Resort Haikou"
+  },
+  "필리핀|로이스 호텔": {
+   "key": "g294245-d10052197",
+   "name": "Royce Hotel & Casino"
+  },
+  "베트남|무엉탄 럭셔리 다낭": {
+   "key": "g293921-d12442239",
+   "name": "Muong Thanh Luxury Da Nang Hotel"
+  },
+  "필리핀|하얏트 호텔": {
+   "key": "g294245-d7180162",
+   "name": "Hyatt Regency Manila, City of Dreams"
+  },
+  "베트남|무엉탄 럭셔리 호텔": {
+   "key": "g293921-d12442239",
+   "name": "Muong Thanh Luxury Da Nang Hotel"
   }
  }
 }

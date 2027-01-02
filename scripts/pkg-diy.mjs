@@ -122,7 +122,7 @@ for (const x of j.items) {
     out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
     // 상품 호텔(첫 번째로 키가 있는 호텔)의 숙박 요금: 도착일부터 N박.
-    const hk = (x.facts?.hotel || []).map((h) => [h, HMAP[h]]).find(([, v]) => v);
+    const hk = (x.facts?.hotel || []).map((h) => [h, HMAP[x.country + '|' + h]]).find(([, v]) => v);
     if (hk) { const q = await hotelQuote(hk[1].key, dep, addDays(dep, nights)); if (q) out[m].hotel = { ...q, ko: hk[0], name: hk[1].name, qd: today, ci: dep, co: addDays(dep, nights) }; }
   }
   if (Object.keys(out).length) { x.diy = out; n++; }
