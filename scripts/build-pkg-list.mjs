@@ -282,10 +282,12 @@ function card(x,i){
       ddet+=x.st==='ok'?'<span class="o">패키지 총액에서 항공+골프를 뺀 금액이에요. 호텔 '+(x.n||y.nights)+'박·차량·식사 값과 비교해 보세요.'+(y.named?'':' 골프는 지역 추정이라 실제와 차이가 날 수 있어요.')+'</span>':'<span class="o">현지 비용 금액을 다 못 읽어서 패키지 총액에서 빼 보지 않았어요.</span>'}}
   else if(x.dy)ddet='<span class="o">'+mm+'월은 골프 가격을 아직 못 모아 직접 예약 비교를 못 했어요.</span>';
   // 골프장·호텔·항공·포함: 상품 설명에 적힌 것만. 없으면 '설명에 없음'.
+  // 설명에 kg가 없을 때 항공사 공식 기본값. 공식 페이지에서 확인한 항공사만(2027-01-02: 제주항공 국제선 스탠다드 15kg, 베이직은 위탁 없음). 다른 항공사는 공식 페이지가 자동 확인을 막아 아직 비워 둬요.
+  const BAGDEF={'제주항공':'15kg (스탠다드 운임 기준, 베이직 운임은 없음)'};
   const no='<dd class="no">설명에 없음</dd>';
   const gl=[...(f.golf||[]),...(f.golfRaw||[])];const g=gl.length?'<dd>'+esc(gl.join(', '))+(gl.length>1?' <span class="ex">('+gl.length+'곳)</span>':'')+'</dd>':no;
   const h=(f.hotel&&f.hotel.length)?'<dd>'+esc(f.hotel.join(', '))+(f.stars?' <span class="star" title="상품 설명 기준">'+'★'.repeat(f.stars)+' '+f.stars+'성급</span>':'')+'</dd>':f.stars?'<dd><span class="star">'+'★'.repeat(f.stars)+' '+f.stars+'성급</span> <span class="ex">(호텔 이름은 설명에 없음)</span></dd>':no;
-  const bag=f.bagKg&&f.bagKg.length?' <span class="ex">· 위탁 수하물 '+(f.bagKg.length>1?f.bagKg[0]+'~'+f.bagKg[f.bagKg.length-1]+'kg (항공사별)':f.bagKg[0]+'kg')+'</span>':' <span class="ex">· 위탁 수하물 kg 설명에 없음</span>';const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+bag+'</dd>':f.bagKg?'<dd>'+bag+'</dd>':no;
+  const bag=f.bagKg&&f.bagKg.length?' <span class="ex">· 위탁 수하물 '+(f.bagKg.length>1?f.bagKg[0]+'~'+f.bagKg[f.bagKg.length-1]+'kg (항공사별)':f.bagKg[0]+'kg')+'</span>':(f.air&&f.air.length===1&&BAGDEF[f.air[0]]?' <span class="ex">· 위탁 수하물 '+BAGDEF[f.air[0]]+' <b class="est">항공사 기본값</b></span>':' <span class="ex">· 위탁 수하물 kg 설명에 없음</span>');const a=(f.air&&f.air.length)?'<dd>'+esc(f.air.join(', '))+bag+'</dd>':f.bagKg?'<dd>'+bag+'</dd>':no;
   const inc=f.inc||{};const it=[['transfer','차량'],['breakfast','조식'],['lunch','중식'],['guide','가이드']].filter(([k])=>inc[k]!==null&&inc[k]!==undefined);
   // 2027-01-01 사용자: 상세 페이지의 긴 글을 카드에서 한눈에. 상세 글의 '포함/불포함' 목록을 그대로 줄여 보여요(없으면 예전 방식).
   const chips=(l,c)=>'<dd class="chs">'+l.map(t=>'<span class="ch'+(c?' '+c:'')+'">'+esc(t)+'</span>').join('')+'</dd>';
