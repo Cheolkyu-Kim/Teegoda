@@ -117,9 +117,13 @@ for (const x of j.items) {
     // 하루에 두 번 치는 상품(1일 36홀 × 3일 = 6회)은 그 날 18홀 가격을 라운드 수만큼 곱해요(36홀 할인 여부는 몰라서 18홀 가격 × 2).
     const per = rows.length && rounds > rows.length ? rounds / rows.length : 1; golf *= per;
     const ret = addDays(dep, x.days ? x.days - 1 : nights);
-    const f = await quote(ap, dep, ret);
+    let f = await quote(ap, dep, ret); let flex = null;
+    // 2027-01-02 사용자: 그 날짜 항공 가격이 없으면 출발일 앞뒤 3일(같은 일정 길이) 최근 검색가의 중간값. 최저가는 쓰지 않아요(직접 예약이 싸 보이지 않게). 화면에 '비슷한 날짜 기준'.
+    if (!(f && f.ok)) { const vs = [];
+      for (const d of [-3, -2, -1, 1, 2, 3]) { const g = await quote(ap, addDays(dep, d), addDays(ret, d)); if (g && g.ok) vs.push({ d, g }); }
+      if (vs.length) { vs.sort((a, b) => a.g.total - b.g.total); const mid = vs[Math.floor(vs.length / 2)]; f = mid.g; flex = { n: vs.length, lo: vs[0].g.total, hi: vs[vs.length - 1].g.total }; } }
     const air = f && f.ok ? f.total : null;
-    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
+    out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null, flex: flex || undefined };
     if (air) nAir++;
     // 상품 호텔(첫 번째로 키가 있는 호텔)의 숙박 요금: 도착일부터 N박.
     const hk = (x.facts?.hotel || []).map((h) => [h, HMAP[x.country + '|' + h]]).find(([, v]) => v);
