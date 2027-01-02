@@ -1,29 +1,29 @@
-// 알파 목록 데이터 통계(로그만): 현지 비용 상태, 불포함 칩, 못 읽은 비용 줄. 키는 env CALC_ALPHA_KEY(출력 안 함).
+// 비교가 안 되는 이유 세기. 키는 출력 안 함.
 const K = process.env.CALC_ALPHA_KEY || '';
-if (K.length < 20) { console.log('키 없음'); process.exit(1); }
 const h = await (await fetch(`https://live.teegoda.com/a/${K}/list.html`)).text();
-const i0 = h.indexOf("const D="); const i1 = h.indexOf(";\n", i0); const m = i0 > 0 && [0, h.slice(i0 + 8, i1)];
-if (!m) { console.log('DATA 못 찾음', h.length); process.exit(1); }
-const D = JSON.parse(m[1]);
-const by = {};
-for (const x of D.items) { const k = x.s + ' ' + x.st; by[k] = (by[k] || 0) + 1; }
-console.log('STATE ' + JSON.stringify(by));
-const money = /\d[\d,]*\s*(바트|밧|달러|불|\$|USD|위안|페소|동|VND|엔|원|THB)|\$\s*\d|US\$/;
-const ex = {};
-for (const x of D.items) for (const e of (x.f && x.f.excl) || []) { const k = e.replace(/\d[\d,.]*/g, '#').slice(0, 40); ex[k] = (ex[k] || 0) + 1; }
-console.log('EXCL ' + JSON.stringify(Object.entries(ex).sort((a, b) => b[1] - a[1]).slice(0, 80)));
-let n = 0;
-for (const x of D.items) { if (x.st === 'ok' || !(x.c === '태국' || x.c === '베트남' || x.c === '필리핀')) continue; if (n++ > 40) break;
-  console.log('ITEM ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), st: x.st, unk: x.unk, det: x.det.map((d) => d.slice(0, 100)), excl: (x.f && x.f.excl) || [], incl: (x.f && x.f.incl) || [], hotel: x.f && x.f.hotel, air: x.f && x.f.air })); }
-for (const x of D.items.filter((x) => x.st === 'ok').slice(0, 15)) console.log('OK ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), det: x.det.map((d) => d.slice(0, 110)), excl: (x.f && x.f.excl) || [] }));
-for (const x of D.items) if (x.c === '베트남') for (const d of x.det) if (/^캐디피|^카트비/.test(d)) console.log('VNC ' + x.s + ' | ' + x.t.slice(0, 30) + ' | ' + d.slice(0, 160));
-// 직접 예약(항공+골프, 호텔 제외) vs 패키지 총액
-const rows = [];
-for (const x of D.items) { if (!x.dy || !x.tot) continue; for (const [m, y] of Object.entries(x.dy)) { if (!y || !y.air || !y.golf) continue; const diy = y.air + y.golf; rows.push({ c: x.c, s: x.s, t: x.t.slice(0, 34), m, n: x.n || y.nights, r: x.r, rEst: x.rEst, p: x.p, tot: x.tot, air: y.air, golf: y.golf, ng: y.nGolf, named: y.named, per: y.perDay, dir: y.direct, dep: y.dep, diff: x.tot - diy, golfNames: (x.f && x.f.golf || []).slice(0, 4) }); break; } }
-const over = rows.filter((r) => r.diff < 0);
-console.log('DIYCMP total ' + rows.length + ' over(항공+골프 > 패키지총액) ' + over.length);
-const byC = {}; for (const r of rows) { byC[r.c] ||= [0, 0]; byC[r.c][0]++; if (r.diff < 0) byC[r.c][1]++; } console.log('DIYC ' + JSON.stringify(byC));
-const byS = {}; for (const r of rows) { byS[r.s] ||= [0, 0]; byS[r.s][0]++; if (r.diff < 0) byS[r.s][1]++; } console.log('DIYS ' + JSON.stringify(byS));
-for (const r of over.sort((a, b) => a.diff - b.diff).slice(0, 40)) console.log('OVER ' + JSON.stringify(r));
-const med = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
-for (const c of Object.keys(byC)) { const rr = rows.filter((r) => r.c === c); console.log('MED ' + c + ' air ' + med(rr.map((r) => r.air)) + ' golf/round ' + med(rr.map((r) => r.golf / (r.r || 3))) + ' tot ' + med(rr.map((r) => r.tot)) + ' n ' + rr.length); }
+const i0 = h.indexOf('const D='); const D = JSON.parse(h.slice(i0 + 8, h.indexOf(';\n', i0)));
+const LINK = new Set(['태국', '베트남']);
+const first = {}, all = {}, byC = {};
+const add = (o, k) => { o[k] = (o[k] || 0) + 1; };
+for (const x of D.items) {
+  const y = x.dy && Object.values(x.dy).find((v) => v && v.air && v.golf);
+  const rs = [];
+  if (!x.r) rs.push('라운드 수 없음');
+  if (!x.n && !x.d) rs.push('박 수 없음');
+  if (!LINK.has(x.c) && !/샤먼|하문/.test(x.t)) rs.push('지역 미연결(' + x.c + ')');
+  else if (!x.dy) rs.push('연결 지역인데 직접 예약 계산 없음');
+  else if (!y) rs.push(Object.values(x.dy).some((v) => v && v.golf) ? '항공 가격 없음' : '골프 가격 없음');
+  if (x.st !== 'ok') rs.push('현지 비용 ' + x.st);
+  if (!(x.f && x.f.hotel && x.f.hotel.length)) rs.push('호텔 이름 없음');
+  if (!(x.f && x.f.golf && x.f.golf.length)) rs.push(x.f && x.f.golfRaw && x.f.golfRaw.length ? '골프장 가격 데이터 없음' : '골프장 이름 없음');
+  const ok = y && x.st === 'ok';
+  add(byC, x.c + (ok ? ' ok' : ' no'));
+  if (ok) add(first, '비교 됨(호텔 제외)'); else add(first, rs[0] || '?');
+  for (const r of rs) add(all, r);
+}
+console.log('N ' + D.items.length);
+console.log('FIRST ' + JSON.stringify(Object.entries(first).sort((a, b) => b[1] - a[1])));
+console.log('ALL ' + JSON.stringify(Object.entries(all).sort((a, b) => b[1] - a[1])));
+console.log('BYC ' + JSON.stringify(byC));
+const byCountry = {}; for (const x of D.items) add(byCountry, x.c); console.log('CNT ' + JSON.stringify(byCountry));
+for (const x of D.items.filter((x) => LINK.has(x.c) && !x.dy).slice(0, 25)) console.log('NODY ' + JSON.stringify({ s: x.s, t: x.t.slice(0, 40), r: x.r, n: x.n, d: x.d, g: x.f && x.f.golf, gr: x.f && x.f.golfRaw }));
