@@ -11,6 +11,7 @@ const br = await chromium.launch();
 const U = `https://live.teegoda.com/a/${K}/list.html`;
 for (const [nm, vp] of [['mobile', { width: 390, height: 844 }], ['pc', { width: 1280, height: 900 }]]) {
   const pg = await br.newPage({ viewport: vp, deviceScaleFactor: 2, isMobile: nm === 'mobile', hasTouch: nm === 'mobile', locale: 'ko-KR' });
+  pg.on('pageerror', (e) => console.log('PAGEERR', String(e.stack || e).slice(0, 600))); pg.on('console', (m) => { if (m.type() === 'error') console.log('CONSERR', m.text().slice(0, 300)); });
   pg.on('pageerror', (e) => console.log(nm, '페이지 오류', e.message));
   await pg.goto(U, { waitUntil: 'networkidle', timeout: 60e3 });
   if (nm === 'mobile') {
