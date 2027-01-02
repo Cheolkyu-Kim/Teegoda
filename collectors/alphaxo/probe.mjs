@@ -22,6 +22,7 @@ for (const [c, ko, en, hint] of H) {
   const q = norm(en).split(' ');
   const seen = new Set(); const cand = L.filter((h) => { if (seen.has(h.key)) return false; seen.add(h.key); const n = norm(h.name).split(' '); return q.every((w) => n.includes(w)); });
   if (hint) { cand.sort((a, b) => (b.url.toLowerCase().includes(hint.toLowerCase()) ? 1 : 0) - (a.url.toLowerCase().includes(hint.toLowerCase()) ? 1 : 0)); }
+  cand.sort((a, b) => (norm(b.name) === norm(en) ? 1 : 0) - (norm(a.name) === norm(en) ? 1 : 0));
   if (!cand.length) { console.log('NOFIND ' + c + ' | ' + ko + ' | ' + en + ' | ' + hint + ' geos ' + geos.length); out.push({ c, ko, en, key: null }); continue; }
   found++; const h = cand[0];
   const r2 = await fetch(`https://data.xotelo.com/api/rates?hotel_key=${h.key}&chk_in=2027-01-15&chk_out=2027-01-16&currency=USD&adults=2`); const j2 = await r2.json().catch(() => null);
