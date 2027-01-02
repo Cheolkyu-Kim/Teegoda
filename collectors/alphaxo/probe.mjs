@@ -1,8 +1,8 @@
 // Xotelo: 나라 목록(최대 3000)에서 도시 코드(gXXXX)를 모으고, 호텔마다 도시 힌트에 맞는 도시 목록까지 뒤져 이름을 맞춰요. 1/15 1박(2인 1실) 요금, 아고다 유무.
 import { readFileSync } from 'node:fs';
 const H = JSON.parse(readFileSync(new URL('./hotels.json', import.meta.url)));
-const GEO = { 일본: ['g294232'], 태국: ['g293915'], 베트남: ['g293921'], 필리핀: ['g294245'], 말레이시아: ['g293951'], '인도네시아·싱가포르': ['g294225', 'g294262'], '괌·사이판': ['g60668', 'g60716'], 라오스: ['g293949'], 캄보디아: ['g293939'], 대만: ['g293910'], '중국·홍콩·마카오': ['g297404', 'g297415', 'g297407', 'g297405', 'g294211'] };
-const KNOWN = { Bangkok: 'g293916', Pattaya: 'g293919', Chiang_Mai: 'g293917', Nha_Trang: 'g293928', Hanoi: 'g293924', Hue: 'g293926', Haikou: 'g297404' };
+const GEO = { 일본: ['g294232'], 태국: ['g293915'], 베트남: ['g293921'], 필리핀: ['g294245'], 말레이시아: ['g293951', 'g293937'], '인도네시아·싱가포르': ['g294225', 'g294262'], '괌·사이판': ['g60668', 'g60716'], 라오스: ['g293949'], 캄보디아: ['g293939'], 대만: ['g293910'], '중국·홍콩·마카오': ['g297404', 'g297415', 'g297407', 'g297405', 'g294211'] };
+const KNOWN = { Singapore: 'g294265', Da_Nang: 'g298085', Ho_Chi_Minh: 'g293925', Phuket: 'g293920', Kagoshima: 'g298211', Miyazaki: 'g298221', Fukuoka: 'g298207', Kobe: 'g298562', Naha: 'g298224', Okinawa: 'g298224', Osaka: 'g298566', Tokyo: 'g298184', Guangzhou: 'g298555', Xiamen: 'g297407', Shenzhen: 'g297415', Taipei: 'g293913', Manila: 'g298573', Cebu: 'g294261', Clark: 'g1234564', Kota_Kinabalu: 'g298307', Bali: 'g294226', Brunei: 'g293937',  Bangkok: 'g293916', Pattaya: 'g293919', Chiang_Mai: 'g293917', Nha_Trang: 'g293928', Hanoi: 'g293924', Hue: 'g293926', Haikou: 'g297404' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const norm = (s) => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\b(hotel|resort|and|the|spa|by|ihg|&)\b/g, ' ').replace(/\s+/g, ' ').trim();
 const lists = {}; const geoName = {};
@@ -13,6 +13,7 @@ async function listOf(loc) { if (lists[loc]) return lists[loc]; const all = []; 
 for (const gs of Object.values(GEO)) for (const g of gs) await listOf(g);
 console.log('GEOS ' + Object.keys(geoName).length);
 let found = 0, priced = 0, agoda = 0; const out = [];
+const ONLY = new Set(process.argv[2] && process.argv[2] !== 'x' ? [] : []);
 for (const [c, ko, en, hint] of H) {
   let geos = [...(GEO[c] || [])];
   if (hint) { if (KNOWN[hint]) geos.push(KNOWN[hint]); for (const [g, nm] of Object.entries(geoName)) if (nm.replace(/ /g, '_').toLowerCase().includes(hint.toLowerCase())) geos.push(g); }
