@@ -30,6 +30,13 @@ function depOf(m, rounds, nights) {
 }
 
 let n = 0, nAir = 0;
+// 호텔: Xotelo(트립어드바이저 OTA 요금, 무료·키 없음) 2인 1실 1박 요금(달러, 세금 전). 아고다 요금이 있으면 아고다, 없으면 가장 싼 곳. 2027-01-02 사용자: 아고다 승인 전까지 이걸로.
+const HMAP = JSON.parse(readFileSync(new URL('../prototype/calc/pkg-hotels.json', import.meta.url), 'utf8')).hotels;
+const hotelCache = new Map(); let nHotelQ = 0, nHotelOk = 0;
+const hotelQuote = async (key, ci, co) => { const k = `${key}|${ci}|${co}`; if (!hotelCache.has(k)) { nHotelQ++; let v = null;
+  try { const r = await fetch(`https://data.xotelo.com/api/rates?hotel_key=${key}&chk_in=${ci}&chk_out=${co}&currency=USD&adults=2`, { signal: AbortSignal.timeout(20000) }); const j = await r.json(); const rs = (j && j.result && j.result.rates) || [];
+    const ag = rs.find((q) => q.code === 'Agoda'); const mn = rs.length ? rs.reduce((a, b) => (b.rate < a.rate ? b : a)) : null; const pick = ag || mn; if (pick) { v = { usd: pick.rate, src: pick.name, agoda: !!ag, n: rs.length }; nHotelOk++; } } catch {}
+  hotelCache.set(k, v); await new Promise((r) => setTimeout(r, 200)); } return hotelCache.get(k); };
 const legsCache = new Map();
 const quote = async (to, dep, ret) => { const k = `${to}|${dep}|${ret}`; if (!legsCache.has(k)) { legsCache.set(k, await flightQuote({ to, dep, ret }).catch(() => null)); await new Promise((r) => setTimeout(r, 150)); } return legsCache.get(k); };
 // 카드 맨 앞에 짧게 보여 줄 상품 정보(2026-12-25 사용자: 어디 골프장, 어디 호텔, 어느 항공인지 앞에 간단히).
@@ -114,8 +121,12 @@ for (const x of j.items) {
     const air = f && f.ok ? f.total : null;
     out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null };
     if (air) nAir++;
+    // 상품 호텔(첫 번째로 키가 있는 호텔)의 숙박 요금: 도착일부터 N박.
+    const hk = (x.facts?.hotel || []).map((h) => [h, HMAP[x.country + '|' + h]]).find(([, v]) => v);
+    if (hk) { const q = await hotelQuote(hk[1].key, dep, addDays(dep, nights)); if (q) out[m].hotel = { ...q, ko: hk[0], name: hk[1].name, qd: today, ci: dep, co: addDays(dep, nights) }; }
   }
   if (Object.keys(out).length) { x.diy = out; n++; }
 }
 writeFileSync(src, JSON.stringify(j));
+console.log('호텔 요금 조회', nHotelQ, '번 · 요금 받음', nHotelOk);
 console.log('직접 예약(항공+골프) 계산', n, '개 상품 · 항공 가격 있는 달', nAir, '· 항공 조회', legsCache.size, process.env.TRAVELPAYOUTS_TOKEN ? '' : '(항공 토큰 없음: 골프만)');
