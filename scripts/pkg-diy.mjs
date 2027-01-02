@@ -31,7 +31,10 @@ function depOf(m, rounds, nights) {
 
 let n = 0, nAir = 0;
 // 호텔: Xotelo(트립어드바이저 OTA 요금, 무료·키 없음) 2인 1실 1박 요금(달러, 세금 전). 아고다 요금이 있으면 아고다, 없으면 가장 싼 곳. 2027-01-02 사용자: 아고다 승인 전까지 이걸로.
-const HMAP = JSON.parse(readFileSync(new URL('../prototype/calc/pkg-hotels.json', import.meta.url), 'utf8')).hotels;
+const HJ = JSON.parse(readFileSync(new URL('../prototype/calc/pkg-hotels.json', import.meta.url), 'utf8'));
+const HMAP = HJ.hotels; const HEN = HJ.en || {};
+// 여행사 호텔 정보 창의 영문 이름(한진 '한글(English)', 노랑풍선 숙소 창). 'Hotel Route Inn Ube / ホテル…'처럼 뒤에 붙은 건 떼요.
+const enKey = (c, en) => c + '|' + String(en || '').split(/\s*\/\s*/)[0].replace(/\s+/g, ' ').trim().toLowerCase();
 const hotelCache = new Map(); let nHotelQ = 0, nHotelOk = 0;
 const hotelQuote = async (key, ci, co) => { const k = `${key}|${ci}|${co}`; if (!hotelCache.has(k)) { nHotelQ++; let v = null;
   try { const r = await fetch(`https://data.xotelo.com/api/rates?hotel_key=${key}&chk_in=${ci}&chk_out=${co}&currency=USD&adults=2`, { signal: AbortSignal.timeout(20000) }); const j = await r.json(); const rs = (j && j.result && j.result.rates) || [];
@@ -72,6 +75,8 @@ for (const x of j.items) {
     if (hs.some((h) => /[가-힣]/.test(h))) hs = hs.filter((h) => /[가-힣]/.test(h));
     hs = hs.filter((h, i) => hs.findIndex((o) => hk(o) === hk(h)) === i).filter((h) => !hs.some((o) => o !== h && hk(o) !== hk(h) && hk(h).includes(hk(o).replace(/(호텔|리조트)$/, '')) && hk(h).length > hk(o).length));
     hotels.splice(0, hotels.length, ...hs); }
+  // 2027-01-02: 여행사 호텔 정보 창의 이름이 있으면 그걸 먼저 써요(설명 글에서 뽑은 이름보다 정확해요).
+  if (x.hotelInfo?.length) { const info = x.hotelInfo.map((h) => h.ko).filter((h, i, a) => h && a.indexOf(h) === i); hotels.splice(0, hotels.length, ...info, ...hotels.filter((h) => !info.some((k) => k.replace(/\s/g, '') === h.replace(/\s/g, '')))); hotels.length = Math.min(hotels.length, 3); }
   x.hotels = hotels;
   // 2027-01-02: 불포함 필수 비용을 다시 읽어요(상세 글 + 불포함 목록). 못 읽으면 수집 때 값을 그대로 둬요. 금액 없는 비용은 unpriced로.
   { const f2 = parseFees2(x.txt || '', ie.exc); if (f2 && (f2.fees.length || f2.unpriced.length)) { x.fees = f2.fees; x.unpriced = f2.unpriced; } }
@@ -126,7 +131,7 @@ for (const x of j.items) {
     out[m] = { dep, ret, ap, golf: Math.round(golf / 1000) * 1000, nGolf: pool.length, named: !!named.length, cov: named.length ? [new Set(named.map((c) => c.id)).size, Math.max(nNamed, new Set(named.map((c) => c.id)).size)] : undefined, perDay: per > 1 ? per : undefined, nEst: nEst || undefined, nights, air: air ? Math.round(air / 1000) * 1000 : null, direct: f?.ok ? !!(f.out?.direct && f.back?.direct) : null, flex: flex || undefined };
     if (air) nAir++;
     // 상품 호텔(첫 번째로 키가 있는 호텔)의 숙박 요금: 도착일부터 N박.
-    const hk = (x.facts?.hotel || []).map((h) => [h, HMAP[x.country + '|' + h]]).find(([, v]) => v);
+    const hk = (x.hotelInfo || []).map((h) => [h.ko, HEN[enKey(x.country, h.en)]]).find(([, v]) => v) || (x.facts?.hotel || []).map((h) => [h, HMAP[x.country + '|' + h]]).find(([, v]) => v);
     if (hk) { const q = await hotelQuote(hk[1].key, dep, addDays(dep, nights)); if (q) out[m].hotel = { ...q, ko: hk[0], name: hk[1].name, qd: today, ci: dep, co: addDays(dep, nights) }; }
   }
   if (Object.keys(out).length) { x.diy = out; n++; }
