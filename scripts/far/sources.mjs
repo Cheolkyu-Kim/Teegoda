@@ -16,7 +16,6 @@ export const SOURCES = {
   gogolf: { days: 45, files: ['gogolf-D.json'], cmd: 'node collectors/gogolf/fetch.mjs --dates "$D"' },
   bluelao: { days: 90, files: ['bluelao-D.json'], cmd: 'node collectors/bluelao/fetch.mjs --dates "$D"' },
   travellao: { days: 90, files: ['travellao-D.json'], cmd: 'node collectors/travellao/fetch.mjs --dates "$D"' },
-  thaigolfjp: { days: 90, files: ['thaigolfjp-D.json'], cmd: 'node collectors/thaigolfjp/fetch.mjs --dates "$D"' },
   bluemango: { days: 90, files: ['bluemango-D.json'], cmd: 'node collectors/bluemango/fetch.mjs --dates "$D"' },
   tour5: { days: 90, files: ['tour5-D.json'], cmd: 'node collectors/tour5/fetch.mjs --dates "$D"' },
   mgb: { days: 60, files: ['mgb-D.json'], cmd: 'node collectors/mgb/fetch.mjs --dates "$D"' },
